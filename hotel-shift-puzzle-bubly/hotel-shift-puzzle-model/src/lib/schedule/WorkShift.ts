@@ -21,6 +21,8 @@ export type WorkShiftState = {
   name: string;
   /** 開始時刻（0:00 からの通算分）。例: 7:00 → 420 */
   startMinute: number;
+  /** 終了時刻（0:00 からの通算分）。例: 16:45 → 1005 */
+  endMinute?: number;
   /** セルに表示する短縮名（"A"、"①" 等）。省略時は開始時刻の「時」を表示 */
   shortName?: string;
   /**
@@ -29,6 +31,12 @@ export type WorkShiftState = {
    * 解決できるので、ここには主にローマ字読みを入れる。
    */
   aliases?: string[];
+  /**
+   * この勤務シフトが休日集計に寄与するカテゴリ。
+   * 例: H勤務 → "週休"（週休の日に勤務するが、週休カウントに算入される）
+   * 未設定なら休日集計に寄与しない（通常の勤務）。
+   */
+  restTallyCategory?: string;
 };
 
 export class WorkShift {
@@ -44,14 +52,24 @@ export class WorkShift {
     id: string,
     name: string,
     start: { hour: number; minute?: number },
-    opts?: { shortName?: string; aliases?: string[] }
+    opts?: {
+      shortName?: string;
+      aliases?: string[];
+      end?: { hour: number; minute?: number };
+      restTallyCategory?: string;
+    }
   ): WorkShift {
     return new WorkShift({
       id,
       name,
       startMinute: start.hour * 60 + (start.minute ?? 0),
+      endMinute:
+        opts?.end != null
+          ? opts.end.hour * 60 + (opts.end.minute ?? 0)
+          : undefined,
       shortName: opts?.shortName,
       aliases: opts?.aliases,
+      restTallyCategory: opts?.restTallyCategory,
     });
   }
 
@@ -94,6 +112,42 @@ export class WorkShift {
   /** "7:00" / "9:30" のような開始時刻表示 */
   get startTimeLabel(): string {
     return `${this.startHour}:${String(this.startMinuteOfHour).padStart(2, "0")}`;
+  }
+
+  /** 終了時刻（0:00 からの通算分）。未設定なら undefined */
+  get endMinute(): number | undefined {
+    return this.state.endMinute;
+  }
+
+  get endHour(): number | undefined {
+    return this.state.endMinute != null
+      ? Math.floor(this.state.endMinute / 60)
+      : undefined;
+  }
+
+  get endMinuteOfHour(): number | undefined {
+    return this.state.endMinute != null
+      ? this.state.endMinute % 60
+      : undefined;
+  }
+
+  /** 終了時刻を時・分で返す。未設定なら undefined */
+  get end(): TimeOfDay | undefined {
+    return this.endHour != null && this.endMinuteOfHour != null
+      ? { hour: this.endHour, minute: this.endMinuteOfHour }
+      : undefined;
+  }
+
+  /** "16:45" のような終了時刻表示。未設定なら undefined */
+  get endTimeLabel(): string | undefined {
+    return this.endHour != null && this.endMinuteOfHour != null
+      ? `${this.endHour}:${String(this.endMinuteOfHour).padStart(2, "0")}`
+      : undefined;
+  }
+
+  /** この勤務が休日集計に寄与するカテゴリ。未設定なら寄与しない */
+  get restTallyCategory(): string | undefined {
+    return this.state.restTallyCategory;
   }
 
   /** 名前を変更した新しい WorkShift を返す */

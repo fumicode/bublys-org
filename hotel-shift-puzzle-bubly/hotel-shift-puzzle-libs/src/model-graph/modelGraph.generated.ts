@@ -924,12 +924,24 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "shortName",
           "type": "string",
           "optional": false
+        },
+        {
+          "name": "tallyCategory",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "countsAsFullDayAbsence",
+          "type": "boolean",
+          "optional": true
         }
       ],
       "getters": [
         "id",
         "name",
-        "shortName"
+        "shortName",
+        "tallyCategory",
+        "countsAsFullDayAbsence"
       ],
       "methods": [
         {
@@ -937,7 +949,8 @@ export const MODEL_GRAPH: ModelGraph = {
           "params": [
             "id",
             "name",
-            "shortName"
+            "shortName",
+            "opts"
           ],
           "returns": "DayOffType",
           "isStatic": true,
@@ -3893,6 +3906,11 @@ export const MODEL_GRAPH: ModelGraph = {
           "optional": false
         },
         {
+          "name": "endMinute",
+          "type": "number",
+          "optional": true
+        },
+        {
           "name": "shortName",
           "type": "string",
           "optional": true
@@ -3900,6 +3918,11 @@ export const MODEL_GRAPH: ModelGraph = {
         {
           "name": "aliases",
           "type": "string[]",
+          "optional": true
+        },
+        {
+          "name": "restTallyCategory",
+          "type": "string",
           "optional": true
         }
       ],
@@ -3912,7 +3935,13 @@ export const MODEL_GRAPH: ModelGraph = {
         "startHour",
         "startMinuteOfHour",
         "start",
-        "startTimeLabel"
+        "startTimeLabel",
+        "endMinute",
+        "endHour",
+        "endMinuteOfHour",
+        "end",
+        "endTimeLabel",
+        "restTallyCategory"
       ],
       "methods": [
         {

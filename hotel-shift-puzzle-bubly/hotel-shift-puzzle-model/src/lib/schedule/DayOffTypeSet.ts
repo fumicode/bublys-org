@@ -60,19 +60,59 @@ export function createDefaultDayOffTypeSet(id: string): DayOffTypeSet {
   return DayOffTypeSet.of(id, []);
 }
 
+/** 行政用の集計カテゴリ定数 */
+export const GOV_TALLY = {
+  WEEKLY_REST: "週休",
+  HOLIDAY_SUBSTITUTE: "祝・代",
+  REST: "休",
+} as const;
+
 /** 行政用の既定の休み種別セット */
 export function createGovernmentDayOffTypeSet(id: string): DayOffTypeSet {
   return DayOffTypeSet.of(id, [
-    DayOffType.of("weekly", "週休", "週"),
-    DayOffType.of("holiday", "祝日", "祝"),
-    DayOffType.of("annual-leave", "年次有給休暇", "年"),
-    DayOffType.of("pm-annual-leave", "PM年休", "PM年"),
-    DayOffType.of("am-annual-leave", "AM年休", "AM年"),
-    DayOffType.of("substitute", "代休", "代"),
-    DayOffType.of("public-off", "公休", "公"),
-    DayOffType.of("exchange", "振替休日", "振"),
-    DayOffType.of("care-leave", "介護休暇", "介護"),
-    DayOffType.of("special-leave", "特別休暇", "特休"),
-    DayOffType.of("rest", "休暇", "休"),
+    DayOffType.of("weekly", "週休", "週", {
+      tallyCategory: GOV_TALLY.WEEKLY_REST,
+      countsAsFullDayAbsence: true,
+    }),
+    DayOffType.of("holiday", "祝日", "祝", {
+      tallyCategory: GOV_TALLY.HOLIDAY_SUBSTITUTE,
+      countsAsFullDayAbsence: true,
+    }),
+    DayOffType.of("annual-leave", "年次有給休暇", "年", {
+      tallyCategory: GOV_TALLY.REST,
+      countsAsFullDayAbsence: true,
+    }),
+    DayOffType.of("pm-annual-leave", "PM年休", "PM年", {
+      tallyCategory: GOV_TALLY.REST,
+      countsAsFullDayAbsence: false,
+    }),
+    DayOffType.of("am-annual-leave", "AM年休", "AM年", {
+      tallyCategory: GOV_TALLY.REST,
+      countsAsFullDayAbsence: false,
+    }),
+    DayOffType.of("substitute", "代休", "代", {
+      tallyCategory: GOV_TALLY.HOLIDAY_SUBSTITUTE,
+      countsAsFullDayAbsence: true,
+    }),
+    DayOffType.of("public-off", "公休", "公", {
+      tallyCategory: GOV_TALLY.REST,
+      countsAsFullDayAbsence: true,
+    }),
+    DayOffType.of("exchange", "振替休日", "振", {
+      tallyCategory: GOV_TALLY.REST,
+      countsAsFullDayAbsence: true,
+    }),
+    DayOffType.of("care-leave", "介護休暇", "介護", {
+      tallyCategory: GOV_TALLY.REST,
+      countsAsFullDayAbsence: true,
+    }),
+    DayOffType.of("special-leave", "特別休暇", "特休", {
+      tallyCategory: GOV_TALLY.REST,
+      countsAsFullDayAbsence: true,
+    }),
+    DayOffType.of("rest", "休暇", "休", {
+      tallyCategory: GOV_TALLY.REST,
+      countsAsFullDayAbsence: true,
+    }),
   ]);
 }
