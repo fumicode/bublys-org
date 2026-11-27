@@ -23,6 +23,9 @@ import {
   WorkShiftSet,
   createDefaultWorkShiftSet,
   createGovernmentWorkShiftSet,
+  DayOffTypeSet,
+  createDefaultDayOffTypeSet,
+  createGovernmentDayOffTypeSet,
   WorkingStaffGroup,
   ConstraintSet,
   type PrecedingMonthTail,
@@ -40,11 +43,13 @@ import {
 import {
   SCHEDULE_TYPE,
   WORKSHIFT_SET_TYPE,
+  DAY_OFF_TYPE_SET_TYPE,
   WORKING_STAFF_GROUP_TYPE,
   CONSTRAINT_SET_TYPE,
   GLOBAL_WORKSHIFT_SET_ID,
   GLOBAL_CONSTRAINT_SET_ID,
   globalWorkShiftSetId,
+  globalDayOffTypeSetId,
 } from "../objects/hotelObjects.js";
 
 type StoreLike = {
@@ -94,6 +99,13 @@ export function createSchedule(
     ?? (formatId !== "government" ? adoptWith("global") : undefined)
     ?? (formatId === "government" ? createGovernmentWorkShiftSet(id) : createDefaultWorkShiftSet(id));
 
+  // 休み種別セットも同じ形でコピーする。
+  const dayOffTypeGlobalId = formatId ? globalDayOffTypeSetId(formatId) : undefined;
+  const dayOffTypeSet = dayOffTypeGlobalId
+    ? (adoptGlobalValue<DayOffTypeSet>(store, DAY_OFF_TYPE_SET_TYPE, (g) => g.withId(id), dayOffTypeGlobalId)
+      ?? (formatId === "government" ? createGovernmentDayOffTypeSet(id) : createDefaultDayOffTypeSet(id)))
+    : createDefaultDayOffTypeSet(id);
+
   // 制約セットも同じ形でコピーする。グローバルで整えた責任者ルール・上限が、
   // 新しい勤務表の出発点になる。未投入なら既定値だけの空セット。
   const constraintSet =
@@ -115,6 +127,7 @@ export function createSchedule(
   const seed: BundleItem[] = [
     { type: SCHEDULE_TYPE, obj: schedule },
     { type: WORKSHIFT_SET_TYPE, obj: workShiftSet },
+    { type: DAY_OFF_TYPE_SET_TYPE, obj: dayOffTypeSet },
     { type: WORKING_STAFF_GROUP_TYPE, obj: staffGroup },
     { type: CONSTRAINT_SET_TYPE, obj: constraintSet },
   ];

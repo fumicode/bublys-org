@@ -961,7 +961,7 @@ export const MODEL_GRAPH: ModelGraph = {
     {
       "name": "DayOffTypeSet",
       "file": "schedule/DayOffTypeSet.ts",
-      "kind": "part",
+      "kind": "aggregate",
       "fields": [
         {
           "name": "id",

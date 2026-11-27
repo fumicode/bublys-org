@@ -29,6 +29,7 @@ import {
   type AutoShiftStep,
   type ScheduleRepair,
   type ShiftCell,
+  DayOffTypeSet,
   createGovernmentDayOffTypeSet,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { useAppStore } from "@bublys-org/state-management";
@@ -89,6 +90,7 @@ import {
 } from "./recordScheduleEdit.js";
 import {
   WORKSHIFT_SET_TYPE,
+  DAY_OFF_TYPE_SET_TYPE,
   SCHEDULE_TYPE,
   WORKING_STAFF_GROUP_TYPE,
   SCHEDULE_RESERVATION_INFO_TYPE,
@@ -237,12 +239,11 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   // storeId は人に見せない。見せるのは店舗の名前（記録が無ければ ID のまま）
   const resolvedStore = useStore(schedule?.storeId);
   const storeName = resolvedStore?.name ?? "";
-  const resolvedDayOffTypes = useMemo(
-    () => dayOffTypes ?? (resolvedStore?.format.id === "government"
-      ? createGovernmentDayOffTypeSet("").types
-      : undefined),
-    [dayOffTypes, resolvedStore?.format.id]
-  );
+  // 勤務表ごとの休み種別セット（世界線に載っていれば使う。なければ形態から推定）
+  const dayOffTypeSet = useObject<DayOffTypeSet>(DAY_OFF_TYPE_SET_TYPE, scheduleId);
+  const resolvedDayOffTypes = dayOffTypes
+    ?? (dayOffTypeSet && dayOffTypeSet.types.length > 0 ? dayOffTypeSet.types : undefined)
+    ?? (resolvedStore?.format.id === "government" ? createGovernmentDayOffTypeSet("").types : undefined);
 
   // ----- 部署フィルタ / グルーピング状態 -----
   const [groupByDept, setGroupByDept] = useState(false);

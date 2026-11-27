@@ -23,6 +23,8 @@ import {
   type WorkingStaffGroupPlain,
   WorkShiftSet,
   type WorkShiftSetPlain,
+  DayOffTypeSet,
+  type DayOffTypeSetPlain,
   MonthlyStaffSchedule,
   DailyReservationInfo,
   StaffMonthlyShiftWish,
@@ -62,6 +64,16 @@ export const globalWorkShiftSetId = (formatId: string): string =>
 /** そのIDがグローバル勤務帯セット（テンプレート）のものか。旧 "global" も含む */
 export const isGlobalWorkShiftSetId = (id: string): boolean =>
   id.startsWith("global-") || id === "global";
+
+export const DAY_OFF_TYPE_SET_TYPE = "DayOffTypeSet";
+
+/** 形態ごとのグローバル休み種別セットID */
+export const globalDayOffTypeSetId = (formatId: string): string =>
+  `global-dayoff-${formatId}`;
+
+/** そのIDがグローバル休み種別セット（テンプレート）のものか */
+export const isGlobalDayOffTypeSetId = (id: string): boolean =>
+  id.startsWith("global-dayoff-");
 export const SCHEDULE_TYPE = "Schedule";
 /** 稼働日ごとの予約状況（宿泊人数・部屋数）。勤務表ごとに1つ（id=scheduleId）。 */
 export const SCHEDULE_RESERVATION_INFO_TYPE = "ScheduleReservationInfo";
@@ -156,6 +168,22 @@ export const HOTEL_OBJECTS = defineObjects({
       kind: "live",
       homeScope: (id: string) =>
         isGlobalWorkShiftSetId(id) ? undefined : localScopeId(SCHEDULE_TYPE, id),
+    },
+  },
+  DayOffTypeSet: {
+    class: DayOffTypeSet,
+    getId: (s: DayOffTypeSet) => s.id,
+    // WorkShiftSet と同じ2通り:
+    //   - グローバルのテンプレート（id="global-dayoff-<format>"）… ローカル世界線を持たない
+    //   - 勤務表ごとの独自セット（id=scheduleId）… 親 Schedule の世界線に束ねる
+    serialize: {
+      toJSON: (s: DayOffTypeSet) => s.toPlain(),
+      fromJSON: (j) => DayOffTypeSet.fromPlain(j as DayOffTypeSetPlain),
+    },
+    membership: {
+      kind: "live",
+      homeScope: (id: string) =>
+        isGlobalDayOffTypeSetId(id) ? undefined : localScopeId(SCHEDULE_TYPE, id),
     },
   },
   Schedule: {
