@@ -1,8 +1,14 @@
 import { describe, it, expect } from "vitest";
 import {
   GOVERNMENT_SYMBOL_MAPPING,
+  GOVERNMENT_EXTRA_SYMBOL_ENTRIES,
+  buildSymbolEntries,
+  buildSymbolMapping,
   SymbolMapping,
 } from "./SymbolMapping.js";
+import { WorkShift } from "../schedule/WorkShift.js";
+import { createGovernmentDayOffTypeSet } from "../schedule/DayOffTypeSet.js";
+import { createGovernmentWorkShiftSet } from "../schedule/WorkShiftSet.js";
 
 describe("GOVERNMENT_SYMBOL_MAPPING", () => {
   const mapping = GOVERNMENT_SYMBOL_MAPPING;
@@ -191,6 +197,60 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
         kind: "wish",
         options: [{ optionKey: "day-off:週", preference: "want" }],
       });
+    });
+  });
+
+  describe("buildSymbolEntries — セットからの自動生成", () => {
+    const dayOffTypes = createGovernmentDayOffTypeSet("").types;
+    const workShifts = createGovernmentWorkShiftSet("").shifts;
+
+    it("DayOffType の shortName が記号になる", () => {
+      const entries = buildSymbolEntries(dayOffTypes, []);
+      const weeklyEntry = entries.find((e) => e.symbol === "週");
+      expect(weeklyEntry).toEqual({
+        symbol: "週",
+        interpretation: { kind: "wish", options: [{ optionKey: "day-off:週", preference: "want" }] },
+        label: "週休",
+      });
+    });
+
+    it("WorkShift の shortName が記号になる", () => {
+      const entries = buildSymbolEntries([], workShifts);
+      const bEntry = entries.find((e) => e.symbol === "B");
+      expect(bEntry).toBeDefined();
+      expect(bEntry!.interpretation).toEqual({
+        kind: "wish",
+        options: [{ optionKey: "work:B勤務", preference: "want" }],
+      });
+    });
+
+    it("shortName のない WorkShift はスキップされる", () => {
+      const noShortName = WorkShift.of("x", "X勤務", { hour: 9 });
+      const entries = buildSymbolEntries([], [noShortName]);
+      expect(entries).toHaveLength(0);
+    });
+
+    it("終了時刻ありの WorkShift はラベルに終了時刻を含む", () => {
+      const entries = buildSymbolEntries([], workShifts);
+      const aEntry = entries.find((e) => e.symbol === "A");
+      expect(aEntry!.label).toBe("A勤務（8:00〜16:45）");
+    });
+
+    it("終了時刻なしの WorkShift はラベルに〜だけ", () => {
+      const entries = buildSymbolEntries([], workShifts);
+      const e4 = entries.find((e) => e.symbol === "④");
+      expect(e4!.label).toBe("④勤務（10:00〜）");
+    });
+
+    it("全プリセットで GOVERNMENT_SYMBOL_MAPPING と同じ解釈を返す", () => {
+      const mapping = buildSymbolMapping(dayOffTypes, workShifts, GOVERNMENT_EXTRA_SYMBOL_ENTRIES);
+      // 単一エントリの解釈が一致する
+      for (const symbol of ["週", "祝", "年", "PM年", "介護", "B", "①", "⑥"]) {
+        expect(mapping.interpret(symbol)).toEqual(GOVERNMENT_SYMBOL_MAPPING.interpret(symbol));
+      }
+      // 複合エントリも一致する
+      expect(mapping.interpret("①ｏｒ②")).toEqual(GOVERNMENT_SYMBOL_MAPPING.interpret("①ｏｒ②"));
+      expect(mapping.interpret("週か代")).toEqual(GOVERNMENT_SYMBOL_MAPPING.interpret("週か代"));
     });
   });
 

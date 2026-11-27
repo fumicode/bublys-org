@@ -8,7 +8,9 @@ import {
   StaffMonthlyShiftWish,
   WorkingStaffGroup,
   WorkShiftSet,
-  GOVERNMENT_SYMBOL_MAPPING,
+  DayOffTypeSet,
+  buildSymbolMapping,
+  GOVERNMENT_EXTRA_SYMBOL_ENTRIES,
   legendToShiftIds,
   toWareki,
   type ShiftWishPreference,
@@ -38,6 +40,7 @@ import {
   WORKING_STAFF_GROUP_TYPE,
   STAFF_SHIFT_WISH_TYPE,
   WORKSHIFT_SET_TYPE,
+  DAY_OFF_TYPE_SET_TYPE,
 } from "../objects/hotelObjects.js";
 
 export const ShiftExcelPanel: FC<{
@@ -57,8 +60,18 @@ const ShiftExcelPanelInner: FC<{
   const staffGroup = useObject<WorkingStaffGroup>(WORKING_STAFF_GROUP_TYPE, scheduleId);
   const allWishes = useObjects<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
+  const dayOffTypeSet = useObject<DayOffTypeSet>(DAY_OFF_TYPE_SET_TYPE, scheduleId);
   const resolvedStore = useStore(schedule?.storeId);
   const isGovernment = resolvedStore?.format.id === "government";
+
+  const symbolMapping = useMemo(
+    () => buildSymbolMapping(
+      dayOffTypeSet?.types ?? [],
+      workShiftSet?.shifts ?? [],
+      GOVERNMENT_EXTRA_SYMBOL_ENTRIES,
+    ),
+    [dayOffTypeSet, workShiftSet],
+  );
 
   const staffList = useMemo(
     () => (staffGroup ? staffGroup.resolve(roster) : roster),
@@ -88,6 +101,7 @@ const ShiftExcelPanelInner: FC<{
       const { converted } = importShiftFromExcel(
         buffer,
         (name: string) => staffByName.get(name) ?? `imported-${name}`,
+        symbolMapping,
       );
 
       // 期間の不一致チェック
@@ -121,10 +135,10 @@ const ShiftExcelPanelInner: FC<{
         // 凡例から可能勤務帯を反映（2セクション: 正規職員 / 会計年度任用）
         if (converted.legendSections.length >= 2 && workShiftSet) {
           const regularShiftIds = legendToShiftIds(
-            converted.legendSections[0], GOVERNMENT_SYMBOL_MAPPING, workShiftSet,
+            converted.legendSections[0], symbolMapping, workShiftSet,
           );
           const fiscalShiftIds = legendToShiftIds(
-            converted.legendSections[1], GOVERNMENT_SYMBOL_MAPPING, workShiftSet,
+            converted.legendSections[1], symbolMapping, workShiftSet,
           );
           if (regularShiftIds.length > 0 || fiscalShiftIds.length > 0) {
             for (const result of converted.staffResults) {
@@ -142,8 +156,8 @@ const ShiftExcelPanelInner: FC<{
         let updatedShiftSet = workShiftSet;
         if (converted.legendSections.length >= 2 && updatedShiftSet) {
           const allLegendShiftIds = new Set([
-            ...legendToShiftIds(converted.legendSections[0], GOVERNMENT_SYMBOL_MAPPING, updatedShiftSet),
-            ...legendToShiftIds(converted.legendSections[1], GOVERNMENT_SYMBOL_MAPPING, updatedShiftSet),
+            ...legendToShiftIds(converted.legendSections[0], symbolMapping, updatedShiftSet),
+            ...legendToShiftIds(converted.legendSections[1], symbolMapping, updatedShiftSet),
           ]);
           if (allLegendShiftIds.size > 0) {
             for (const shift of updatedShiftSet.shifts) {
@@ -258,7 +272,7 @@ const ShiftExcelPanelInner: FC<{
     } finally {
       setBusy(false);
     }
-  }, [store, schedule, scheduleId, staffGroup, staffList, wishRepo, isGovernment, workShiftSet]);
+  }, [store, schedule, scheduleId, staffGroup, staffList, wishRepo, isGovernment, workShiftSet, symbolMapping]);
 
   const handleConfirmTemplateUpdate = useCallback(() => {
     if (pendingTemplateBuffer.current) {
@@ -322,7 +336,7 @@ const ShiftExcelPanelInner: FC<{
           workShiftSet?.shifts.find((s) => s.id === shiftId)?.name,
       };
 
-      downloadShiftExcel(formatInput);
+      downloadShiftExcel(formatInput, { mapping: symbolMapping });
       setMessage({ kind: "info", text: "Excelファイルをダウンロードしました。" });
     } catch (e) {
       setMessage({
@@ -332,7 +346,7 @@ const ShiftExcelPanelInner: FC<{
     } finally {
       setBusy(false);
     }
-  }, [schedule, staffList, allWishes, workShiftSet]);
+  }, [schedule, staffList, allWishes, workShiftSet, symbolMapping]);
 
   const handleTemplateExport = useCallback(() => {
     if (!schedule) return;
@@ -379,6 +393,7 @@ const ShiftExcelPanelInner: FC<{
 
       const storedTemplate = loadTemplate("government");
       downloadShiftFromTemplate(formatInput, {
+        mapping: symbolMapping,
         rokuyoOf: (day) => {
           const note = rokuyoNoteOf(day);
           return note ? { label: note.label } : undefined;
@@ -394,7 +409,7 @@ const ShiftExcelPanelInner: FC<{
     } finally {
       setBusy(false);
     }
-  }, [schedule, staffList, staffGroup, workShiftSet, resolvedStore]);
+  }, [schedule, staffList, staffGroup, workShiftSet, resolvedStore, symbolMapping]);
 
   return (
     <ShiftExcelView
