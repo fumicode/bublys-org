@@ -906,8 +906,8 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
-      "name": "DayOffType",
-      "file": "schedule/DayOffType.ts",
+      "name": "DutyType",
+      "file": "schedule/DutyType.ts",
       "kind": "part",
       "fields": [
         {
@@ -926,13 +926,28 @@ export const MODEL_GRAPH: ModelGraph = {
           "optional": false
         },
         {
-          "name": "tallyCategory",
-          "type": "string",
+          "name": "startMinute",
+          "type": "number",
           "optional": true
         },
         {
-          "name": "countsAsFullDayAbsence",
+          "name": "endMinute",
+          "type": "number",
+          "optional": true
+        },
+        {
+          "name": "present",
           "type": "boolean",
+          "optional": false
+        },
+        {
+          "name": "tallyContributions",
+          "type": "TallyContribution[]",
+          "optional": false
+        },
+        {
+          "name": "aliases",
+          "type": "string[]",
           "optional": true
         }
       ],
@@ -940,8 +955,18 @@ export const MODEL_GRAPH: ModelGraph = {
         "id",
         "name",
         "shortName",
-        "tallyCategory",
-        "countsAsFullDayAbsence"
+        "startMinute",
+        "startHour",
+        "startMinuteOfHour",
+        "endMinute",
+        "endHour",
+        "endMinuteOfHour",
+        "startTimeLabel",
+        "endTimeLabel",
+        "timeRangeLabel",
+        "present",
+        "tallyContributions",
+        "aliases"
       ],
       "methods": [
         {
@@ -952,15 +977,69 @@ export const MODEL_GRAPH: ModelGraph = {
             "shortName",
             "opts"
           ],
-          "returns": "DayOffType",
+          "returns": "DutyType",
           "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "rename",
+          "params": [
+            "name"
+          ],
+          "returns": "DutyType",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeShortName",
+          "params": [
+            "shortName"
+          ],
+          "returns": "DutyType",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeStart",
+          "params": [
+            "start"
+          ],
+          "returns": "DutyType",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeEnd",
+          "params": [
+            "end"
+          ],
+          "returns": "DutyType",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changePresent",
+          "params": [
+            "present"
+          ],
+          "returns": "DutyType",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeTallyContributions",
+          "params": [
+            "tallyContributions"
+          ],
+          "returns": "DutyType",
+          "isStatic": false,
           "returnsSelf": true
         }
       ]
     },
     {
-      "name": "DayOffTypeSet",
-      "file": "schedule/DayOffTypeSet.ts",
+      "name": "DutyTypeSet",
+      "file": "schedule/DutyTypeSet.ts",
       "kind": "aggregate",
       "fields": [
         {
@@ -970,7 +1049,7 @@ export const MODEL_GRAPH: ModelGraph = {
         },
         {
           "name": "types",
-          "type": "DayOffType[]",
+          "type": "DutyType[]",
           "optional": false
         }
       ],
@@ -985,32 +1064,133 @@ export const MODEL_GRAPH: ModelGraph = {
             "id",
             "types"
           ],
-          "returns": "DayOffTypeSet",
+          "returns": "DutyTypeSet",
           "isStatic": true,
           "returnsSelf": true
         },
         {
-          "name": "find",
+          "name": "findById",
+          "params": [
+            "id"
+          ],
+          "returns": "DutyType | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "findByShortName",
+          "params": [
+            "shortName"
+          ],
+          "returns": "DutyType | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "presentTypes",
+          "params": [],
+          "returns": "DutyType[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "absentTypes",
+          "params": [],
+          "returns": "DutyType[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "addType",
+          "params": [
+            "type"
+          ],
+          "returns": "DutyTypeSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "remove",
           "params": [
             "typeId"
           ],
-          "returns": "DayOffType | undefined",
+          "returns": "DutyTypeSet",
           "isStatic": false,
-          "returnsSelf": false
+          "returnsSelf": true
         },
         {
           "name": "withId",
           "params": [
             "newId"
           ],
-          "returns": "DayOffTypeSet",
+          "returns": "DutyTypeSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "rename",
+          "params": [
+            "typeId",
+            "name"
+          ],
+          "returns": "DutyTypeSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeShortName",
+          "params": [
+            "typeId",
+            "shortName"
+          ],
+          "returns": "DutyTypeSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeStart",
+          "params": [
+            "typeId",
+            "start"
+          ],
+          "returns": "DutyTypeSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeEnd",
+          "params": [
+            "typeId",
+            "end"
+          ],
+          "returns": "DutyTypeSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changePresent",
+          "params": [
+            "typeId",
+            "present"
+          ],
+          "returns": "DutyTypeSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeTallyContributions",
+          "params": [
+            "typeId",
+            "contributions"
+          ],
+          "returns": "DutyTypeSet",
           "isStatic": false,
           "returnsSelf": true
         },
         {
           "name": "toPlain",
           "params": [],
-          "returns": "DayOffTypeSetPlain",
+          "returns": "DutyTypeSetPlain",
           "isStatic": false,
           "returnsSelf": false
         },
@@ -1019,7 +1199,7 @@ export const MODEL_GRAPH: ModelGraph = {
           "params": [
             "plain"
           ],
-          "returns": "DayOffTypeSet",
+          "returns": "DutyTypeSet",
           "isStatic": true,
           "returnsSelf": true
         }
@@ -3906,11 +4086,6 @@ export const MODEL_GRAPH: ModelGraph = {
           "optional": false
         },
         {
-          "name": "endMinute",
-          "type": "number",
-          "optional": true
-        },
-        {
           "name": "shortName",
           "type": "string",
           "optional": true
@@ -3918,11 +4093,6 @@ export const MODEL_GRAPH: ModelGraph = {
         {
           "name": "aliases",
           "type": "string[]",
-          "optional": true
-        },
-        {
-          "name": "restTallyCategory",
-          "type": "string",
           "optional": true
         }
       ],
@@ -3935,13 +4105,7 @@ export const MODEL_GRAPH: ModelGraph = {
         "startHour",
         "startMinuteOfHour",
         "start",
-        "startTimeLabel",
-        "endMinute",
-        "endHour",
-        "endMinuteOfHour",
-        "end",
-        "endTimeLabel",
-        "restTallyCategory"
+        "startTimeLabel"
       ],
       "methods": [
         {
@@ -4178,8 +4342,8 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "id-naming"
     },
     {
-      "from": "DayOffTypeSet",
-      "to": "DayOffType",
+      "from": "DutyTypeSet",
+      "to": "DutyType",
       "kind": "contains",
       "via": "types",
       "many": true,
