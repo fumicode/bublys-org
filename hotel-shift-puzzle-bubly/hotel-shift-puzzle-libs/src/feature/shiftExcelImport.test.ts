@@ -5,6 +5,8 @@ import { writeGridToExcel } from "./excelIO.js";
 import {
   GOVERNMENT_SYMBOL_MAPPING,
   WorkingDay,
+  dutyWishKey,
+  createGovernmentDutyTypeSet,
   type FormatInput,
   type StaffRow,
 } from "@bublys-org/hotel-shift-puzzle-model";
@@ -74,15 +76,15 @@ describe("Excel インポート統合テスト", () => {
     expect(wy.name).toBe("W　Ｙ");
     expect(wy.confirmedDaysOff.size).toBe(0);
     const day1025 = WorkingDay.of(2026, 10, 25);
-    expect(wy.wish!.preferenceFor(day1025, "day-off:週")).toBe("want");
+    expect(wy.wish!.preferenceFor(day1025, dutyWishKey("weekly"))).toBe("want");
 
     // Ｓ　Ｅ: 年休 + B勤務の希望
     const se = converted.staffResults[1];
     expect(se.name).toBe("Ｓ　Ｅ");
     const day1028 = WorkingDay.of(2026, 10, 28);
-    expect(se.wish!.preferenceFor(day1028, "day-off:年")).toBe("want");
+    expect(se.wish!.preferenceFor(day1028, dutyWishKey("annual-leave"))).toBe("want");
     const day1110 = WorkingDay.of(2026, 11, 10);
-    expect(se.wish!.preferenceFor(day1110, "work:B勤務")).toBe("want");
+    expect(se.wish!.preferenceFor(day1110, dutyWishKey("shift-B"))).toBe("want");
   });
 });
 
@@ -101,7 +103,7 @@ describe("Excel ラウンドトリップ（確定値 export → reimport）", ()
     // 元のExcelと同じセル値を「確定した割当」として渡す
     const shiftMap = new Map<string, Map<string, string>>();
     const reasonMap = new Map<string, Map<string, string>>();
-    const shiftNames = new Map<string, string>([["shift-B", "B勤務"]]);
+    const dutyTypeSet = createGovernmentDutyTypeSet("_test");
 
     for (const entry of parsed.staffEntries) {
       const staffId = `staff-${parsed.staffEntries.indexOf(entry)}`;
@@ -112,13 +114,15 @@ describe("Excel ラウンドトリップ（確定値 export → reimport）", ()
         if (!interp || interp.kind === "empty") continue;
         if (interp.kind === "wish" && interp.options.length === 1) {
           const opt = interp.options[0].optionKey;
-          if (opt.startsWith("day-off:")) {
+          const m = opt.match(/^duty:(.+)$/);
+          if (!m) continue;
+          const dutyId = m[1];
+          const duty = dutyTypeSet.findById(dutyId);
+          if (duty && !duty.present) {
             shifts.set(dayKey, "day-off");
-            reasons.set(dayKey, opt.slice("day-off:".length));
-          } else if (opt.startsWith("work:")) {
-            const shiftId = `shift-${symbol}`;
-            shiftNames.set(shiftId, opt.slice("work:".length));
-            shifts.set(dayKey, shiftId);
+            reasons.set(dayKey, duty.shortName);
+          } else {
+            shifts.set(dayKey, dutyId);
           }
         }
       }
@@ -140,7 +144,6 @@ describe("Excel ラウンドトリップ（確定値 export → reimport）", ()
         shiftMap.get(staffId)?.get(dayKey) ?? null,
       dayOffReasonOf: (staffId, dayKey) =>
         reasonMap.get(staffId)?.get(dayKey),
-      shiftNameOf: (id: string) => shiftNames.get(id),
     };
 
     // Step 3: エクスポート
@@ -162,13 +165,13 @@ describe("Excel ラウンドトリップ（確定値 export → reimport）", ()
     // 週休が希望として再インポートされる
     const day1025 = WorkingDay.of(2026, 10, 25);
     expect(
-      reconverted.staffResults[0].wish!.preferenceFor(day1025, "day-off:週"),
+      reconverted.staffResults[0].wish!.preferenceFor(day1025, dutyWishKey("weekly")),
     ).toBe("want");
 
     // 年休が希望として再インポートされる
     const day1028 = WorkingDay.of(2026, 10, 28);
     expect(
-      reconverted.staffResults[1].wish!.preferenceFor(day1028, "day-off:年"),
+      reconverted.staffResults[1].wish!.preferenceFor(day1028, dutyWishKey("annual-leave")),
     ).toBe("want");
   });
 });
