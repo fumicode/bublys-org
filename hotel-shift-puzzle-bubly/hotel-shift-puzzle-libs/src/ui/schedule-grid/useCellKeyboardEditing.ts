@@ -8,6 +8,8 @@ import {
 } from "react";
 import {
   suggestShiftInputs,
+  suggestDutyInputs,
+  type DutyType,
   type ShiftCell,
   type ShiftSuggestion,
   type Staff,
@@ -39,8 +41,10 @@ type UseCellKeyboardEditingParams = {
   staffList: Staff[];
   /** 列の並び（左右移動の順序）。 */
   days: WorkingDay[];
-  /** この勤務表で選べる勤務帯。 */
+  /** この勤務表で選べる勤務帯（ホテル版）。 */
   shiftOptions: WorkShift[];
+  /** 行政版: DutyType[] が渡されたらそちらで候補を組み立てる。 */
+  dutyTypes?: DutyType[];
   /**
    * スタッフ行のセルの勤務割当を変更する（確定時に呼ぶ）。選択の全セルぶんを1回で渡す
    * （1回の操作＝世界線の1ノード）。可能勤務帯の外の勤務帯も入れる（違反として出る。#216）。
@@ -138,6 +142,11 @@ export type CellKeyboardEditing = {
 /** 候補を勤務割当（ShiftCell）へ変換する。 */
 export const suggestionToCell = (s: ShiftSuggestion): ShiftCell => {
   if (s.kind === "work") return { kind: "work", shiftId: s.shift.id };
+  if (s.kind === "duty") {
+    return s.dutyType.present
+      ? { kind: "work", shiftId: s.dutyType.id }
+      : { kind: "day-off", reason: s.dutyType.shortName };
+  }
   if (s.kind === "day-off") return { kind: "day-off", reason: s.reason };
   return { kind: "undecided" };
 };
@@ -211,6 +220,7 @@ export function useCellKeyboardEditing({
   staffList,
   days,
   shiftOptions,
+  dutyTypes,
   onChangeCells,
   selection: controlledSelection,
   onSelectionChange,
@@ -275,7 +285,9 @@ export function useCellKeyboardEditing({
   // 入力候補（前方一致）。スタッフ行のセルを編集しているときだけ出す
   const suggestions: ShiftSuggestion[] =
     staffSelection && inputBuffer !== null
-      ? suggestShiftInputs(inputBuffer, shiftOptions)
+      ? (dutyTypes && dutyTypes.length > 0
+          ? suggestDutyInputs(inputBuffer, dutyTypes)
+          : suggestShiftInputs(inputBuffer, shiftOptions))
       : [];
   // 候補が減ったときに範囲外を指さないようクランプ
   const activeClamped = Math.min(activeIndex, Math.max(suggestions.length - 1, 0));

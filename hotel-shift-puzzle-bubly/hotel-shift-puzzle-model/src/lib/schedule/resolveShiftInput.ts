@@ -15,6 +15,7 @@
  */
 import type { WorkShift } from "./WorkShift.js";
 import type { ShiftCell } from "./MonthlyStaffSchedule.js";
+import type { DutyType } from "./DutyType.js";
 
 /** 休みを表す入力語（大文字小文字は無視） */
 const DAY_OFF_WORDS = ["yasumi", "kyuu", "kyu", "kyuujitsu", "off", "休", "やすみ"];
@@ -55,6 +56,7 @@ export function resolveShiftInput(
 export type ShiftSuggestion =
   | { kind: "work"; shift: WorkShift }
   | { kind: "day-off"; reason?: string }
+  | { kind: "duty"; dutyType: DutyType }
   | { kind: "undecided" };
 
 /** その勤務帯が入力（前方一致）の候補になるか */
@@ -96,5 +98,45 @@ export function suggestShiftInputs(
   // 何か打ち込んでいる最中は勤務帯を選びに来ているので候補に混ぜない。
   if (input === "") out.push({ kind: "undecided" });
 
+  return out;
+}
+
+/** DutyType が入力（前方一致）の候補になるか */
+function dutyMatchesPrefix(dt: DutyType, input: string): boolean {
+  if (/^\d+$/.test(input)) {
+    return dt.startHour != null && String(dt.startHour).startsWith(input);
+  }
+  return (
+    dt.id.toLowerCase().startsWith(input) ||
+    dt.name.startsWith(input) ||
+    dt.shortName.toLowerCase().startsWith(input) ||
+    dt.aliases.some((a) => a.toLowerCase().startsWith(input))
+  );
+}
+
+/**
+ * DutyType[] から入力候補を組み立てる（行政版）。
+ * 在席の勤務帯を先に、不在（休暇・研修等）をその後に並べ、末尾に「未定」。
+ */
+export function suggestDutyInputs(
+  raw: string,
+  dutyTypes: DutyType[],
+): ShiftSuggestion[] {
+  const input = raw.trim().toLowerCase();
+  const present: ShiftSuggestion[] = [];
+  const absent: ShiftSuggestion[] = [];
+
+  for (const dt of dutyTypes) {
+    if (input === "" || dutyMatchesPrefix(dt, input)) {
+      if (dt.present) {
+        present.push({ kind: "duty", dutyType: dt });
+      } else {
+        absent.push({ kind: "duty", dutyType: dt });
+      }
+    }
+  }
+
+  const out: ShiftSuggestion[] = [...present, ...absent];
+  if (input === "") out.push({ kind: "undecided" });
   return out;
 }

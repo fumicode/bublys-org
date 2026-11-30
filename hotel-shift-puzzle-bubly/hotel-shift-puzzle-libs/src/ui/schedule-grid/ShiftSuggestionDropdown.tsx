@@ -1,9 +1,8 @@
-import { FC, useRef, useState } from "react";
+import { FC } from "react";
 import styled from "styled-components";
 import { Popper } from "@mui/material";
 import type {
   ConstraintViolation,
-  DayOffType,
   ShiftCell,
   ShiftSuggestion,
   WorkShift,
@@ -48,8 +47,6 @@ type ShiftSuggestionDropdownProps = {
   onPick: (s: ShiftSuggestion) => void;
   /** 選択肢の「入れたときのセルの姿」。 */
   faceOf: (s: ShiftSuggestion) => ShiftOptionFace;
-  /** 休みの種別（行政用。空なら種別なし＝ホテル）。ホバーでサブメニューを展開する */
-  dayOffTypes?: readonly DayOffType[];
 };
 
 /**
@@ -66,6 +63,19 @@ type ShiftSuggestionDropdownProps = {
  * 違反が出る選択肢も消さず・押せなくもしない（入れたら違反として出る、がルール。#216）。
  * 並び順もハイライトの初期位置（先頭）も変えない。
  */
+/** duty suggestions の在席→不在の区切り位置を返す（-1 = 区切り不要） */
+function dutySeparatorIndex(suggestions: ShiftSuggestion[]): number {
+  let lastPresent = -1;
+  for (let i = 0; i < suggestions.length; i++) {
+    const s = suggestions[i];
+    if (s.kind === "duty" && s.dutyType.present) lastPresent = i;
+  }
+  if (lastPresent < 0) return -1;
+  const next = suggestions[lastPresent + 1];
+  if (next && next.kind === "duty" && !next.dutyType.present) return lastPresent;
+  return -1;
+}
+
 export const ShiftSuggestionDropdown: FC<ShiftSuggestionDropdownProps> = ({
   open,
   anchorEl,
@@ -73,61 +83,61 @@ export const ShiftSuggestionDropdown: FC<ShiftSuggestionDropdownProps> = ({
   activeIndex,
   onPick,
   faceOf,
-  dayOffTypes,
-}) => (
-  <Popper
-    open={open && !!anchorEl && suggestions.length > 0}
-    anchorEl={anchorEl}
-    placement="bottom-start"
-    style={{ zIndex: 1300 }}
-  >
-    <StyledList>
-      {suggestions.map((s, i) =>
-        s.kind === "day-off" && dayOffTypes && dayOffTypes.length > 0 ? (
-          <DayOffOptionRow
-            key="day-off"
-            suggestion={s}
-            face={faceOf(s)}
-            active={i === activeIndex}
-            onPick={onPick}
-            dayOffTypes={dayOffTypes}
-          />
-        ) : (
+}) => {
+  const sepIdx = dutySeparatorIndex(suggestions);
+  return (
+    <Popper
+      open={open && !!anchorEl && suggestions.length > 0}
+      anchorEl={anchorEl}
+      placement="bottom-start"
+      style={{ zIndex: 1300 }}
+    >
+      <StyledList>
+        {suggestions.map((s, i) => (
           <ShiftOptionRow
-            key={s.kind === "work" ? s.shift.id : s.kind}
+            key={s.kind === "work" ? s.shift.id : s.kind === "duty" ? s.dutyType.id : s.kind}
             suggestion={s}
             face={faceOf(s)}
             active={i === activeIndex}
             onPick={() => onPick(s)}
+            separator={i === sepIdx}
           />
-        )
-      )}
-    </StyledList>
-  </Popper>
-);
+        ))}
+      </StyledList>
+    </Popper>
+  );
+};
 
 type ShiftOptionRowProps = {
   suggestion: ShiftSuggestion;
   face: ShiftOptionFace;
   active: boolean;
   onPick: () => void;
+  /** 在席→不在の区切り線をこの行の下に描く */
+  separator?: boolean;
 };
 
 /** 選択肢1行（セルの姿・名前・違反の文） */
-const ShiftOptionRow: FC<ShiftOptionRowProps> = ({ suggestion: s, face, active, onPick }) => {
+const ShiftOptionRow: FC<ShiftOptionRowProps> = ({ suggestion: s, face, active, onPick, separator }) => {
   const name =
-    s.kind === "work" ? s.shift.name : s.kind === "day-off" ? "休み" : "未定（クリア）";
+    s.kind === "work"
+      ? s.shift.name
+      : s.kind === "duty"
+        ? s.dutyType.name
+        : s.kind === "day-off"
+          ? "休み"
+          : "未定（クリア）";
 
   let className = "e-option";
   if (active) className += " is-active";
   if (face.proposed) className += " is-proposed";
   if (s.kind === "undecided") className += " is-clear";
+  if (separator) className += " is-separator";
 
   return (
     <div
       className={className}
       title={face.messages.length > 0 ? face.messages.join("\n") : undefined}
-      // クリックでグリッドの blur → 確定前に消えるのを防ぎ、確実に適用する
       onMouseDown={(e) => e.preventDefault()}
       onClick={onPick}
     >
@@ -144,8 +154,10 @@ const ShiftOptionRow: FC<ShiftOptionRowProps> = ({ suggestion: s, face, active, 
       <span className="e-text">
         <span className="e-name">{name}</span>
         {s.kind === "work" && <span className="e-sub">{s.shift.startTimeLabel}</span>}
+        {s.kind === "duty" && s.dutyType.timeRangeLabel && (
+          <span className="e-sub">{s.dutyType.timeRangeLabel}</span>
+        )}
         {face.proposed && <span className="e-proposed-label">提案</span>}
-        {/* 違反は短い要約だけを添える（詳しい文は行の title でホバー表示） */}
         {face.labels.length > 0 && (
           <span className="e-violation">{face.labels.join("・")}</span>
         )}
@@ -153,108 +165,6 @@ const ShiftOptionRow: FC<ShiftOptionRowProps> = ({ suggestion: s, face, active, 
     </div>
   );
 };
-
-/** 休み行（ホバーでサブメニューを展開し、種別を選べる） */
-const DayOffOptionRow: FC<{
-  suggestion: ShiftSuggestion;
-  face: ShiftOptionFace;
-  active: boolean;
-  onPick: (s: ShiftSuggestion) => void;
-  dayOffTypes: readonly DayOffType[];
-}> = ({ suggestion, face, active, onPick, dayOffTypes }) => {
-  const rowRef = useRef<HTMLDivElement>(null);
-  const [subOpen, setSubOpen] = useState(false);
-
-  let className = "e-option e-has-sub";
-  if (active) className += " is-active";
-
-  return (
-    <div
-      ref={rowRef}
-      className={className}
-      onMouseEnter={() => setSubOpen(true)}
-      onMouseLeave={() => setSubOpen(false)}
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={() => onPick(suggestion)}
-    >
-      <span className="e-face-frame">
-        <CellFace
-          cell={face.cell}
-          shift={face.shift}
-          wishEntries={face.wishEntries}
-          violationMarks={face.marks}
-          wishViolation={face.wishViolation}
-          cellClassName="is-option-face"
-        />
-      </span>
-      <span className="e-text">
-        <span className="e-name">休み</span>
-        <span className="e-sub-arrow">▸</span>
-      </span>
-      <Popper
-        open={subOpen}
-        anchorEl={rowRef.current}
-        placement="right-start"
-        style={{ zIndex: 1301 }}
-      >
-        <StyledSubMenu
-          onMouseEnter={() => setSubOpen(true)}
-          onMouseLeave={() => setSubOpen(false)}
-        >
-          {dayOffTypes.map((t) => (
-            <div
-              key={t.id}
-              className="e-sub-option"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={(e) => {
-                e.stopPropagation();
-                onPick({ kind: "day-off", reason: t.shortName });
-              }}
-            >
-              <span className="e-sub-short">{t.shortName}</span>
-              <span className="e-sub-name">{t.name}</span>
-            </div>
-          ))}
-        </StyledSubMenu>
-      </Popper>
-    </div>
-  );
-};
-
-const StyledSubMenu = styled("div")`
-  margin-left: 2px;
-  min-width: 100px;
-  max-height: 300px;
-  overflow-y: auto;
-  padding: 3px;
-  background: #fff;
-  border-radius: 6px;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.16), 0 1px 2px rgba(0, 0, 0, 0.12);
-  font-size: 12px;
-
-  .e-sub-option {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    height: 28px;
-    padding: 0 8px;
-    border-radius: 4px;
-    cursor: pointer;
-    &:hover {
-      background: #e8f0fe;
-    }
-  }
-  .e-sub-short {
-    flex: none;
-    min-width: 32px;
-    font-weight: 600;
-    color: #424242;
-  }
-  .e-sub-name {
-    color: #757575;
-    font-size: 11px;
-  }
-`;
 
 const StyledList = styled.div`
   ${cellFaceStyles}
@@ -291,6 +201,11 @@ const StyledList = styled.div`
     border-top: 1px solid #eee;
     border-radius: 0 0 4px 4px;
     color: #757575;
+  }
+  .e-option.is-separator {
+    margin-bottom: 2px;
+    border-bottom: 1px solid #e0e0e0;
+    border-radius: 4px 4px 0 0;
   }
 
   /* セルの姿（CellFace）を縮めて置く。操作は行が受けるので、中の印・円は押せなくする */
