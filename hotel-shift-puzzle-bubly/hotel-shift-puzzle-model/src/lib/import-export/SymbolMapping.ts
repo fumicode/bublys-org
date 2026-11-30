@@ -4,16 +4,17 @@
  * Excelの勤務表で使われる記号（「週」「年」「B」「①」など）と、
  * ドメインの概念（DAY_OFF・シフト希望のオプションキー）を対応づける。
  *
- * 形態（StoreFormat）がデフォルトのテーブルを出し、課（Store）ごとに独自版を持てる。
- * 将来的にはUIで記号の追加・編集・削除ができるようにする。
+ * 行政版では DutyTypeSet から自動生成する（buildSymbolMappingFromDutyTypeSet）。
+ * 個別の DutyType からは導出できない曖昧希望（①ｏｒ②）や確定休み（週か代）は
+ * extraEntries として追加する。
  *
  * state は SymbolEntryPlain[] で、子を持たない平坦な構造なので state がそのまま plain を兼ねる。
  * 不変。更新メソッドは新しいインスタンスを返す。
  */
 
 import type { ShiftWishPreference } from "../schedule/StaffMonthlyShiftWish.js";
-import type { DayOffType } from "../schedule/DayOffType.js";
-import type { WorkShift } from "../schedule/WorkShift.js";
+import type { DutyTypeSet } from "../schedule/DutyTypeSet.js";
+import type { DutyType } from "../schedule/DutyType.js";
 
 // ========== 記号の解釈結果 ==========
 
@@ -37,7 +38,7 @@ export type WishOption = {
   preference: ShiftWishPreference;
 };
 
-// ========== 記号定義（plain = state。子を持たないのでそのまま） ==========
+// ========== 記号定義 ==========
 
 export type SymbolEntryPlain = {
   /** Excel上の記号（"週"、"年"、"B"、"①or②" など） */
@@ -47,9 +48,6 @@ export type SymbolEntryPlain = {
   /** 人が読む説明 */
   label: string;
 };
-
-/** @deprecated SymbolEntryPlain を使う */
-export type SymbolEntry = SymbolEntryPlain;
 
 // ========== state ==========
 
@@ -81,7 +79,23 @@ export class SymbolMapping {
 
   /** 記号を解釈する。見つからなければ undefined */
   interpret(symbol: string): SymbolInterpretation | undefined {
-    return this.bySymbol.get(symbol.trim())?.interpretation;
+    const trimmed = symbol.trim();
+
+    // 完全一致（1つの記号 or 事前登録された確定休み）
+    const exact = this.bySymbol.get(trimmed)?.interpretation;
+    if (exact) return exact;
+
+    // カンマ区切り・or 区切りで複数の DutyType shortName を並べた希望
+    const parts = splitMultiWish(trimmed);
+    if (parts.length < 2) return undefined;
+
+    const options: WishOption[] = [];
+    for (const part of parts) {
+      const entry = this.bySymbol.get(part);
+      if (!entry || entry.interpretation.kind !== "wish") return undefined;
+      options.push(...entry.interpretation.options);
+    }
+    return { kind: "wish", options };
   }
 
   /** 確定休みの記号か */
@@ -169,86 +183,83 @@ export class SymbolMapping {
   }
 }
 
-// ========== DayOffTypeSet + WorkShiftSet → 記号テーブル生成 ==========
+// ========== 複数希望の区切り ==========
 
-const want = (optionKey: string): WishOption => ({
-  optionKey,
-  preference: "want",
-});
+/** カンマ・or・ｏｒ で区切って各 shortName を返す。区切れなければ空配列 */
+function splitMultiWish(text: string): string[] {
+  // カンマ区切り（半角・全角）
+  if (text.includes(",") || text.includes("，")) {
+    return text.split(/[,，]/).map((s) => s.trim()).filter(Boolean);
+  }
+  // or / ｏｒ 区切り（旧形式の互換）
+  if (/(?:or|ｏｒ)/.test(text)) {
+    return text.split(/or|ｏｒ/).map((s) => s.trim()).filter(Boolean);
+  }
+  return [];
+}
+
+// ========== DutyTypeSet からの自動生成 ==========
+
+/** DutyType の id から希望オプションキーを作る。行政版の希望は全部この形式 */
+export const dutyWishKey = (dutyTypeId: string): string => `duty:${dutyTypeId}`;
 
 /**
- * DayOffTypeSet と WorkShiftSet から SymbolEntry を組み立てる。
- * shortName を Excel 記号として使い、wish option key に変換する。
- * ユーザーが設定した内容がそのまま記号辞書になる。
+ * DutyType 1つから SymbolEntryPlain を生成する。
+ * optionKey は在席/不在を問わず `duty:<id>` で統一する。
  */
-export function buildSymbolEntries(
-  dayOffTypes: readonly DayOffType[],
-  workShifts: readonly WorkShift[],
+function entryFromDutyType(dt: DutyType): SymbolEntryPlain {
+  const timeNote = dt.timeRangeLabel ? `（${dt.timeRangeLabel}）` : "";
+  return {
+    symbol: dt.shortName,
+    interpretation: {
+      kind: "wish",
+      options: [{ optionKey: dutyWishKey(dt.id), preference: "want" }],
+    },
+    label: `${dt.name}${timeNote}`,
+  };
+}
+
+/**
+ * DutyTypeSet から SymbolEntryPlain[] を自動生成する。
+ * 各 DutyType の shortName が記号になり、aliases があればそれも同じ解釈で追加する。
+ */
+export function buildSymbolEntriesFromDutyTypeSet(
+  set: DutyTypeSet,
 ): SymbolEntryPlain[] {
   const entries: SymbolEntryPlain[] = [];
-
-  for (const t of dayOffTypes) {
-    entries.push({
-      symbol: t.shortName,
-      interpretation: { kind: "wish", options: [want(`day-off:${t.shortName}`)] },
-      label: t.name,
-    });
+  for (const dt of set.types) {
+    const primary = entryFromDutyType(dt);
+    entries.push(primary);
+    for (const alias of dt.aliases) {
+      entries.push({ ...primary, symbol: alias });
+    }
   }
-
-  for (const s of workShifts) {
-    if (!s.shortName) continue;
-    entries.push({
-      symbol: s.shortName,
-      interpretation: { kind: "wish", options: [want(`work:${s.name}`)] },
-      label: s.endTimeLabel
-        ? `${s.name}（${s.startTimeLabel}〜${s.endTimeLabel}）`
-        : `${s.name}（${s.startTimeLabel}〜）`,
-    });
-  }
-
   return entries;
 }
 
 /**
- * buildSymbolEntries の結果 + 追加エントリから SymbolMapping を作る。
- * extraEntries は複合記号（"①ｏｒ②" 等）のようにセットから導出できないものを渡す。
+ * DutyTypeSet から SymbolMapping を生成する。
+ * 各 DutyType の shortName が記号になる。カンマ/or 区切りの複数希望は
+ * interpret が自動で分割するので、組み合わせエントリの事前登録は不要。
+ * extraEntries には確定休み（週か代）など DutyType の希望では表せないものだけ渡す。
  */
-export function buildSymbolMapping(
-  dayOffTypes: readonly DayOffType[],
-  workShifts: readonly WorkShift[],
-  extraEntries?: readonly SymbolEntryPlain[],
+export function buildSymbolMappingFromDutyTypeSet(
+  set: DutyTypeSet,
+  extraEntries: readonly SymbolEntryPlain[] = [],
 ): SymbolMapping {
-  const entries = buildSymbolEntries(dayOffTypes, workShifts);
-  if (extraEntries) entries.push(...extraEntries);
-  return new SymbolMapping({ entries });
+  return new SymbolMapping({
+    entries: [...buildSymbolEntriesFromDutyTypeSet(set), ...extraEntries],
+  });
 }
 
-// ========== 行政版の特殊記号（セットから導出できないもの） ==========
+// ========== 行政版のデフォルト ==========
 
 /**
- * セットから導出できない特殊エントリ（複合記号・曖昧記号・確定休み）。
- * 将来はユーザーが SymbolMapping バブルで追加・編集できるようにする。
+ * DutyTypeSet からは導出できない追加エントリ。
+ * 組み合わせ希望（①or②）は interpret のカンマ/or 区切り解釈で自動処理されるため、
+ * ここには確定休みなど DutyType の希望では表せないエントリだけを置く。
  */
 export const GOVERNMENT_EXTRA_SYMBOL_ENTRIES: readonly SymbolEntryPlain[] = [
-  // 曖昧な希望（複数の want）
-  {
-    symbol: "①ｏｒ②",
-    interpretation: { kind: "wish", options: [want("work:①勤務"), want("work:②勤務")] },
-    label: "①または②勤務",
-  },
-  {
-    symbol: "①or②",
-    interpretation: { kind: "wish", options: [want("work:①勤務"), want("work:②勤務")] },
-    label: "①または②勤務",
-  },
-  {
-    symbol: "年or週",
-    interpretation: {
-      kind: "wish",
-      options: [want("day-off:年")],
-    },
-    label: "年休または週休",
-  },
   {
     symbol: "週か代",
     interpretation: { kind: "confirmed-day-off", reason: "weekly" },
@@ -257,22 +268,12 @@ export const GOVERNMENT_EXTRA_SYMBOL_ENTRIES: readonly SymbolEntryPlain[] = [
 ];
 
 /**
- * @deprecated buildSymbolMapping(dayOffTypes, workShifts, extraEntries) を使う。
- * 既存コードの互換用に残す。
+ * 行政版のデフォルト SymbolMapping。
+ * createGovernmentDutyTypeSet のプリセットから自動生成し、追加エントリを足す。
  */
-export { GOVERNMENT_EXTRA_SYMBOL_ENTRIES as GOVERNMENT_SYMBOL_ENTRIES };
+import { createGovernmentDutyTypeSet } from "../schedule/DutyTypeSet.js";
 
-// ========== 互換用: プリセットから組み立てた行政版デフォルト ==========
-
-import { createGovernmentDayOffTypeSet } from "../schedule/DayOffTypeSet.js";
-import { createGovernmentWorkShiftSet } from "../schedule/WorkShiftSet.js";
-
-/**
- * @deprecated 呼び出し側で buildSymbolMapping(dayOffTypes, workShifts, extraEntries) を使う。
- * テスト・既存コードの移行完了まで残す。
- */
-export const GOVERNMENT_SYMBOL_MAPPING: SymbolMapping = buildSymbolMapping(
-  createGovernmentDayOffTypeSet("").types,
-  createGovernmentWorkShiftSet("").shifts,
+export const GOVERNMENT_SYMBOL_MAPPING = buildSymbolMappingFromDutyTypeSet(
+  createGovernmentDutyTypeSet("_symbol-mapping"),
   GOVERNMENT_EXTRA_SYMBOL_ENTRIES,
 );
