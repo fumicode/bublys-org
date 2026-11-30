@@ -17,6 +17,7 @@ import {
   StaffMonthlyShiftWish,
   ConstraintSet,
   ConfirmedSchedule,
+  DutyTypeSet,
   type SchedulePeriod,
   fulfillWishesStep,
   makeSatisfyLeaderRulesStep,
@@ -29,8 +30,6 @@ import {
   type AutoShiftStep,
   type ScheduleRepair,
   type ShiftCell,
-  DayOffTypeSet,
-  createGovernmentDayOffTypeSet,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { useAppStore } from "@bublys-org/state-management";
 import { ScheduleGridView } from "../ui/ScheduleGridView.js";
@@ -90,7 +89,7 @@ import {
 } from "./recordScheduleEdit.js";
 import {
   WORKSHIFT_SET_TYPE,
-  DAY_OFF_TYPE_SET_TYPE,
+  DUTY_TYPE_SET_TYPE,
   SCHEDULE_TYPE,
   WORKING_STAFF_GROUP_TYPE,
   SCHEDULE_RESERVATION_INFO_TYPE,
@@ -170,8 +169,6 @@ type ScheduleGridProps = {
   onOpenReview?: () => void;
   /** 前月の振り返りバブルの URL を作る（前月の勤務表IDを渡す）。引き継ぎ欄から開く */
   precedingReviewUrl?: (scheduleId: string) => string;
-  /** 休みの種別（行政用）。ドロップダウンのサブメニューに出す */
-  dayOffTypes?: readonly import("@bublys-org/hotel-shift-puzzle-model").DayOffType[];
 };
 
 /** 新しい責任者ルールの一意キーを生成する。 */
@@ -200,7 +197,6 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   reviewUrl,
   onOpenReview,
   precedingReviewUrl,
-  dayOffTypes,
 }) => {
   const store = useAppStore();
   const { scope } = useScheduleHistory();
@@ -239,11 +235,9 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   // storeId は人に見せない。見せるのは店舗の名前（記録が無ければ ID のまま）
   const resolvedStore = useStore(schedule?.storeId);
   const storeName = resolvedStore?.name ?? "";
-  // 勤務表ごとの休み種別セット（世界線に載っていれば使う。なければ形態から推定）
-  const dayOffTypeSet = useObject<DayOffTypeSet>(DAY_OFF_TYPE_SET_TYPE, scheduleId);
-  const resolvedDayOffTypes = dayOffTypes
-    ?? (dayOffTypeSet && dayOffTypeSet.types.length > 0 ? dayOffTypeSet.types : undefined)
-    ?? (resolvedStore?.format.id === "government" ? createGovernmentDayOffTypeSet("").types : undefined);
+  // この勤務表の勤務区分セット（行政版で使う。DutyTypeSet から希望表示・ドロップダウンを導出）
+  const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, scheduleId);
+  const dutyTypes = useMemo(() => dutyTypeSet?.types, [dutyTypeSet]);
 
   // ----- 部署フィルタ / グルーピング状態 -----
   const [groupByDept, setGroupByDept] = useState(false);
@@ -1085,7 +1079,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           forcedCellOf={forcedCellOf}
           isDeadCell={isDeadCell}
           onApproveForced={handleApproveForced}
-          dayOffTypes={resolvedDayOffTypes}
+          dutyTypes={dutyTypes}
         />
       </div>
 

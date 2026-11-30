@@ -8,8 +8,9 @@ import {
   StaffMonthlyShiftWish,
   WorkingStaffGroup,
   WorkShiftSet,
-  DayOffTypeSet,
-  buildSymbolMapping,
+  DutyTypeSet,
+  GOVERNMENT_SYMBOL_MAPPING,
+  buildSymbolMappingFromDutyTypeSet,
   GOVERNMENT_EXTRA_SYMBOL_ENTRIES,
   legendToShiftIds,
   toWareki,
@@ -40,7 +41,7 @@ import {
   WORKING_STAFF_GROUP_TYPE,
   STAFF_SHIFT_WISH_TYPE,
   WORKSHIFT_SET_TYPE,
-  DAY_OFF_TYPE_SET_TYPE,
+  DUTY_TYPE_SET_TYPE,
 } from "../objects/hotelObjects.js";
 
 export const ShiftExcelPanel: FC<{
@@ -60,17 +61,17 @@ const ShiftExcelPanelInner: FC<{
   const staffGroup = useObject<WorkingStaffGroup>(WORKING_STAFF_GROUP_TYPE, scheduleId);
   const allWishes = useObjects<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
-  const dayOffTypeSet = useObject<DayOffTypeSet>(DAY_OFF_TYPE_SET_TYPE, scheduleId);
+  const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, scheduleId);
   const resolvedStore = useStore(schedule?.storeId);
   const isGovernment = resolvedStore?.format.id === "government";
 
+  // 行政版: 勤務表の DutyTypeSet から SymbolMapping を組み立てる。
+  // DutyTypeSet がまだ無い（旧勤務表など）場合はグローバルデフォルトにフォールバック。
   const symbolMapping = useMemo(
-    () => buildSymbolMapping(
-      dayOffTypeSet?.types ?? [],
-      workShiftSet?.shifts ?? [],
-      GOVERNMENT_EXTRA_SYMBOL_ENTRIES,
-    ),
-    [dayOffTypeSet, workShiftSet],
+    () => dutyTypeSet
+      ? buildSymbolMappingFromDutyTypeSet(dutyTypeSet, GOVERNMENT_EXTRA_SYMBOL_ENTRIES)
+      : GOVERNMENT_SYMBOL_MAPPING,
+    [dutyTypeSet],
   );
 
   const staffList = useMemo(
@@ -332,8 +333,6 @@ const ShiftExcelPanelInner: FC<{
           if (!day) return undefined;
           return schedule.getAssignment(staffId, day)?.dayOffReason;
         },
-        shiftNameOf: (shiftId: string) =>
-          workShiftSet?.shifts.find((s) => s.id === shiftId)?.name,
       };
 
       downloadShiftExcel(formatInput, { mapping: symbolMapping });
@@ -346,7 +345,7 @@ const ShiftExcelPanelInner: FC<{
     } finally {
       setBusy(false);
     }
-  }, [schedule, staffList, allWishes, workShiftSet, symbolMapping]);
+  }, [schedule, staffList, allWishes, symbolMapping]);
 
   const handleTemplateExport = useCallback(() => {
     if (!schedule) return;
@@ -387,8 +386,6 @@ const ShiftExcelPanelInner: FC<{
           if (!day) return undefined;
           return schedule.getAssignment(staffId, day)?.dayOffReason;
         },
-        shiftNameOf: (shiftId: string) =>
-          workShiftSet?.shifts.find((s) => s.id === shiftId)?.name,
       };
 
       const storedTemplate = loadTemplate("government");
@@ -409,7 +406,7 @@ const ShiftExcelPanelInner: FC<{
     } finally {
       setBusy(false);
     }
-  }, [schedule, staffList, staffGroup, workShiftSet, resolvedStore, symbolMapping]);
+  }, [schedule, staffList, staffGroup, symbolMapping, resolvedStore]);
 
   return (
     <ShiftExcelView
