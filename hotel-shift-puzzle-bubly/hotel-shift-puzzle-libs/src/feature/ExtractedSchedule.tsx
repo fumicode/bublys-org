@@ -136,8 +136,8 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
   // 表示用の violations（抽出ビュー向けに絞った一覧）とは別物。
   const allConstraints = useMemo(
     () =>
-      scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup }),
-    [constraints, workShifts, wishByStaff, staffGroup]
+      scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, dutyTypes }),
+    [constraints, workShifts, wishByStaff, staffGroup, dutyTypes]
   );
 
   // 自動シフトコマンド（抽出ビュー）。相方裏コマンドは廃止したので「希望を叶える」のみ。

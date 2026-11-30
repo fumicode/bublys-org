@@ -521,7 +521,8 @@ export const MODEL_GRAPH: ModelGraph = {
         {
           "name": "modelConstraints",
           "params": [
-            "shiftIdsOf"
+            "shiftIdsOf",
+            "dutyTypes"
           ],
           "returns": "ScheduleConstraint[]",
           "isStatic": false,

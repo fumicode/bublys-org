@@ -379,8 +379,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   // 自動シフトも同じリストを使う（置くたびに、これに新しい違反が出ないかを見る）。
   const allConstraints = useMemo(
     () =>
-      scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup }),
-    [workShifts, constraints, wishByStaff, staffGroup]
+      scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, dutyTypes }),
+    [workShifts, constraints, wishByStaff, staffGroup, dutyTypes]
   );
 
   /**
@@ -786,6 +786,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
       workShifts,
       wishByStaff: wishByStaffForApex,
       staffGroup,
+      dutyTypes,
     });
 
     const draft = buildReview({

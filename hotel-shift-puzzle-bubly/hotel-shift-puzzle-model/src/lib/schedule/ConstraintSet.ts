@@ -220,12 +220,15 @@ export class ConstraintSet {
    * 集計行の目標として見せ、自動シフトの「必要人数を埋める」が勤務表の必要人数を直接読む。
    * 担当勤務帯名 → 勤務帯ID群の解決は勤務表側の事情なので shiftIdsOf で受ける。
    */
-  modelConstraints(shiftIdsOf: (shiftName: string) => string[]): ScheduleConstraint[] {
+  modelConstraints(
+    shiftIdsOf: (shiftName: string) => string[],
+    dutyTypes?: readonly import("./DutyType.js").DutyType[],
+  ): ScheduleConstraint[] {
     return [
       new MaxConsecutiveWorkdaysConstraint(this.maxConsecutiveWorkdays),
       ...this.leaderConstraints(shiftIdsOf),
       ...this.intervalConstraints(shiftIdsOf),
-      new MinMonthlyDayOffConstraint(this.minMonthlyDayOff),
+      new MinMonthlyDayOffConstraint(this.minMonthlyDayOff, dutyTypes),
       new MaxDayOffPerDayConstraint(this.maxDayOffPerDay),
     ];
   }

@@ -13,6 +13,7 @@ import {
   MonthlyStaffSchedule,
   StaffMonthlyShiftWish,
   ConstraintSet,
+  DutyTypeSet,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { ConstraintViolationView } from "../ui/ConstraintViolationView.js";
 import { useObject, useObjects } from "../objects/repository.js";
@@ -21,6 +22,7 @@ import {
   SCHEDULE_TYPE,
   CONSTRAINT_SET_TYPE,
   STAFF_SHIFT_WISH_TYPE,
+  DUTY_TYPE_SET_TYPE,
 } from "../objects/hotelObjects.js";
 import { scheduleConstraintsOf } from "./scheduleConstraints.js";
 import { ScheduleWorld } from "./ScheduleWorld.js";
@@ -43,6 +45,8 @@ const ScheduleViolationViewBody: FC<Props> = ({ scheduleId, violationKey }) => {
     CONSTRAINT_SET_TYPE,
     scheduleId
   );
+  const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, scheduleId);
+  const dutyTypes = useMemo(() => dutyTypeSet?.types, [dutyTypeSet]);
 
   // グリッドと同じ制約セット（連勤＋責任者＋シフト希望＋可能勤務帯）で再計算して、key で該当違反を引く。
   // 集約から解決するので、責任者の日単位違反も同じ key で復元できる。
@@ -51,10 +55,10 @@ const ScheduleViolationViewBody: FC<Props> = ({ scheduleId, violationKey }) => {
     const wishByStaff = wishesOfPeriod(allWishes, schedule.period);
     return schedule
       .checkConstraints(
-        scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup })
+        scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, dutyTypes })
       )
       .find((v) => v.key === violationKey);
-  }, [schedule, allWishes, workShifts, constraints, staffGroup, violationKey]);
+  }, [schedule, allWishes, workShifts, constraints, staffGroup, dutyTypes, violationKey]);
 
   if (!schedule) {
     return <div style={{ padding: 16, color: "#666" }}>勤務表を読み込み中…</div>;
