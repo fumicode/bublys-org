@@ -101,6 +101,41 @@ export function suggestShiftInputs(
   return out;
 }
 
+/**
+ * DutyType[] を使ったキーボード入力の確定解決（行政版）。
+ * shortName・名前・別名・開始時刻の完全一致で ShiftCell に変換する。
+ */
+export function resolveDutyInput(
+  raw: string,
+  dutyTypes: readonly DutyType[],
+): ShiftCell | undefined {
+  const trimmed = raw.trim();
+  const input = trimmed.toLowerCase();
+  if (input === "") return undefined;
+
+  // 数字 → 開始時刻(時)が一致する勤務区分（在席のみ）
+  if (/^\d{1,2}$/.test(input)) {
+    const hour = Number(input);
+    const byHour = dutyTypes.find((dt) => dt.present && dt.startHour === hour);
+    return byHour
+      ? { kind: "work", shiftId: byHour.id }
+      : undefined;
+  }
+
+  // shortName / 名前 / ID / 別名 で一致
+  const match = dutyTypes.find(
+    (dt) =>
+      dt.shortName.toLowerCase() === input ||
+      dt.name === trimmed ||
+      dt.id.toLowerCase() === input ||
+      dt.aliases.some((a) => a.toLowerCase() === input)
+  );
+  if (!match) return undefined;
+  return match.present
+    ? { kind: "work", shiftId: match.id }
+    : { kind: "day-off", reason: match.shortName };
+}
+
 /** DutyType が入力（前方一致）の候補になるか */
 function dutyMatchesPrefix(dt: DutyType, input: string): boolean {
   if (/^\d+$/.test(input)) {
