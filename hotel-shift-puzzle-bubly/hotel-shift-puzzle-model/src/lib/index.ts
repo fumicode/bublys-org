@@ -26,6 +26,8 @@ export * from './schedule/WorkShiftSet.js';
 // 勤務区分（行政版の統一モデル。勤務帯も休暇も不在勤務もすべて DutyType で表す）
 export * from './schedule/DutyType.js';
 export * from './schedule/DutyTypeSet.js';
+// 勤務区分ベースの休み集計（カテゴリ別寄与量の合算）
+export * from './schedule/dutyTally.js';
 export * from './schedule/ShiftAssignment.js';
 export * from './schedule/resolveShiftInput.js';
 // セルのコピー・貼り付け（値のみ＝位置で / オブジェクトとして＝人と日で）

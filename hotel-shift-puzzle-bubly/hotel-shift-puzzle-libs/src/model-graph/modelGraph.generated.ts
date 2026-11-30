@@ -966,6 +966,7 @@ export const MODEL_GRAPH: ModelGraph = {
         "timeRangeLabel",
         "present",
         "tallyContributions",
+        "isFullDay",
         "aliases"
       ],
       "methods": [
@@ -4608,7 +4609,7 @@ export const MODEL_GRAPH: ModelGraph = {
   ],
   "diagnostics": {
     "sourceRoot": "hotel-shift-puzzle-bubly/hotel-shift-puzzle-model/src/lib",
-    "fileCount": 61,
+    "fileCount": 62,
     "classesWithoutState": [
       "AllowedShiftConstraint",
       "CalendarMonthRule",

@@ -19,6 +19,8 @@ export type TallyContribution = {
   category: string;
   /** 寄与量（1.0 = 全日, 0.5 = 半日） */
   weight: number;
+  /** 「計」列に算入するか。省略時は true（月間休暇日数の比較対象になる） */
+  countsTowardTotal?: boolean;
 };
 
 export type DutyTypeState = {
@@ -149,6 +151,11 @@ export class DutyType {
 
   get tallyContributions(): readonly TallyContribution[] {
     return this.state.tallyContributions;
+  }
+
+  /** 1日分の勤務区分か（半日型＝寄与量が 1 未満のものを含む場合は false） */
+  get isFullDay(): boolean {
+    return this.state.tallyContributions.every((c) => c.weight >= 1.0);
   }
 
   /** 入力用の別名 */

@@ -286,7 +286,7 @@ export function useCellKeyboardEditing({
   const suggestions: ShiftSuggestion[] =
     staffSelection && inputBuffer !== null
       ? (dutyTypes && dutyTypes.length > 0
-          ? suggestDutyInputs(inputBuffer, dutyTypes)
+          ? suggestDutyInputs(inputBuffer, dutyTypes.filter((t) => t.isFullDay))
           : suggestShiftInputs(inputBuffer, shiftOptions))
       : [];
   // 候補が減ったときに範囲外を指さないようクランプ

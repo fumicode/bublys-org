@@ -128,15 +128,19 @@ export class DutyTypeSet {
 
 /** 行政用の集計カテゴリ定数 */
 export const GOV_TALLY = {
-  WEEKLY_REST: "週休",
+  WEEKLY_REST: "週",
   HOLIDAY_SUBSTITUTE: "祝・代",
   ANNUAL_LEAVE: "年休",
-  EXCHANGE: "振替",
-  REST: "休",
 } as const;
 
-function tally(category: string, weight = 1.0): TallyContribution {
-  return { category, weight };
+function tally(
+  category: string,
+  weight = 1.0,
+  countsTowardTotal = true,
+): TallyContribution {
+  return countsTowardTotal
+    ? { category, weight }
+    : { category, weight, countsTowardTotal: false };
 }
 
 /** 行政用の既定の勤務区分セット */
@@ -220,7 +224,7 @@ export function createGovernmentDutyTypeSet(id: string): DutyTypeSet {
     }),
     DutyType.of("annual-leave", "年次有給休暇", "年", {
       present: false,
-      tallyContributions: [tally(GOV_TALLY.ANNUAL_LEAVE)],
+      tallyContributions: [tally(GOV_TALLY.ANNUAL_LEAVE, 1.0, false)],
     }),
     DutyType.of("substitute", "代休", "代", {
       present: false,
@@ -228,37 +232,31 @@ export function createGovernmentDutyTypeSet(id: string): DutyTypeSet {
     }),
     DutyType.of("exchange", "振替休日", "振", {
       present: false,
-      tallyContributions: [tally(GOV_TALLY.EXCHANGE)],
     }),
     DutyType.of("summer-leave", "夏季休暇", "夏", {
       present: false,
-      tallyContributions: [tally(GOV_TALLY.REST)],
     }),
     DutyType.of("care-leave", "介護休暇", "介護", {
       present: false,
-      tallyContributions: [tally(GOV_TALLY.REST)],
     }),
     DutyType.of("special-leave", "特別休暇", "特休", {
       present: false,
-      tallyContributions: [tally(GOV_TALLY.REST)],
     }),
 
     // ── 休暇系（半日） ──
     DutyType.of("am-annual-leave", "AM年休", "AM年", {
       present: false,
-      tallyContributions: [tally(GOV_TALLY.ANNUAL_LEAVE, 0.5)],
+      tallyContributions: [tally(GOV_TALLY.ANNUAL_LEAVE, 0.5, false)],
     }),
     DutyType.of("pm-annual-leave", "PM年休", "PM年", {
       present: false,
-      tallyContributions: [tally(GOV_TALLY.ANNUAL_LEAVE, 0.5)],
+      tallyContributions: [tally(GOV_TALLY.ANNUAL_LEAVE, 0.5, false)],
     }),
     DutyType.of("am-exchange", "AM振替", "AM振", {
       present: false,
-      tallyContributions: [tally(GOV_TALLY.EXCHANGE, 0.5)],
     }),
     DutyType.of("pm-exchange", "PM振替", "PM振", {
       present: false,
-      tallyContributions: [tally(GOV_TALLY.EXCHANGE, 0.5)],
     }),
   ]);
 }

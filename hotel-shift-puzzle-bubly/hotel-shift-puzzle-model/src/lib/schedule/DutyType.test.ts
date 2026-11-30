@@ -165,7 +165,7 @@ describe("createGovernmentDutyTypeSet", () => {
     const amLeave = gov.findById("am-annual-leave");
     expect(amLeave?.present).toBe(false);
     expect(amLeave?.tallyContributions).toEqual([
-      { category: GOV_TALLY.ANNUAL_LEAVE, weight: 0.5 },
+      { category: GOV_TALLY.ANNUAL_LEAVE, weight: 0.5, countsTowardTotal: false },
     ]);
   });
 

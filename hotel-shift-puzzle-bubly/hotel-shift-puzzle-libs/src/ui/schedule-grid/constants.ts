@@ -47,6 +47,7 @@ export const DAY_COL_WIDTH = 40;
 export const PREV_COL_WIDTH = 28;
 export const OFF_COL_WIDTH = 40; // 右端付近「休（合計）」列
 export const EARLY_COL_WIDTH = 40; // 一番右「早番日数」列
+export const TALLY_COL_WIDTH = 40; // 勤務区分ベースの集計列（行政用）
 
 /** 早番日数の集計対象にする勤務帯名（同名の複数 ID を合算する） */
 export const EARLY_SHIFT_NAME = "早番";
