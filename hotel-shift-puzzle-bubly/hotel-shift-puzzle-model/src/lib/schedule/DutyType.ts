@@ -1,0 +1,192 @@
+/**
+ * DutyType — 勤務区分
+ *
+ * セルに入力される項目を統一的に表すドメインモデル。
+ * 勤務帯（A勤務, B勤務）も休暇（週休, 年休）も不在勤務（研修, 出張）も
+ * すべて DutyType の一種として扱う。
+ *
+ * 各項目は以下の属性を持つ:
+ *   - 時間帯（開始・終了時刻）: 勤務帯で使う。休暇系は省略可
+ *   - 在席性（present）: 職場にいるか → 実勤務人数への寄与
+ *   - 集計寄与（tallyContributions）: どのカテゴリに、どれだけ寄与するか
+ *
+ * 不変。更新メソッドは新しいインスタンスを返す。
+ */
+
+/** 集計への寄与。1つの DutyType が複数のカテゴリに寄与できる */
+export type TallyContribution = {
+  /** 集計カテゴリ（"週休", "年休", "祝・代" 等） */
+  category: string;
+  /** 寄与量（1.0 = 全日, 0.5 = 半日） */
+  weight: number;
+};
+
+export type DutyTypeState = {
+  id: string;
+  name: string;
+  /** セルに表示する短縮名（"A", "週", "AM年" 等） */
+  shortName: string;
+  /** 開始時刻（0:00 からの通算分） */
+  startMinute?: number;
+  /** 終了時刻（0:00 からの通算分） */
+  endMinute?: number;
+  /** 職場にいるか。true なら実勤務人数に算入 */
+  present: boolean;
+  /** 集計への寄与。空配列なら集計対象外（通常勤務など） */
+  tallyContributions: TallyContribution[];
+  /** 入力用の別名（ローマ字読みなど） */
+  aliases?: string[];
+};
+
+export class DutyType {
+  constructor(readonly state: DutyTypeState) {}
+
+  static of(
+    id: string,
+    name: string,
+    shortName: string,
+    opts: {
+      start?: { hour: number; minute?: number };
+      end?: { hour: number; minute?: number };
+      present: boolean;
+      tallyContributions?: TallyContribution[];
+      aliases?: string[];
+    },
+  ): DutyType {
+    return new DutyType({
+      id,
+      name,
+      shortName,
+      startMinute:
+        opts.start != null
+          ? opts.start.hour * 60 + (opts.start.minute ?? 0)
+          : undefined,
+      endMinute:
+        opts.end != null
+          ? opts.end.hour * 60 + (opts.end.minute ?? 0)
+          : undefined,
+      present: opts.present,
+      tallyContributions: opts.tallyContributions ?? [],
+      aliases: opts.aliases,
+    });
+  }
+
+  get id(): string {
+    return this.state.id;
+  }
+
+  get name(): string {
+    return this.state.name;
+  }
+
+  get shortName(): string {
+    return this.state.shortName;
+  }
+
+  // ── 時間帯 ──
+
+  get startMinute(): number | undefined {
+    return this.state.startMinute;
+  }
+
+  get startHour(): number | undefined {
+    return this.state.startMinute != null
+      ? Math.floor(this.state.startMinute / 60)
+      : undefined;
+  }
+
+  get startMinuteOfHour(): number | undefined {
+    return this.state.startMinute != null
+      ? this.state.startMinute % 60
+      : undefined;
+  }
+
+  get endMinute(): number | undefined {
+    return this.state.endMinute;
+  }
+
+  get endHour(): number | undefined {
+    return this.state.endMinute != null
+      ? Math.floor(this.state.endMinute / 60)
+      : undefined;
+  }
+
+  get endMinuteOfHour(): number | undefined {
+    return this.state.endMinute != null
+      ? this.state.endMinute % 60
+      : undefined;
+  }
+
+  /** "8:30" のような開始時刻表示。未設定なら undefined */
+  get startTimeLabel(): string | undefined {
+    return this.startHour != null && this.startMinuteOfHour != null
+      ? `${this.startHour}:${String(this.startMinuteOfHour).padStart(2, "0")}`
+      : undefined;
+  }
+
+  /** "16:45" のような終了時刻表示。未設定なら undefined */
+  get endTimeLabel(): string | undefined {
+    return this.endHour != null && this.endMinuteOfHour != null
+      ? `${this.endHour}:${String(this.endMinuteOfHour).padStart(2, "0")}`
+      : undefined;
+  }
+
+  /** "8:30〜16:45" のような時間帯表示 */
+  get timeRangeLabel(): string | undefined {
+    if (this.startTimeLabel == null) return undefined;
+    return this.endTimeLabel != null
+      ? `${this.startTimeLabel}〜${this.endTimeLabel}`
+      : `${this.startTimeLabel}〜`;
+  }
+
+  // ── 在席性 ──
+
+  get present(): boolean {
+    return this.state.present;
+  }
+
+  // ── 集計 ──
+
+  get tallyContributions(): readonly TallyContribution[] {
+    return this.state.tallyContributions;
+  }
+
+  /** 入力用の別名 */
+  get aliases(): string[] {
+    return this.state.aliases ?? [];
+  }
+
+  // ── 更新 ──
+
+  rename(name: string): DutyType {
+    return new DutyType({ ...this.state, name });
+  }
+
+  changeShortName(shortName: string): DutyType {
+    return new DutyType({ ...this.state, shortName });
+  }
+
+  changeStart(start: { hour: number; minute?: number } | undefined): DutyType {
+    return new DutyType({
+      ...this.state,
+      startMinute:
+        start != null ? start.hour * 60 + (start.minute ?? 0) : undefined,
+    });
+  }
+
+  changeEnd(end: { hour: number; minute?: number } | undefined): DutyType {
+    return new DutyType({
+      ...this.state,
+      endMinute:
+        end != null ? end.hour * 60 + (end.minute ?? 0) : undefined,
+    });
+  }
+
+  changePresent(present: boolean): DutyType {
+    return new DutyType({ ...this.state, present });
+  }
+
+  changeTallyContributions(tallyContributions: TallyContribution[]): DutyType {
+    return new DutyType({ ...this.state, tallyContributions });
+  }
+}
