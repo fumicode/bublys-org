@@ -599,6 +599,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     store,
     schedule,
     workShifts,
+    dutyTypes,
     onMessage: setAutoMessage,
   });
 

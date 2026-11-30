@@ -4,6 +4,7 @@ import { FC, useMemo, useState } from "react";
 import styled from "styled-components";
 import {
   WorkShiftSet,
+  DutyTypeSet,
   MonthlyStaffSchedule,
   StaffMonthlyShiftWish,
   ConstraintSet,
@@ -32,6 +33,7 @@ import { prioritizeStaffByStars } from "./starPriority.js";
 import { recordSetCells, recordScheduleMutation } from "./recordScheduleEdit.js";
 import {
   WORKSHIFT_SET_TYPE,
+  DUTY_TYPE_SET_TYPE,
   SCHEDULE_TYPE,
   CONSTRAINT_SET_TYPE,
   CONFIRMED_SCHEDULE_TYPE,
@@ -72,6 +74,8 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
   const { staffList: allStaff, group: staffGroup } = useWorkingStaff(scheduleId);
   const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
+  const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, scheduleId);
+  const dutyTypes = useMemo(() => dutyTypeSet?.types, [dutyTypeSet]);
   const allWishes = useObjects<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const schedule = useObject<MonthlyStaffSchedule>(SCHEDULE_TYPE, scheduleId);
 
@@ -166,6 +170,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
     store,
     schedule,
     workShifts,
+    dutyTypes,
     onMessage: setAutoMessage,
   });
 
@@ -272,6 +277,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
         schedule={schedule}
         staffList={subset}
         workShifts={workShifts}
+        dutyTypes={dutyTypes}
         wishByStaff={wishByStaff}
         violations={violations}
         constraints={displayConstraints}
