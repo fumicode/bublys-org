@@ -63,12 +63,12 @@ export class StoreFormat {
   }
 
   /**
-   * 組織を何と呼ぶか（「店舗」「課」）。**組織にかかわる言葉は形態が決める。**
-   * 形態が1つならその言葉、ホテルと行政が混ざるなら「店舗」。
+   * 組織を何と呼ぶか（「病棟」「課」）。**組織にかかわる言葉は形態が決める。**
+   * 形態が1つならその言葉、混ざるなら汎用の「店舗」。
    */
   static nounFor(formats: readonly StoreFormat[]): string {
     const nouns = new Set(formats.map((f) => f.storeNoun));
-    return nouns.size === 1 ? [...nouns][0] : HOSPITAL_FORMAT.storeNoun;
+    return nouns.size === 1 ? [...nouns][0] : "店舗";
   }
 
   /**
@@ -89,11 +89,11 @@ export class StoreFormat {
 /** その日以前でいちばん近い日曜（その日が日曜ならその日） */
 export const sundayOnOrBefore = (day: WorkingDay): WorkingDay => day.addDays(-day.weekday);
 
-/** ホテル：暦月で区切る */
+/** 病院：暦月で区切る */
 export const HOSPITAL_FORMAT = new StoreFormat({
   id: "hospital",
-  label: "ホテル",
-  storeNoun: "店舗",
+  label: "病院",
+  storeNoun: "病棟",
   defaultRule: () => PeriodRule.calendarMonth(),
 });
 

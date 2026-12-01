@@ -267,7 +267,7 @@ const ObjectsProvider = makeObjectsProvider(HOSPITAL_OBJECTS);
  * 世界線対象オブジェクトをまとめた Provider（バブリ全体で1つ）。
  * 併せて根の World（グローバル台帳）を張る。バブルはここから世界に入る。
  */
-export const HotelObjectsProvider: React.FC<{ children: React.ReactNode }> = ({
+export const HospitalObjectsProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => (
   <ObjectsProvider>

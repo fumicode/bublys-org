@@ -42,14 +42,14 @@ describe('形態', () => {
     expect((gov as FourWeekRule).anchor.key).toBe('2026-11-08');
   });
 
-  test('起算日の初期値：行政は既定の起算日、ホテルは今日を含む週の日曜', () => {
+  test('起算日の初期値：行政は既定の起算日、病院は今日を含む週の日曜', () => {
     expect(GOVERNMENT_FORMAT.defaultAnchor(today).key).toBe('2026-11-08');
     expect(HOSPITAL_FORMAT.defaultAnchor(today).key).toBe('2026-11-08');
     expect(sundayOnOrBefore(day(2026, 11, 8)).key).toBe('2026-11-08');
   });
 
   test('言葉は形態が持つ', () => {
-    expect(HOSPITAL_FORMAT.storeNoun).toBe('店舗');
+    expect(HOSPITAL_FORMAT.storeNoun).toBe('病棟');
     expect(GOVERNMENT_FORMAT.storeNoun).toBe('課');
   });
 
@@ -57,18 +57,18 @@ describe('形態', () => {
     expect(StoreFormat.listOf('government')).toEqual([GOVERNMENT_FORMAT]);
     expect(StoreFormat.listOf('hospital, government')).toEqual([HOSPITAL_FORMAT, GOVERNMENT_FORMAT]);
     expect(StoreFormat.listOf('government,hospital,government')).toEqual([GOVERNMENT_FORMAT, HOSPITAL_FORMAT]);
-    // 未設定・知らない ID だけならホテル（公開中のホテル版と同じ）
+    // 未設定・知らない ID だけなら病院（病院版の既定）
     expect(StoreFormat.listOf(undefined)).toEqual([HOSPITAL_FORMAT]);
     expect(StoreFormat.listOf('hospital')).toEqual([HOSPITAL_FORMAT]);
   });
 
   test('組織の呼び方：形態が1つならその言葉、混ざるなら「店舗」', () => {
     expect(StoreFormat.nounFor([GOVERNMENT_FORMAT])).toBe('課');
-    expect(StoreFormat.nounFor([HOSPITAL_FORMAT])).toBe('店舗');
+    expect(StoreFormat.nounFor([HOSPITAL_FORMAT])).toBe('病棟');
     expect(StoreFormat.nounFor([HOSPITAL_FORMAT, GOVERNMENT_FORMAT])).toBe('店舗');
   });
 
-  test('見つからない形態の ID はホテルとして読む', () => {
+  test('見つからない形態の ID は病院として読む', () => {
     expect(StoreFormat.of('government')).toBe(GOVERNMENT_FORMAT);
     expect(StoreFormat.of('unknown')).toBe(HOSPITAL_FORMAT);
   });

@@ -9,7 +9,7 @@
  *   白紙にしたい人には「白紙から始める」が、入れ直したい人には「例データ読み込み」が
  *   ファイルの口にある（`useWorldFile`）── ここはその初回ぶんだけを自動でやる。
  * ★ 空かどうかは**ストアに直接訊く**（`isScopeEmpty`）。`useObjects` など世界の口は
- *   `HotelObjectsProvider` の中でしか使えず、アプリの根では呼べない（実測で踏んだ）。
+ *   `HospitalObjectsProvider` の中でしか使えず、アプリの根では呼べない（実測で踏んだ）。
  * ★ 読み戻し（redux-persist）の**あと**に走る ── `BublyStoreProvider` が `PersistGate` で
  *   中身を止めているので、ここが動くときには前回の世界がもう載っている。
  * ★ 消す（`clearDocumentScopes`）のはしない ── 空だと確かめてから入れるので、消す物が無い。

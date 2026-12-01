@@ -24,7 +24,7 @@ import {
   ScheduleDayDetail,
   ScheduleReservationInfoDetail,
   ExtractedSchedule,
-  HotelObjectsProvider,
+  HospitalObjectsProvider,
   ConfirmedReviewPanel,
   ScheduleWorldLineView,
   ScheduleWorldLineTreeView,
@@ -59,9 +59,9 @@ import {
 } from "./bubbleUrls.js";
 
 // 全バブルは統一リポジトリ（アプリ全体の世界線スコープ）にアクセスするため、
-// HotelObjectsProvider（CASレジストリ）配下に置く。
+// HospitalObjectsProvider（CASレジストリ）配下に置く。
 const withObjects = (node: ReactNode) => (
-  <HotelObjectsProvider>{node}</HotelObjectsProvider>
+  <HospitalObjectsProvider>{node}</HospitalObjectsProvider>
 );
 
 // --- スタッフ一覧バブル ---
