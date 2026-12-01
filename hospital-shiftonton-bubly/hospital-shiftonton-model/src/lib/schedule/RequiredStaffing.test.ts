@@ -55,3 +55,43 @@ describe('RequiredStaffing（必要スタッフ数）の使い方', () => {
     expect(req.requiredFor(d1, '早番')).toBe(0);
   });
 });
+
+describe('RequiredStaffing.fromDayTypePatterns', () => {
+  // 2026-07-06 = Mon, 07-07 = Tue, 07-11 = Sat, 07-12 = Sun
+  const mon = WorkingDay.of(2026, 7, 6);
+  const tue = WorkingDay.of(2026, 7, 7);
+  const sat = WorkingDay.of(2026, 7, 11);
+  const sun = WorkingDay.of(2026, 7, 12);
+
+  const weekday = { '日勤': 12, '準夜': 3, '深夜': 3 };
+  const weekend = { '日勤': 5, '準夜': 3, '深夜': 3 };
+
+  test('平日には weekday パターン、土日には weekend パターンを適用する', () => {
+    const rs = RequiredStaffing.fromDayTypePatterns(
+      [mon, tue, sat, sun],
+      { weekday, weekend },
+    );
+
+    expect(rs.requiredFor(mon, '日勤')).toBe(12);
+    expect(rs.requiredFor(sat, '日勤')).toBe(5);
+    expect(rs.requiredFor(sun, '日勤')).toBe(5);
+    expect(rs.requiredFor(mon, '準夜')).toBe(3);
+  });
+
+  test('holidays に含まれる平日は休日扱いになる', () => {
+    const holidays = new Set(['2026-07-06']); // Mon を祝日扱い
+    const rs = RequiredStaffing.fromDayTypePatterns(
+      [mon, tue],
+      { weekday, weekend },
+      holidays,
+    );
+
+    expect(rs.requiredFor(mon, '日勤')).toBe(5);  // 祝日 → weekend
+    expect(rs.requiredFor(tue, '日勤')).toBe(12); // 通常の平日
+  });
+
+  test('空の日リストなら空の RequiredStaffing を返す', () => {
+    const rs = RequiredStaffing.fromDayTypePatterns([], { weekday, weekend });
+    expect(rs.state.byDay).toEqual({});
+  });
+});

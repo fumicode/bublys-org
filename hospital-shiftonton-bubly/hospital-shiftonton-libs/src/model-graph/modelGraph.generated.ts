@@ -2380,6 +2380,17 @@ export const MODEL_GRAPH: ModelGraph = {
           "returnsSelf": false
         },
         {
+          "name": "fromDayTypePatterns",
+          "params": [
+            "days",
+            "patterns",
+            "holidays"
+          ],
+          "returns": "RequiredStaffing",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
           "name": "fromPlain",
           "params": [
             "plain"
