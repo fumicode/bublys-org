@@ -24,7 +24,7 @@ import {
   createDefaultWorkShiftSet,
   createGovernmentWorkShiftSet,
   DutyTypeSet,
-  createGovernmentDutyTypeSet,
+  createHospitalDutyTypeSet,
   WorkingStaffGroup,
   ConstraintSet,
   type PrecedingMonthTail,
@@ -98,13 +98,11 @@ export function createSchedule(
     ?? (formatId !== "government" ? adoptWith("global") : undefined)
     ?? (formatId === "government" ? createGovernmentWorkShiftSet(id) : createDefaultWorkShiftSet(id));
 
-  // 行政版では勤務区分セットも同じ形でコピーする。
-  // ホテル版では使わない（WorkShiftSet で足りる）。
-  const dutyTypeSet = formatId === "government"
-    ? (adoptGlobalValue<DutyTypeSet>(
-        store, DUTY_TYPE_SET_TYPE, (g) => g.withId(id), globalDutyTypeSetId("government"),
-      ) ?? createGovernmentDutyTypeSet(id))
-    : undefined;
+  // 勤務区分セットをグローバルからコピーする。
+  const dutyTypeSet =
+    adoptGlobalValue<DutyTypeSet>(
+      store, DUTY_TYPE_SET_TYPE, (g) => g.withId(id), globalDutyTypeSetId(formatId ?? "hospital"),
+    ) ?? createHospitalDutyTypeSet(id);
 
   // 制約セットも同じ形でコピーする。グローバルで整えた責任者ルール・上限が、
   // 新しい勤務表の出発点になる。未投入なら既定値だけの空セット。

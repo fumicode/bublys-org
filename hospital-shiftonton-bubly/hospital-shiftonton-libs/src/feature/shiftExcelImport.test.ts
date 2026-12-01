@@ -3,10 +3,10 @@ import { importShiftFromExcel } from "./shiftExcelImport.js";
 import { exportShiftToExcel } from "./shiftExcelExport.js";
 import { writeGridToExcel } from "./excelIO.js";
 import {
-  GOVERNMENT_SYMBOL_MAPPING,
+  HOSPITAL_SYMBOL_MAPPING,
   WorkingDay,
   dutyWishKey,
-  createGovernmentDutyTypeSet,
+  createHospitalDutyTypeSet,
   type FormatInput,
   type StaffRow,
 } from "@bublys-org/hospital-shiftonton-model";
@@ -46,7 +46,7 @@ function buildSampleExcelGrid(): string[][] {
     "", "8", "", "Ｓ　Ｅ",
     "週", "", "", "年", "年", "", "週",
     "週", "", "祝", "", "", "", "週",
-    "週", "", "B", "", "", "", "週",
+    "週", "", "←", "", "", "", "週",
     "週", "", "", "", "", "", "週",
   ];
   const aggregate = ["", "集計", "", "Ａ", ...new Array(27).fill("0")];
@@ -84,7 +84,7 @@ describe("Excel インポート統合テスト", () => {
     const day1028 = WorkingDay.of(2026, 10, 28);
     expect(se.wish!.preferenceFor(day1028, dutyWishKey("annual-leave"))).toBe("want");
     const day1110 = WorkingDay.of(2026, 11, 10);
-    expect(se.wish!.preferenceFor(day1110, dutyWishKey("shift-B"))).toBe("want");
+    expect(se.wish!.preferenceFor(day1110, dutyWishKey("p-night"))).toBe("want");
   });
 });
 
@@ -103,14 +103,14 @@ describe("Excel ラウンドトリップ（確定値 export → reimport）", ()
     // 元のExcelと同じセル値を「確定した割当」として渡す
     const shiftMap = new Map<string, Map<string, string>>();
     const reasonMap = new Map<string, Map<string, string>>();
-    const dutyTypeSet = createGovernmentDutyTypeSet("_test");
+    const dutyTypeSet = createHospitalDutyTypeSet("_test");
 
     for (const entry of parsed.staffEntries) {
       const staffId = `staff-${parsed.staffEntries.indexOf(entry)}`;
       const shifts = new Map<string, string>();
       const reasons = new Map<string, string>();
       for (const [dayKey, symbol] of entry.cellsByDay) {
-        const interp = GOVERNMENT_SYMBOL_MAPPING.interpret(symbol);
+        const interp = HOSPITAL_SYMBOL_MAPPING.interpret(symbol);
         if (!interp || interp.kind === "empty") continue;
         if (interp.kind === "wish" && interp.options.length === 1) {
           const opt = interp.options[0].optionKey;

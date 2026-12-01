@@ -9,9 +9,8 @@ import {
   WorkingStaffGroup,
   WorkShiftSet,
   DutyTypeSet,
-  GOVERNMENT_SYMBOL_MAPPING,
+  HOSPITAL_SYMBOL_MAPPING,
   buildSymbolMappingFromDutyTypeSet,
-  GOVERNMENT_EXTRA_SYMBOL_ENTRIES,
   legendToShiftIds,
   toWareki,
   type ShiftWishPreference,
@@ -69,8 +68,8 @@ const ShiftExcelPanelInner: FC<{
   // DutyTypeSet がまだ無い（旧勤務表など）場合はグローバルデフォルトにフォールバック。
   const symbolMapping = useMemo(
     () => dutyTypeSet
-      ? buildSymbolMappingFromDutyTypeSet(dutyTypeSet, GOVERNMENT_EXTRA_SYMBOL_ENTRIES)
-      : GOVERNMENT_SYMBOL_MAPPING,
+      ? buildSymbolMappingFromDutyTypeSet(dutyTypeSet)
+      : HOSPITAL_SYMBOL_MAPPING,
     [dutyTypeSet],
   );
 

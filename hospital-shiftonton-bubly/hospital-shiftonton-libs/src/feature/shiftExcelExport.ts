@@ -8,7 +8,7 @@
 
 import {
   formatGovernmentShift,
-  GOVERNMENT_SYMBOL_MAPPING,
+  HOSPITAL_SYMBOL_MAPPING,
   type FormatInput,
   type SymbolMapping,
 } from "@bublys-org/hospital-shiftonton-model";
@@ -26,7 +26,7 @@ export function exportShiftToExcel(
   input: FormatInput,
   options: ExcelExportOptions = {},
 ): ArrayBuffer {
-  const { mapping = GOVERNMENT_SYMBOL_MAPPING } = options;
+  const { mapping = HOSPITAL_SYMBOL_MAPPING } = options;
   const grid = formatGovernmentShift(input, mapping);
 
   const columnWidths = buildColumnWidths(input.days.length);

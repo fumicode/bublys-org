@@ -9,7 +9,7 @@
 import {
   parseGovernmentShift,
   convertImportData,
-  GOVERNMENT_SYMBOL_MAPPING,
+  HOSPITAL_SYMBOL_MAPPING,
   type GovernmentShiftImportData,
   type ShiftImportResult,
   type SymbolMapping,
@@ -31,7 +31,7 @@ export type ExcelImportResult = {
 export function importShiftFromExcel(
   buffer: ArrayBuffer,
   staffIdOf: (name: string, index: number) => string,
-  mapping: SymbolMapping = GOVERNMENT_SYMBOL_MAPPING,
+  mapping: SymbolMapping = HOSPITAL_SYMBOL_MAPPING,
 ): ExcelImportResult {
   const grid = readExcelToGrid(buffer);
   const parsed = parseGovernmentShift(grid);

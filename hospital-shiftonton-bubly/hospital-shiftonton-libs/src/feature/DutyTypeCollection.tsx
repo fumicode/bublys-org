@@ -5,7 +5,7 @@ import styled from "styled-components";
 import {
   DutyType,
   DutyTypeSet,
-  createGovernmentDutyTypeSet,
+  createHospitalDutyTypeSet,
   type TallyContribution,
 } from "@bublys-org/hospital-shiftonton-model";
 import { DutyTypeListView } from "../ui/DutyTypeListView.js";
@@ -32,7 +32,7 @@ type DutyTypeCollectionProps = {
  * 以後はバブルの中で自由に編集できる。
  */
 export const DutyTypeCollection: FC<DutyTypeCollectionProps> = ({
-  formatId = "government",
+  formatId = "hospital",
 }) => {
   const globalId = globalDutyTypeSetId(formatId);
   const { object: set, update } = useObjectShell<DutyTypeSet>(
@@ -45,7 +45,7 @@ export const DutyTypeCollection: FC<DutyTypeCollectionProps> = ({
   useEffect(() => {
     if (pending) return;
     if (!set) {
-      repo.save(createGovernmentDutyTypeSet(globalId));
+      repo.save(createHospitalDutyTypeSet(globalId));
     }
   }, [pending, set, repo, globalId]);
 

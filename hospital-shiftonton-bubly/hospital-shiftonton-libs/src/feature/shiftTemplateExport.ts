@@ -10,7 +10,7 @@ import { unzipSync, zipSync } from "fflate";
 import * as XLSX from "xlsx";
 import { downloadExcel } from "./excelIO.js";
 import {
-  GOVERNMENT_SYMBOL_MAPPING,
+  HOSPITAL_SYMBOL_MAPPING,
   dutyWishKey,
   type FormatInput,
   type SymbolMapping,
@@ -136,7 +136,7 @@ function buildModifications(
   input: FormatInput,
   options: TemplateExportOptions,
 ): Map<string, CellMod> {
-  const { mapping = GOVERNMENT_SYMBOL_MAPPING } = options;
+  const { mapping = HOSPITAL_SYMBOL_MAPPING } = options;
   const { days, staffRows } = input;
   const mods = new Map<string, CellMod>();
   const dayCount = Math.min(days.length, DAY_COUNT);

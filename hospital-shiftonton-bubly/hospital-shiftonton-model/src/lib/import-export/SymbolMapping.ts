@@ -277,3 +277,11 @@ export const GOVERNMENT_SYMBOL_MAPPING = buildSymbolMappingFromDutyTypeSet(
   createGovernmentDutyTypeSet("_symbol-mapping"),
   GOVERNMENT_EXTRA_SYMBOL_ENTRIES,
 );
+
+// ========== 病院版のデフォルト ==========
+
+import { createHospitalDutyTypeSet } from "../schedule/DutyTypeSet.js";
+
+export const HOSPITAL_SYMBOL_MAPPING = buildSymbolMappingFromDutyTypeSet(
+  createHospitalDutyTypeSet("_symbol-mapping"),
+);
