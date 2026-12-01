@@ -28,6 +28,8 @@ export type SummaryRow = {
   warnOver?: number;
   /** 勤務帯行の代表 shiftId（同名勤務帯の先頭）。人数不足セルのホバー起点に使う。 */
   shiftId?: string;
+  /** 必要人数の読み書きに使うキー名。カテゴリ行では label（"日勤計"）と異なる（"日勤"）。 */
+  requiredShiftName?: string;
 };
 
 // ── カテゴリ別集計行の定義 ──
@@ -97,17 +99,19 @@ export function buildSummaryRows(
 
   if (leaderOnly) return leaderRows;
 
-  // カテゴリ → 該当 DutyType の ID 集合を作る
+  // カテゴリ → 該当 DutyType の ID 集合＋勤務帯名集合を作る
   const categoryIdSets = CATEGORY_GROUPS.map((def) => {
     const ids: string[] = [];
+    const shiftNames = new Set<string>();
     for (const dt of dutyTypes) {
       if (!dt.present) continue;
       if (def.excludeIds?.has(dt.id)) continue;
       if (dt.tallyContributions.some((c) => c.category === def.category)) {
         ids.push(dt.id);
+        shiftNames.add(dt.name);
       }
     }
-    return { ...def, ids };
+    return { ...def, ids, shiftNames };
   });
 
   return [
@@ -119,6 +123,14 @@ export function buildSummaryRows(
       fg: g.fg,
       count: (i: number) =>
         g.ids.reduce((sum, id) => sum + (countsByDay[i].get(id) ?? 0), 0),
+      required: (i: number) => {
+        let sum = 0;
+        for (const name of g.shiftNames) {
+          sum += schedule.requiredFor(days[i], name);
+        }
+        return sum;
+      },
+      requiredShiftName: g.category,
     })),
     {
       key: "day-off",

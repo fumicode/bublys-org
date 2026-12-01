@@ -447,7 +447,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
   const requiredEditable = !!(onChangeRequired || onChangeRequiredAllDays);
   // キーボードのカーソルが入れる必要人数の行（勤務帯名）。責任者行・休み行は並べない＝飛ばす
   const requiredShiftNames = requiredEditable
-    ? summaryRows.filter((r) => r.required).map((r) => r.label)
+    ? summaryRows.filter((r) => r.required).map((r) => r.requiredShiftName ?? r.label)
     : [];
 
   /** 必要人数を確定する。見出し（day が null）は全日まとめて、日のセルは1回にまとめて渡す */

@@ -64,11 +64,13 @@ export const SummaryRow: FC<SummaryRowProps> = ({
   trailingSpan = 2,
 }) => {
   const isFirst = rowIndex === 0;
+  // 必要人数の読み書きに使うキー名（カテゴリ行では label と異なる）
+  const editKey = row.requiredShiftName ?? row.label;
   // この行の必要人数のセル（dayKey が null なら見出し）にカーソルがいるか
   const isCursorAt = (dayKey: string | null) =>
     editable &&
     selection?.kind === "required" &&
-    selection.shiftName === row.label &&
+    selection.shiftName === editKey &&
     (selection.day?.key ?? null) === dayKey;
   /** カーソルのいるセルに重ねる、打ち込み中の数字 */
   const typed = (dayKey: string | null) =>
@@ -76,7 +78,7 @@ export const SummaryRow: FC<SummaryRowProps> = ({
       <span className="e-input">{inputBuffer}</span>
     ) : null;
   const selectedCls = (dayKey: string | null) => (isCursorAt(dayKey) ? " is-selected" : "");
-  const here = (day: WorkingDay): CellSelection => ({ kind: "required", shiftName: row.label, day });
+  const here = (day: WorkingDay): CellSelection => ({ kind: "required", shiftName: editKey, day });
   const rangeCls = (day: WorkingDay) =>
     editable && isInRange?.(here(day)) ? " is-in-range" : "";
   /**
@@ -99,14 +101,14 @@ export const SummaryRow: FC<SummaryRowProps> = ({
         className={`e-sum-head${firstCls}${dimCls}${editable ? " is-editable" : ""}${selectedCls(null)}`}
         style={{ background: row.bg, color: row.fg }}
         role={editable ? "button" : undefined}
-        data-required-key={editable ? requiredCellKey(row.label, null) : undefined}
+        data-required-key={editable ? requiredCellKey(editKey, null) : undefined}
         title={editable ? `${row.label}の必要人数を全日まとめて設定` : undefined}
         onClick={
           editable
             ? (e) =>
                 onEditRequired({
                   anchor: e.currentTarget,
-                  shiftName: row.label,
+                  shiftName: editKey,
                   day: null,
                   current: row.required?.(0) ?? 0,
                 })
@@ -185,14 +187,14 @@ export const SummaryRow: FC<SummaryRowProps> = ({
               data-cell-key={
                 !met && row.shiftId ? demandCellKey(row.shiftId, day.key) : undefined
               }
-              data-required-key={editable ? requiredCellKey(row.label, day.key) : undefined}
+              data-required-key={editable ? requiredCellKey(editKey, day.key) : undefined}
               onClick={
                 editable
                   ? (e) =>
                       pressOrEdit(e, day) ||
                       onEditRequired({
                         anchor: e.currentTarget,
-                        shiftName: row.label,
+                        shiftName: editKey,
                         day,
                         current: req,
                       })
@@ -217,7 +219,7 @@ export const SummaryRow: FC<SummaryRowProps> = ({
               over ? " is-over" : ""
             }${editable ? " is-editable" : ""}${selectedCls(day.key)}${rangeCls(day)}`}
             role={editable ? "button" : undefined}
-            data-required-key={editable ? requiredCellKey(row.label, day.key) : undefined}
+            data-required-key={editable ? requiredCellKey(editKey, day.key) : undefined}
             title={
               over
                 ? `${row.label} ${day.label}: ${n}人（上限${row.warnOver}人を超過）`
@@ -231,7 +233,7 @@ export const SummaryRow: FC<SummaryRowProps> = ({
                     pressOrEdit(e, day) ||
                     onEditRequired({
                       anchor: e.currentTarget,
-                      shiftName: row.label,
+                      shiftName: editKey,
                       day,
                       current: 0,
                     })
