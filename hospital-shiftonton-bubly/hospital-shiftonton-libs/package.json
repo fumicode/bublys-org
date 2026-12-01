@@ -1,0 +1,52 @@
+{
+  "name": "@bublys-org/hospital-shiftonton-libs",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -b tsconfig.lib.json",
+    "dev": "tsc -b tsconfig.lib.json --watch"
+  },
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "@bublys-org/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./candidates": {
+      "@bublys-org/source": "./src/candidates.ts",
+      "types": "./dist/candidates.d.ts",
+      "import": "./dist/candidates.js",
+      "default": "./dist/candidates.js"
+    }
+  },
+  "dependencies": {
+    "@bublys-org/bubbles-ui": "*",
+    "@bublys-org/domain-registry": "*",
+    "@bublys-org/hospital-shiftonton-model": "*",
+    "@bublys-org/koyomi-model": "*",
+    "@bublys-org/model-graph": "*",
+    "@bublys-org/state-management": "*",
+    "@bublys-org/world-line-graph": "*",
+    "fflate": "^0.8.2",
+    "tslib": "^2.3.0",
+    "xlsx": "^0.18.5"
+  },
+  "nx": {
+    "targets": {
+      "build": {
+        "dependsOn": [
+          "^build"
+        ]
+      },
+      "dev": {
+        "continuous": true
+      }
+    }
+  }
+}
