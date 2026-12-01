@@ -65,17 +65,35 @@ export function copyCell(
   return { staffId, dayKey: day.key, cell, ...(shiftName ? { shiftName } : {}) };
 }
 
-/** セル1つの見えている文字。出勤＝開始時刻の「時」（セルの表示と同じ）、休み＝「休」、未定＝空 */
-export function cellText(cell: ShiftCell, shifts: readonly WorkShift[]): string {
-  if (cell.kind === "day-off") return DAY_OFF_TEXT;
+/**
+ * セル1つの見えている文字。
+ * ホテル版: 出勤＝開始時刻の「時」、休み＝「休」、未定＝空
+ * 行政版（dutyTypes あり）: 出勤＝DutyType.shortName、休み＝reason（なければ「休」）
+ */
+export function cellText(
+  cell: ShiftCell,
+  shifts: readonly WorkShift[],
+  dutyTypes?: readonly DutyType[],
+): string {
   if (cell.kind === "undecided") return "";
+  if (cell.kind === "day-off") {
+    return cell.reason ?? DAY_OFF_TEXT;
+  }
+  if (dutyTypes && dutyTypes.length > 0) {
+    const dt = dutyTypes.find((t) => t.id === cell.shiftId);
+    if (dt) return dt.shortName;
+  }
   const shift = shifts.find((w) => w.id === cell.shiftId);
   return shift ? String(shift.startHour) : cell.shiftId;
 }
 
 /** 行×列のセルを TSV にする（Excel に貼れる形） */
-export function cellsToText(rows: ShiftCell[][], shifts: readonly WorkShift[]): string {
-  return rows.map((row) => row.map((cell) => cellText(cell, shifts)).join("\t")).join("\n");
+export function cellsToText(
+  rows: ShiftCell[][],
+  shifts: readonly WorkShift[],
+  dutyTypes?: readonly DutyType[],
+): string {
+  return rows.map((row) => row.map((cell) => cellText(cell, shifts, dutyTypes)).join("\t")).join("\n");
 }
 
 /** クリップボードの文字（TSV）を行×列に分ける。改行は \r\n / \n、末尾の空行は捨てる */

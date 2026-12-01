@@ -23,6 +23,7 @@ import {
   makeSatisfyLeaderRulesStep,
   makeResolveAmbiguousLeaderSlotsStep,
   makeMinDayOffStep,
+  defaultWeeklyRestReason,
   WorkingDay,
   dayOffReasonOf as readDayOffReason,
   dayOffReasonText,
@@ -709,7 +710,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
         s,
         makeResolveAmbiguousLeaderSlotsStep(leaderFill.ambiguousLeaderSlots ?? [], { phase })
       );
-      s = runOn(s, makeMinDayOffStep(minDayOff, { maxPerDay, phase }));
+      s = runOn(s, makeMinDayOffStep(minDayOff, { maxPerDay, phase, govWeeklyRestReason: dutyTypes ? defaultWeeklyRestReason(dutyTypes) : undefined }));
       return s;
     };
     const candidates = Array.from({ length: DAY_OFF_CANDIDATE_COUNT }, (_, i) => ({

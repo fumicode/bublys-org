@@ -63,6 +63,11 @@ export type MinDayOffOptions = {
   maxPerDay?: number;
   /** 区間を割る位置のズラし（複数案の生成に使う。既定 0） */
   phase?: number;
+  /**
+   * 行政版: 自動で置く休みの reason（shortName）。指定すると休みの形（分散型/連休型）を
+   * 使わず、土日優先 → 不足時は平日に配置するシンプルなロジックに切り替わる。
+   */
+  govWeeklyRestReason?: string;
 };
 
 /**
@@ -71,12 +76,59 @@ export type MinDayOffOptions = {
  * ステップ本体（makeMinDayOffStep）と、「必要人数を埋める」（fillDemand 系が埋める前に休みを
  * 先に確保するため）の両方から使う共有ロジック。置き方の方針は上のドキュメントコメントの通り。
  */
+/**
+ * 行政版の休み配置: 土日優先で「週」を置き、不足時は平日に追加する。
+ * 休みの形（分散型/連休型）は使わない。
+ */
+function placeGovDayOffs(
+  schedule: MonthlyStaffSchedule,
+  ctx: AutoShiftContext,
+  minDayOff: number,
+  opts: MinDayOffOptions,
+): { schedule: MonthlyStaffSchedule; assigned: number } {
+  const { maxPerDay, govWeeklyRestReason } = opts;
+  const days = schedule.workingDays();
+  let result = schedule;
+  let assigned = 0;
+
+  for (const staffId of ctx.staffIds) {
+    const need = minDayOff - result.countDayOffForStaff(staffId);
+    if (need <= 0) continue;
+
+    const eligible = (d: typeof days[number]): boolean =>
+      result.isUndecided(staffId, d) &&
+      ctx.preferenceOf(staffId, d).kind !== "work" &&
+      (maxPerDay === undefined || result.countDayOffOn(d) < maxPerDay) &&
+      canPlace(ctx, result, staffId, d, { kind: "day-off", reason: govWeeklyRestReason });
+
+    // 土日（0=日, 6=土）を先に、残りは平日を日付順に
+    const weekends = days.filter((d) => (d.weekday === 0 || d.weekday === 6) && eligible(d));
+    const weekdays = days.filter((d) => d.weekday !== 0 && d.weekday !== 6 && eligible(d));
+    const candidates = [...weekends, ...weekdays];
+
+    let placed = 0;
+    for (const d of candidates) {
+      if (placed >= need) break;
+      if (!eligible(d)) continue; // 前のループで状態が変わっているので再チェック
+      result = result.assignDayOff(staffId, d, govWeeklyRestReason);
+      assigned++;
+      placed++;
+    }
+  }
+
+  return { schedule: result, assigned };
+}
+
 export function placeMinDayOffs(
   schedule: MonthlyStaffSchedule,
   ctx: AutoShiftContext,
   minDayOff: number,
   opts: MinDayOffOptions = {}
 ): { schedule: MonthlyStaffSchedule; assigned: number } {
+  if (opts.govWeeklyRestReason) {
+    return placeGovDayOffs(schedule, ctx, minDayOff, opts);
+  }
+
   const { maxPerDay, phase = 0 } = opts;
   const days = schedule.workingDays();
   let result = schedule;

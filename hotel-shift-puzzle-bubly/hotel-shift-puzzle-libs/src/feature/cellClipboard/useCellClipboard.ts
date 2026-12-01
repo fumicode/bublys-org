@@ -95,7 +95,8 @@ export function useCellClipboard(args: {
               Array.from({ length: Math.ceil(statuses.length / columns) }, (_, r) =>
                 statuses.slice(r * columns, (r + 1) * columns)
               ),
-              workShifts
+              workShifts,
+              dutyTypes,
             );
       cellClipboardStore.set({
         scheduleId,
