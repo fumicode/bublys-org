@@ -3,12 +3,11 @@ import type {
   WorkShift,
   WorkingDay,
   ShiftLeaderRule,
+  DutyType,
 } from "../../domain/index.js";
-import { SHIFT_BG, SHIFT_FG } from "./constants.js";
 
 /**
- * 集計行（責任者ロール＋勤務帯ごと＋休み）。勤務帯はセルと同じ色で色分けし、
- * 必要スタッフ数（分母）を持つ。休み行は必要数の概念が無いので required は undefined。
+ * 集計行（責任者ロール＋カテゴリ別人数＋休み）。
  */
 export type SummaryRow = {
   key: string;
@@ -31,28 +30,41 @@ export type SummaryRow = {
   shiftId?: string;
 };
 
+// ── カテゴリ別集計行の定義 ──
+
+type CategoryGroupDef = {
+  category: string;
+  label: string;
+  bg: string;
+  fg: string;
+  excludeIds?: ReadonlySet<string>;
+};
+
+const CATEGORY_GROUPS: CategoryGroupDef[] = [
+  { category: "深夜", label: "深夜計", bg: "#e8eaf6", fg: "#283593" },
+  { category: "準夜", label: "準夜計", bg: "#ede7f6", fg: "#4a148c" },
+  { category: "日勤", label: "日勤計", bg: "#e8f5e9", fg: "#2e7d32", excludeIds: new Set(["mid"]) },
+];
+
 /**
  * 集計行を組み立てる。
- * 先頭に責任者ロール行（早責/夜責 など）を ◯/✕ で並べ、続いて勤務帯ごとの人数（現在/必要）、
- * 最後に「休み」行を足す。
- * 勤務帯は「名前」で束ねる（同名なら同一勤務帯とみなす）。出現順を保ちつつ同名 ID をまとめ、
- * 色は代表（先頭）勤務帯 ID から引く。
+ * 先頭に責任者ロール行（◯/✕）、続いてカテゴリ別人数（深夜計・準夜計・日勤計）、
+ * 最後に「休み」行。
  *
- * leaderRules は解決済み（leaderStaffIds 入り）。担当勤務帯名 → 勤務帯ID群へは
- * shiftOptions のグルーピングで解決し、その勤務帯に責任者が入っているかを判定する。
+ * カテゴリは DutyType の tallyContributions から自動的にグループ化する。
  */
 export function buildSummaryRows(
   schedule: MonthlyStaffSchedule,
   days: WorkingDay[],
   shiftOptions: WorkShift[],
+  dutyTypes: readonly DutyType[],
   countsByDay: Map<string, number>[],
   dayOffByDay: number[],
   leaderRules: ShiftLeaderRule[] = [],
-  /** true なら責任者行（◯/✕）だけ返す（必要人数・休み行は出さない）。抽出ビュー用 */
   leaderOnly = false,
-  /** 1日の休み人数の上限。これを超えた日は休み行を赤く警告する */
-  maxDayOffPerDay?: number
+  maxDayOffPerDay?: number,
 ): SummaryRow[] {
+  // 責任者行用: 勤務帯名 → ID 集合
   const shiftGroups: { name: string; shiftIds: string[] }[] = [];
   const groupIndexByName = new Map<string, number>();
   for (const w of shiftOptions) {
@@ -64,47 +76,50 @@ export function buildSummaryRows(
     }
     shiftGroups[idx].shiftIds.push(w.id);
   }
-
-  // 勤務帯名 → その名前の勤務帯ID群（責任者がどの勤務帯に入っているかの判定に使う）
   const shiftIdsByName = new Map(
-    shiftGroups.map((g) => [g.name, new Set(g.shiftIds)] as const)
+    shiftGroups.map((g) => [g.name, new Set(g.shiftIds)] as const),
   );
 
-  // 責任者ロール行（早責/夜責 など）。充足判定は宣言的ルール（ShiftLeaderRule）に委ねる。
-  // 相方裏コマンドと同じ rule.isSatisfiedOn から導出するので、表示とロジックがズレない。
   const leaderRows: SummaryRow[] = leaderRules.map((rule) => ({
     key: `leader:${rule.key}`,
     ruleKey: rule.key,
     label: rule.label,
     bg: "#eceff1",
     fg: "#455a64",
-    count: () => 0, // 責任者行は人数表示を使わない（leaderPresent を見る）
+    count: () => 0,
     leaderPresent: (i: number) =>
       rule.isSatisfiedOn(
         schedule,
         days[i],
-        shiftIdsByName.get(rule.shiftName) ?? new Set<string>()
+        shiftIdsByName.get(rule.shiftName) ?? new Set<string>(),
       ),
   }));
 
-  // 抽出ビューなど：該当制約（責任者ルール）の充足行だけ出す
   if (leaderOnly) return leaderRows;
+
+  // カテゴリ → 該当 DutyType の ID 集合を作る
+  const categoryIdSets = CATEGORY_GROUPS.map((def) => {
+    const ids: string[] = [];
+    for (const dt of dutyTypes) {
+      if (!dt.present) continue;
+      if (def.excludeIds?.has(dt.id)) continue;
+      if (dt.tallyContributions.some((c) => c.category === def.category)) {
+        ids.push(dt.id);
+      }
+    }
+    return { ...def, ids };
+  });
 
   return [
     ...leaderRows,
-    ...shiftGroups.map((g) => {
-      const colorId = g.shiftIds[0];
-      return {
-        key: `shift:${g.name}`,
-        label: g.name,
-        bg: SHIFT_BG[colorId] ?? "#eceff1",
-        fg: SHIFT_FG[colorId] ?? "#455a64",
-        count: (i: number) =>
-          g.shiftIds.reduce((sum, id) => sum + (countsByDay[i].get(id) ?? 0), 0),
-        required: (i: number) => schedule.requiredFor(days[i], g.name),
-        shiftId: colorId,
-      };
-    }),
+    ...categoryIdSets.map((g) => ({
+      key: `category:${g.category}`,
+      label: g.label,
+      bg: g.bg,
+      fg: g.fg,
+      count: (i: number) =>
+        g.ids.reduce((sum, id) => sum + (countsByDay[i].get(id) ?? 0), 0),
+    })),
     {
       key: "day-off",
       label: "休み",

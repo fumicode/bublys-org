@@ -1,5 +1,5 @@
 import styled from "styled-components";
-import { EARLY_COL_WIDTH, STAFF_COL_WIDTH } from "./constants.js";
+import { STAFF_COL_WIDTH } from "./constants.js";
 import { cellFaceStyles } from "./cellFaceStyles.js";
 import { profileMarkStyles } from "../ProfileMarks.js";
 
@@ -53,8 +53,6 @@ export const StyledWrap = styled.div`
      - is-focused: 対象の行。うっすら黄色く強調して少し浮かせる（sticky セルを崩さないよう transform は使わない）。 */
   .e-staff-cell.is-dimmed,
   .e-cell.is-dimmed,
-  .e-off-total.is-dimmed,
-  .e-early-total.is-dimmed,
   .e-sum-head.is-dimmed,
   .e-sum-cell.is-dimmed {
     filter: blur(1.4px);
@@ -64,9 +62,7 @@ export const StyledWrap = styled.div`
     background: #fffde7;
     box-shadow: inset 3px 0 0 #fbc02d;
   }
-  .e-cell.is-focused,
-  .e-off-total.is-focused,
-  .e-early-total.is-focused {
+  .e-cell.is-focused {
     background: #fffdf3;
   }
 
@@ -77,16 +73,10 @@ export const StyledWrap = styled.div`
   .e-cell,
   .e-sum-head,
   .e-sum-cell,
-  .e-off-head,
-  .e-off-total,
-  .e-early-head,
-  .e-early-total,
   .e-tally-head,
   .e-tally-total,
   .e-res-head,
   .e-res-cell,
-  .e-res-filler,
-  .e-res-early-filler,
   .e-res-toggle,
   .e-res-toggle-bar {
     border-right: 1px solid #eee;
@@ -257,107 +247,7 @@ export const StyledWrap = styled.div`
       }
     }
   }
-  .e-res-filler {
-    position: sticky;
-    right: ${EARLY_COL_WIDTH}px;
-    z-index: ${Z_FIXED};
-    background: #fff8f0;
-    border-left: 1px solid #e0e0e0;
-  }
-  .e-res-early-filler {
-    position: sticky;
-    right: 0;
-    z-index: ${Z_FIXED};
-    background: #fff8f0;
-    border-left: 1px solid #e0e0e0;
-  }
-
-  /* 右端付近の「休」「早」合計列。横スクロールしても右に固定して見えるようにする。
-     一番右が早番、その左が休み（right をずらして並べる）。 */
-  .e-off-head {
-    position: sticky;
-    top: 0;
-    right: ${EARLY_COL_WIDTH}px;
-    z-index: ${Z_FIXED_CROSS};
-    background: #fafafa;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: bold;
-    color: #9e9e9e;
-    border-left: 1px solid #e0e0e0;
-  }
-  .e-off-total {
-    position: sticky;
-    right: ${EARLY_COL_WIDTH}px;
-    z-index: ${Z_FIXED};
-    background: #fbfbfb;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: bold;
-    color: #616161;
-    font-variant-numeric: tabular-nums;
-    border-left: 1px solid #e0e0e0;
-  }
-  /* 月の最低休日数に満たないスタッフの休み合計（制約違反の可視化） */
-  .e-off-total.is-under-min {
-    color: #c62828;
-    background: #ffebee;
-    font-weight: bold;
-  }
-  /* 休みの目標日数に届いた。残りの未定は出勤とみなす（連勤の線もそう数える） */
-  .e-off-total.is-secured {
-    color: #2e7d32;
-    background: #e8f5e9;
-  }
-  /* 最低休日数未満は違反。ダブルクリックで違反バブルを開ける */
-  .e-off-total.is-clickable {
-    cursor: pointer;
-  }
-  .e-off-total.is-clickable:hover {
-    box-shadow: inset 0 0 0 2px #ef9a9a;
-  }
-  .e-off-total .e-off-mark {
-    display: block;
-    width: 100%;
-    text-align: center;
-  }
-  .e-off-total.is-first {
-    border-top: 2px solid #b0bec5;
-  }
-
-  .e-early-head {
-    position: sticky;
-    top: 0;
-    right: 0;
-    z-index: ${Z_FIXED_CROSS};
-    background: #e3f2fd;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: bold;
-    color: #1565c0;
-    border-left: 1px solid #e0e0e0;
-  }
-  .e-early-total {
-    position: sticky;
-    right: 0;
-    z-index: ${Z_FIXED};
-    background: #f5faff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: bold;
-    color: #1565c0;
-    font-variant-numeric: tabular-nums;
-    border-left: 1px solid #e0e0e0;
-  }
-  .e-early-total.is-first {
-    border-top: 2px solid #b0bec5;
-  }
-
-  /* 勤務区分ベースのカテゴリ別集計列（行政用） */
+  /* 勤務区分ベースのカテゴリ別集計列 */
   .e-tally-head {
     position: sticky;
     top: 0;
@@ -645,14 +535,8 @@ export const StyledWrap = styled.div`
     .e-dept-select {
       max-width: 52px;
     }
-    .e-off-head,
-    .e-off-total,
-    .e-early-head,
-    .e-early-total,
     .e-tally-head,
-    .e-tally-total,
-    .e-res-filler,
-    .e-res-early-filler {
+    .e-tally-total {
       right: auto;
     }
   }

@@ -12,12 +12,12 @@ import type {
   PrecedingMonthTail,
   StaffProfile,
 } from "../../domain/index.js";
-import { MIN_MONTHLY_DAY_OFF_CONSTRAINT, formatTallyValue } from "../../domain/index.js";
+import { formatTallyValue } from "../../domain/index.js";
 import { SHIFT_WISH_MISMATCH } from "../shiftWishOptions.js";
 import { ScheduleDataCell } from "./ScheduleDataCell.js";
 import { PrecedingStaffCells } from "./PrecedingCells.js";
 import { violationMarksOf } from "./violationMarkPlacement.js";
-import { isDayOffSecured, runMarksOf } from "./runMarkPlacement.js";
+import { runMarksOf } from "./runMarkPlacement.js";
 import { ProfileMarkGroups } from "../ProfileMarks.js";
 import type { WishEntry } from "./wishSummary.js";
 import type { CellSelection } from "./types.js";
@@ -75,8 +75,6 @@ type StaffScheduleRowProps = {
   maxConsecutive?: number;
   /** 月の休みの目標日数。これだけ休みが入った人は、連勤・連休の線で未定を出勤とみなす（試行中） */
   dayOffTarget?: number;
-  /** 早番として数える勤務帯 ID 集合（名前「早番」に属する ID） */
-  earlyShiftIds: ReadonlySet<string>;
   /** 未定セルの候補集合の説明文（title に添える）。確定済みセルには何も返さない。 */
   candidateHintOf?: (staffId: string, day: WorkingDay) => string | undefined;
   /** 休みのセルの役目の説明（休みでないセルには undefined） */
@@ -88,19 +86,19 @@ type StaffScheduleRowProps = {
   forcedCellOf?: (staffId: string, day: WorkingDay) => ShiftCell | undefined;
   /** そのセルが詰み（候補が1つも無い＝何を入れても制約に反する）か。 */
   isDeadCell?: (staffId: string, day: WorkingDay) => boolean;
-  /** 勤務区分ベースのカテゴリ別集計値（行政用）。カテゴリ名 → 寄与量 */
+  /** カテゴリ別集計値。カテゴリ名 → 寄与量 */
   tallyCounts?: ReadonlyMap<string, number>;
   /** 「計」列の値（countsTowardTotal なカテゴリの合算） */
   tallyTotal?: number;
   /** 表示するカテゴリ名の一覧（列の順番を揃える） */
-  tallyCategories?: readonly { name: string }[];
+  tallyCategories: readonly { name: string }[];
   /** 「計」列を表示するか */
   showTallyTotal?: boolean;
 };
 
 /**
  * スタッフ 1 人ぶんの行。
- * 左ヘッダ（名前）＋各日のセル＋休み合計＋早番日数。grid の直接の子になるよう Fragment で並べる。
+ * 左ヘッダ（名前）＋各日のセル＋カテゴリ別集計。grid の直接の子になるよう Fragment で並べる。
  * 希望は各セルの円で読めるので、行を展開して希望行を出す機能は持たない。
  */
 export const StaffScheduleRow: FC<StaffScheduleRowProps> = ({
@@ -130,7 +128,6 @@ export const StaffScheduleRow: FC<StaffScheduleRowProps> = ({
   minDayOff,
   maxConsecutive,
   dayOffTarget,
-  earlyShiftIds,
   candidateHintOf,
   dayOffReasonOf,
   forcedCellOf,
@@ -143,7 +140,6 @@ export const StaffScheduleRow: FC<StaffScheduleRowProps> = ({
   // 選択モード中の行の見た目：選択対象は強調（浮かせる）、対象外は減光（blur）。
   // 行は grid の直接の子（名前セル＋各日セル＋休合計＋早番日数）なので、各セルに同じクラスを付ける。
   const rowMod = focused ? " is-focused" : dimmed ? " is-dimmed" : "";
-  const earlyCount = schedule.countWorkingForStaff(staff.id, earlyShiftIds);
   // 違反の印（連勤の赤帯・1セルの違反の角・勤務間インターバルの境目の印）は、違反が覆う範囲の末尾のセルに置く
   const marks = violationMarksOf(violations, staff.id, days);
   // 連勤・連休の細い線は、選択中のスタッフの行にだけ引く（案を見比べる人を絞って読む）
@@ -269,94 +265,35 @@ export const StaffScheduleRow: FC<StaffScheduleRowProps> = ({
         );
       })}
 
-      {/* 右端の列: 行政版（tallyCategories あり）ならカテゴリ別集計、ホテル版なら休み合計＋早番日数 */}
-      {tallyCategories ? (
-        <>
-          {tallyCategories.map((cat) => {
-            const val = tallyCounts?.get(cat.name) ?? 0;
-            return (
-              <div
-                key={`tally:${cat.name}`}
-                className={`e-tally-total${rowMod}`}
-                title={`${staff.name} の${cat.name} ${formatTallyValue(val)}`}
-              >
-                {val > 0 ? formatTallyValue(val) : ""}
-              </div>
-            );
-          })}
-          {showTallyTotal && (() => {
-            const total = tallyTotal ?? 0;
-            const underMin = minDayOff !== undefined && total < minDayOff;
-            return (
-              <div
-                className={`e-tally-total is-total${underMin ? " is-under-min" : ""}${rowMod}`}
-                title={
-                  underMin
-                    ? `${staff.name} の計 ${formatTallyValue(total)}（最低${minDayOff}日）`
-                    : `${staff.name} の計 ${formatTallyValue(total)}`
-                }
-              >
-                {total > 0 ? formatTallyValue(total) : ""}
-              </div>
-            );
-          })()}
-        </>
-      ) : (
-        <>
-          {/* 休み合計。最低休日数未満なら赤くし、違反バブルを開ける。
-              休みの目標日数に届いていれば緑にする */}
-          {(() => {
-            const offCount = schedule.countDayOffForStaff(staff.id);
-            const underMin = minDayOff !== undefined && offCount < minDayOff;
-            const secured = !underMin && isDayOffSecured(schedule, staff.id, dayOffTarget);
-            const violation = underMin
-              ? violations.find(
-                  (v) =>
-                    v.constraintType === MIN_MONTHLY_DAY_OFF_CONSTRAINT &&
-                    v.staffId === staff.id
-                )
-              : undefined;
-            const url = violation && violationUrl ? violationUrl(violation) : undefined;
-            return (
-              <div
-                className={`e-off-total${underMin ? " is-under-min" : ""}${
-                  secured ? " is-secured" : ""
-                }${url ? " is-clickable" : ""}${rowMod}`}
-                title={
-                  underMin
-                    ? `${staff.name} の休み ${offCount}日（最低${minDayOff}日）${
-                        url ? "。ダブルクリックで違反を開く" : ""
-                      }`
-                    : secured
-                      ? `休み数${dayOffTarget}を確保したので、残りは勤務日とみなします（${staff.name} の休み ${offCount}日）`
-                      : `${staff.name} の休み合計`
-                }
-              >
-                {url ? (
-                  <ObjectView
-                    url={url}
-                    openingPosition="origin-side"
-                    draggable={false}
-                    fullWidth
-                  >
-                    <span className="e-off-mark">{offCount}</span>
-                  </ObjectView>
-                ) : (
-                  offCount
-                )}
-              </div>
-            );
-          })()}
-
-          {/* 早番日数 */}
+      {/* 右端の列: カテゴリ別集計（深夜計・準夜計・日勤計など） */}
+      {tallyCategories.map((cat) => {
+        const val = tallyCounts?.get(cat.name) ?? 0;
+        return (
           <div
-            className={`e-early-total${rowMod}`}
-            title={`${staff.name} の早番 ${earlyCount}日`}
+            key={`tally:${cat.name}`}
+            className={`e-tally-total${rowMod}`}
+            title={`${staff.name} の${cat.name} ${formatTallyValue(val)}`}
           >
-            {earlyCount}
+            {val > 0 ? formatTallyValue(val) : ""}
           </div>
-        </>
-      )}
+        );
+      })}
+      {showTallyTotal && (() => {
+        const total = tallyTotal ?? 0;
+        const underMin = minDayOff !== undefined && total < minDayOff;
+        return (
+          <div
+            className={`e-tally-total is-total${underMin ? " is-under-min" : ""}${rowMod}`}
+            title={
+              underMin
+                ? `${staff.name} の計 ${formatTallyValue(total)}（最低${minDayOff}日）`
+                : `${staff.name} の計 ${formatTallyValue(total)}`
+            }
+          >
+            {total > 0 ? formatTallyValue(total) : ""}
+          </div>
+        );
+      })()}
 
     </>
   );
