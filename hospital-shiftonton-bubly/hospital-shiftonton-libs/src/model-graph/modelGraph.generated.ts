@@ -2736,25 +2736,43 @@ export const MODEL_GRAPH: ModelGraph = {
         {
           "name": "fromShiftName",
           "type": "string",
-          "optional": false
+          "optional": true
+        },
+        {
+          "name": "fromShiftNames",
+          "type": "string[]",
+          "optional": true
         },
         {
           "name": "forbiddenNextShiftNames",
           "type": "string[]",
-          "optional": false
+          "optional": true
+        },
+        {
+          "name": "allowedNextShiftNames",
+          "type": "string[]",
+          "optional": true
         },
         {
           "name": "minRestHours",
           "type": "number",
           "optional": true
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": true
         }
       ],
       "getters": [
         "key",
+        "fromShiftNames",
         "fromShiftName",
         "forbiddenNextShiftNames",
+        "allowedNextShiftNames",
         "minRestHours",
         "label",
+        "allShiftNames",
         "restReason"
       ],
       "methods": [

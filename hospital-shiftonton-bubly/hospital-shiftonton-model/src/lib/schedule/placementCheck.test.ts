@@ -3,6 +3,7 @@ import { RequiredStaffing } from './RequiredStaffing.js';
 import { WorkingDay } from './WorkingDay.js';
 import { createDefaultWorkShifts } from './WorkShift.js';
 import { ConstraintSet } from './ConstraintSet.js';
+import { ShiftIntervalRule } from './ShiftIntervalRule.js';
 import { ShiftLeaderRule } from './ShiftLeaderRule.js';
 import { computeConstraintDelta } from './ConstraintDelta.js';
 import { introducesViolation } from './placementCheck.js';
@@ -28,8 +29,13 @@ describe('introducesViolation（そのセルにその値を置くと、新しい
       requiredStaffing: required,
     });
 
-  /** 遅番明けだけを見る（既定の勤務間インターバル：遅番の翌日は早番・中番に入れない） */
-  const lateAfter = ConstraintSet.empty('sched-1').intervalConstraints(shiftIdsOf);
+  /** 遅番明けだけを見る（遅番の翌日は早番・中番に入れない） */
+  const lateIntervalSet = new ConstraintSet({
+    id: 'sched-1',
+    leaderRules: [],
+    shiftIntervalRules: [new ShiftIntervalRule({ key: 'late', fromShiftName: '遅番', forbiddenNextShiftNames: ['早番', '中番'] })],
+  });
+  const lateAfter = lateIntervalSet.intervalConstraints(shiftIdsOf);
 
   describe('遅番明け', () => {
     const base = emptySchedule().assignShift('s1', day(1), 'late');
@@ -139,7 +145,12 @@ describe('introducesViolation：前月とつないだとき（月跨ぎ）', () 
   const workShifts = createDefaultWorkShifts();
   const shiftIdsOf = (name: string) =>
     workShifts.filter((w) => w.name === name).map((w) => w.id);
-  const lateAfter = ConstraintSet.empty('sched-1').intervalConstraints(shiftIdsOf);
+  const lateIntervalSet2 = new ConstraintSet({
+    id: 'sched-1',
+    leaderRules: [],
+    shiftIntervalRules: [new ShiftIntervalRule({ key: 'late', fromShiftName: '遅番', forbiddenNextShiftNames: ['早番', '中番'] })],
+  });
+  const lateAfter = lateIntervalSet2.intervalConstraints(shiftIdsOf);
   const june1 = WorkingDay.of(2026, 6, 1);
   const early: ShiftCell = { kind: 'work', shiftId: 'early' };
 

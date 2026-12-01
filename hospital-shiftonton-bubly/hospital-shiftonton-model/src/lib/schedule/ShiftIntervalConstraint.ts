@@ -58,7 +58,7 @@ export class ShiftIntervalConstraint implements ScheduleConstraint {
     this.type = `${SHIFT_INTERVAL_CONSTRAINT}:${rule.key}`;
     this.label = rule.label;
     this.shiftNameById = new Map();
-    for (const name of [rule.fromShiftName, ...rule.forbiddenNextShiftNames]) {
+    for (const name of rule.allShiftNames) {
       for (const id of shiftIdsOf(name)) this.shiftNameById.set(id, name);
     }
   }

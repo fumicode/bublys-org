@@ -4,6 +4,7 @@ import { WorkingDay } from './WorkingDay.js';
 import { createDefaultWorkShifts } from './WorkShift.js';
 import { ConstraintSet } from './ConstraintSet.js';
 import { ConstraintViolation } from './ConstraintViolation.js';
+import { ShiftIntervalRule } from './ShiftIntervalRule.js';
 import { ShiftLeaderRule } from './ShiftLeaderRule.js';
 import { fulfillWishesStep } from './fulfillWishesStep.js';
 import { fillDemandStep } from './fillDemandStep.js';
@@ -49,8 +50,13 @@ describe('自動シフトは勤務表の制約を守る', () => {
     constraints,
   });
 
-  /** 既定の勤務間インターバル：遅番の翌日は早番・中番に入れない */
-  const lateAfter = ConstraintSet.empty('sched-1').intervalConstraints(shiftIdsOf);
+  /** 遅番の翌日は早番・中番に入れない */
+  const lateIntervalSet = new ConstraintSet({
+    id: 'sched-1',
+    leaderRules: [],
+    shiftIntervalRules: [new ShiftIntervalRule({ key: 'late', fromShiftName: '遅番', forbiddenNextShiftNames: ['早番', '中番'] })],
+  });
+  const lateAfter = lateIntervalSet.intervalConstraints(shiftIdsOf);
 
   describe('遅番明け', () => {
     test('希望を叶える：遅番の翌日の早番希望は入れず、未定のまま残して件数を知らせる', () => {

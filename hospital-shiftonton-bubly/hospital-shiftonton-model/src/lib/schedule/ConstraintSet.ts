@@ -78,15 +78,22 @@ export const DEFAULT_MIN_MONTHLY_DAY_OFF = 8;
 export const DEFAULT_MAX_DAY_OFF_PER_DAY = 8;
 
 /**
- * 勤務間インターバルの既定ルール。
- * 遅番のあと家に帰って8時間あけると翌日の早番・中番には間に合わない、という法律の要請を
- * 「禁止する勤務帯の組」として表したもの（詳しくは ShiftIntervalRule のコメント）。
+ * 勤務間インターバルの既定ルール（病院版）。
+ * 三交代の夜勤は準夜→深夜のペアで入り、深夜明けは準夜か休みのみ。
  */
 export const DEFAULT_SHIFT_INTERVAL_RULES: ShiftIntervalRuleState[] = [
   {
-    key: "late",
-    fromShiftName: "遅番",
-    forbiddenNextShiftNames: ["早番", "中番"],
+    key: "p-night",
+    fromShiftNames: ["準夜", "準夜リーダー", "準夜変則3"],
+    allowedNextShiftNames: ["深夜", "深夜リーダー", "深夜変則3"],
+    label: "準夜明け",
+    minRestHours: 8,
+  },
+  {
+    key: "d-night",
+    fromShiftNames: ["深夜", "深夜リーダー", "深夜変則3"],
+    allowedNextShiftNames: ["準夜", "準夜リーダー", "準夜変則3"],
+    label: "深夜明け",
     minRestHours: 8,
   },
 ];

@@ -50,19 +50,21 @@ describe('ConstraintSet.removeStaff（勤務表から外れた人を責任者候
   });
 });
 
-describe('ConstraintSet の勤務間インターバル（main から合流した制約）', () => {
-  test('既定は「遅番明けは早番・中番に入れない」。インスタンスで返る', () => {
+describe('ConstraintSet の勤務間インターバル（病院版の既定ルール）', () => {
+  test('既定は準夜明け・深夜明けの2ルール。インスタンスで返る', () => {
     const set = ConstraintSet.empty('schedule-A');
     const rules = set.shiftIntervalRules;
 
-    expect(rules).toHaveLength(1);
+    expect(rules).toHaveLength(2);
     expect(rules[0]).toBeInstanceOf(ShiftIntervalRule);
-    expect(rules[0].key).toBe('late');
-    expect(set.shiftIntervalRule('late')?.fromShiftName).toBe('遅番');
+    expect(rules[0].key).toBe('p-night');
+    expect(rules[0].fromShiftNames).toEqual(['準夜', '準夜リーダー', '準夜変則3']);
+    expect(rules[1].key).toBe('d-night');
+    expect(rules[1].fromShiftNames).toEqual(['深夜', '深夜リーダー', '深夜変則3']);
   });
 
   test('グローバルのテンプレート（id="global"）でも同じ既定が効く', () => {
-    expect(ConstraintSet.empty('global').shiftIntervalRules).toHaveLength(1);
+    expect(ConstraintSet.empty('global').shiftIntervalRules).toHaveLength(2);
   });
 
   test('★ toPlain / fromPlain の往復でインスタンスに戻る（CAS に plain が混ざらない）', () => {
@@ -71,9 +73,10 @@ describe('ConstraintSet の勤務間インターバル（main から合流した
       leaderRules: [],
       shiftIntervalRules: [
         new ShiftIntervalRule({
-          key: 'late',
-          fromShiftName: '遅番',
-          forbiddenNextShiftNames: ['早番'],
+          key: 'p-night',
+          fromShiftNames: ['準夜', '準夜リーダー'],
+          allowedNextShiftNames: ['深夜', '深夜リーダー'],
+          label: '準夜明け',
           minRestHours: 8,
         }),
       ],
@@ -81,24 +84,24 @@ describe('ConstraintSet の勤務間インターバル（main から合流した
 
     const plain = original.toPlain();
     expect(() => JSON.stringify(plain)).not.toThrow();
-    // 保存形は plain（インスタンスがそのまま CAS へ行っていない）
     expect(plain.shiftIntervalRules?.[0]).toEqual({
-      key: 'late',
-      fromShiftName: '遅番',
-      forbiddenNextShiftNames: ['早番'],
+      key: 'p-night',
+      fromShiftNames: ['準夜', '準夜リーダー'],
+      allowedNextShiftNames: ['深夜', '深夜リーダー'],
+      label: '準夜明け',
       minRestHours: 8,
     });
 
     const restored = ConstraintSet.fromPlain(JSON.parse(JSON.stringify(plain)));
     expect(restored.state.shiftIntervalRules?.[0]).toBeInstanceOf(ShiftIntervalRule);
-    expect(restored.shiftIntervalRule('late')?.forbiddenNextShiftNames).toEqual(['早番']);
+    expect(restored.shiftIntervalRule('p-night')?.allowedNextShiftNames).toEqual(['深夜', '深夜リーダー']);
     expect(restored.toPlain()).toEqual(plain);
   });
 
   test('withId でコピーしても勤務間インターバルはついていく（グローバル→勤務表）', () => {
     const copy = ConstraintSet.empty('global').withId('schedule-A');
     expect(copy.id).toBe('schedule-A');
-    expect(copy.shiftIntervalRules).toHaveLength(1);
+    expect(copy.shiftIntervalRules).toHaveLength(2);
   });
 
   test('前月の確定版から引き継いだ★を優先度に使うかは既定でオフ。切り替えられ、保存形で残る', () => {

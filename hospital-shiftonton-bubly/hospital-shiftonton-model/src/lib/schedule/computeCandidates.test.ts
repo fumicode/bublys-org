@@ -9,6 +9,7 @@ import { ScheduleCandidates } from "./ScheduleCandidates.js";
 import { computeAllCandidates, recomputeCandidates } from "./computeCandidates.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import { ConstraintSet } from "./ConstraintSet.js";
+import { ShiftIntervalRule } from "./ShiftIntervalRule.js";
 import { AllowedShiftConstraint } from "./AllowedShiftConstraint.js";
 import { WorkingStaffGroup } from "../staff/WorkingStaffGroup.js";
 import { WorkingStaffMember } from "../staff/WorkingStaffMember.js";
@@ -403,10 +404,15 @@ describe("可能勤務帯（入れない勤務帯は、入れたら違反にな�
     const schedule = emptySchedule()
       .setCell("s1", day(1), { kind: "work", shiftId: "late" })
       .setCell("s2", day(2), { kind: "day-off" });
+    const lateIntervalSet = new ConstraintSet({
+      id: "sched-1",
+      leaderRules: [],
+      shiftIntervalRules: [new ShiftIntervalRule({ key: "late", fromShiftName: "遅番", forbiddenNextShiftNames: ["早番"] })],
+    });
     const candidates = computeAllCandidates({
       schedule,
       constraints: [
-        ...ConstraintSet.empty("sched-1").intervalConstraints(shiftIdsOf),
+        ...lateIntervalSet.intervalConstraints(shiftIdsOf),
         new MaxDayOffPerDayConstraint(1),
         new AllowedShiftConstraint(
           new WorkingStaffGroup({
