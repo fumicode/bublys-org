@@ -5,9 +5,9 @@ import styled from "styled-components";
 import {
   ConstraintSet,
   MonthlyStaffSchedule,
-  WorkShift,
-  WorkShiftSet,
-  createDefaultWorkShiftSet,
+  DutyType,
+  DutyTypeSet,
+  createHospitalDutyTypeSet,
 } from "@bublys-org/hospital-shiftonton-model";
 import { WorkingStaffListView } from "../ui/WorkingStaffListView.js";
 import {
@@ -16,7 +16,7 @@ import {
   useObjectRepo,
   useObjectsPending,
 } from "../objects/repository.js";
-import { CONSTRAINT_SET_TYPE, SCHEDULE_TYPE, WORKSHIFT_SET_TYPE } from "../objects/hospitalObjects.js";
+import { CONSTRAINT_SET_TYPE, SCHEDULE_TYPE, DUTY_TYPE_SET_TYPE } from "../objects/hospitalObjects.js";
 import { ScheduleWorld } from "./ScheduleWorld.js";
 import { staffProfileResolver, useGlobalStaffById } from "./staffProfile.js";
 import { useWorkingStaff } from "./workingStaff.js";
@@ -72,37 +72,37 @@ const WorkingStaffPanelBody: FC<Props> = ({ scheduleId }) => {
     [staffList, group, constraintSet, globalStaffById]
   );
 
-  // チェック欄の列＝この勤務表の勤務帯セット（id=scheduleId）
-  const { object: workShiftSet, update: updateSet } = useObjectShell<WorkShiftSet>(
-    WORKSHIFT_SET_TYPE,
+  // チェック欄の列＝この勤務表の勤務区分セット（id=scheduleId）
+  const { object: dutyTypeSet, update: updateSet } = useObjectShell<DutyTypeSet>(
+    DUTY_TYPE_SET_TYPE,
     scheduleId
   );
-  const setRepo = useObjectRepo<WorkShiftSet>(WORKSHIFT_SET_TYPE);
+  const setRepo = useObjectRepo<DutyTypeSet>(DUTY_TYPE_SET_TYPE);
 
   // 「無ければ作る」は状態が揃うまで動かさない。メモリ上の CAS は 300 件で頭打ちなので、
-  // 追い出されただけの勤務帯セットを「無い」と読んで既定で上書きすると中身が消える。
+  // 追い出されただけの勤務区分セットを「無い」と読んで既定で上書きすると中身が消える。
   const pending = useObjectsPending();
   useEffect(() => {
     if (pending) return;
-    if (schedule && !workShiftSet) {
-      setRepo.save(createDefaultWorkShiftSet(scheduleId));
+    if (schedule && !dutyTypeSet) {
+      setRepo.save(createHospitalDutyTypeSet(scheduleId));
     }
-  }, [pending, schedule, workShiftSet, scheduleId, setRepo]);
+  }, [pending, schedule, dutyTypeSet, scheduleId, setRepo]);
 
-  // 勤務帯の追加／編集を確定する（✅ 押下時に1回だけ呼ばれる → 世界線への記録も1回）
+  // 勤務区分の追加／編集を確定する（✅ 押下時に1回だけ呼ばれる → 世界線への記録も1回）
   const handleCommitShift = (
     id: string | null,
     draft: { name: string; hour: number }
   ) => {
     const name = draft.name.trim() || "新しい勤務帯";
     if (id === null) {
-      // 追加：セットに足し、既定で全スタッフ許可にする
-      // （絞っていない人は元から入れるので、実際に足すのは絞っている人だけ）
       const newId = newWorkShiftId();
-      updateSet((s) => s.addShift(WorkShift.of(newId, name, { hour: draft.hour })));
+      updateSet((s) => s.addType(DutyType.of(newId, name, name, {
+        present: true,
+        start: { hour: draft.hour },
+      })));
       allowShiftForAll(newId);
     } else {
-      // 更新：改名と時刻変更をまとめて1インスタンスにして保存（1コミット）
       updateSet((s) => s.rename(id, name).changeStart(id, { hour: draft.hour }));
     }
   };
@@ -132,7 +132,7 @@ const WorkingStaffPanelBody: FC<Props> = ({ scheduleId }) => {
         onMove={move}
         onEditTemporary={editTemporary}
         onToggleShift={toggleShift}
-        onCommitShift={workShiftSet ? handleCommitShift : undefined}
+        onCommitShift={dutyTypeSet ? handleCommitShift : undefined}
         onRemoveShift={(id) => updateSet((s) => s.remove(id))}
         profileOf={profileOf}
         dayOffStyleOf={dayOffStyleOf}

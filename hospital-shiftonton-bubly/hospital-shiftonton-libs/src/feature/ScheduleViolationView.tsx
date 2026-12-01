@@ -9,7 +9,7 @@
  */
 import { FC, useMemo } from "react";
 import {
-  WorkShiftSet,
+  WorkShift,
   MonthlyStaffSchedule,
   StaffMonthlyShiftWish,
   ConstraintSet,
@@ -18,7 +18,6 @@ import {
 import { ConstraintViolationView } from "../ui/ConstraintViolationView.js";
 import { useObject, useObjects } from "../objects/repository.js";
 import {
-  WORKSHIFT_SET_TYPE,
   SCHEDULE_TYPE,
   CONSTRAINT_SET_TYPE,
   STAFF_SHIFT_WISH_TYPE,
@@ -38,8 +37,6 @@ type Props = {
 const ScheduleViolationViewBody: FC<Props> = ({ scheduleId, violationKey }) => {
   const schedule = useObject<MonthlyStaffSchedule>(SCHEDULE_TYPE, scheduleId);
   const { staffList, group: staffGroup } = useWorkingStaff(scheduleId);
-  const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
-  const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
   const allWishes = useObjects<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const constraints = useObject<ConstraintSet>(
     CONSTRAINT_SET_TYPE,
@@ -47,6 +44,12 @@ const ScheduleViolationViewBody: FC<Props> = ({ scheduleId, violationKey }) => {
   );
   const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, scheduleId);
   const dutyTypes = useMemo(() => dutyTypeSet?.types, [dutyTypeSet]);
+  const workShifts = useMemo(
+    () => (dutyTypeSet?.presentTypes() ?? []).map((dt) => new WorkShift({
+      id: dt.id, name: dt.name, startMinute: dt.startMinute ?? 0, shortName: dt.shortName,
+    })),
+    [dutyTypeSet],
+  );
 
   // グリッドと同じ制約セット（連勤＋責任者＋シフト希望＋可能勤務帯）で再計算して、key で該当違反を引く。
   // 集約から解決するので、責任者の日単位違反も同じ key で復元できる。

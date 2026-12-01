@@ -3,7 +3,8 @@
 import { FC, useMemo } from "react";
 import styled from "styled-components";
 import {
-  WorkShiftSet,
+  WorkShift,
+  DutyTypeSet,
   MonthlyStaffSchedule,
   ConstraintSet,
   StaffMonthlyShiftWish,
@@ -18,7 +19,7 @@ import { useScheduleCandidates } from "./candidates/index.js";
 import { useObjects, useObject } from "../objects/repository.js";
 import { recordSetCell } from "./recordScheduleEdit.js";
 import {
-  WORKSHIFT_SET_TYPE,
+  DUTY_TYPE_SET_TYPE,
   SCHEDULE_TYPE,
   CONSTRAINT_SET_TYPE,
   STAFF_SHIFT_WISH_TYPE,
@@ -51,8 +52,13 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
 }) => {
   const store = useAppStore();
   const { staffList, group: staffGroup } = useWorkingStaff(scheduleId);
-  const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
-  const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
+  const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, scheduleId);
+  const workShifts = useMemo(
+    () => (dutyTypeSet?.presentTypes() ?? []).map((dt) => new WorkShift({
+      id: dt.id, name: dt.name, startMinute: dt.startMinute ?? 0, shortName: dt.shortName,
+    })),
+    [dutyTypeSet],
+  );
   const schedule = useObject<MonthlyStaffSchedule>(SCHEDULE_TYPE, scheduleId);
 
   // 責任者ルール（早責/夜責）は勤務表ごとの制約オブジェクトから読む。名前横のバッジに使う
@@ -103,7 +109,7 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
 
   const day = WorkingDay.fromKey(dayKey);
 
-  // この勤務表で使える勤務帯（勤務表の WorkShiftSet。開始時刻昇順）
+  // この勤務表で使える勤務帯（DutyTypeSet から生成。開始時刻昇順）
   const shiftOptions = workShifts;
 
   const rokuyo = rokuyoNoteOf(day);

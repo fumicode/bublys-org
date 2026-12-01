@@ -6,7 +6,7 @@ import { Button } from "@mui/material";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import {
   Staff,
-  WorkShiftSet,
+  DutyTypeSet,
   StaffMonthlyShiftWish,
   type WorkingDay,
   type SchedulePeriod,
@@ -16,8 +16,8 @@ import { buildWishOptions, toggleWishInput } from "../ui/shiftWishOptions.js";
 import { useObject, useObjectRepo } from "../objects/repository.js";
 import {
   STAFF_TYPE,
-  WORKSHIFT_SET_TYPE,
-  globalWorkShiftSetId,
+  DUTY_TYPE_SET_TYPE,
+  globalDutyTypeSetId,
   STAFF_SHIFT_WISH_TYPE,
 } from "../objects/hospitalObjects.js";
 
@@ -39,16 +39,16 @@ type Props = {
  */
 export const ShiftWishEditor: FC<Props> = ({ staffId, period, formatId = "hospital" }) => {
   const staff = useObject<Staff>(STAFF_TYPE, staffId);
-  // 希望は勤務表に紐づかない（スタッフ×期）ので、グローバルの勤務帯セットから選択肢を作る
-  const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, globalWorkShiftSetId(formatId));
-  const workShifts = workShiftSet?.shifts ?? [];
+  // 希望は勤務表に紐づかない（スタッフ×期）ので、グローバルの勤務区分セットから選択肢を作る
+  const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, globalDutyTypeSetId(formatId));
+  const presentTypes = dutyTypeSet?.presentTypes() ?? [];
   const wishId = StaffMonthlyShiftWish.idOf(staffId, period);
   const stored = useObject<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE, wishId);
   const repo = useObjectRepo<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
 
   // 無ければ空の希望をその場で用意（保存は最初の編集時）
   const wish = stored ?? StaffMonthlyShiftWish.create({ staffId, period });
-  const options = buildWishOptions(workShifts.map((w) => w.name));
+  const options = buildWishOptions(presentTypes.map((dt) => dt.name));
 
   const handleToggle = (day: WorkingDay, optionKey: string) => {
     repo.save(toggleWishInput(wish, day, optionKey, options.map((o) => o.key)));

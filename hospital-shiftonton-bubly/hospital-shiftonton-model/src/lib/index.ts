@@ -24,7 +24,6 @@ export * from './schedule/WorkingDay.js';
 // 期（勤務表の区切り。暦月の期・4週の期。起点日で見分け、月には換算しない）
 export * from './schedule/SchedulePeriod.js';
 export * from './schedule/WorkShift.js';
-export * from './schedule/WorkShiftSet.js';
 // 勤務区分（行政版の統一モデル。勤務帯も休暇も不在勤務もすべて DutyType で表す）
 export * from './schedule/DutyType.js';
 export * from './schedule/DutyTypeSet.js';

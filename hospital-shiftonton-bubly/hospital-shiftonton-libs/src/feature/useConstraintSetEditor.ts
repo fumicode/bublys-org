@@ -19,7 +19,8 @@ import { useAppStore } from "@bublys-org/state-management";
 import {
   ConstraintSet,
   MonthlyStaffSchedule,
-  WorkShiftSet,
+  DutyTypeSet,
+  WorkShift,
 } from "@bublys-org/hospital-shiftonton-model";
 import {
   useObject,
@@ -30,7 +31,7 @@ import {
 import {
   CONSTRAINT_SET_TYPE,
   GLOBAL_CONSTRAINT_SET_ID,
-  WORKSHIFT_SET_TYPE,
+  DUTY_TYPE_SET_TYPE,
   SCHEDULE_TYPE,
 } from "../objects/hospitalObjects.js";
 import { recordConstraintEdit } from "./recordScheduleEdit.js";
@@ -71,12 +72,17 @@ export function useConstraintSetEditor(
   const absent = useIsAbsent(CONSTRAINT_SET_TYPE, constraintSetId);
   const pending = useObjectsPending();
 
-  // 勤務帯セットは制約セットと同じ id で引く（前提はこのファイルの冒頭）
-  const workShiftSet = useObject<WorkShiftSet>(
-    WORKSHIFT_SET_TYPE,
+  // 勤務区分セットは制約セットと同じ id で引く（前提はこのファイルの冒頭）
+  const dutyTypeSet = useObject<DutyTypeSet>(
+    DUTY_TYPE_SET_TYPE,
     constraintSetId
   );
-  const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
+  const workShifts = useMemo(
+    () => (dutyTypeSet?.presentTypes() ?? []).map((dt) => new WorkShift({
+      id: dt.id, name: dt.name, startMinute: dt.startMinute ?? 0, shortName: dt.shortName,
+    })),
+    [dutyTypeSet],
+  );
 
   // 勤務表ごとのときだけ、世界線の起点に置くために勤務表が要る
   const schedule = useObject<MonthlyStaffSchedule>(

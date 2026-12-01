@@ -11,7 +11,7 @@ import {
 import GroupWorkOutlinedIcon from "@mui/icons-material/GroupWorkOutlined";
 import FilterAltOutlinedIcon from "@mui/icons-material/FilterAltOutlined";
 import {
-  WorkShiftSet,
+  WorkShift,
   MonthlyStaffSchedule,
   DailyReservationInfo,
   StaffMonthlyShiftWish,
@@ -89,7 +89,6 @@ import {
   recordConstraintEdit,
 } from "./recordScheduleEdit.js";
 import {
-  WORKSHIFT_SET_TYPE,
   DUTY_TYPE_SET_TYPE,
   SCHEDULE_TYPE,
   WORKING_STAFF_GROUP_TYPE,
@@ -223,9 +222,21 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   const { staffList, group: staffGroup } = useWorkingStaff(scheduleId);
   // 候補集合は勤務表の全行について計算する（表示のフィルタとは無関係）
   const staffIds = useMemo(() => staffList.map((s) => s.id), [staffList]);
-  // この勤務表の勤務帯セット（id=scheduleId）。開始時刻昇順の勤務帯を得る。
-  const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
-  const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
+  // この勤務表の勤務区分セット。全勤務区分（在席＋不在）を管理する唯一のセット。
+  const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, scheduleId);
+  const dutyTypes = useMemo(() => dutyTypeSet?.types, [dutyTypeSet]);
+  // WorkShift 互換のリスト（UIが shiftMap / shiftOptions として使う）。DutyType の在席型から生成。
+  const workShifts = useMemo(
+    () => (dutyTypes ?? [])
+      .filter((dt) => dt.present)
+      .map((dt) => new WorkShift({
+        id: dt.id,
+        name: dt.name,
+        startMinute: dt.startMinute ?? 0,
+        shortName: dt.shortName,
+      })),
+    [dutyTypes],
+  );
   // 稼働日ごとの予約状況（宿泊人数・部屋数）。未作成なら undefined（予約行は空表示）。
   const reservationInfo = useObject<DailyReservationInfo>(
     SCHEDULE_RESERVATION_INFO_TYPE,
@@ -236,9 +247,6 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   // storeId は人に見せない。見せるのは店舗の名前（記録が無ければ ID のまま）
   const resolvedStore = useStore(schedule?.storeId);
   const storeName = resolvedStore?.name ?? "";
-  // この勤務表の勤務区分セット（行政版で使う。DutyTypeSet から希望表示・ドロップダウンを導出）
-  const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, scheduleId);
-  const dutyTypes = useMemo(() => dutyTypeSet?.types, [dutyTypeSet]);
 
   // ----- 部署フィルタ / グルーピング状態 -----
   const [groupByDept, setGroupByDept] = useState(false);
@@ -472,15 +480,17 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     createWorker: createCandidatesWorker,
   });
 
-  /** セルの値 → 人が読むラベル（"早番" / "休み"） */
+  /** セルの値 → 人が読むラベル（"日勤" / "休み"） */
   const cellLabelOf = useCallback(
     (cell: ShiftCell) =>
       cell.kind === "work"
-        ? (workShifts.find((w) => w.id === cell.shiftId)?.name ?? cell.shiftId)
+        ? (workShifts.find((w) => w.id === cell.shiftId)?.name
+          ?? dutyTypes?.find((d) => d.id === cell.shiftId)?.name
+          ?? cell.shiftId)
         : cell.kind === "day-off"
           ? "休み"
           : "未定",
-    [workShifts]
+    [workShifts, dutyTypes]
   );
 
   const candidateHintOf = useCallback(

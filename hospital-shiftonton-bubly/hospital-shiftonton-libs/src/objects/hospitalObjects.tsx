@@ -21,8 +21,6 @@ import {
   type StaffPlain,
   WorkingStaffGroup,
   type WorkingStaffGroupPlain,
-  WorkShiftSet,
-  type WorkShiftSetPlain,
   DutyTypeSet,
   type DutyTypeSetPlain,
   MonthlyStaffSchedule,
@@ -48,27 +46,11 @@ export const STORE_TYPE = "Store";
 export const STAFF_TYPE = "Staff";
 /** 勤務表ごとの「働く人たち」。勤務表が workingStaffGroupId で指す（id=scheduleId） */
 export const WORKING_STAFF_GROUP_TYPE = "WorkingStaffGroup";
-export const WORKSHIFT_SET_TYPE = "WorkShiftSet";
-/**
- * グローバルの勤務帯セット（テンプレート）の固定ID。形態ごとに分かれている。
- * 勤務表作成時にこれをコピーする。
- * @deprecated 形態を指定して {@link globalWorkShiftSetId} を使う。
- *   既存の "global" はホテル用として読み替える（互換のため残す）。
- */
-export const GLOBAL_WORKSHIFT_SET_ID = "global-hospital";
-
-/** 形態ごとのグローバル勤務帯セットID */
-export const globalWorkShiftSetId = (formatId: string): string =>
-  `global-${formatId}`;
-
-/** そのIDがグローバル勤務帯セット（テンプレート）のものか。旧 "global" も含む */
-export const isGlobalWorkShiftSetId = (id: string): boolean =>
-  id.startsWith("global-") || id === "global";
 
 /** 勤務区分セット（行政版の統一モデル。勤務帯も休暇も不在勤務もすべて DutyType で表す） */
 export const DUTY_TYPE_SET_TYPE = "DutyTypeSet";
 
-/** 形態ごとのグローバル勤務区分セットID（WorkShiftSet と同じ命名規則） */
+/** 形態ごとのグローバル勤務区分セットID */
 export const globalDutyTypeSetId = (formatId: string): string =>
   `global-dutytype-${formatId}`;
 
@@ -155,27 +137,10 @@ export const HOSPITAL_OBJECTS = defineObjects({
       homeScope: (id: string) => localScopeId(SCHEDULE_TYPE, id),
     },
   },
-  WorkShiftSet: {
-    class: WorkShiftSet,
-    getId: (s: WorkShiftSet) => s.id,
-    // 2通りの使われ方をする集約:
-    //   - グローバルのテンプレート（id="global"）… ローカル世界線を持たない
-    //   - 勤務表ごとの独自セット（id=scheduleId）… 親 Schedule の世界線に束ねる（case B）
-    // 入れ子にインスタンス（WorkShift）を持つので codec を明示。
-    serialize: {
-      toJSON: (s: WorkShiftSet) => s.toPlain(),
-      fromJSON: (j) => WorkShiftSet.fromPlain(j as WorkShiftSetPlain),
-    },
-    membership: {
-      kind: "live",
-      homeScope: (id: string) =>
-        isGlobalWorkShiftSetId(id) ? undefined : localScopeId(SCHEDULE_TYPE, id),
-    },
-  },
   DutyTypeSet: {
     class: DutyTypeSet,
     getId: (s: DutyTypeSet) => s.id,
-    // 行政版の勤務区分セット。WorkShiftSet と同じ2通りの使われ方:
+    // 勤務区分セット。2通りの使われ方:
     //   - グローバルのテンプレート（id="global-dutytype-government"）… ローカル世界線を持たない
     //   - 勤務表ごとの独自セット（id=scheduleId）… 親 Schedule の世界線に束ねる（case B）
     // 入れ子にインスタンス（DutyType）を持つので codec を明示。

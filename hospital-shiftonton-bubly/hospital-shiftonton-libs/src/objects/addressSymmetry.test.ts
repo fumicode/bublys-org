@@ -11,11 +11,11 @@ import {
 import { CalendarMonthPeriod, MonthlyStaffSchedule, Staff } from "@bublys-org/hospital-shiftonton-model";
 import { registerObjects } from "./framework.js";
 import {
-  GLOBAL_WORKSHIFT_SET_ID,
+  DUTY_TYPE_SET_TYPE,
+  globalDutyTypeSetId,
   HOSPITAL_OBJECTS,
   SCHEDULE_TYPE,
   STAFF_TYPE,
-  WORKSHIFT_SET_TYPE,
 } from "./hospitalObjects.js";
 import { homeScopeOf } from "./framework.js";
 import { absentInReadScope, readScopeIdOf } from "./world.js";
@@ -136,9 +136,9 @@ describe("読みと書きが同じ (type, id) で住所を解く", () => {
   it("★ グローバル固定IDの型は、世界の中から読んでも台帳を見る", () => {
     const sched = localScopeId(SCHEDULE_TYPE, "sc1");
     // 勤務帯セットは id で本籍が変わる。id を渡さないと世界の中を探して「無い」になる
-    expect(readScopeIdOf(world(true, sched), WORKSHIFT_SET_TYPE, "sc1")).toBe(sched);
+    expect(readScopeIdOf(world(true, sched), DUTY_TYPE_SET_TYPE, "sc1")).toBe(sched);
     expect(
-      readScopeIdOf(world(true, sched), WORKSHIFT_SET_TYPE, GLOBAL_WORKSHIFT_SET_ID)
+      readScopeIdOf(world(true, sched), DUTY_TYPE_SET_TYPE, globalDutyTypeSetId("hospital"))
     ).toBe(APP_SCOPE_ID);
   });
 
@@ -146,8 +146,8 @@ describe("読みと書きが同じ (type, id) で住所を解く", () => {
     const sched = localScopeId(SCHEDULE_TYPE, "sc1");
     for (const [type, id] of [
       [SCHEDULE_TYPE, "sc1"],
-      [WORKSHIFT_SET_TYPE, "sc1"],
-      [WORKSHIFT_SET_TYPE, GLOBAL_WORKSHIFT_SET_ID],
+      [DUTY_TYPE_SET_TYPE, "sc1"],
+      [DUTY_TYPE_SET_TYPE, globalDutyTypeSetId("hospital")],
     ] as const) {
       const home = homeScopeOf(type, id) ?? APP_SCOPE_ID;
       expect(readScopeIdOf(world(true, sched), type, id)).toBe(home);

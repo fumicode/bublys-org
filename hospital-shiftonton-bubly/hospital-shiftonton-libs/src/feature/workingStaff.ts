@@ -24,7 +24,7 @@ import {
   WorkingStaffGroup,
   MonthlyStaffSchedule,
   WorkShift,
-  WorkShiftSet,
+  DutyTypeSet,
   ConstraintSet,
   DayOffStyle,
 } from "@bublys-org/hospital-shiftonton-model";
@@ -36,7 +36,7 @@ import {
 import {
   STAFF_TYPE,
   SCHEDULE_TYPE,
-  WORKSHIFT_SET_TYPE,
+  DUTY_TYPE_SET_TYPE,
   CONSTRAINT_SET_TYPE,
   WORKING_STAFF_GROUP_TYPE,
 } from "../objects/hospitalObjects.js";
@@ -106,8 +106,13 @@ export function useWorkingStaff(
   );
   const absent = useIsAbsent(WORKING_STAFF_GROUP_TYPE, workingStaffGroupId);
   // 顔ぶれと一緒に動くもの
-  const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
-  const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
+  const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, scheduleId);
+  const workShifts = useMemo(
+    () => (dutyTypeSet?.presentTypes() ?? []).map((dt) => new WorkShift({
+      id: dt.id, name: dt.name, startMinute: dt.startMinute ?? 0, shortName: dt.shortName,
+    })),
+    [dutyTypeSet],
+  );
   const constraints = useObject<ConstraintSet>(
     CONSTRAINT_SET_TYPE,
     scheduleId

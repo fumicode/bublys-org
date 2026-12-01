@@ -1,10 +1,10 @@
 'use client';
 
 import { FC, useMemo } from "react";
-import { ConstraintSet, WorkShiftSet } from "@bublys-org/hospital-shiftonton-model";
+import { ConstraintSet, DutyTypeSet, WorkShift } from "@bublys-org/hospital-shiftonton-model";
 import { ShiftIntervalRuleDiagram } from "../ui/ShiftIntervalRuleDiagram.js";
 import { useObject } from "../objects/repository.js";
-import { WORKSHIFT_SET_TYPE, CONSTRAINT_SET_TYPE } from "../objects/hospitalObjects.js";
+import { DUTY_TYPE_SET_TYPE, CONSTRAINT_SET_TYPE } from "../objects/hospitalObjects.js";
 import { ConstraintSetWorld } from "./ConstraintSetWorld.js";
 
 type ShiftIntervalRuleViewProps = {
@@ -28,8 +28,13 @@ const ShiftIntervalRuleViewBody: FC<ShiftIntervalRuleViewProps> = ({
   constraintSetId,
   ruleKey,
 }) => {
-  const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, constraintSetId);
-  const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
+  const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, constraintSetId);
+  const workShifts = useMemo(
+    () => (dutyTypeSet?.presentTypes() ?? []).map((dt) => new WorkShift({
+      id: dt.id, name: dt.name, startMinute: dt.startMinute ?? 0, shortName: dt.shortName,
+    })),
+    [dutyTypeSet],
+  );
   const constraints = useObject<ConstraintSet>(CONSTRAINT_SET_TYPE, constraintSetId);
 
   const rule = useMemo(

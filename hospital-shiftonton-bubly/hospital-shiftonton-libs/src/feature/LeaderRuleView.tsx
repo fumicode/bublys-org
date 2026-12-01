@@ -2,12 +2,12 @@
 
 import { FC, useCallback, useMemo } from "react";
 import { getDragType, extractIdFromUrl } from "@bublys-org/bubbles-ui";
-import { WorkShiftSet } from "@bublys-org/hospital-shiftonton-model";
+import { DutyTypeSet, WorkShift } from "@bublys-org/hospital-shiftonton-model";
 import { LeaderRuleDiagram } from "../ui/LeaderRuleDiagram.js";
 import { useObject } from "../objects/repository.js";
 import {
   STAFF_TYPE,
-  WORKSHIFT_SET_TYPE,
+  DUTY_TYPE_SET_TYPE,
 } from "../objects/hospitalObjects.js";
 import { ConstraintSetWorld } from "./ConstraintSetWorld.js";
 import { useConstraintSetEditor } from "./useConstraintSetEditor.js";
@@ -34,11 +34,16 @@ const LeaderRuleViewBody: FC<LeaderRuleViewProps> = ({
     useConstraintSetEditor(constraintSetId);
   // 担当者は名簿のスタッフ。グローバルのテンプレートには名簿が無いので空になる
   const { staffList } = useWorkingStaff(isGlobal ? undefined : constraintSetId);
-  const workShiftSet = useObject<WorkShiftSet>(
-    WORKSHIFT_SET_TYPE,
+  const dutyTypeSet = useObject<DutyTypeSet>(
+    DUTY_TYPE_SET_TYPE,
     constraintSetId
   );
-  const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
+  const workShifts = useMemo(
+    () => (dutyTypeSet?.presentTypes() ?? []).map((dt) => new WorkShift({
+      id: dt.id, name: dt.name, startMinute: dt.startMinute ?? 0, shortName: dt.shortName,
+    })),
+    [dutyTypeSet],
+  );
 
   const rule = useMemo(
     () => constraints?.leaderRule(ruleKey),

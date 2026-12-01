@@ -21,7 +21,7 @@ import {
   precedingTailLengthFor,
   type StarEntry,
   type MonthlyStaffSchedule,
-  type WorkShiftSet,
+  type DutyTypeSet,
   type SchedulePeriod,
 } from "@bublys-org/hospital-shiftonton-model";
 import {
@@ -29,7 +29,7 @@ import {
   nodeTimestampOf,
   readFromScopeAt,
 } from "../objects/commit.js";
-import { SCHEDULE_TYPE, WORKSHIFT_SET_TYPE } from "../objects/hospitalObjects.js";
+import { SCHEDULE_TYPE, DUTY_TYPE_SET_TYPE } from "../objects/hospitalObjects.js";
 
 type StoreLike = Parameters<typeof nodeTimestampOf>[0];
 
@@ -93,7 +93,7 @@ export async function captureInheritance(
   maxConsecutiveWorkdays: number
 ): Promise<PrecedingMonthTail | undefined> {
   const scopeId = localScopeId(SCHEDULE_TYPE, confirmed.scheduleId);
-  const [schedule, workShifts] = await Promise.all([
+  const [schedule, dutyTypeSet] = await Promise.all([
     readFromScopeAt<MonthlyStaffSchedule>(
       store,
       scopeId,
@@ -101,12 +101,12 @@ export async function captureInheritance(
       SCHEDULE_TYPE,
       confirmed.scheduleId
     ),
-    // 勤務表ごとの勤務帯セットは勤務表と同じ ID（createSchedule が withId で作る）
-    readFromScopeAt<WorkShiftSet>(
+    // 勤務表ごとの勤務区分セットは勤務表と同じ ID（createSchedule が withId で作る）
+    readFromScopeAt<DutyTypeSet>(
       store,
       scopeId,
       confirmed.worldLineNodeId,
-      WORKSHIFT_SET_TYPE,
+      DUTY_TYPE_SET_TYPE,
       confirmed.scheduleId
     ),
   ]);
@@ -115,7 +115,7 @@ export async function captureInheritance(
     source: confirmed.version,
     confirmedAt: confirmedAtOf(store, confirmed),
     schedule,
-    shiftNameOf: (shiftId) => workShifts?.findById(shiftId)?.name,
+    shiftNameOf: (shiftId) => dutyTypeSet?.findById(shiftId)?.name,
     length: precedingTailLengthFor(maxConsecutiveWorkdays),
     stars: confirmed.stars,
   });

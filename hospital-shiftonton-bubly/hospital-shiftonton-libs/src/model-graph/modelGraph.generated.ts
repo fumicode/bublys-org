@@ -937,6 +937,11 @@ export const MODEL_GRAPH: ModelGraph = {
           "optional": true
         },
         {
+          "name": "breakMinutes",
+          "type": "number",
+          "optional": true
+        },
+        {
           "name": "present",
           "type": "boolean",
           "optional": false
@@ -962,6 +967,8 @@ export const MODEL_GRAPH: ModelGraph = {
         "endMinute",
         "endHour",
         "endMinuteOfHour",
+        "breakMinutes",
+        "workingMinutes",
         "startTimeLabel",
         "endTimeLabel",
         "timeRangeLabel",
@@ -1014,6 +1021,15 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "changeEnd",
           "params": [
             "end"
+          ],
+          "returns": "DutyType",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeBreakMinutes",
+          "params": [
+            "breakMinutes"
           ],
           "returns": "DutyType",
           "isStatic": false,
@@ -2904,6 +2920,16 @@ export const MODEL_GRAPH: ModelGraph = {
           "optional": true
         },
         {
+          "name": "team",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "optional": true
+        },
+        {
           "name": "dayOffStyle",
           "type": "DayOffStyle",
           "optional": true
@@ -2918,6 +2944,8 @@ export const MODEL_GRAPH: ModelGraph = {
         "id",
         "name",
         "department",
+        "team",
+        "role",
         "hasDayOffStyle",
         "dayOffStyle",
         "tags"
@@ -2964,6 +2992,24 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "changeDepartment",
           "params": [
             "department"
+          ],
+          "returns": "Staff",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeTeam",
+          "params": [
+            "team"
+          ],
+          "returns": "Staff",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeRole",
+          "params": [
+            "role"
           ],
           "returns": "Staff",
           "isStatic": false,
@@ -3935,6 +3981,16 @@ export const MODEL_GRAPH: ModelGraph = {
           "optional": true
         },
         {
+          "name": "team",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "optional": true
+        },
+        {
           "name": "subNumber",
           "type": "number",
           "optional": true
@@ -3945,6 +4001,10 @@ export const MODEL_GRAPH: ModelGraph = {
         "allowedShiftIds",
         "hasDayOffStyleOverride",
         "dayOffStyleOverride",
+        "hasTeamOverride",
+        "teamOverride",
+        "hasRoleOverride",
+        "roleOverride",
         "subNumber",
         "staffId",
         "isTemporary",
@@ -4017,6 +4077,42 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "overrideDayOffStyle",
           "params": [
             "style"
+          ],
+          "returns": "WorkingStaffMember",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "teamOf",
+          "params": [
+            "staff"
+          ],
+          "returns": "string | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "overrideTeam",
+          "params": [
+            "team"
+          ],
+          "returns": "WorkingStaffMember",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "roleOf",
+          "params": [
+            "staff"
+          ],
+          "returns": "string | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "overrideRole",
+          "params": [
+            "role"
           ],
           "returns": "WorkingStaffMember",
           "isStatic": false,
@@ -4138,125 +4234,6 @@ export const MODEL_GRAPH: ModelGraph = {
           ],
           "returns": "WorkShift",
           "isStatic": false,
-          "returnsSelf": true
-        }
-      ]
-    },
-    {
-      "name": "WorkShiftSet",
-      "file": "schedule/WorkShiftSet.ts",
-      "kind": "aggregate",
-      "fields": [
-        {
-          "name": "id",
-          "type": "string",
-          "optional": false
-        },
-        {
-          "name": "shifts",
-          "type": "WorkShift[]",
-          "optional": false
-        }
-      ],
-      "getters": [
-        "id",
-        "shifts"
-      ],
-      "methods": [
-        {
-          "name": "of",
-          "params": [
-            "id",
-            "shifts"
-          ],
-          "returns": "WorkShiftSet",
-          "isStatic": true,
-          "returnsSelf": true
-        },
-        {
-          "name": "shiftIds",
-          "params": [],
-          "returns": "string[]",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "findById",
-          "params": [
-            "id"
-          ],
-          "returns": "WorkShift | undefined",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "groupedByName",
-          "params": [],
-          "returns": "{ name: string; shifts: WorkShift[]; }[]",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "addShift",
-          "params": [
-            "shift"
-          ],
-          "returns": "WorkShiftSet",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "rename",
-          "params": [
-            "id",
-            "name"
-          ],
-          "returns": "WorkShiftSet",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "changeStart",
-          "params": [
-            "id",
-            "start"
-          ],
-          "returns": "WorkShiftSet",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "remove",
-          "params": [
-            "id"
-          ],
-          "returns": "WorkShiftSet",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "withId",
-          "params": [
-            "newId"
-          ],
-          "returns": "WorkShiftSet",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "toPlain",
-          "params": [],
-          "returns": "WorkShiftSetPlain",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "fromPlain",
-          "params": [
-            "plain"
-          ],
-          "returns": "WorkShiftSet",
-          "isStatic": true,
           "returnsSelf": true
         }
       ]
@@ -4598,14 +4575,6 @@ export const MODEL_GRAPH: ModelGraph = {
       "via": "staffId",
       "many": false,
       "foundBy": "id-naming"
-    },
-    {
-      "from": "WorkShiftSet",
-      "to": "WorkShift",
-      "kind": "contains",
-      "via": "shifts",
-      "many": true,
-      "foundBy": "type"
     }
   ],
   "diagnostics": {

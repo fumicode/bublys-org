@@ -7,7 +7,6 @@ export * from "./StoreListView.js";
 export * from "./StaffListView.js";
 export * from "./WorkingStaffListView.js";
 export * from "./StaffDetailView.js";
-export * from "./WorkShiftListView.js";
 export * from "./DutyTypeListView.js";
 export * from "./ScheduleListView.js";
 export * from "./ScheduleGridView.js";

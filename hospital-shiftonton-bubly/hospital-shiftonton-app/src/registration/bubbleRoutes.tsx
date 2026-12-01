@@ -14,7 +14,6 @@ import {
   StoreCollection,
   StaffCollection,
   StaffDetail,
-  WorkShiftCollection,
   DutyTypeCollection,
   ConstraintSetCollection,
   ConstraintLimitBubbleView,
@@ -127,14 +126,10 @@ const ShiftWishBubble: BubbleRoute["Component"] = ({ bubble }) => {
   );
 };
 
-// --- 勤務帯リストバブル（リスト内で追加・編集） ---
-// 行政版では DutyTypeCollection（勤務区分セット）を表示する。
-// 同じバブル URL で中身が切り替わる（同じ概念には同じ入口）。
+// --- 勤務区分セットバブル（リスト内で追加・編集） ---
 const WorkShiftListBubble: BubbleRoute["Component"] = () => {
   const formatId = availableStoreFormats[0].id;
-  return formatId === "government"
-    ? withObjects(<DutyTypeCollection formatId={formatId} />)
-    : withObjects(<WorkShiftCollection formatId={formatId} />);
+  return withObjects(<DutyTypeCollection formatId={formatId} />);
 };
 
 // --- 制約セットバブル（グローバルのテンプレート。勤務表作成時にコピーされる） ---

@@ -3,7 +3,7 @@
 import { FC, useMemo, useState } from "react";
 import styled from "styled-components";
 import {
-  WorkShiftSet,
+  WorkShift,
   DutyTypeSet,
   MonthlyStaffSchedule,
   StaffMonthlyShiftWish,
@@ -33,7 +33,6 @@ import { inheritedScoresOf, precedingConfirmedOf } from "./precedingMonth.js";
 import { prioritizeStaffByStars } from "./starPriority.js";
 import { recordSetCells, recordScheduleMutation } from "./recordScheduleEdit.js";
 import {
-  WORKSHIFT_SET_TYPE,
   DUTY_TYPE_SET_TYPE,
   SCHEDULE_TYPE,
   CONSTRAINT_SET_TYPE,
@@ -73,10 +72,14 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
   const store = useAppStore();
 
   const { staffList: allStaff, group: staffGroup } = useWorkingStaff(scheduleId);
-  const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
-  const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
   const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, scheduleId);
   const dutyTypes = useMemo(() => dutyTypeSet?.types, [dutyTypeSet]);
+  const workShifts = useMemo(
+    () => (dutyTypeSet?.presentTypes() ?? []).map((dt) => new WorkShift({
+      id: dt.id, name: dt.name, startMinute: dt.startMinute ?? 0, shortName: dt.shortName,
+    })),
+    [dutyTypeSet],
+  );
   const allWishes = useObjects<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const schedule = useObject<MonthlyStaffSchedule>(SCHEDULE_TYPE, scheduleId);
 

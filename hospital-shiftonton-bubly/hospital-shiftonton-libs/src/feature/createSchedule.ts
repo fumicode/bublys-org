@@ -3,7 +3,7 @@
  *
  * 「勤務表を作る」は、世界線スコープ `Schedule:<id>` の**誕生**そのもの。
  * 起点ノードには次の一式が1ノードで載る:
- *   - 持ち主一式 … 勤務表・勤務帯セット・制約セット（どちらもグローバルのコピー）・勤務スタッフ群
+ *   - 持ち主一式 … 勤務表・勤務区分セット・制約セット（どちらもグローバルのコピー）・勤務スタッフ群
  *   - 固定メンバー … そのときのスタッフ名簿（参照のコピー。以後この世界では動かない）
  *
  * 名簿（固定メンバー）と勤務スタッフ群は役割が違う。名簿は「そのとき居た人たち」を
@@ -20,11 +20,9 @@
  */
 import {
   MonthlyStaffSchedule,
-  WorkShiftSet,
-  createDefaultWorkShiftSet,
-  createGovernmentWorkShiftSet,
   DutyTypeSet,
   createHospitalDutyTypeSet,
+  createGovernmentDutyTypeSet,
   WorkingStaffGroup,
   ConstraintSet,
   type PrecedingMonthTail,
@@ -41,13 +39,10 @@ import {
 } from "../objects/commit.js";
 import {
   SCHEDULE_TYPE,
-  WORKSHIFT_SET_TYPE,
   DUTY_TYPE_SET_TYPE,
   WORKING_STAFF_GROUP_TYPE,
   CONSTRAINT_SET_TYPE,
-  GLOBAL_WORKSHIFT_SET_ID,
   GLOBAL_CONSTRAINT_SET_ID,
-  globalWorkShiftSetId,
   globalDutyTypeSetId,
 } from "../objects/hospitalObjects.js";
 
@@ -86,23 +81,11 @@ export function createSchedule(
   // 引き継ぎは生まれたときから持つ（起点のノードに載る）
   const schedule = MonthlyStaffSchedule.create({ id, ...where }).withPrecedingTail(inheritance);
 
-  // グローバルの勤務帯セットをこの勤務表用のコピーにする（id を差し替えた別オブジェクト）。
-  // 形態ごとの global ID（"global-hospital" / "global-government"）を先に探す。
-  // ホテルだけは旧 "global" もフォールバックとして認める（互換）。
-  // どちらも無ければ形態の既定セット。
-  const formatGlobalId = formatId ? globalWorkShiftSetId(formatId) : GLOBAL_WORKSHIFT_SET_ID;
-  const adoptWith = (globalId: string) =>
-    adoptGlobalValue<WorkShiftSet>(store, WORKSHIFT_SET_TYPE, (g) => g.withId(id), globalId);
-  const workShiftSet =
-    adoptWith(formatGlobalId)
-    ?? (formatId !== "government" ? adoptWith("global") : undefined)
-    ?? (formatId === "government" ? createGovernmentWorkShiftSet(id) : createDefaultWorkShiftSet(id));
-
   // 勤務区分セットをグローバルからコピーする。
   const dutyTypeSet =
     adoptGlobalValue<DutyTypeSet>(
       store, DUTY_TYPE_SET_TYPE, (g) => g.withId(id), globalDutyTypeSetId(formatId ?? "hospital"),
-    ) ?? createHospitalDutyTypeSet(id);
+    ) ?? (formatId === "government" ? createGovernmentDutyTypeSet(id) : createHospitalDutyTypeSet(id));
 
   // 制約セットも同じ形でコピーする。グローバルで整えた責任者ルール・上限が、
   // 新しい勤務表の出発点になる。未投入なら既定値だけの空セット。
@@ -124,7 +107,6 @@ export function createSchedule(
 
   const seed: BundleItem[] = [
     { type: SCHEDULE_TYPE, obj: schedule },
-    { type: WORKSHIFT_SET_TYPE, obj: workShiftSet },
     ...(dutyTypeSet ? [{ type: DUTY_TYPE_SET_TYPE, obj: dutyTypeSet }] : []),
     { type: WORKING_STAFF_GROUP_TYPE, obj: staffGroup },
     { type: CONSTRAINT_SET_TYPE, obj: constraintSet },

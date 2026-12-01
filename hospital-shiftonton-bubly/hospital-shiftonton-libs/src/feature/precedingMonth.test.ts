@@ -130,7 +130,7 @@ describe('前月の確定版から写し取って、今月の勤務表に焼き�
       transform: (s) =>
         [27, 28, 29, 30]
           .reduce((acc, d) => acc.assignShift('s1', may(d), 'early'), s)
-          .assignShift('s1', may(31), 'late')
+          .assignShift('s1', may(31), 'mid')
           .assignDayOff('s2', may(31)),
     });
     const mayScope = localScopeId(SCHEDULE_TYPE, mayS.id);
@@ -154,7 +154,7 @@ describe('前月の確定版から写し取って、今月の勤務表に焼き�
     expect(tail?.source).toEqual(report.version);
     expect(tail?.confirmedAt).toBe(1000);
     expect(tail?.days).toHaveLength(7);
-    expect(tail?.shiftNameOn('s1', may(31))).toBe('遅番');
+    expect(tail?.shiftNameOn('s1', may(31))).toBe('中間勤務');
     expect(tail?.trailingWorkdays('s1')).toBe(5);
     expect(tail?.cellOf('s2', may(31))?.value).toEqual({ kind: 'day-off' });
     expect(tail?.starsOf('s1')).toBe(3);

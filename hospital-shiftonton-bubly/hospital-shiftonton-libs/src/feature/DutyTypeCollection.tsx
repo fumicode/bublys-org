@@ -28,7 +28,7 @@ type DutyTypeCollectionProps = {
 
 /**
  * グローバルの勤務区分セット（テンプレート）を編集するバブル。
- * WorkShiftCollection と同じパターン。形態に応じたプリセットで初期化し、
+ * 形態に応じたプリセットで初期化し、
  * 以後はバブルの中で自由に編集できる。
  */
 export const DutyTypeCollection: FC<DutyTypeCollectionProps> = ({
