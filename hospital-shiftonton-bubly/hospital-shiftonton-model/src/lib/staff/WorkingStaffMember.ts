@@ -41,6 +41,10 @@ export type WorkingStaffMemberState = {
   allowedShiftIds?: string[];
   /** この勤務表での休みの形の上書き。省略＝その人の既定値のまま */
   dayOffStyle?: DayOffStyle;
+  /** この勤務表でのチーム所属の上書き。省略＝その人の既定値のまま */
+  team?: string;
+  /** この勤務表での役割の上書き。省略＝その人の既定値のまま */
+  role?: string;
   /** 会計年度任用のサブ番号（行政版テンプレートのC列）。省略＝サブ番号なし */
   subNumber?: number;
 };
@@ -51,6 +55,8 @@ export type WorkingStaffMemberPlain = {
   staff?: StaffPlain;
   allowedShiftIds?: string[];
   dayOffStyle?: DayOffStylePlain;
+  team?: string;
+  role?: string;
   subNumber?: number;
 };
 
@@ -150,6 +156,50 @@ export class WorkingStaffMember {
     return new WorkingStaffMember({ ...this.state, dayOffStyle: style });
   }
 
+  // ========== チーム・役割 ==========
+
+  /** この勤務表でチーム所属を上書きしているか */
+  get hasTeamOverride(): boolean {
+    return this.state.team !== undefined;
+  }
+
+  /** 上書きしているチーム（していなければ undefined） */
+  get teamOverride(): string | undefined {
+    return this.state.team;
+  }
+
+  /** この勤務表で使うチーム。上書きがあればそれ、無ければその人の既定値。 */
+  teamOf(staff: Staff | undefined): string | undefined {
+    return this.state.team ?? staff?.team;
+  }
+
+  /** チームを上書きした新しいメンバーを返す。undefined で上書きを外す。不変。 */
+  overrideTeam(team: string | undefined): WorkingStaffMember {
+    if (this.state.team === team) return this;
+    return new WorkingStaffMember({ ...this.state, team });
+  }
+
+  /** この勤務表で役割を上書きしているか */
+  get hasRoleOverride(): boolean {
+    return this.state.role !== undefined;
+  }
+
+  /** 上書きしている役割（していなければ undefined） */
+  get roleOverride(): string | undefined {
+    return this.state.role;
+  }
+
+  /** この勤務表で使う役割。上書きがあればそれ、無ければその人の既定値。 */
+  roleOf(staff: Staff | undefined): string | undefined {
+    return this.state.role ?? staff?.role;
+  }
+
+  /** 役割を上書きした新しいメンバーを返す。undefined で上書きを外す。不変。 */
+  overrideRole(role: string | undefined): WorkingStaffMember {
+    if (this.state.role === role) return this;
+    return new WorkingStaffMember({ ...this.state, role });
+  }
+
   // ========== サブ番号 ==========
 
   get subNumber(): number | undefined {
@@ -208,6 +258,8 @@ export class WorkingStaffMember {
       plain.allowedShiftIds = [...this.state.allowedShiftIds];
     }
     if (this.state.dayOffStyle) plain.dayOffStyle = this.state.dayOffStyle.toPlain();
+    if (this.state.team !== undefined) plain.team = this.state.team;
+    if (this.state.role !== undefined) plain.role = this.state.role;
     if (this.state.subNumber !== undefined) plain.subNumber = this.state.subNumber;
     return plain;
   }
@@ -220,6 +272,8 @@ export class WorkingStaffMember {
         ? [...plain.allowedShiftIds]
         : undefined,
       dayOffStyle: plain.dayOffStyle ? DayOffStyle.fromPlain(plain.dayOffStyle) : undefined,
+      team: plain.team,
+      role: plain.role,
       subNumber: plain.subNumber,
     });
   }

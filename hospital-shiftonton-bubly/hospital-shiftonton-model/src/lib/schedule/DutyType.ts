@@ -32,6 +32,8 @@ export type DutyTypeState = {
   startMinute?: number;
   /** 終了時刻（0:00 からの通算分） */
   endMinute?: number;
+  /** 休憩時間（分）。省略＝0分 */
+  breakMinutes?: number;
   /** 職場にいるか。true なら実勤務人数に算入 */
   present: boolean;
   /** 集計への寄与。空配列なら集計対象外（通常勤務など） */
@@ -50,6 +52,7 @@ export class DutyType {
     opts: {
       start?: { hour: number; minute?: number };
       end?: { hour: number; minute?: number };
+      breakMinutes?: number;
       present: boolean;
       tallyContributions?: TallyContribution[];
       aliases?: string[];
@@ -67,6 +70,7 @@ export class DutyType {
         opts.end != null
           ? opts.end.hour * 60 + (opts.end.minute ?? 0)
           : undefined,
+      breakMinutes: opts.breakMinutes,
       present: opts.present,
       tallyContributions: opts.tallyContributions ?? [],
       aliases: opts.aliases,
@@ -117,6 +121,17 @@ export class DutyType {
     return this.state.endMinute != null
       ? this.state.endMinute % 60
       : undefined;
+  }
+
+  /** 休憩時間（分）。未設定は 0 */
+  get breakMinutes(): number {
+    return this.state.breakMinutes ?? 0;
+  }
+
+  /** 実働時間（分）。開始・終了が未設定なら undefined */
+  get workingMinutes(): number | undefined {
+    if (this.state.startMinute == null || this.state.endMinute == null) return undefined;
+    return this.state.endMinute - this.state.startMinute - this.breakMinutes;
   }
 
   /** "8:30" のような開始時刻表示。未設定なら undefined */
@@ -187,6 +202,10 @@ export class DutyType {
       endMinute:
         end != null ? end.hour * 60 + (end.minute ?? 0) : undefined,
     });
+  }
+
+  changeBreakMinutes(breakMinutes: number | undefined): DutyType {
+    return new DutyType({ ...this.state, breakMinutes });
   }
 
   changePresent(present: boolean): DutyType {

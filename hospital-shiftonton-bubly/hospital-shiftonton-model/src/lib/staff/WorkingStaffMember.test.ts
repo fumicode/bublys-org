@@ -135,6 +135,53 @@ describe('WorkingStaffMember（勤務スタッフ群のメンバー1人）', () 
     expect('staff' in rosterMember.toPlain()).toBe(false);
   });
 
+  describe('チーム・役割', () => {
+    const staffA = new Staff({ id: 's1', name: 'A', team: 'A', role: '中堅' });
+
+    test('何も上書きしていなければ Staff の既定値', () => {
+      const member = WorkingStaffMember.ofRoster('s1');
+      expect(member.teamOf(staffA)).toBe('A');
+      expect(member.roleOf(staffA)).toBe('中堅');
+    });
+
+    test('Staff も未設定なら undefined', () => {
+      const bare = new Staff({ id: 's2', name: 'B' });
+      const member = WorkingStaffMember.ofRoster('s2');
+      expect(member.teamOf(bare)).toBeUndefined();
+      expect(member.roleOf(bare)).toBeUndefined();
+    });
+
+    test('勤務表ごとにチーム・役割を上書きできる', () => {
+      const member = WorkingStaffMember.ofRoster('s1');
+      const overridden = member.overrideTeam('B').overrideRole('リーダー');
+      expect(overridden.teamOf(staffA)).toBe('B');
+      expect(overridden.roleOf(staffA)).toBe('リーダー');
+    });
+
+    test('上書きを外すと既定値に戻る', () => {
+      const overridden = WorkingStaffMember.ofRoster('s1').overrideTeam('B');
+      expect(overridden.overrideTeam(undefined).teamOf(staffA)).toBe('A');
+    });
+
+    test('同じ値なら自分自身を返す', () => {
+      const member = WorkingStaffMember.ofRoster('s1').overrideTeam('B');
+      expect(member.overrideTeam('B')).toBe(member);
+    });
+
+    test('保存形を往復してもチーム・役割が残る', () => {
+      const member = WorkingStaffMember.ofRoster('s1').overrideTeam('B').overrideRole('リーダー');
+      const back = WorkingStaffMember.fromPlain(JSON.parse(JSON.stringify(member.toPlain())));
+      expect(back.teamOverride).toBe('B');
+      expect(back.roleOverride).toBe('リーダー');
+    });
+
+    test('上書きしていないメンバーの保存形にはチーム・役割を含まない', () => {
+      const plain = WorkingStaffMember.ofRoster('s1').toPlain();
+      expect('team' in plain).toBe(false);
+      expect('role' in plain).toBe(false);
+    });
+  });
+
   describe('休みの形', () => {
     const staff = new Staff({ id: 's1', name: 'A' });
 

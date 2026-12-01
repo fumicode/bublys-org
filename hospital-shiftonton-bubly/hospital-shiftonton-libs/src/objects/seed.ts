@@ -12,21 +12,15 @@
  */
 import {
   createSampleStaffList,
-  createSampleWorkShiftSet,
   createSampleSchedules,
-  createSampleShiftWishes,
   createSampleWorkingStaffGroupFor,
-  createSampleConstraintSetFor,
-  createEndgameSchedule,
-  createMidMonthSchedule,
-  ENDGAME_MAX_DAY_OFF_PER_DAY,
-  ENDGAME_SCHEDULE_ID,
-  ALLOWED_SHIFT_IDS_BY_STAFF,
 } from "../data/index.js";
 import {
   HOSPITAL_FORMAT,
   PeriodRule,
   Store,
+  ConstraintSet,
+  createHospitalDutyTypeSet,
   type StoreFormat,
 } from "@bublys-org/hospital-shiftonton-model";
 import type { BundleItem } from "./commit.js";
@@ -34,96 +28,76 @@ import {
   STORE_TYPE,
   STAFF_TYPE,
   WORKING_STAFF_GROUP_TYPE,
-  WORKSHIFT_SET_TYPE,
+  DUTY_TYPE_SET_TYPE,
   SCHEDULE_TYPE,
   CONSTRAINT_SET_TYPE,
   GLOBAL_CONSTRAINT_SET_ID,
-  STAFF_SHIFT_WISH_TYPE,
+  globalDutyTypeSetId,
 } from "./hospitalObjects.js";
 
 /**
  * 例データ一式を「世界線へ書き込める形」で組み立てる。
  *
  * 中身:
- *   - スタッフ 9 人、グローバルの勤務帯セット・制約セット（テンプレート）、全員の希望（6〜9月）
- *   - 勤務表 4 つ
- *       空の勤務表（6月・7月） … 自動シフトを一から動かす用
- *       作成途中（8月）       … 候補集合・確定提案を見る用（実際に人が触る状態）
- *       終盤・詰みあり（9月）  … 埋められないセルがある状態
- *   - 勤務表ごとの勤務帯セット・勤務スタッフ群（＝誰が働くか＋可能勤務帯）・制約
+ *   - スタッフ 5 人、グローバルの勤務区分セット・制約セット（テンプレート）
+ *   - 勤務表 1 つ（2026年7月・空）
+ *   - 勤務表ごとの勤務区分セット・勤務スタッフ群・制約
  */
 export function buildSampleItems(): BundleItem[] {
   const items: BundleItem[] = [];
 
-  // 例データの勤務表が指す店舗（ホテル・暦月）。記録が無くても store-1 はホテル・暦月で
-  // 読めるが、店舗の一覧に出して名前を付けておく
+  // 店舗（病棟）
   items.push({
     type: STORE_TYPE,
     obj: new Store({
       id: "store-1",
-      name: "サンプルホテル",
+      name: "サンプル病棟",
       format: HOSPITAL_FORMAT,
       periodRule: PeriodRule.calendarMonth(),
     }),
   });
 
-  for (const staff of createSampleStaffList()) {
+  // スタッフ
+  const staffList = createSampleStaffList();
+  for (const staff of staffList) {
     items.push({ type: STAFF_TYPE, obj: staff });
   }
 
-  // グローバルの勤務帯セット（テンプレート）。勤務表作成時にこれをコピーする。
-  items.push({ type: WORKSHIFT_SET_TYPE, obj: createSampleWorkShiftSet() });
-
-  // グローバルの制約セット（テンプレート）。これも勤務表作成時にコピーされる。
+  // グローバルの勤務区分セット（テンプレート）
   items.push({
-    type: CONSTRAINT_SET_TYPE,
-    obj: createSampleConstraintSetFor(GLOBAL_CONSTRAINT_SET_ID),
+    type: DUTY_TYPE_SET_TYPE,
+    obj: createHospitalDutyTypeSet(globalDutyTypeSetId("hospital")),
   });
 
-  const scenarioParams = {
-    staffIds: createSampleStaffList().map((s) => s.id),
-    allowedShiftIds: ALLOWED_SHIFT_IDS_BY_STAFF,
-    wishes: createSampleShiftWishes(),
-    maxConsecutive: 5,
-  };
-  const sampleSchedules = [
-    ...createSampleSchedules(),
-    createMidMonthSchedule(scenarioParams),
-    createEndgameSchedule(scenarioParams),
-  ];
+  // グローバルの制約セット（テンプレート）。病院版はシンプルに既定値だけ。
+  items.push({
+    type: CONSTRAINT_SET_TYPE,
+    obj: ConstraintSet.empty(GLOBAL_CONSTRAINT_SET_ID),
+  });
+
+  const staffIds = staffList.map((s) => s.id);
+  const sampleSchedules = createSampleSchedules();
 
   for (const schedule of sampleSchedules) {
     items.push({ type: SCHEDULE_TYPE, obj: schedule });
-    // 勤務表ごとの独自勤務帯セット（グローバルのコピー。id=scheduleId）
+    // 勤務表ごとの勤務区分セット（グローバルのコピー。id=scheduleId）
     items.push({
-      type: WORKSHIFT_SET_TYPE,
-      obj: createSampleWorkShiftSet().withId(schedule.id),
+      type: DUTY_TYPE_SET_TYPE,
+      obj: createHospitalDutyTypeSet(schedule.id),
     });
-    // その勤務表で働く人たち。例データではどの勤務表も名簿の全員（臨時は入れていない）。
-    // 可能勤務帯もこの群が持つ（人によってばらける。早番・中番のみ／早番不可 など）
+    // その勤務表で働く人たち
     items.push({
       type: WORKING_STAFF_GROUP_TYPE,
       obj: createSampleWorkingStaffGroupFor(
         schedule.workingStaffGroupId,
-        scenarioParams.staffIds
+        staffIds
       ),
     });
-    // 制約セット（責任者ルール＋上限）。グローバルのコピー相当を勤務表ごとに投入。
-    // 終盤シナリオだけは「その日に休める枠がもう残っていない」状況を作るため、
-    // 1日の休み上限を需要から決まる人数ちょうどまで絞る。
+    // 制約セット（既定値のみ）
     items.push({
       type: CONSTRAINT_SET_TYPE,
-      obj: createSampleConstraintSetFor(
-        schedule.constraintSetId,
-        schedule.id === ENDGAME_SCHEDULE_ID
-          ? { maxDayOffPerDay: ENDGAME_MAX_DAY_OFF_PER_DAY }
-          : {}
-      ),
+      obj: ConstraintSet.empty(schedule.constraintSetId),
     });
-  }
-
-  for (const wish of createSampleShiftWishes()) {
-    items.push({ type: STAFF_SHIFT_WISH_TYPE, obj: wish });
   }
 
   return items;
@@ -131,11 +105,6 @@ export function buildSampleItems(): BundleItem[] {
 
 /**
  * そのデプロイで選べる形態の例データ。例データを持つ形態が1つも無ければ undefined。
- *
- * **例データはデプロイの形態に合わせる。** 起動時の自動投入（`useSampleWhenEmpty`）と
- * ファイルのバブルの「例データ読み込み」は、どちらもここを通る。いま例データを持つのは
- * ホテルだけ（行政の例データは現場のヒアリング待ち）なので、行政版は空で始まり、
- * 「例データ読み込み」も出ない。
  */
 export function sampleItemsFor(formats: readonly StoreFormat[]): BundleItem[] | undefined {
   return hasSampleFor(formats) ? buildSampleItems() : undefined;

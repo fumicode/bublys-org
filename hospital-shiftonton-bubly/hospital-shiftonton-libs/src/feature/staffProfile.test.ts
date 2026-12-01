@@ -1,26 +1,34 @@
 import {
   DayOffStyle,
+  EmojiTag,
   ShiftLeaderRule,
+  Staff,
   WorkingStaffGroup,
 } from "@bublys-org/hospital-shiftonton-model";
-import { createSampleStaffList } from "../data/index.js";
 import { staffProfileResolver } from "./staffProfile.js";
 
-const staffList = createSampleStaffList();
+const staffList = [
+  new Staff({
+    id: "s1", name: "田中",
+    tags: [new EmojiTag({ emoji: "⭐", label: "ベテラン" })],
+  }),
+  new Staff({ id: "s2", name: "鈴木" }),
+  new Staff({ id: "s3", name: "佐藤" }),
+];
 const night = new ShiftLeaderRule({
   key: "night",
   label: "夜責",
   shiftName: "遅番",
-  leaderStaffIds: ["staff-tsuchiya"],
+  leaderStaffIds: ["s1"],
 });
 
 describe("staffProfileResolver — 名前の横の記号を、勤務表・日別バブル・名簿で同じ引き方で読む", () => {
-  test("例データの新人（伊藤）には 🔰 が付く", () => {
+  test("絵文字タグを持つ人には印が付く", () => {
     const profileOf = staffProfileResolver({ staffList });
-    expect(profileOf("staff-5").marks[0]).toEqual({
+    expect(profileOf("s1").marks[0]).toEqual({
       kind: "emojiTag",
-      emoji: "🔰",
-      label: "新人",
+      emoji: "⭐",
+      label: "ベテラン",
     });
   });
 
@@ -28,14 +36,14 @@ describe("staffProfileResolver — 名前の横の記号を、勤務表・日別
     const staffGroup = WorkingStaffGroup.ofRoster(
       "g",
       staffList.map((s) => s.id)
-    ).overrideDayOffStyle("staff-tsuchiya", DayOffStyle.clustered());
+    ).overrideDayOffStyle("s1", DayOffStyle.clustered());
     const profileOf = staffProfileResolver({
       staffList,
       staffGroup,
       leaderRules: [night],
     });
 
-    expect(profileOf("staff-tsuchiya").marks.map((m) => m.kind)).toEqual([
+    expect(profileOf("s1").marks.map((m) => m.kind)).toEqual([
       "emojiTag",
       "leader",
       "dayOffStyle",
@@ -44,6 +52,6 @@ describe("staffProfileResolver — 名前の横の記号を、勤務表・日別
 
   test("タグのない人には絵文字タグが出ない", () => {
     const profileOf = staffProfileResolver({ staffList });
-    expect(profileOf("staff-1").emojiTags).toHaveLength(0);
+    expect(profileOf("s2").emojiTags).toHaveLength(0);
   });
 });

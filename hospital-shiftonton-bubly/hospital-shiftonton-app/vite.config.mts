@@ -6,7 +6,7 @@ export default defineConfig(() => ({
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/hospital-shiftonton-bubly/hospital-shiftonton-app',
   server: {
-    port: 4006,
+    port: 4007,
     host: 'localhost',
     // CORSヘッダーを追加（他のオリジンからバブリを読み込めるように）
     cors: {
@@ -16,7 +16,7 @@ export default defineConfig(() => ({
     },
   },
   preview: {
-    port: 4006,
+    port: 4007,
     host: 'localhost',
     cors: true,
   },

@@ -13,7 +13,7 @@ describe("isAllowedRequest", () => {
 
   it.each([
     "https://example.com/",
-    "http://localhost:4006/",
+    "http://localhost:4007/",
     "wss://example.com/socket",
     "file:///C:/Windows/win.ini",
     "not a url",

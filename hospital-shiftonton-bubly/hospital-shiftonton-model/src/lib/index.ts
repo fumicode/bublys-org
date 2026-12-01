@@ -11,6 +11,8 @@ export * from './store/Store.js';
 export * from './staff/Staff.js';
 export * from './staff/DayOffStyle.js';
 export * from './staff/EmojiTag.js';
+// 病院固有のチーム・役割プリセット
+export * from './staff/HospitalStaffPresets.js';
 // スタッフプロファイル（絵文字タグ＋組み込みの表示を束ねる。#236）
 export * from './staff/StaffProfile.js';
 // 勤務スタッフ群（勤務表とスタッフの間の入れ物。名簿から来た人と臨時の人を区別する）

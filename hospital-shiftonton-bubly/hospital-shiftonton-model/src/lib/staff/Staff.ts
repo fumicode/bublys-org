@@ -15,6 +15,10 @@ export type StaffState = {
   name: string;
   /** 所属部署。未設定のスタッフは空文字列として扱う */
   department?: string;
+  /** チーム所属（例: "A", "B"）。未設定は所属なし */
+  team?: string;
+  /** 役割ラベル（例: "師長", "リーダー", "一般"）。未設定は役割なし */
+  role?: string;
   /** 休みの形の既定値。未設定は分散型 */
   dayOffStyle?: DayOffStyle;
   /** 絵文字タグ（#236）。フリーフォームで人に付ける。未設定は空 */
@@ -26,6 +30,8 @@ export type StaffPlain = {
   id: string;
   name: string;
   department?: string;
+  team?: string;
+  role?: string;
   dayOffStyle?: DayOffStylePlain;
   /** 絵文字タグ。空なら書かない（タグ以前の記録と同じ形・同じハッシュを保つ） */
   tags?: EmojiTagPlain[];
@@ -45,6 +51,16 @@ export class Staff {
   /** 所属部署。未設定のスタッフは空文字列 */
   get department(): string {
     return this.state.department ?? "";
+  }
+
+  /** チーム所属。未設定は undefined */
+  get team(): string | undefined {
+    return this.state.team;
+  }
+
+  /** 役割ラベル。未設定は undefined */
+  get role(): string | undefined {
+    return this.state.role;
   }
 
   /** 休みの形を決めているか（決めていなければ分散型として扱う） */
@@ -94,6 +110,18 @@ export class Staff {
     return new Staff({ ...this.state, department });
   }
 
+  /** チームを変更した新しい Staff を返す。変わらなければ自分自身。 */
+  changeTeam(team: string | undefined): Staff {
+    if (team === this.state.team) return this;
+    return new Staff({ ...this.state, team });
+  }
+
+  /** 役割を変更した新しい Staff を返す。変わらなければ自分自身。 */
+  changeRole(role: string | undefined): Staff {
+    if (role === this.state.role) return this;
+    return new Staff({ ...this.state, role });
+  }
+
   /** 休みの形を変えた新しい Staff を返す。変わらなければ自分自身。 */
   changeDayOffStyle(style: DayOffStyle): Staff {
     if (this.hasDayOffStyle && style.equals(this.dayOffStyle)) return this;
@@ -103,6 +131,8 @@ export class Staff {
   toPlain(): StaffPlain {
     const plain: StaffPlain = { id: this.state.id, name: this.state.name };
     if (this.state.department !== undefined) plain.department = this.state.department;
+    if (this.state.team !== undefined) plain.team = this.state.team;
+    if (this.state.role !== undefined) plain.role = this.state.role;
     if (this.state.dayOffStyle) plain.dayOffStyle = this.state.dayOffStyle.toPlain();
     if (this.state.tags && this.state.tags.length > 0) {
       plain.tags = EmojiTags.toPlain(this.state.tags);
@@ -115,6 +145,8 @@ export class Staff {
       id: plain.id,
       name: plain.name,
       department: plain.department,
+      team: plain.team,
+      role: plain.role,
       dayOffStyle: plain.dayOffStyle ? DayOffStyle.fromPlain(plain.dayOffStyle) : undefined,
       tags: plain.tags?.length ? EmojiTags.fromPlain(plain.tags) : undefined,
     });

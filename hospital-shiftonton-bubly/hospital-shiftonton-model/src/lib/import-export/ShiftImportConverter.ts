@@ -31,7 +31,7 @@ import type {
   SymbolMapping,
   ConfirmedDayOffReason,
 } from "./SymbolMapping.js";
-import type { WorkShiftSet } from "../schedule/WorkShiftSet.js";
+import type { DutyTypeSet } from "../schedule/DutyTypeSet.js";
 
 // ========== 変換結果 ==========
 
@@ -160,15 +160,15 @@ function normalizeFullWidth(text: string): string {
 }
 
 /**
- * 凡例セクションのシンボルから、対応する勤務帯IDの配列を返す。
+ * 凡例セクションのシンボルから、対応する勤務区分IDの配列を返す。
  *
  * 凡例のシンボル（全角 "Ａ" 等）→ 半角化 → SymbolMapping で解釈 →
- * optionKey "duty:<id>" から DutyType の id を取り出し → WorkShiftSet に同じ id があれば採用
+ * optionKey "duty:<id>" から DutyType の id を取り出し → DutyTypeSet に同じ id があれば採用
  */
 export function legendToShiftIds(
   section: LegendSection,
   mapping: SymbolMapping,
-  shiftSet: WorkShiftSet,
+  dutyTypeSet: DutyTypeSet,
 ): string[] {
   const ids: string[] = [];
   for (const symbol of section.symbols) {
@@ -179,8 +179,7 @@ export function legendToShiftIds(
       const m = opt.optionKey.match(/^duty:(.+)$/);
       if (!m) continue;
       const dutyId = m[1];
-      const shift = shiftSet.shifts.find((s) => s.id === dutyId);
-      if (shift) ids.push(shift.id);
+      if (dutyTypeSet.findById(dutyId)) ids.push(dutyId);
     }
   }
   return ids;

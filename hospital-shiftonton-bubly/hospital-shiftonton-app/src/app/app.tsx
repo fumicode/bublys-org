@@ -6,7 +6,7 @@ import { availableStoreFormats } from "../registration/storeFormats.js";
 
 // ルート登録（app側で管理）
 import { hospitalShiftontonBubbleRoutes, scheduleUrl, storeListUrl } from '../registration/index.js';
-import { MID_MONTH_SCHEDULE_ID, hasSampleFor } from '@bublys-org/hospital-shiftonton-libs';
+import { hasSampleFor } from '@bublys-org/hospital-shiftonton-libs';
 
 /** 開けるものは**バブリが名乗る**（`bubly.ts`）── 単体でも OS の中でも同じ 1 つ */
 import { menuItems } from "../bubly";
@@ -24,7 +24,7 @@ const appSubtitle = SUBTITLE_BY_FORMAT[availableStoreFormats[0].id] ?? SUBTITLE_
 
 /** 開いた瞬間に見せるバブル（例データの有無で変わる。下の initialBubbleUrls の註） */
 const INITIAL_BUBBLE_URLS = hasSampleFor(availableStoreFormats)
-  ? ['hospital-shiftonton/schedules', scheduleUrl(MID_MONTH_SCHEDULE_ID)]
+  ? ['hospital-shiftonton/schedules', scheduleUrl("sched-2026-07")]
   : [storeListUrl(), 'hospital-shiftonton/schedules'];
 
 /**
@@ -66,9 +66,8 @@ export function App() {
       /**
        * ★ **開いた瞬間に「表」が見えている。** 一覧だけだと、初めて来た人には
        *   「押す物が並んでいるページ」でしかない ── 何ができるアプリか、1 回押すまで分からない。
-       *   例データのうち**作成途中の 8 月**（人が触っている状態）を一緒に開く。
-       *   id は例データが持っている固定の値（`MID_MONTH_SCHEDULE_ID`）。
-       * ★ 例データの無い形態のデプロイ（いまは行政版）は空で始まるので、作成途中の勤務表は無い。
+       *   例データの勤務表を一緒に開く。
+       * ★ 例データの無い形態のデプロイでは空で始まるので、
        *   最初にやることは店舗を作ることなので、店舗の一覧と勤務表一覧を開く。
        */
       initialBubbleUrls={INITIAL_BUBBLE_URLS}
