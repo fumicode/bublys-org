@@ -40,6 +40,8 @@ export type DutyTypeState = {
   tallyContributions: TallyContribution[];
   /** 入力用の別名（ローマ字読みなど） */
   aliases?: string[];
+  /** グルーピング用のタグ（"三交代", "リーダー", "休み" 等） */
+  tags?: string[];
 };
 
 export class DutyType {
@@ -56,6 +58,7 @@ export class DutyType {
       present: boolean;
       tallyContributions?: TallyContribution[];
       aliases?: string[];
+      tags?: string[];
     },
   ): DutyType {
     return new DutyType({
@@ -74,6 +77,7 @@ export class DutyType {
       present: opts.present,
       tallyContributions: opts.tallyContributions ?? [],
       aliases: opts.aliases,
+      tags: opts.tags,
     });
   }
 
@@ -178,6 +182,15 @@ export class DutyType {
     return this.state.aliases ?? [];
   }
 
+  /** グルーピング用のタグ */
+  get tags(): string[] {
+    return this.state.tags ?? [];
+  }
+
+  hasTag(tag: string): boolean {
+    return this.tags.includes(tag);
+  }
+
   // ── 更新 ──
 
   rename(name: string): DutyType {
@@ -214,5 +227,9 @@ export class DutyType {
 
   changeTallyContributions(tallyContributions: TallyContribution[]): DutyType {
     return new DutyType({ ...this.state, tallyContributions });
+  }
+
+  changeTags(tags: string[]): DutyType {
+    return new DutyType({ ...this.state, tags: tags.length > 0 ? tags : undefined });
   }
 }

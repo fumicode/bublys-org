@@ -4,6 +4,7 @@ import {
   ShiftLeaderRule,
   ShiftIntervalRule,
   ShiftPairingRule,
+  ShiftCompositionRule,
   DEFAULT_SHIFT_INTERVAL_RULES,
   DEFAULT_SHIFT_PAIRING_RULES,
 } from "@bublys-org/hospital-shiftonton-model";
@@ -21,8 +22,32 @@ const HOSPITAL_LEADER_RULE_DEFS: {
 }[] = [
   { key: "day-leader-a", label: "日勤L(A)", shiftName: "リーダー", minCount: 1, dayTypeFilter: "weekday" },
   { key: "day-leader-b", label: "日勤L(B)", shiftName: "リーダー", minCount: 1, dayTypeFilter: "weekday" },
-  { key: "night-leader-p", label: "準夜L", shiftName: "準夜リーダー", minCount: 1 },
-  { key: "night-leader-d", label: "深夜L", shiftName: "深夜リーダー", minCount: 1 },
+];
+
+/** 勤務帯構成ルール（カテゴリごとに求めるタグ条件をまとめた制約） */
+import type { ShiftCompositionRuleState } from "@bublys-org/hospital-shiftonton-model";
+
+const HOSPITAL_COMPOSITION_RULE_DEFS: ShiftCompositionRuleState[] = [
+  {
+    key: "p-night-composition",
+    label: "準夜帯構成",
+    tallyCategory: "準夜",
+    requirements: [
+      { tag: "三交代", minCount: 1 },
+      { tag: "変則", minCount: 1 },
+      { tag: "リーダー", minCount: 1 },
+    ],
+  },
+  {
+    key: "d-night-composition",
+    label: "深夜帯構成",
+    tallyCategory: "深夜",
+    requirements: [
+      { tag: "三交代", minCount: 1 },
+      { tag: "変則", minCount: 1 },
+      { tag: "リーダー", minCount: 1 },
+    ],
+  },
 ];
 
 /**
@@ -35,6 +60,9 @@ export function createGlobalConstraintSet(id: string): ConstraintSet {
     id,
     leaderRules: HOSPITAL_LEADER_RULE_DEFS.map(
       (def) => new ShiftLeaderRule({ ...def, leaderStaffIds: [] })
+    ),
+    compositionRules: HOSPITAL_COMPOSITION_RULE_DEFS.map(
+      (def) => new ShiftCompositionRule(def)
     ),
     shiftIntervalRules: DEFAULT_SHIFT_INTERVAL_RULES.map((r) => new ShiftIntervalRule(r)),
     shiftPairingRules: DEFAULT_SHIFT_PAIRING_RULES.map((r) => new ShiftPairingRule(r)),
@@ -61,13 +89,10 @@ export function createScheduleConstraintSet(
   const teamBCandidates = staffList
     .filter((s) => s.team === "B" && leaderCandidateRoles.has(s.role ?? ""))
     .map((s) => s.id);
-  const allNightCandidates = [...teamACandidates, ...teamBCandidates];
 
   const candidatesByKey: Record<string, string[]> = {
     "day-leader-a": teamACandidates,
     "day-leader-b": teamBCandidates,
-    "night-leader-p": allNightCandidates,
-    "night-leader-d": allNightCandidates,
   };
 
   return new ConstraintSet({
@@ -78,6 +103,9 @@ export function createScheduleConstraintSet(
           ...def,
           leaderStaffIds: candidatesByKey[def.key] ?? [],
         })
+    ),
+    compositionRules: HOSPITAL_COMPOSITION_RULE_DEFS.map(
+      (def) => new ShiftCompositionRule(def)
     ),
     shiftIntervalRules: DEFAULT_SHIFT_INTERVAL_RULES.map((r) => new ShiftIntervalRule(r)),
     shiftPairingRules: DEFAULT_SHIFT_PAIRING_RULES.map((r) => new ShiftPairingRule(r)),

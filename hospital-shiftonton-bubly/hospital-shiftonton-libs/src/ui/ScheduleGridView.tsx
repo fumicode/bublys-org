@@ -17,6 +17,7 @@ import {
   type ShiftSuggestion,
   type ScheduleConstraint,
   ShiftLeaderRule,
+  type ShiftCompositionRule,
   SHIFT_LEADER_CONSTRAINT,
   previewCellValues,
   type CellValuePreview,
@@ -110,6 +111,8 @@ type ScheduleGridViewProps = {
   workingStaffSlot?: ReactNode;
   /** 責任者の宣言的ルール（解決済み）。footer 先頭に早責/夜責などの ◯/✕ 行を出す */
   leaderRules?: ShiftLeaderRule[];
+  /** 勤務帯構成ルール（カテゴリ×タグの内訳制約）。footer に ◯/✕ 行で出す */
+  compositionRules?: ShiftCompositionRule[];
   /** true なら footer を責任者ルールの ◯/✕ 行だけにする（必要人数・休み行を出さない）。抽出ビュー用 */
   leaderRulesOnlyFooter?: boolean;
   /**
@@ -244,6 +247,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
   groupByDepartment = false,
   workingStaffSlot,
   leaderRules = [],
+  compositionRules = [],
   leaderRulesOnlyFooter = false,
   inheritedScores,
   staffUrlOf,
@@ -392,6 +396,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
   const summaryRows = buildSummaryRows(
     schedule, days, shiftOptions, dutyTypes ?? [],
     countsByDay, dayOffByDay, leaderRules, leaderRulesOnlyFooter, maxDayOffPerDay,
+    compositionRules,
   );
 
   // 日単位の違反（責任者不在など、staffId なし）を稼働日キーごとにまとめる。日付ヘッダの

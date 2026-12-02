@@ -108,6 +108,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
   const limits = useMemo(() => autoShiftLimitsOf(constraints), [constraints]);
   const { minDayOff, maxDayOffPerDay: maxPerDay } = limits;
   const allLeaderRules = useMemo(() => constraints?.leaderRules ?? [], [constraints]);
+  const compositionRules = useMemo(() => constraints?.compositionRules ?? [], [constraints]);
   const relevantRules = useMemo(
     () =>
       allLeaderRules.filter(
@@ -279,6 +280,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
         violations={violations}
         constraints={displayConstraints}
         leaderRules={relevantRules}
+        compositionRules={compositionRules}
         inheritedScores={priorityStars}
         staffUrlOf={staffBubbleUrl}
         leaderRulesOnlyFooter

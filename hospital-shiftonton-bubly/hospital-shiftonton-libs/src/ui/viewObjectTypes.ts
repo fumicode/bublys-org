@@ -34,6 +34,9 @@ export const SHIFT_INTERVAL_RULE_VIEW_TYPE = "ShiftIntervalRule";
 
 /** 必須シーケンスのルール1つ（準夜→深夜など）。バブルで開いて図を見る */
 export const SHIFT_PAIRING_RULE_VIEW_TYPE = "ShiftPairingRule";
+
+/** 勤務帯構成ルール1つ（準夜帯に三交代1人以上、など）。バブルで開いて図を見る */
+export const SHIFT_COMPOSITION_RULE_VIEW_TYPE = "ShiftCompositionRule";
 /** その月のシフト希望（スタッフ全員 × 回収状況の一覧） */
 export const SHIFT_WISH_MONTH_VIEW_TYPE = "ShiftWishMonth";
 

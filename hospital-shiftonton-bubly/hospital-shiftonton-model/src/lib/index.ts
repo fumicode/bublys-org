@@ -54,6 +54,10 @@ export * from './schedule/ShiftIntervalConstraint.js';
 // 必須シーケンスの宣言的ルール（「準夜の翌日は深夜」）とその制約アダプタ
 export * from './schedule/ShiftPairingRule.js';
 export * from './schedule/ShiftPairingConstraint.js';
+// 勤務帯構成ルール（「準夜帯にリーダーが1人以上」等、カテゴリ×タグの内訳制約）
+export * from './schedule/ShiftCompositionRule.js';
+// 勤務帯構成ルールを違反を出す制約として扱うアダプタ
+export * from './schedule/ShiftCompositionConstraint.js';
 // 制約セット（勤務表が満たすべき制約をひとまとめ。グローバルのテンプレートと勤務表ごとの独自セット）
 export * from './schedule/ConstraintSet.js';
 

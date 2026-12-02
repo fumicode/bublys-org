@@ -16,6 +16,7 @@ import ParkIcon from "@mui/icons-material/Park";
 import TuneIcon from "@mui/icons-material/Tune";
 import HourglassBottomIcon from "@mui/icons-material/HourglassBottom";
 import LinkIcon from "@mui/icons-material/Link";
+import CategoryIcon from "@mui/icons-material/Category";
 import EditCalendarIcon from "@mui/icons-material/EditCalendar";
 import EditNoteIcon from "@mui/icons-material/EditNote";
 import DescriptionIcon from "@mui/icons-material/Description";
@@ -30,6 +31,7 @@ import {
   CONSTRAINT_LIMIT_VIEW_TYPE,
   SHIFT_INTERVAL_RULE_VIEW_TYPE,
   SHIFT_PAIRING_RULE_VIEW_TYPE,
+  SHIFT_COMPOSITION_RULE_VIEW_TYPE,
   SHIFT_WISH_MONTH_VIEW_TYPE,
   STAFF_SHIFT_WISH_SHEET_VIEW_TYPE,
   SHIFT_EXCEL_VIEW_TYPE,
@@ -64,6 +66,10 @@ registerObjectType(
 registerObjectType(
   SHIFT_PAIRING_RULE_VIEW_TYPE,
   React.createElement(LinkIcon, { fontSize: "small" })
+);
+registerObjectType(
+  SHIFT_COMPOSITION_RULE_VIEW_TYPE,
+  React.createElement(CategoryIcon, { fontSize: "small" })
 );
 registerObjectType(
   SHIFT_WISH_MONTH_VIEW_TYPE,

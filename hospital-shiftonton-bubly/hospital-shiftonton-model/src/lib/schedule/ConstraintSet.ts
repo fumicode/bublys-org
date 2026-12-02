@@ -4,6 +4,8 @@ import { ShiftIntervalRule, type ShiftIntervalRuleState } from "./ShiftIntervalR
 import { ShiftIntervalConstraint } from "./ShiftIntervalConstraint.js";
 import { ShiftPairingRule, type ShiftPairingRuleState } from "./ShiftPairingRule.js";
 import { ShiftPairingConstraint } from "./ShiftPairingConstraint.js";
+import { ShiftCompositionRule, type ShiftCompositionRuleState } from "./ShiftCompositionRule.js";
+import { ShiftCompositionConstraint } from "./ShiftCompositionConstraint.js";
 import { MaxConsecutiveWorkdaysConstraint } from "./MaxConsecutiveWorkdaysConstraint.js";
 import { MinMonthlyDayOffConstraint } from "./MinMonthlyDayOffConstraint.js";
 import { MaxDayOffPerDayConstraint } from "./MaxDayOffPerDayConstraint.js";
@@ -52,6 +54,11 @@ export type ConstraintSetState = {
    */
   shiftPairingRules?: ShiftPairingRule[];
   /**
+   * 勤務帯構成ルール（「準夜帯にリーダーが1人以上」等、カテゴリ×タグの内訳制約）。
+   * 省略時は空（構成ルールなし）。
+   */
+  compositionRules?: ShiftCompositionRule[];
+  /**
    * 前月の確定版から引き継いだ★を、自動シフトで休みを割り当てる順（優先度）に使うか。
    * 省略時 false。引き継ぎは勤務表を作るときに自動で起きるので、★まで黙って効かないよう
    * 既定はオフ。これが切り替えるのは優先度だけで、前月とのつなぎ（連勤・遅番明け）は
@@ -66,11 +73,12 @@ export type ConstraintSetState = {
 /** シリアライズ用：入れ子まで全部 plain */
 export type ConstraintSetPlain = Omit<
   ConstraintSetState,
-  "leaderRules" | "shiftIntervalRules" | "shiftPairingRules"
+  "leaderRules" | "shiftIntervalRules" | "shiftPairingRules" | "compositionRules"
 > & {
   leaderRules: ShiftLeaderRuleState[];
   shiftIntervalRules?: ShiftIntervalRuleState[];
   shiftPairingRules?: ShiftPairingRuleState[];
+  compositionRules?: ShiftCompositionRuleState[];
   /**
    * 旧形式：参照レポート（紐づけた振り返りの ID）。読むときだけ受け付けて捨てる。
    * 前月の確定版は勤務表の店舗と年月から決まるので、紐づけを持たなくなった（#231）。
@@ -228,6 +236,28 @@ export class ConstraintSet {
     );
   }
 
+  /** 勤務帯構成ルール。省略時は空。 */
+  get compositionRules(): ShiftCompositionRule[] {
+    return this.state.compositionRules ?? [];
+  }
+
+  /** キーで構成ルールを取得。 */
+  compositionRule(key: string): ShiftCompositionRule | undefined {
+    return this.compositionRules.find((r) => r.key === key);
+  }
+
+  /**
+   * 構成ルールを「違反を出す制約」に変換して返す。
+   * dutyTypes は shiftId → DutyType の解決用マップ。
+   */
+  compositionConstraints(
+    dutyTypes: ReadonlyMap<string, import("./DutyType.js").DutyType>
+  ): ShiftCompositionConstraint[] {
+    return this.compositionRules.map(
+      (rule) => new ShiftCompositionConstraint(rule, dutyTypes)
+    );
+  }
+
   // ========== 上限・スイッチの変更 ==========
 
   /** 連勤上限を変えた新しいセットを返す（1 以上に丸める）。変わらなければ自分自身。不変。 */
@@ -288,9 +318,13 @@ export class ConstraintSet {
     const allShiftNameById = dutyTypes
       ? new Map(dutyTypes.filter((dt) => dt.present).map((dt) => [dt.id, dt.name]))
       : undefined;
+    const dutyTypeMap = dutyTypes
+      ? new Map(dutyTypes.map((dt) => [dt.id, dt]))
+      : new Map<string, import("./DutyType.js").DutyType>();
     return [
       new MaxConsecutiveWorkdaysConstraint(this.maxConsecutiveWorkdays),
       ...this.leaderConstraints(shiftIdsOf),
+      ...this.compositionConstraints(dutyTypeMap),
       ...this.intervalConstraints(shiftIdsOf, allShiftNameById),
       ...this.pairingConstraints(shiftIdsOf),
       new MinMonthlyDayOffConstraint(this.minMonthlyDayOff, dutyTypes),
@@ -457,6 +491,7 @@ export class ConstraintSet {
       leaderRules: this.state.leaderRules.map((r) => r.state),
       shiftIntervalRules: this.state.shiftIntervalRules?.map((r) => r.state),
       shiftPairingRules: this.state.shiftPairingRules?.map((r) => r.state),
+      compositionRules: this.state.compositionRules?.map((r) => r.state),
     };
   }
 
@@ -472,6 +507,9 @@ export class ConstraintSet {
       ),
       shiftPairingRules: plain.shiftPairingRules?.map(
         (r) => new ShiftPairingRule(r)
+      ),
+      compositionRules: plain.compositionRules?.map(
+        (r) => new ShiftCompositionRule(r)
       ),
     });
   }

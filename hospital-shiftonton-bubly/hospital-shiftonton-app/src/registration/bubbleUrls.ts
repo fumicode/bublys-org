@@ -115,7 +115,7 @@ export const scheduleDayUrl = (scheduleId: string, dayKey: string): string =>
  */
 export const constraintBubbleUrlOf = (
   constraintSetId: string,
-  kind: "leaderRule" | "shiftInterval" | "shiftPairing" | "limit",
+  kind: "leaderRule" | "shiftInterval" | "shiftPairing" | "limit" | "compositionRule",
   key: string
 ): string => {
   const path =
@@ -125,7 +125,9 @@ export const constraintBubbleUrlOf = (
         ? "shift-interval-rules"
         : kind === "shiftPairing"
           ? "shift-pairing-rules"
-          : "limits";
+          : kind === "compositionRule"
+            ? "composition-rules"
+            : "limits";
   return `hospital-shiftonton/constraints/${constraintSetId}/${path}/${key}`;
 };
 

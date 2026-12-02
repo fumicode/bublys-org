@@ -9,7 +9,9 @@ import {
   WorkShift,
   WorkingDay,
   ShiftLeaderRule,
+  ShiftCompositionRule,
   StaffMonthlyShiftWish,
+  type DutyType,
   type ShiftCell,
   type StaffProfile,
 } from "../domain/index.js";
@@ -29,6 +31,10 @@ type ScheduleDayViewProps = {
   workShifts: WorkShift[];
   /** 責任者ルール（解決済み）。下の行で、この日の責任者の充足を出す */
   leaderRules?: ShiftLeaderRule[];
+  /** 勤務帯構成ルール。下の行で、この日の内訳充足を出す */
+  compositionRules?: ShiftCompositionRule[];
+  /** 勤務区分の一覧（構成ルール判定に使う） */
+  dutyTypes?: readonly DutyType[];
   /** その人のスタッフプロファイル（#236）。名前の横の記号（🔰・責任者・休みの形…）はこれから描く */
   profileOf?: (staffId: string) => StaffProfile;
   /** この年月のシフト希望（staffId 別）。希望した勤務帯のセルに円で出す */
@@ -64,6 +70,8 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
   staffList,
   workShifts,
   leaderRules = [],
+  compositionRules = [],
+  dutyTypes = [],
   profileOf,
   wishByStaff,
   candidates,
@@ -257,6 +265,45 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
             </tr>
           );
         })}
+
+        {/* 勤務帯構成ルール（カテゴリごとのタグ条件）のこの日の充足 */}
+        {compositionRules.length > 0 && (() => {
+          const dtMap = new Map(dutyTypes.map((dt) => [dt.id, dt]));
+          return compositionRules.map((rule) => {
+            const results = rule.checkOnDay(schedule, day, dtMap);
+            const satisfied = results.every((r) => r.satisfied);
+            const tooltip = satisfied
+              ? `${rule.label}: 全条件充足`
+              : `${rule.label}: ${results.filter((r) => !r.satisfied).map((r) =>
+                  r.minCount <= 1 ? `${r.tag}が不在` : `${r.tag}が${r.actual}/${r.minCount}人`
+                ).join("、")}`;
+            return (
+              <tr key={`composition:${rule.key}`}>
+                <td className="e-foot-label">
+                  <span className="e-leader-chip" style={{ background: "#eceff1", color: "#455a64" }}>
+                    {rule.label}
+                  </span>
+                </td>
+                {workShifts.map((w) => {
+                  const dt = dtMap.get(w.id);
+                  const matches = dt !== undefined && rule.matchesDutyType(dt);
+                  return matches ? (
+                    <td
+                      key={w.id}
+                      className={`e-foot e-leader-cell ${satisfied ? "is-present" : "is-absent"}`}
+                      title={tooltip}
+                    >
+                      {satisfied ? "◯" : "✕"}
+                    </td>
+                  ) : (
+                    <td key={w.id} className="e-foot e-leader-cell" />
+                  );
+                })}
+                <td className="e-foot e-off-col" />
+              </tr>
+            );
+          });
+        })()}
       </tfoot>
     </StyledTable>
   );

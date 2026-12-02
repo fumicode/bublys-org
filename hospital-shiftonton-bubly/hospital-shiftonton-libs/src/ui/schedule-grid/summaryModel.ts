@@ -3,6 +3,7 @@ import type {
   WorkShift,
   WorkingDay,
   ShiftLeaderRule,
+  ShiftCompositionRule,
   DutyType,
 } from "../../domain/index.js";
 
@@ -65,6 +66,7 @@ export function buildSummaryRows(
   leaderRules: ShiftLeaderRule[] = [],
   leaderOnly = false,
   maxDayOffPerDay?: number,
+  compositionRules: ShiftCompositionRule[] = [],
 ): SummaryRow[] {
   // 責任者行用: 勤務帯名 → ID 集合
   const shiftGroups: { name: string; shiftIds: string[] }[] = [];
@@ -97,7 +99,20 @@ export function buildSummaryRows(
       ),
   }));
 
-  if (leaderOnly) return leaderRows;
+  // 勤務帯構成ルール行（◯/✕）。shiftId → DutyType のマップで判定する。
+  const dutyTypeMap = new Map(dutyTypes.map((dt) => [dt.id, dt]));
+  const compositionRows: SummaryRow[] = compositionRules.map((rule) => ({
+    key: `composition:${rule.key}`,
+    ruleKey: rule.key,
+    label: rule.label,
+    bg: "#eceff1",
+    fg: "#455a64",
+    count: () => 0,
+    leaderPresent: (i: number) =>
+      rule.isSatisfiedOn(schedule, days[i], dutyTypeMap),
+  }));
+
+  if (leaderOnly) return [...leaderRows, ...compositionRows];
 
   // カテゴリ → 該当 DutyType の ID 集合＋勤務帯名集合を作る
   const categoryIdSets = CATEGORY_GROUPS.map((def) => {
@@ -116,6 +131,7 @@ export function buildSummaryRows(
 
   return [
     ...leaderRows,
+    ...compositionRows,
     ...categoryIdSets.map((g) => ({
       key: `category:${g.category}`,
       label: g.label,

@@ -416,6 +416,11 @@ export const MODEL_GRAPH: ModelGraph = {
           "optional": true
         },
         {
+          "name": "compositionRules",
+          "type": "ShiftCompositionRule[]",
+          "optional": true
+        },
+        {
           "name": "useReportPriority",
           "type": "boolean",
           "optional": true
@@ -431,6 +436,7 @@ export const MODEL_GRAPH: ModelGraph = {
         "maxDayOffPerDay",
         "shiftIntervalRules",
         "shiftPairingRules",
+        "compositionRules",
         "leaderRules"
       ],
       "methods": [
@@ -486,6 +492,24 @@ export const MODEL_GRAPH: ModelGraph = {
             "shiftIdsOf"
           ],
           "returns": "ShiftPairingConstraint[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "compositionRule",
+          "params": [
+            "key"
+          ],
+          "returns": "ShiftCompositionRule | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "compositionConstraints",
+          "params": [
+            "dutyTypes"
+          ],
+          "returns": "ShiftCompositionConstraint[]",
           "isStatic": false,
           "returnsSelf": false
         },
@@ -967,6 +991,11 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "aliases",
           "type": "string[]",
           "optional": true
+        },
+        {
+          "name": "tags",
+          "type": "string[]",
+          "optional": true
         }
       ],
       "getters": [
@@ -987,7 +1016,8 @@ export const MODEL_GRAPH: ModelGraph = {
         "present",
         "tallyContributions",
         "isFullDay",
-        "aliases"
+        "aliases",
+        "tags"
       ],
       "methods": [
         {
@@ -1001,6 +1031,15 @@ export const MODEL_GRAPH: ModelGraph = {
           "returns": "DutyType",
           "isStatic": true,
           "returnsSelf": true
+        },
+        {
+          "name": "hasTag",
+          "params": [
+            "tag"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
         },
         {
           "name": "rename",
@@ -1060,6 +1099,15 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "changeTallyContributions",
           "params": [
             "tallyContributions"
+          ],
+          "returns": "DutyType",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeTags",
+          "params": [
+            "tags"
           ],
           "returns": "DutyType",
           "isStatic": false,
@@ -2711,6 +2759,138 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
+      "name": "ShiftCompositionConstraint",
+      "file": "schedule/ShiftCompositionConstraint.ts",
+      "kind": "value",
+      "fields": [],
+      "getters": [],
+      "methods": [
+        {
+          "name": "describe",
+          "params": [],
+          "returns": "string",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "check",
+          "params": [
+            "schedule"
+          ],
+          "returns": "ConstraintViolation[]",
+          "isStatic": false,
+          "returnsSelf": false
+        }
+      ]
+    },
+    {
+      "name": "ShiftCompositionRule",
+      "file": "schedule/ShiftCompositionRule.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "key",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "tallyCategory",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "requirements",
+          "type": "TagRequirement[]",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "key",
+        "label",
+        "tallyCategory",
+        "requirements"
+      ],
+      "methods": [
+        {
+          "name": "matchesDutyType",
+          "params": [
+            "dt",
+            "tag"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "countsByTagOnDay",
+          "params": [
+            "schedule",
+            "day",
+            "dutyTypes"
+          ],
+          "returns": "Map<string, number>",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "checkOnDay",
+          "params": [
+            "schedule",
+            "day",
+            "dutyTypes"
+          ],
+          "returns": "TagRequirementResult[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "isSatisfiedOn",
+          "params": [
+            "schedule",
+            "day",
+            "dutyTypes"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "unsatisfiedOn",
+          "params": [
+            "schedule",
+            "day",
+            "dutyTypes"
+          ],
+          "returns": "TagRequirementResult[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "withLabel",
+          "params": [
+            "label"
+          ],
+          "returns": "ShiftCompositionRule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "withRequirements",
+          "params": [
+            "requirements"
+          ],
+          "returns": "ShiftCompositionRule",
+          "isStatic": false,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
       "name": "ShiftIntervalConstraint",
       "file": "schedule/ShiftIntervalConstraint.ts",
       "kind": "value",
@@ -2861,6 +3041,11 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "minCount",
           "type": "number",
           "optional": true
+        },
+        {
+          "name": "dayTypeFilter",
+          "type": "DayTypeFilter",
+          "optional": true
         }
       ],
       "getters": [
@@ -2868,9 +3053,19 @@ export const MODEL_GRAPH: ModelGraph = {
         "label",
         "shiftName",
         "leaderStaffIds",
-        "minCount"
+        "minCount",
+        "dayTypeFilter"
       ],
       "methods": [
+        {
+          "name": "appliesToDay",
+          "params": [
+            "day"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
         {
           "name": "countOnShift",
           "params": [
@@ -2933,6 +3128,15 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "withoutLeader",
           "params": [
             "staffId"
+          ],
+          "returns": "ShiftLeaderRule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "withDayTypeFilter",
+          "params": [
+            "dayTypeFilter"
           ],
           "returns": "ShiftLeaderRule",
           "isStatic": false,
@@ -3743,6 +3947,11 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "day",
           "type": "number",
           "optional": false
+        },
+        {
+          "name": "holiday",
+          "type": "boolean",
+          "optional": true
         }
       ],
       "getters": [
@@ -3751,7 +3960,10 @@ export const MODEL_GRAPH: ModelGraph = {
         "day",
         "key",
         "label",
-        "weekday"
+        "weekday",
+        "isHoliday",
+        "isWeekend",
+        "isWeekday"
       ],
       "methods": [
         {
@@ -3772,6 +3984,15 @@ export const MODEL_GRAPH: ModelGraph = {
           ],
           "returns": "WorkingDay",
           "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "withHoliday",
+          "params": [
+            "holiday"
+          ],
+          "returns": "WorkingDay",
+          "isStatic": false,
           "returnsSelf": true
         },
         {
@@ -4336,6 +4557,14 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "from": "ConstraintSet",
+      "to": "ShiftCompositionRule",
+      "kind": "contains",
+      "via": "compositionRules",
+      "many": true,
+      "foundBy": "type"
+    },
+    {
+      "from": "ConstraintSet",
       "to": "ShiftLeaderRule",
       "kind": "contains",
       "via": "leaderRules",
@@ -4625,7 +4854,7 @@ export const MODEL_GRAPH: ModelGraph = {
   ],
   "diagnostics": {
     "sourceRoot": "hospital-shiftonton-bubly/hospital-shiftonton-model/src/lib",
-    "fileCount": 61,
+    "fileCount": 64,
     "classesWithoutState": [
       "AllowedShiftConstraint",
       "CalendarMonthRule",
@@ -4635,6 +4864,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "PeriodRule",
       "RequiredStaffingConstraint",
       "SchedulePeriod",
+      "ShiftCompositionConstraint",
       "ShiftIntervalConstraint",
       "ShiftLeaderConstraint",
       "ShiftPairingConstraint",

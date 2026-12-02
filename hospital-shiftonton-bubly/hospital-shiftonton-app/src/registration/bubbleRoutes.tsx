@@ -35,6 +35,7 @@ import {
   LeaderRuleView,
   ShiftIntervalRuleView,
   ShiftPairingRuleView,
+  CompositionRuleView,
   WorldFilePanel,
   ShiftExcelPanel,
   NightShiftHoursPanel,
@@ -294,6 +295,14 @@ const ShiftPairingRuleBubble: BubbleRoute["Component"] = ({ bubble }) =>
     />
   );
 
+const CompositionRuleBubble: BubbleRoute["Component"] = ({ bubble }) =>
+  withObjects(
+    <CompositionRuleView
+      constraintSetId={bubble.params.constraintSetId}
+      ruleKey={bubble.params.ruleKey}
+    />
+  );
+
 const ConstraintLimitBubble: BubbleRoute["Component"] = ({ bubble }) =>
   withObjects(
     <ConstraintLimitBubbleView
@@ -380,6 +389,7 @@ export const hospitalShiftontonBubbleRoutes: BubbleRoute[] = [
   { pattern: "hospital-shiftonton/constraints/:constraintSetId/leader-rules/:ruleKey", type: "constraint-leader-rule", Component: LeaderRuleBubble },
   { pattern: "hospital-shiftonton/constraints/:constraintSetId/shift-interval-rules/:ruleKey", type: "constraint-shift-interval-rule", Component: ShiftIntervalRuleBubble },
   { pattern: "hospital-shiftonton/constraints/:constraintSetId/shift-pairing-rules/:ruleKey", type: "constraint-shift-pairing-rule", Component: ShiftPairingRuleBubble },
+  { pattern: "hospital-shiftonton/constraints/:constraintSetId/composition-rules/:ruleKey", type: "constraint-composition-rule", Component: CompositionRuleBubble },
   { pattern: "hospital-shiftonton/constraints", type: "constraint-set", Component: ConstraintSetBubble, bubbleOptions: { defaultSize: { width: 760, height: 460 } } },
   { pattern: "hospital-shiftonton/schedules/:scheduleId/night-shift-hours", type: "night-shift-hours", Component: NightShiftHoursBubble, bubbleOptions: { defaultSize: { width: 480, height: 400 } } },
   { pattern: "hospital-shiftonton/schedules/:scheduleId/excel", type: "shift-excel", Component: ShiftExcelBubble, bubbleOptions: { defaultSize: { width: 400, height: 380 } } },

@@ -19,6 +19,7 @@ export * from "./constraint-icons/limitSpecs.js";
 export * from "./ShiftCommandsBar.js";
 export * from "./LeaderRuleDiagram.js";
 export * from "./ShiftIntervalRuleDiagram.js";
+export * from "./CompositionRuleDiagram.js";
 export * from "./leaderRoleColors.js";
 export * from "./ProfileMarks.js";
 export * from "./ConstraintViolationView.js";

@@ -141,7 +141,7 @@ type ScheduleGridProps = {
    * URL スキームは app 層の関心事なので、種類とキーだけ渡して作ってもらう。
    */
   bubbleUrlOf?: (
-    kind: "leaderRule" | "shiftInterval" | "shiftPairing" | "limit",
+    kind: "leaderRule" | "shiftInterval" | "shiftPairing" | "limit" | "compositionRule",
     key: string
   ) => string;
   /**
@@ -287,6 +287,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     scheduleId
   );
   const leaderRules = useMemo(() => constraints?.leaderRules ?? [], [constraints]);
+  const compositionRules = useMemo(() => constraints?.compositionRules ?? [], [constraints]);
   /**
    * 制約バーに渡す制約セット。まだ読めていない間は既定値だけの空セットを描く
    * （**表示用に作るだけで保存はしない**。保存の起点は useConstraintSetEditor が
@@ -1036,6 +1037,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           groupByDepartment={groupByDept}
           workingStaffSlot={workingStaffSlot}
           leaderRules={leaderRules}
+          compositionRules={compositionRules}
           inheritedScores={priorityStars}
           staffUrlOf={staffBubbleUrl}
           selectedStaffIds={selectedStaffIds}

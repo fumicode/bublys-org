@@ -20,8 +20,9 @@ import {
   CONSTRAINT_LIMIT_VIEW_TYPE,
   SHIFT_INTERVAL_RULE_VIEW_TYPE,
   SHIFT_PAIRING_RULE_VIEW_TYPE,
+  SHIFT_COMPOSITION_RULE_VIEW_TYPE,
 } from "./viewObjectTypes.js";
-import { ShiftIntervalRule, ShiftLeaderRule, ShiftPairingRule, ConstraintSet } from "../domain/index.js";
+import { ShiftIntervalRule, ShiftLeaderRule, ShiftPairingRule, ShiftCompositionRule, ConstraintSet } from "../domain/index.js";
 import { leaderRoleColor } from "./leaderRoleColors.js";
 import { SHIFT_BG, SHIFT_FG } from "./schedule-grid/constants.js";
 import { IconColor, IconFrame, IconCaption } from "./constraint-icons/common.js";
@@ -62,7 +63,7 @@ type ScheduleConstraintsBarProps = {
    * 制約が増えても prop は増えない。
    */
   bubbleUrlOf?: (
-    kind: "leaderRule" | "shiftInterval" | "shiftPairing" | "limit",
+    kind: "leaderRule" | "shiftInterval" | "shiftPairing" | "limit" | "compositionRule",
     key: string
   ) => string;
   /** 責任者ルールを新規追加する。渡すと「＋」が出る。 */
@@ -108,7 +109,7 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
    */
   const openable = (
     frame: ReactNode,
-    kind: "leaderRule" | "shiftInterval" | "shiftPairing" | "limit",
+    kind: "leaderRule" | "shiftInterval" | "shiftPairing" | "limit" | "compositionRule",
     key: string,
     type: string,
     label: string
@@ -242,6 +243,40 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
     );
   };
 
+  // 勤務帯構成ルールのアイコン1つ（カテゴリ＋タグ条件を表示）。
+  const renderComposition = (rule: ShiftCompositionRule): ReactNode => {
+    const reqText = rule.requirements.map((r) => {
+      const min = r.minCount ?? 1;
+      return min <= 1 ? `${r.tag}が1人以上` : `${r.tag}が最低${min}人`;
+    }).join("・");
+    const title = `${rule.tallyCategory}帯に${reqText}${bubbleUrlOf ? "（ダブルクリックで詳細）" : ""}`;
+
+    const tagLabels = rule.requirements.map((r) => {
+      const min = r.minCount ?? 1;
+      return `${r.tag}≥${min}`;
+    }).join(" ");
+
+    const frame = (
+      <IconFrame
+        className={bubbleUrlOf ? "is-clickable" : ""}
+        title={title}
+      >
+        <svg className="e-icon-svg" width={80} height={80} viewBox="0 0 80 80" aria-hidden>
+          <rect x={8} y={12} width={64} height={56} rx={8} fill="#eceff1" stroke="#90a4ae" strokeWidth={1.2} />
+          <text x={40} y={34} fontSize="11" fontWeight="700" fill="#455a64" textAnchor="middle">
+            {rule.tallyCategory}
+          </text>
+          <text x={40} y={52} fontSize="8" fontWeight="600" fill="#607d8b" textAnchor="middle">
+            {tagLabels}
+          </text>
+        </svg>
+        <IconCaption>{rule.label}</IconCaption>
+      </IconFrame>
+    );
+
+    return openable(frame, "compositionRule", rule.key, SHIFT_COMPOSITION_RULE_VIEW_TYPE, rule.label);
+  };
+
   // 数と真偽で言い切れる制約（連勤・休日・休み上限・希望）。
   // 描き方も文言も limitSpecs の1行から出るので、ここには制約ごとの分岐が無い。
   const renderLimit = (spec: LimitSpec): ReactNode => {
@@ -259,6 +294,7 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
   };
 
   const leaderRules = constraintSet.leaderRules;
+  const compositionRules = constraintSet.compositionRules;
   const intervalRules = constraintSet.shiftIntervalRules;
   const pairingRules = constraintSet.shiftPairingRules;
 
@@ -272,6 +308,7 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
         <span className="e-group-label">稼働日ごと<span className="e-axis">↕</span></span>
         <div className="e-icons">
           {leaderRules.map(renderLeader)}
+          {compositionRules.map(renderComposition)}
           {renderLimits("per-day")}
           {onAddRule && (
             <button

@@ -334,24 +334,28 @@ export function createHospitalDutyTypeSet(id: string): DutyTypeSet {
       start: { hour: 16, minute: 0 }, end: { hour: 24, minute: 30 },
       breakMinutes: 45,
       tallyContributions: [tally(HOSPITAL_TALLY.P_NIGHT)],
+      tags: ["三交代"],
     }),
     DutyType.of("p-night-leader", "準夜リーダー", "⬅", {
       present: true,
       start: { hour: 16, minute: 0 }, end: { hour: 24, minute: 30 },
       breakMinutes: 45,
       tallyContributions: [tally(HOSPITAL_TALLY.P_NIGHT)],
+      tags: ["三交代", "リーダー"],
     }),
     DutyType.of("d-night", "深夜", "→", {
       present: true,
       start: { hour: 0, minute: 20 }, end: { hour: 8, minute: 50 },
       breakMinutes: 45,
       tallyContributions: [tally(HOSPITAL_TALLY.D_NIGHT)],
+      tags: ["三交代"],
     }),
     DutyType.of("d-night-leader", "深夜リーダー", "➡", {
       present: true,
       start: { hour: 0, minute: 20 }, end: { hour: 8, minute: 50 },
       breakMinutes: 45,
       tallyContributions: [tally(HOSPITAL_TALLY.D_NIGHT)],
+      tags: ["三交代", "リーダー"],
     }),
 
     // ════════ 変則二交代夜勤 ════════
@@ -359,23 +363,27 @@ export function createHospitalDutyTypeSet(id: string): DutyTypeSet {
       present: true,
       start: { hour: 20, minute: 30 }, end: { hour: 24, minute: 20 },
       tallyContributions: [tally(HOSPITAL_TALLY.P_NIGHT)],
+      tags: ["変則"],
     }),
     DutyType.of("p-night-irregular-leader", "準夜変則3リーダー", "≪", {
       present: true,
       start: { hour: 20, minute: 30 }, end: { hour: 24, minute: 20 },
       tallyContributions: [tally(HOSPITAL_TALLY.P_NIGHT)],
+      tags: ["変則", "リーダー"],
     }),
     DutyType.of("d-night-irregular", "深夜変則3", "＞", {
       present: true,
       start: { hour: 0, minute: 20 }, end: { hour: 8, minute: 50 },
       breakMinutes: 45,
       tallyContributions: [tally(HOSPITAL_TALLY.D_NIGHT)],
+      tags: ["変則"],
     }),
     DutyType.of("d-night-irregular-leader", "深夜変則3リーダー", "≫", {
       present: true,
       start: { hour: 0, minute: 20 }, end: { hour: 8, minute: 50 },
       breakMinutes: 45,
       tallyContributions: [tally(HOSPITAL_TALLY.D_NIGHT)],
+      tags: ["変則", "リーダー"],
     }),
 
     // ════════ 当直系 ════════

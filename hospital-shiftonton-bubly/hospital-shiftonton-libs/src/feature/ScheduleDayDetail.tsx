@@ -67,6 +67,7 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
     scheduleId
   );
   const leaderRules = useMemo(() => constraints?.leaderRules ?? [], [constraints]);
+  const compositionRules = useMemo(() => constraints?.compositionRules ?? [], [constraints]);
 
   // この勤務表と同じ年月のシフト希望を staffId 別に引けるようにする（本人の希望表示用）
   const allWishes = useObjects<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
@@ -140,6 +141,8 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
         staffList={staffList}
         workShifts={shiftOptions}
         leaderRules={leaderRules}
+        compositionRules={compositionRules}
+        dutyTypes={dutyTypeSet?.types}
         profileOf={profileOf}
         wishByStaff={wishByStaff}
         // 再計算中は前回の（古いかもしれない）候補を出さない（グリッドと同じ扱い）
