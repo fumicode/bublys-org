@@ -4,7 +4,6 @@ import { FC, Fragment } from "react";
 import { css } from "styled-components";
 import type { ProfileMark, StaffProfile } from "../domain/index.js";
 import { leaderRoleStyle } from "./leaderRoleColors.js";
-import { DayOffStyleIcon } from "./constraint-icons/DayOffStyleIcon.js";
 
 type ProfileMarksProps = {
   marks: readonly ProfileMark[];
@@ -17,7 +16,6 @@ type ProfileMarksProps = {
  * 記号の種類ごとの描き方:
  *   - emojiTag    … 絵文字タグ（🔰 など。ツールチップでラベル）
  *   - leader      … 責任者のバッジ（役割ごとの色。押すと関係者を選ぶ）
- *   - dayOffStyle … 休みの形のアイコン
  */
 export const ProfileMarks: FC<ProfileMarksProps> = ({ marks, onSelectRule }) => (
   <>
@@ -36,16 +34,6 @@ export const ProfileMarks: FC<ProfileMarksProps> = ({ marks, onSelectRule }) => 
         case "leader":
           return (
             <LeaderMark key={`leader:${mark.ruleKey}`} mark={mark} onSelectRule={onSelectRule} />
-          );
-        case "dayOffStyle":
-          return (
-            <span
-              key="dayOffStyle"
-              className="e-day-off-style-icon"
-              title={`休みの形：${mark.style.label}。自動シフトはこの形に沿って休みを置きます`}
-            >
-              <DayOffStyleIcon dayOffStyle={mark.style} />
-            </span>
           );
       }
     })}
@@ -87,7 +75,7 @@ const LeaderMark: FC<{
 };
 
 /**
- * 名前の横の記号を並べる（絵文字タグ → 責任者 → 休みの形）。
+ * 名前の横の記号を並べる（絵文字タグ → 責任者）。
  * 勤務表・日別バブル・名簿の名前の横は、どれもこれで描く。
  * 責任者バッジが複数あるときは縦に重ねる。
  */
@@ -123,11 +111,6 @@ export const profileMarkStyles = css`
     flex-shrink: 0;
     font-size: 0.85em;
     line-height: 1;
-    cursor: help;
-  }
-  .e-day-off-style-icon {
-    flex-shrink: 0;
-    display: inline-flex;
     cursor: help;
   }
   .e-leader-stack {

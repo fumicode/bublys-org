@@ -169,10 +169,8 @@ type ScheduleGridViewProps = {
    * 確定済みセルには何も返さない。
    */
   candidateHintOf?: (staffId: string, day: WorkingDay) => string | undefined;
-  /** 休みのセルの役目の説明。セルに触れたときに title で出す */
-  dayOffReasonOf?: (staffId: string, day: WorkingDay) => string | undefined;
   /**
-   * その人のスタッフプロファイル（#236）。名前の横の記号（🔰・責任者・休みの形…）はこれから描く。
+   * その人のスタッフプロファイル（#236）。名前の横の記号（🔰・責任者…）はこれから描く。
    * 渡さなければ名前の横には何も出さない
    */
   profileOf?: (staffId: string) => StaffProfile;
@@ -267,7 +265,6 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
   constraints,
   candidateHintOf,
   dayNoteOf,
-  dayOffReasonOf,
   profileOf,
   forcedCellOf,
   isDeadCell,
@@ -600,7 +597,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
           maxConsecutive={maxConsecutiveWorkdays}
           dayOffTarget={dayOffTarget}
           candidateHintOf={candidateHintOf}
-          dayOffReasonOf={dayOffReasonOf}
+
           forcedCellOf={forcedCellOf}
           isDeadCell={isDeadCell}
           tallyCounts={tallyByStaff?.get(staff.id)?.byCategory}
@@ -654,7 +651,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
           maxConsecutive={maxConsecutiveWorkdays}
           dayOffTarget={dayOffTarget}
           candidateHintOf={candidateHintOf}
-          dayOffReasonOf={dayOffReasonOf}
+
           forcedCellOf={forcedCellOf}
           isDeadCell={isDeadCell}
           tallyCounts={tallyByStaff?.get(staff.id)?.byCategory}

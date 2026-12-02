@@ -22,11 +22,7 @@ import {
   fulfillWishesStep,
   makeSatisfyLeaderRulesStep,
   makeResolveAmbiguousLeaderSlotsStep,
-  makeMinDayOffStep,
-  defaultWeeklyRestReason,
   WorkingDay,
-  dayOffReasonOf as readDayOffReason,
-  dayOffReasonText,
   AUTO_SHIFT_STEPS,
   type AutoShiftStep,
   type ScheduleRepair,
@@ -53,8 +49,6 @@ import {
 import { commitCandidates, localScopeId } from "../objects/commit.js";
 import {
   autoShiftLimitsOf,
-  dayOffStyleResolver,
-  decodeWishForStaff,
   runAutoShiftStep,
 } from "./autoShift.js";
 import { suggestNextUndecided } from "./shiftSuggestion/index.js";
@@ -145,7 +139,7 @@ type ScheduleGridProps = {
    * URL スキームは app 層の関心事なので、種類とキーだけ渡して作ってもらう。
    */
   bubbleUrlOf?: (
-    kind: "leaderRule" | "shiftInterval" | "limit",
+    kind: "leaderRule" | "shiftInterval" | "shiftPairing" | "limit",
     key: string
   ) => string;
   /**
@@ -507,58 +501,17 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     [candidates, cellLabelOf]
   );
 
-  // その人がこの勤務表で使う休みの形（勤務メンバーの上書き → スタッフの既定値）。
-  // 自動シフトと同じ引き方で引く（名前の横の印・休みの役目の説明が、置き方と食い違わない）。
-  const dayOffStyleOf = useMemo(
-    () => dayOffStyleResolver(staffList, staffGroup),
-    [staffList, staffGroup]
-  );
-
-  // 名前の横の記号（🔰・責任者・休みの形…）＝スタッフプロファイル（#236）。
-  // 休みの形は上の dayOffStyleOf と同じ引き方（メンバーの上書き → その人の既定値）で読む。
+  // 名前の横の記号（🔰・責任者…）＝スタッフプロファイル（#236）。
   // タグは APP スコープの最新値を使う（pinned の焼き付けは古い可能性がある）。
   const globalStaffById = useGlobalStaffById();
   const profileOf = useMemo(
     () =>
       staffProfileResolver({
         staffList,
-        staffGroup,
         leaderRules,
         globalStaffById,
       }),
-    [staffList, staffGroup, leaderRules, globalStaffById]
-  );
-
-  // 休みのセルに触れたときの説明：その休みがいまの表で何の役目を果たしているか。
-  // 置いたときの経緯は保存せず、いまの表（前月の末尾ともひと続き）から読み解く。
-  const shiftIdByName = useMemo(
-    () => new Map(workShifts.map((w) => [w.name, w.id])),
-    [workShifts]
-  );
-  const dayOffReasonOf = useCallback(
-    (staffId: string, day: WorkingDay): string | undefined => {
-      if (!schedule) return undefined;
-      const style = dayOffStyleOf(staffId);
-      const wish = wishByStaff.get(staffId);
-      const reason = readDayOffReason({
-        schedule,
-        staffId,
-        day,
-        wishOf: (d) => decodeWishForStaff(wish, d, shiftIdByName),
-        style,
-        maxConsecutiveWorkdays: limits.maxConsecutiveWorkdays,
-        minDayOff: limits.minDayOff,
-        maxDayOffPerDay: limits.maxDayOffPerDay,
-      });
-      return (
-        reason &&
-        dayOffReasonText(reason, style, {
-          maxDayOffPerDay: limits.maxDayOffPerDay,
-          words: schedule.period.words,
-        })
-      );
-    },
-    [schedule, shiftIdByName, dayOffStyleOf, wishByStaff, limits]
+    [staffList, leaderRules, globalStaffById]
   );
 
   // 候補が1つに絞られたセル＝制約から一意に決まる手。承認するまで勤務表には入れない。
@@ -720,7 +673,6 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
         s,
         makeResolveAmbiguousLeaderSlotsStep(leaderFill.ambiguousLeaderSlots ?? [], { phase })
       );
-      s = runOn(s, makeMinDayOffStep(minDayOff, { maxPerDay, phase, govWeeklyRestReason: dutyTypes ? defaultWeeklyRestReason(dutyTypes) : undefined }));
       return s;
     };
     const candidates = Array.from({ length: DAY_OFF_CANDIDATE_COUNT }, (_, i) => ({
@@ -1087,7 +1039,6 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           onSelectionChange={setCellSelection}
           clipboard={clipboard}
           candidateHintOf={candidateHintOf}
-          dayOffReasonOf={dayOffReasonOf}
           profileOf={profileOf}
           forcedCellOf={forcedCellOf}
           isDeadCell={isDeadCell}

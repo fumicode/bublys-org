@@ -599,13 +599,6 @@ export const StyledWrap = styled.div`
     }
     /* スタッフプロファイルの記号（🔰・文字を囲む記号。ProfileMarks と共有） */
     ${profileMarkStyles}
-    /* 休みの形（分散／連休）のアイコン（DayOffStyleIcon）。休みが隣り合うか離れているかで見分ける */
-    .e-day-off-style-icon {
-      flex-shrink: 0;
-      display: flex;
-      cursor: help;
-    }
-
     /* 前月の確定版から引き継いだ★（＝自動シフトで休みを優先する順）。確定版（🏁）と同じ琥珀色 */
     .e-priority-badge {
       flex-shrink: 0;

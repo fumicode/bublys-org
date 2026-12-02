@@ -97,10 +97,9 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
     () =>
       staffProfileResolver({
         staffList,
-        staffGroup,
         leaderRules,
       }),
-    [staffList, staffGroup, leaderRules]
+    [staffList, leaderRules]
   );
 
   if (!schedule) {

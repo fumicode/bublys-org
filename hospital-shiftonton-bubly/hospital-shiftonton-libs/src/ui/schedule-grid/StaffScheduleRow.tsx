@@ -77,8 +77,6 @@ type StaffScheduleRowProps = {
   dayOffTarget?: number;
   /** 未定セルの候補集合の説明文（title に添える）。確定済みセルには何も返さない。 */
   candidateHintOf?: (staffId: string, day: WorkingDay) => string | undefined;
-  /** 休みのセルの役目の説明（休みでないセルには undefined） */
-  dayOffReasonOf?: (staffId: string, day: WorkingDay) => string | undefined;
   /**
    * 候補が1つに絞られた未定セルの、その値（確定提案）。無ければ undefined。
    * 渡された値は薄く描かれ、Enter / Tab で承認できる。
@@ -129,7 +127,6 @@ export const StaffScheduleRow: FC<StaffScheduleRowProps> = ({
   maxConsecutive,
   dayOffTarget,
   candidateHintOf,
-  dayOffReasonOf,
   forcedCellOf,
   isDeadCell,
   tallyCounts,
@@ -251,9 +248,6 @@ export const StaffScheduleRow: FC<StaffScheduleRowProps> = ({
             onDragEnter={onDragToCell ? () => onDragToCell(here) : undefined}
             onOpenEditor={() => onOpenEditor(staff.id, day)}
             candidateHint={candidateHintOf?.(staff.id, day)}
-            dayOffReason={
-              cell.kind === "day-off" ? dayOffReasonOf?.(staff.id, day) : undefined
-            }
             forcedCandidate={forced}
             dead={dead}
             forcedShift={

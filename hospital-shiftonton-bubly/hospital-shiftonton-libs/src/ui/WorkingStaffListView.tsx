@@ -13,8 +13,7 @@ import EditIcon from "@mui/icons-material/Edit";
 import AddIcon from "@mui/icons-material/Add";
 import { Button, IconButton, TextField } from "@mui/material";
 import { ObjectView } from "@bublys-org/bubbles-ui";
-import { Staff, WorkShift, type DayOffStyle, type StaffProfile } from "../domain/index.js";
-import { DayOffStyleSelect } from "./DayOffStyleSelect.js";
+import { Staff, WorkShift, type StaffProfile } from "../domain/index.js";
 import { ProfileMarks, profileMarkStyles } from "./ProfileMarks.js";
 
 /** 勤務帯の編集フォームのドラフト。id が null なら新規追加、そうでなければ既存の編集。 */
@@ -59,13 +58,6 @@ type WorkingStaffListViewProps = {
   onRemoveShift?: (shiftId: string) => void;
   /** その人のスタッフプロファイル。渡すと名前の横に絵文字タグを出す */
   profileOf?: (staffId: string) => StaffProfile;
-  /**
-   * その人の休みの形。base はその人の既定値（スタッフが持つ）、override はこの勤務表だけの
-   * 上書き（無ければ undefined）。渡されたときだけ「休みの形」の列を出す。
-   */
-  dayOffStyleOf?: (staffId: string) => { base: DayOffStyle; override?: DayOffStyle };
-  /** この勤務表での休みの形を上書きする。undefined で既定値に戻す */
-  onChangeDayOffStyle?: (staffId: string, style: DayOffStyle | undefined) => void;
 };
 
 /**
@@ -95,8 +87,6 @@ export const WorkingStaffListView: FC<WorkingStaffListViewProps> = ({
   onCommitShift,
   onRemoveShift,
   profileOf,
-  dayOffStyleOf,
-  onChangeDayOffStyle,
 }) => {
   const [name, setName] = useState("");
   const [department, setDepartment] = useState("");
@@ -280,14 +270,6 @@ export const WorkingStaffListView: FC<WorkingStaffListViewProps> = ({
                 <tr>
                   <th className="e-th-handle" />
                   <th className="e-th-name">名前</th>
-                  {dayOffStyleOf && (
-                    <th
-                      className="e-th-day-off-style"
-                      title="休みの形。既定値はスタッフが持ち、この勤務表だけ変えられます"
-                    >
-                      休みの形
-                    </th>
-                  )}
                   {workShifts.map((shift) => (
                     <th key={shift.id} className="e-th-shift" title={shift.name}>
                       {shiftColumnsEditable && shiftDraft?.id === shift.id ? (
@@ -462,26 +444,6 @@ export const WorkingStaffListView: FC<WorkingStaffListViewProps> = ({
                         </ObjectView>
                       )}
                     </td>
-
-                    {dayOffStyleOf && (() => {
-                      const { base, override } = dayOffStyleOf(staff.id);
-                      return (
-                        <td className="e-day-off-style-cell">
-                          <DayOffStyleSelect
-                            className={`e-day-off-style${override ? " is-overridden" : ""}`}
-                            value={override}
-                            inherited={base}
-                            disabled={!editable || !onChangeDayOffStyle}
-                            title={
-                              override
-                                ? `${staff.name} はこの勤務表だけ「${override.label}」（既定は${base.label}）`
-                                : `${staff.name} の休みの形（既定値のまま）`
-                            }
-                            onChange={(style) => onChangeDayOffStyle?.(staff.id, style)}
-                          />
-                        </td>
-                      );
-                    })()}
 
                     {workShifts.map((shift) => (
                       <td key={shift.id} className="e-shift-cell">

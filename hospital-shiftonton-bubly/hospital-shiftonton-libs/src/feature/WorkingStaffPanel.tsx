@@ -42,7 +42,6 @@ const WorkingStaffPanelBody: FC<Props> = ({ scheduleId }) => {
   const {
     staffList,
     roster,
-    group,
     isTemporary,
     canEdit,
     addFromRoster,
@@ -54,8 +53,6 @@ const WorkingStaffPanelBody: FC<Props> = ({ scheduleId }) => {
     isAllowed,
     toggleShift,
     allowShiftForAll,
-    dayOffStyleOf,
-    overrideDayOffStyle,
   } = useWorkingStaff(scheduleId);
 
   // スタッフプロファイル（絵文字タグ・責任者。名前の横に並べる）
@@ -65,11 +62,10 @@ const WorkingStaffPanelBody: FC<Props> = ({ scheduleId }) => {
     () =>
       staffProfileResolver({
         staffList,
-        staffGroup: group,
         leaderRules: constraintSet?.leaderRules,
         globalStaffById,
       }),
-    [staffList, group, constraintSet, globalStaffById]
+    [staffList, constraintSet, globalStaffById]
   );
 
   // チェック欄の列＝この勤務表の勤務区分セット（id=scheduleId）
@@ -135,8 +131,6 @@ const WorkingStaffPanelBody: FC<Props> = ({ scheduleId }) => {
         onCommitShift={dutyTypeSet ? handleCommitShift : undefined}
         onRemoveShift={(id) => updateSet((s) => s.remove(id))}
         profileOf={profileOf}
-        dayOffStyleOf={dayOffStyleOf}
-        onChangeDayOffStyle={overrideDayOffStyle}
       />
     </StyledContainer>
   );

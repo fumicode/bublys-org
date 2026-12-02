@@ -1,9 +1,7 @@
 import {
-  DayOffStyle,
   EmojiTag,
   ShiftLeaderRule,
   Staff,
-  WorkingStaffGroup,
 } from "@bublys-org/hospital-shiftonton-model";
 import { staffProfileResolver } from "./staffProfile.js";
 
@@ -32,21 +30,15 @@ describe("staffProfileResolver — 名前の横の記号を、勤務表・日別
     });
   });
 
-  test("勤務表では、責任者は制約セットから、休みの形はメンバーの上書きから読む", () => {
-    const staffGroup = WorkingStaffGroup.ofRoster(
-      "g",
-      staffList.map((s) => s.id)
-    ).overrideDayOffStyle("s1", DayOffStyle.clustered());
+  test("勤務表では、責任者は制約セットから読む", () => {
     const profileOf = staffProfileResolver({
       staffList,
-      staffGroup,
       leaderRules: [night],
     });
 
     expect(profileOf("s1").marks.map((m) => m.kind)).toEqual([
       "emojiTag",
       "leader",
-      "dayOffStyle",
     ]);
   });
 

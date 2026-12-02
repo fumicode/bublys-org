@@ -13,8 +13,6 @@ import {
   fulfillWishesStep,
   makeSatisfyLeaderRulesStep,
   makeResolveAmbiguousLeaderSlotsStep,
-  makeMinDayOffStep,
-  defaultWeeklyRestReason,
   type AutoShiftStep,
 } from "@bublys-org/hospital-shiftonton-model";
 import { useAppStore } from "@bublys-org/state-management";
@@ -122,10 +120,9 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
     () =>
       staffProfileResolver({
         staffList: allStaff,
-        staffGroup,
         leaderRules: relevantRules,
       }),
-    [allStaff, staffGroup, relevantRules]
+    [allStaff, relevantRules]
   );
 
   const wishByStaff = useMemo(
@@ -251,10 +248,6 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
       s = runOn(
         s,
         makeResolveAmbiguousLeaderSlotsStep(leaderFill.ambiguousLeaderSlots ?? [], { phase })
-      );
-      s = runOn(
-        s,
-        makeMinDayOffStep(minDayOff, { maxPerDay, phase, govWeeklyRestReason: dutyTypes ? defaultWeeklyRestReason(dutyTypes) : undefined })
       );
       return s;
     };

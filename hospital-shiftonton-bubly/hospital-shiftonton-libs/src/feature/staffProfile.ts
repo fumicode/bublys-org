@@ -4,7 +4,6 @@ import {
   staffProfileOf,
   type ShiftLeaderRule,
   type StaffProfile,
-  type WorkingStaffGroup,
 } from "../domain/index.js";
 import { useWorld } from "../objects/world.js";
 import { STAFF_TYPE } from "../objects/hospitalObjects.js";
@@ -15,19 +14,15 @@ import { STAFF_TYPE } from "../objects/hospitalObjects.js";
  *
  * - 絵文字タグ … Staff.tags（フリーフォーム）
  * - 責任者     … 勤務表の制約セット（leaderRules）
- * - 休みの形   … Staff の既定 → WorkingStaffMember で上書き
- *
  * globalStaffById: タグは pinned の焼き付けが古い可能性があるので、
  * APP スコープの最新 Staff を渡すとそちらのタグを使う。
  */
 export const staffProfileResolver = ({
   staffList,
-  staffGroup,
   leaderRules,
   globalStaffById,
 }: {
   staffList: readonly Staff[];
-  staffGroup?: WorkingStaffGroup;
   leaderRules?: readonly ShiftLeaderRule[];
   globalStaffById?: ReadonlyMap<string, Staff>;
 }): ((staffId: string) => StaffProfile) => {
@@ -49,7 +44,6 @@ export const staffProfileResolver = ({
     }
     const profile = staffProfileOf(staffId, {
       staff,
-      member: staffGroup?.memberOf(staffId),
       leaderRules,
     });
     cache.set(staffId, profile);

@@ -16,7 +16,6 @@ import {
   WorkingStaffGroup,
   WorkShift,
   Staff,
-  DayOffStyle,
   DEFAULT_MIN_MONTHLY_DAY_OFF,
   DEFAULT_MAX_DAY_OFF_PER_DAY,
   DEFAULT_MAX_CONSECUTIVE_WORKDAYS,
@@ -182,7 +181,6 @@ const buildContext = (params: AutoShiftParams): AutoShiftContext => {
     staffList,
     workShifts,
     wishByStaff,
-    staffGroup,
     constraints,
     minDayOff,
     maxDayOffPerDay,
@@ -215,25 +213,6 @@ const buildContext = (params: AutoShiftParams): AutoShiftContext => {
     minDayOff,
     maxDayOffPerDay,
     maxConsecutiveWorkdays,
-    dayOffStyleOf: dayOffStyleResolver(staffList, staffGroup),
-  };
-};
-
-/**
- * その人がこの勤務表で使う休みの形を引く関数を作る。
- * 勤務メンバーの上書きがあればそれ、無ければその人（名簿の焼き付け／臨時の人の実体）の既定値。
- * 自動シフトと、休みの役目の読み解き（表のホバー）の両方がこれで引く。
- */
-export const dayOffStyleResolver = (
-  staffList: readonly Staff[],
-  staffGroup: WorkingStaffGroup | undefined
-): ((staffId: string) => DayOffStyle) => {
-  const byId = new Map(staffList.map((s) => [s.id, s]));
-  return (staffId) => {
-    const staff = byId.get(staffId);
-    return staffGroup
-      ? staffGroup.dayOffStyleOf(staffId, staff)
-      : staff?.dayOffStyle ?? DayOffStyle.DEFAULT;
   };
 };
 
