@@ -127,6 +127,24 @@ describe('ShiftIntervalConstraint（勤務間インターバル制約）の使�
     expect(violations[0].message).toContain('遅番の翌日にday');
   });
 
+  test('★ allowed-next 側でマッチした勤務帯の翌日に語彙外の勤務帯があっても違反にならない', () => {
+    // d-night ルール: 深夜の翌日は準夜のみ。準夜は allowed-next に含まれるが from ではない。
+    // 準夜→日勤 は、準夜が from-shift ではないので違反にしてはいけない。
+    const dNightRule = new ShiftIntervalRule({
+      key: 'd-night',
+      fromShiftNames: ['深夜'],
+      allowedNextShiftNames: ['準夜'],
+      minRestHours: 8,
+    });
+    const IDS: Record<string, string[]> = { 深夜: ['night'], 準夜: ['semi-night'], 日勤: ['day'] };
+    const allNames = new Map([['night', '深夜'], ['semi-night', '準夜'], ['day', '日勤']]);
+    const constraint = new ShiftIntervalConstraint(dNightRule, (n) => IDS[n] ?? [], allNames);
+    // 準夜→日勤: 準夜は from ではないので違反にならない
+    expect(constraint.check(withRow('staff-A', ['semi-night', 'day']))).toEqual([]);
+    // 深夜→日勤: 深夜は from なので違反になる
+    expect(constraint.check(withRow('staff-A', ['night', 'day']))).toHaveLength(1);
+  });
+
   test('勤務帯名が解決できない勤務表（名前が違うセット）では何も出ない', () => {
     const constraint = new ShiftIntervalConstraint(rule, () => []);
     expect(constraint.check(withRow('staff-A', ['late', 'early']))).toEqual([]);

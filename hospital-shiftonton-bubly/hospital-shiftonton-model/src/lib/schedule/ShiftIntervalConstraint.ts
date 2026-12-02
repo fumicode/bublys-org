@@ -131,7 +131,11 @@ export class ShiftIntervalConstraint implements ScheduleConstraint {
       if (this.rule.allowsNextDay(prevShiftName, nextShiftName)) return undefined;
       return this.toViolation(staffId, prevDay, nextDay, prevShiftName, nextShiftName);
     }
-    // 語彙外の勤務帯（日勤など）。allowedNextShiftNames に入っていないので不許可。
+    // 語彙外の勤務帯（日勤など）。from-shift の翌日なら不許可。
+    // prevShiftName が from-shift でなければ（allowed-next 側でマッチしただけなら）許可。
+    // allowsNextDay ではなく fromShiftNames を直接見る（ブロックリスト型のルールでは
+    // 語彙外の名前が forbidden に無いため allowsNextDay が true を返してしまう）。
+    if (!this.rule.fromShiftNames.includes(prevShiftName)) return undefined;
     const displayName = this.allShiftNameById.get(nextShiftId) ?? nextShiftId;
     return this.toViolation(staffId, prevDay, nextDay, prevShiftName, displayName);
   }
