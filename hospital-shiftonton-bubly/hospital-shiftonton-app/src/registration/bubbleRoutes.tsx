@@ -206,7 +206,7 @@ const ScheduleBubble: BubbleRoute["Component"] = ({ bubble }) => {
         scheduleViolationUrl(scheduleId, violationKey)
       }
       reservationInfoUrl={scheduleReservationInfoUrl(scheduleId)}
-      shiftExcelUrl={availableStoreFormats.some(f => f.id === "government") ? shiftExcelUrl(scheduleId) : undefined}
+      shiftExcelUrl={shiftExcelUrl(scheduleId)}
       nightShiftHoursUrl={nightShiftHoursUrl(scheduleId)}
       createCandidatesWorker={createCandidatesWorker}
       reviewUrl={rvUrl}

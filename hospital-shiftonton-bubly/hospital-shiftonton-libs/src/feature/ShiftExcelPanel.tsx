@@ -16,6 +16,7 @@ import {
   type ShiftCell,
   type StaffRow,
   type FormatInput,
+  type HospitalFormatInput,
 } from "@bublys-org/hospital-shiftonton-model";
 import { recordSetCells } from "./recordScheduleEdit.js";
 import { useAppStore } from "@bublys-org/state-management";
@@ -26,7 +27,7 @@ import {
 } from "../objects/repository.js";
 import { ShiftExcelView } from "../ui/ShiftExcelView.js";
 import { importShiftFromExcel } from "./shiftExcelImport.js";
-import { downloadShiftExcel } from "./shiftExcelExport.js";
+import { downloadShiftExcel, downloadHospitalShiftExcel } from "./shiftExcelExport.js";
 import { downloadShiftFromTemplate } from "./shiftTemplateExport.js";
 import { saveTemplate, loadTemplate } from "./shiftTemplateStorage.js";
 import { rokuyoNoteOf } from "./rokuyoNote.js";
@@ -294,12 +295,6 @@ const ShiftExcelPanelInner: FC<{
       const days = schedule.workingDays();
       const dayMap = new Map(days.map((d: WorkingDay) => [d.key, d]));
 
-      const periodWishes = (allWishes ?? [])
-        .filter((w: StaffMonthlyShiftWish) => schedule.state.period.equals(w.state.period));
-      const wishByStaff = new Map(
-        periodWishes.map((w: StaffMonthlyShiftWish) => [w.state.staffId, w] as const),
-      );
-
       const staffRows: StaffRow[] = staffList.map((s: Staff, i: number) => ({
         rowNumber: i + 1,
         subNumber: staffGroup?.memberOf(s.id)?.subNumber,
@@ -307,31 +302,52 @@ const ShiftExcelPanelInner: FC<{
         staffId: s.id,
       }));
 
-      const formatInput: FormatInput = {
-        title: `${schedule.state.period.label}　シフト`,
-        period: schedule.state.period,
-        days,
-        staffRows,
-        shiftValueOf: (staffId: string, dayKey: string) => {
-          const day = dayMap.get(dayKey);
-          if (!day) return null;
-          const a = schedule.getAssignment(staffId, day);
-          return a?.shift ?? null;
-        },
-        wishesOf: (staffId: string, dayKey: string): Record<string, ShiftWishPreference> => {
-          const w = wishByStaff.get(staffId);
-          if (!w) return {};
-          const day = days.find((d: { key: string }) => d.key === dayKey);
-          return day ? w.wishesOn(day) : {};
-        },
-        dayOffReasonOf: (staffId: string, dayKey: string) => {
-          const day = dayMap.get(dayKey);
-          if (!day) return undefined;
-          return schedule.getAssignment(staffId, day)?.dayOffReason;
-        },
+      const shiftValueOf = (staffId: string, dayKey: string) => {
+        const day = dayMap.get(dayKey);
+        if (!day) return null;
+        const a = schedule.getAssignment(staffId, day);
+        return a?.shift ?? null;
+      };
+      const dayOffReasonOf = (staffId: string, dayKey: string) => {
+        const day = dayMap.get(dayKey);
+        if (!day) return undefined;
+        return schedule.getAssignment(staffId, day)?.dayOffReason;
       };
 
-      downloadShiftExcel(formatInput, { mapping: symbolMapping });
+      if (!isGovernment && dutyTypeSet) {
+        const hospitalInput: HospitalFormatInput = {
+          title: `${schedule.state.period.label}　勤務表`,
+          period: schedule.state.period,
+          days,
+          staffRows,
+          schedule,
+          dutyTypes: dutyTypeSet.types,
+          shiftValueOf,
+          dayOffReasonOf,
+        };
+        downloadHospitalShiftExcel(hospitalInput, { mapping: symbolMapping });
+      } else {
+        const periodWishes = (allWishes ?? [])
+          .filter((w: StaffMonthlyShiftWish) => schedule.state.period.equals(w.state.period));
+        const wishByStaff = new Map(
+          periodWishes.map((w: StaffMonthlyShiftWish) => [w.state.staffId, w] as const),
+        );
+        const formatInput: FormatInput = {
+          title: `${schedule.state.period.label}　シフト`,
+          period: schedule.state.period,
+          days,
+          staffRows,
+          shiftValueOf,
+          wishesOf: (staffId: string, dayKey: string): Record<string, ShiftWishPreference> => {
+            const w = wishByStaff.get(staffId);
+            if (!w) return {};
+            const day = days.find((d: { key: string }) => d.key === dayKey);
+            return day ? w.wishesOn(day) : {};
+          },
+          dayOffReasonOf,
+        };
+        downloadShiftExcel(formatInput, { mapping: symbolMapping });
+      }
       setMessage({ kind: "info", text: "Excelファイルをダウンロードしました。" });
     } catch (e) {
       setMessage({
@@ -341,7 +357,7 @@ const ShiftExcelPanelInner: FC<{
     } finally {
       setBusy(false);
     }
-  }, [schedule, staffList, allWishes, symbolMapping]);
+  }, [schedule, staffList, staffGroup, allWishes, symbolMapping, isGovernment, dutyTypeSet]);
 
   const handleTemplateExport = useCallback(() => {
     if (!schedule) return;
