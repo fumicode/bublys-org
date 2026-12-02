@@ -19,8 +19,9 @@ import {
   SCHEDULE_LEADER_RULE_VIEW_TYPE,
   CONSTRAINT_LIMIT_VIEW_TYPE,
   SHIFT_INTERVAL_RULE_VIEW_TYPE,
+  SHIFT_PAIRING_RULE_VIEW_TYPE,
 } from "./viewObjectTypes.js";
-import { ShiftIntervalRule, ShiftLeaderRule, ConstraintSet } from "../domain/index.js";
+import { ShiftIntervalRule, ShiftLeaderRule, ShiftPairingRule, ConstraintSet } from "../domain/index.js";
 import { leaderRoleColor } from "./leaderRoleColors.js";
 import { SHIFT_BG, SHIFT_FG } from "./schedule-grid/constants.js";
 import { IconColor, IconFrame, IconCaption } from "./constraint-icons/common.js";
@@ -31,6 +32,7 @@ import {
   type LimitSpec,
 } from "./constraint-icons/limitSpecs.js";
 import { ShiftIntervalIcon } from "./constraint-icons/ShiftIntervalIcon.js";
+import { ShiftPairingIcon } from "./constraint-icons/ShiftPairingIcon.js";
 
 type ScheduleConstraintsBarProps = {
   /**
@@ -60,7 +62,7 @@ type ScheduleConstraintsBarProps = {
    * 制約が増えても prop は増えない。
    */
   bubbleUrlOf?: (
-    kind: "leaderRule" | "shiftInterval" | "limit",
+    kind: "leaderRule" | "shiftInterval" | "shiftPairing" | "limit",
     key: string
   ) => string;
   /** 責任者ルールを新規追加する。渡すと「＋」が出る。 */
@@ -106,7 +108,7 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
    */
   const openable = (
     frame: ReactNode,
-    kind: "leaderRule" | "shiftInterval" | "limit",
+    kind: "leaderRule" | "shiftInterval" | "shiftPairing" | "limit",
     key: string,
     type: string,
     label: string
@@ -216,6 +218,30 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
     );
   };
 
+  // 必須シーケンスのアイコン1つ（ダブルクリック=図バブル）。
+  const renderPairing = (rule: ShiftPairingRule): ReactNode => {
+    const frame = (
+      <IconFrame
+        className={bubbleUrlOf ? "is-clickable" : ""}
+        title={`${rule.describe()}${bubbleUrlOf ? "（ダブルクリックで詳細）" : ""}`}
+      >
+        <ShiftPairingIcon
+          pairs={rule.pairs}
+          colorOf={(name) => shiftColorOf?.(name) ?? DEFAULT_SHIFT_COLOR}
+        />
+        <IconCaption>{rule.label}</IconCaption>
+      </IconFrame>
+    );
+
+    return openable(
+      frame,
+      "shiftPairing",
+      rule.key,
+      SHIFT_PAIRING_RULE_VIEW_TYPE,
+      rule.label
+    );
+  };
+
   // 数と真偽で言い切れる制約（連勤・休日・休み上限・希望）。
   // 描き方も文言も limitSpecs の1行から出るので、ここには制約ごとの分岐が無い。
   const renderLimit = (spec: LimitSpec): ReactNode => {
@@ -234,6 +260,7 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
 
   const leaderRules = constraintSet.leaderRules;
   const intervalRules = constraintSet.shiftIntervalRules;
+  const pairingRules = constraintSet.shiftPairingRules;
 
   const renderLimits = (group: LimitGroup): ReactNode[] =>
     limitSpecsIn(group).map(renderLimit);
@@ -265,6 +292,7 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
         <div className="e-icons">
           {renderLimits("per-person")}
           {intervalRules.map(renderInterval)}
+          {pairingRules.map(renderPairing)}
         </div>
       </div>
 

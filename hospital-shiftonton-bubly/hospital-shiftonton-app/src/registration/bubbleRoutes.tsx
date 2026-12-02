@@ -34,6 +34,7 @@ import {
   ShiftWishStaffList,
   LeaderRuleView,
   ShiftIntervalRuleView,
+  ShiftPairingRuleView,
   WorldFilePanel,
   ShiftExcelPanel,
 } from "@bublys-org/hospital-shiftonton-libs";
@@ -282,6 +283,14 @@ const ShiftIntervalRuleBubble: BubbleRoute["Component"] = ({ bubble }) =>
     />
   );
 
+const ShiftPairingRuleBubble: BubbleRoute["Component"] = ({ bubble }) =>
+  withObjects(
+    <ShiftPairingRuleView
+      constraintSetId={bubble.params.constraintSetId}
+      ruleKey={bubble.params.ruleKey}
+    />
+  );
+
 const ConstraintLimitBubble: BubbleRoute["Component"] = ({ bubble }) =>
   withObjects(
     <ConstraintLimitBubbleView
@@ -363,6 +372,7 @@ export const hospitalShiftontonBubbleRoutes: BubbleRoute[] = [
   { pattern: "hospital-shiftonton/constraints/:constraintSetId/limits/:limitKey", type: "constraint-limit", Component: ConstraintLimitBubble, bubbleOptions: { defaultSize: { width: 300, height: 320 } } },
   { pattern: "hospital-shiftonton/constraints/:constraintSetId/leader-rules/:ruleKey", type: "constraint-leader-rule", Component: LeaderRuleBubble },
   { pattern: "hospital-shiftonton/constraints/:constraintSetId/shift-interval-rules/:ruleKey", type: "constraint-shift-interval-rule", Component: ShiftIntervalRuleBubble },
+  { pattern: "hospital-shiftonton/constraints/:constraintSetId/shift-pairing-rules/:ruleKey", type: "constraint-shift-pairing-rule", Component: ShiftPairingRuleBubble },
   { pattern: "hospital-shiftonton/constraints", type: "constraint-set", Component: ConstraintSetBubble, bubbleOptions: { defaultSize: { width: 760, height: 460 } } },
   { pattern: "hospital-shiftonton/schedules/:scheduleId/excel", type: "shift-excel", Component: ShiftExcelBubble, bubbleOptions: { defaultSize: { width: 400, height: 380 } } },
   { pattern: "hospital-shiftonton/file", type: "world-file", Component: WorldFileBubble },

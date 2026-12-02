@@ -26,6 +26,7 @@ export * from "./ScheduleWorldLineView.js";
 export * from "./ScheduleWorldLineTreeView.js";
 export * from "./LeaderRuleView.js";
 export * from "./ShiftIntervalRuleView.js";
+export * from "./ShiftPairingRuleView.js";
 export * from "./ScheduleViolationView.js";
 export * from "./scheduleConstraints.js";
 export * from "./ShiftWishConstraint.js";

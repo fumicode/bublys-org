@@ -14,12 +14,13 @@ import {
   createSampleStaffList,
   createSampleSchedules,
   createSampleWorkingStaffGroupFor,
+  createGlobalConstraintSet,
+  createScheduleConstraintSet,
 } from "../data/index.js";
 import {
   HOSPITAL_FORMAT,
   PeriodRule,
   Store,
-  ConstraintSet,
   createHospitalDutyTypeSet,
   type StoreFormat,
 } from "@bublys-org/hospital-shiftonton-model";
@@ -69,10 +70,10 @@ export function buildSampleItems(): BundleItem[] {
     obj: createHospitalDutyTypeSet(globalDutyTypeSetId("hospital")),
   });
 
-  // グローバルの制約セット（テンプレート）。病院版はシンプルに既定値だけ。
+  // グローバルの制約セット（テンプレート）。リーダールールの定義だけ持つ（候補者は勤務表ごと）。
   items.push({
     type: CONSTRAINT_SET_TYPE,
-    obj: ConstraintSet.empty(GLOBAL_CONSTRAINT_SET_ID),
+    obj: createGlobalConstraintSet(GLOBAL_CONSTRAINT_SET_ID),
   });
 
   const staffIds = staffList.map((s) => s.id);
@@ -93,10 +94,10 @@ export function buildSampleItems(): BundleItem[] {
         staffIds
       ),
     });
-    // 制約セット（既定値のみ）
+    // 制約セット（リーダールールの候補者をスタッフ一覧から解決）
     items.push({
       type: CONSTRAINT_SET_TYPE,
-      obj: ConstraintSet.empty(schedule.constraintSetId),
+      obj: createScheduleConstraintSet(schedule.constraintSetId, staffList),
     });
   }
 
