@@ -135,6 +135,10 @@ export const scheduleViolationUrl = (
   violationKey: string
 ): string => `hospital-shiftonton/schedules/${scheduleId}/violations/${violationKey}`;
 
+/** 夜勤時間バブル（72時間ルールの参考集計） */
+export const nightShiftHoursUrl = (scheduleId: string): string =>
+  `hospital-shiftonton/schedules/${scheduleId}/night-shift-hours`;
+
 /** Excel入出力バブル（勤務表のインポート・エクスポート） */
 export const shiftExcelUrl = (scheduleId: string): string =>
   `hospital-shiftonton/schedules/${scheduleId}/excel`;

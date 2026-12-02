@@ -34,3 +34,4 @@ export * from "./ReviewView.js";
 export * from "./InheritanceView.js";
 export * from "./WorldFileView.js";
 export * from "./ShiftExcelView.js";
+export * from "./NightShiftHoursView.js";

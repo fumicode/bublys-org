@@ -37,6 +37,7 @@ import {
   ShiftPairingRuleView,
   WorldFilePanel,
   ShiftExcelPanel,
+  NightShiftHoursPanel,
 } from "@bublys-org/hospital-shiftonton-libs";
 import { availablePeriodRuleKinds, availableStoreFormats } from "./storeFormats.js";
 // バブル URL スキーム（app 層で一元管理）。import すると同時にオブジェクト URL の
@@ -56,6 +57,7 @@ import {
   scheduleReviewUrl,
   scheduleUrl,
   shiftExcelUrl,
+  nightShiftHoursUrl,
 } from "./bubbleUrls.js";
 
 // 全バブルは統一リポジトリ（アプリ全体の世界線スコープ）にアクセスするため、
@@ -204,6 +206,7 @@ const ScheduleBubble: BubbleRoute["Component"] = ({ bubble }) => {
       }
       reservationInfoUrl={scheduleReservationInfoUrl(scheduleId)}
       shiftExcelUrl={availableStoreFormats.some(f => f.id === "government") ? shiftExcelUrl(scheduleId) : undefined}
+      nightShiftHoursUrl={nightShiftHoursUrl(scheduleId)}
       createCandidatesWorker={createCandidatesWorker}
       reviewUrl={rvUrl}
       onOpenReview={() => openSide(rvUrl, "bubble-side-right")}
@@ -319,6 +322,10 @@ const LegacyScheduleShiftIntervalRuleBubble: BubbleRoute["Component"] = ({
     />
   );
 
+// --- 夜勤時間バブル（72時間ルールの参考集計） ---
+const NightShiftHoursBubble: BubbleRoute["Component"] = ({ bubble }) =>
+  withObjects(<NightShiftHoursPanel scheduleId={bubble.params.scheduleId} />);
+
 // --- Excel入出力バブル（勤務表のインポート・エクスポート） ---
 const ShiftExcelBubble: BubbleRoute["Component"] = ({ bubble }) =>
   withObjects(<ShiftExcelPanel scheduleId={bubble.params.scheduleId} />);
@@ -374,6 +381,7 @@ export const hospitalShiftontonBubbleRoutes: BubbleRoute[] = [
   { pattern: "hospital-shiftonton/constraints/:constraintSetId/shift-interval-rules/:ruleKey", type: "constraint-shift-interval-rule", Component: ShiftIntervalRuleBubble },
   { pattern: "hospital-shiftonton/constraints/:constraintSetId/shift-pairing-rules/:ruleKey", type: "constraint-shift-pairing-rule", Component: ShiftPairingRuleBubble },
   { pattern: "hospital-shiftonton/constraints", type: "constraint-set", Component: ConstraintSetBubble, bubbleOptions: { defaultSize: { width: 760, height: 460 } } },
+  { pattern: "hospital-shiftonton/schedules/:scheduleId/night-shift-hours", type: "night-shift-hours", Component: NightShiftHoursBubble, bubbleOptions: { defaultSize: { width: 480, height: 400 } } },
   { pattern: "hospital-shiftonton/schedules/:scheduleId/excel", type: "shift-excel", Component: ShiftExcelBubble, bubbleOptions: { defaultSize: { width: 400, height: 380 } } },
   { pattern: "hospital-shiftonton/file", type: "world-file", Component: WorldFileBubble },
   // インスペクタは表が詰まっているので、窓型（fillsContainer）で大きめに開く

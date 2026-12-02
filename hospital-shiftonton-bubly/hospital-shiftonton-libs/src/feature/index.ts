@@ -52,3 +52,4 @@ export * from "./shiftExcelImport.js";
 export * from "./shiftExcelExport.js";
 export * from "./ShiftExcelPanel.js";
 export * from "./shiftTemplateExport.js";
+export * from "./NightShiftHoursPanel.js";

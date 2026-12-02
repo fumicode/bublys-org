@@ -28,6 +28,8 @@ export * from './schedule/DutyType.js';
 export * from './schedule/DutyTypeSet.js';
 // 勤務区分ベースの休み集計（カテゴリ別寄与量の合算）
 export * from './schedule/dutyTally.js';
+// 夜勤時間の集計（72時間ルールの参考値）
+export * from './schedule/nightShiftHours.js';
 export * from './schedule/ShiftAssignment.js';
 export * from './schedule/resolveShiftInput.js';
 // セルのコピー・貼り付け（値のみ＝位置で / オブジェクトとして＝人と日で）

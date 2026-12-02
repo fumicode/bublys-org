@@ -134,6 +134,8 @@ type ScheduleGridProps = {
   reservationInfoUrl?: string;
   /** Excel入出力バブルの URL。渡すとフッターに Excel ボタンを出す。 */
   shiftExcelUrl?: string;
+  /** 夜勤時間バブルの URL。渡すとフッターに夜勤時間リンクを出す。 */
+  nightShiftHoursUrl?: string;
   /**
    * 制約1つぶんのバブル URL を作る。上部ルール行の全アイコンがこれで開く。
    * URL スキームは app 層の関心事なので、種類とキーだけ渡して作ってもらう。
@@ -186,6 +188,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   staffBubbleUrl,
   reservationInfoUrl,
   shiftExcelUrl,
+  nightShiftHoursUrl,
   onOpenRule,
   createCandidatesWorker,
   reviewUrl,
@@ -925,6 +928,20 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
             >
               <span className="e-link" title="ダブルクリックでExcel入出力を開く">
                 Excel
+              </span>
+            </ObjectView>
+          )}
+
+          {/* 夜勤時間（72時間ルール参考集計）。ダブルクリックでバブルを開く */}
+          {nightShiftHoursUrl && (
+            <ObjectView
+              type="night-shift-hours"
+              url={nightShiftHoursUrl}
+              label="夜勤時間"
+              openingPosition="bubble-side-right"
+            >
+              <span className="e-link" title="ダブルクリックで夜勤時間を開く">
+                夜勤時間
               </span>
             </ObjectView>
           )}
