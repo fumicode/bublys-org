@@ -2,6 +2,8 @@ import { ShiftLeaderRule, type ShiftLeaderRuleState } from "./ShiftLeaderRule.js
 import { ShiftLeaderConstraint } from "./ShiftLeaderConstraint.js";
 import { ShiftIntervalRule, type ShiftIntervalRuleState } from "./ShiftIntervalRule.js";
 import { ShiftIntervalConstraint } from "./ShiftIntervalConstraint.js";
+import { ShiftPairingRule, type ShiftPairingRuleState } from "./ShiftPairingRule.js";
+import { ShiftPairingConstraint } from "./ShiftPairingConstraint.js";
 import { MaxConsecutiveWorkdaysConstraint } from "./MaxConsecutiveWorkdaysConstraint.js";
 import { MinMonthlyDayOffConstraint } from "./MinMonthlyDayOffConstraint.js";
 import { MaxDayOffPerDayConstraint } from "./MaxDayOffPerDayConstraint.js";
@@ -45,6 +47,11 @@ export type ConstraintSetState = {
    */
   shiftIntervalRules?: ShiftIntervalRule[];
   /**
+   * 必須シーケンスのルール（「準夜の翌日は深夜」など。休みも不可）。
+   * 省略時は DEFAULT_SHIFT_PAIRING_RULES。
+   */
+  shiftPairingRules?: ShiftPairingRule[];
+  /**
    * 前月の確定版から引き継いだ★を、自動シフトで休みを割り当てる順（優先度）に使うか。
    * 省略時 false。引き継ぎは勤務表を作るときに自動で起きるので、★まで黙って効かないよう
    * 既定はオフ。これが切り替えるのは優先度だけで、前月とのつなぎ（連勤・遅番明け）は
@@ -59,10 +66,11 @@ export type ConstraintSetState = {
 /** シリアライズ用：入れ子まで全部 plain */
 export type ConstraintSetPlain = Omit<
   ConstraintSetState,
-  "leaderRules" | "shiftIntervalRules"
+  "leaderRules" | "shiftIntervalRules" | "shiftPairingRules"
 > & {
   leaderRules: ShiftLeaderRuleState[];
   shiftIntervalRules?: ShiftIntervalRuleState[];
+  shiftPairingRules?: ShiftPairingRuleState[];
   /**
    * 旧形式：参照レポート（紐づけた振り返りの ID）。読むときだけ受け付けて捨てる。
    * 前月の確定版は勤務表の店舗と年月から決まるので、紐づけを持たなくなった（#231）。
@@ -79,31 +87,52 @@ export const DEFAULT_MAX_DAY_OFF_PER_DAY = 8;
 
 /**
  * 勤務間インターバルの既定ルール（病院版）。
- * 三交代の夜勤は準夜→深夜のペアで入り、深夜明けは準夜か休みのみ。
+ *
+ * 深夜明けだけがインターバルルール:
+ *   深夜系の翌日は準夜系か休みのみ（インターバルを空けるため）。
+ *
+ * 準夜→深夜はインターバルではなく「間を空けずにつなぐ必須シーケンス」なので
+ * ここには含めない（ShiftIntervalRule は休みを常に許可するため表現できない）。
  */
 export const DEFAULT_SHIFT_INTERVAL_RULES: ShiftIntervalRuleState[] = [
   {
-    key: "p-night",
-    fromShiftNames: ["準夜", "準夜リーダー", "準夜変則3"],
-    allowedNextShiftNames: ["深夜", "深夜リーダー", "深夜変則3"],
-    label: "準夜明け",
-    minRestHours: 8,
-  },
-  {
     key: "d-night",
-    fromShiftNames: ["深夜", "深夜リーダー", "深夜変則3"],
-    allowedNextShiftNames: ["準夜", "準夜リーダー", "準夜変則3"],
+    fromShiftNames: ["深夜", "深夜リーダー", "深夜変則3", "深夜変則3リーダー"],
+    allowedNextShiftNames: ["準夜", "準夜リーダー", "準夜変則3", "準夜変則3リーダー"],
     label: "深夜明け",
     minRestHours: 8,
+  },
+];
+
+/**
+ * 準夜→深夜の必須シーケンス（病院版）。
+ * 準夜の翌日は対応する深夜でなければならない（休みも不可）。
+ */
+export const DEFAULT_SHIFT_PAIRING_RULES: ShiftPairingRuleState[] = [
+  {
+    key: "p-to-d",
+    label: "準夜→深夜",
+    pairs: [
+      { from: "準夜", to: "深夜" },
+      { from: "準夜リーダー", to: "深夜リーダー" },
+      { from: "準夜変則3", to: "深夜変則3" },
+      { from: "準夜変則3リーダー", to: "深夜変則3リーダー" },
+    ],
   },
 ];
 
 export class ConstraintSet {
   constructor(readonly state: ConstraintSetState) {}
 
-  /** 既定値だけの制約セット（責任者ルールは無し） */
+  /** 既定値だけの制約セット（責任者ルールは無し）。
+   *  インターバル・ペアリングは既定ルールをインスタンスで持つ（保存時に明示的に記録される）。 */
   static empty(id: string): ConstraintSet {
-    return new ConstraintSet({ id, leaderRules: [] });
+    return new ConstraintSet({
+      id,
+      leaderRules: [],
+      shiftIntervalRules: DEFAULT_SHIFT_INTERVAL_RULES.map((r) => new ShiftIntervalRule(r)),
+      shiftPairingRules: DEFAULT_SHIFT_PAIRING_RULES.map((r) => new ShiftPairingRule(r)),
+    });
   }
 
   /** リポジトリのキー。"global" か scheduleId。 */
@@ -167,10 +196,35 @@ export class ConstraintSet {
    * 勤務帯名 → 勤務帯ID集合の解決は勤務表側の事情なので shiftIdsOf で受ける。
    */
   intervalConstraints(
-    shiftIdsOf: (shiftName: string) => string[]
+    shiftIdsOf: (shiftName: string) => string[],
+    allShiftNameById?: Map<string, string>,
   ): ShiftIntervalConstraint[] {
     return this.shiftIntervalRules.map(
-      (rule) => new ShiftIntervalConstraint(rule, shiftIdsOf)
+      (rule) => new ShiftIntervalConstraint(rule, shiftIdsOf, allShiftNameById)
+    );
+  }
+
+  /** 必須シーケンスのルール。既定は DEFAULT_SHIFT_PAIRING_RULES。 */
+  get shiftPairingRules(): ShiftPairingRule[] {
+    return (
+      this.state.shiftPairingRules ??
+      DEFAULT_SHIFT_PAIRING_RULES.map((r) => new ShiftPairingRule(r))
+    );
+  }
+
+  /** ルールキーで必須シーケンスのルールを取得。 */
+  shiftPairingRule(key: string): ShiftPairingRule | undefined {
+    return this.shiftPairingRules.find((r) => r.key === key);
+  }
+
+  /**
+   * 必須シーケンスのルールを「違反を出す制約」に変換して返す。
+   */
+  pairingConstraints(
+    shiftIdsOf: (shiftName: string) => string[]
+  ): ShiftPairingConstraint[] {
+    return this.shiftPairingRules.map(
+      (rule) => new ShiftPairingConstraint(rule, shiftIdsOf)
     );
   }
 
@@ -231,10 +285,14 @@ export class ConstraintSet {
     shiftIdsOf: (shiftName: string) => string[],
     dutyTypes?: readonly import("./DutyType.js").DutyType[],
   ): ScheduleConstraint[] {
+    const allShiftNameById = dutyTypes
+      ? new Map(dutyTypes.filter((dt) => dt.present).map((dt) => [dt.id, dt.name]))
+      : undefined;
     return [
       new MaxConsecutiveWorkdaysConstraint(this.maxConsecutiveWorkdays),
       ...this.leaderConstraints(shiftIdsOf),
-      ...this.intervalConstraints(shiftIdsOf),
+      ...this.intervalConstraints(shiftIdsOf, allShiftNameById),
+      ...this.pairingConstraints(shiftIdsOf),
       new MinMonthlyDayOffConstraint(this.minMonthlyDayOff, dutyTypes),
       new MaxDayOffPerDayConstraint(this.maxDayOffPerDay),
     ];
@@ -321,6 +379,66 @@ export class ConstraintSet {
     return this.mapRule(ruleKey, (r) => r.withMinCount(minCount));
   }
 
+  // ========== 勤務間インターバルルールの変更 ==========
+
+  /** 勤務間インターバルルールを追加する（同じ key が既にあれば無視）。不変。 */
+  addIntervalRule(rule: ShiftIntervalRule | ShiftIntervalRuleState): ConstraintSet {
+    const added = rule instanceof ShiftIntervalRule ? rule : new ShiftIntervalRule(rule);
+    if (this.shiftIntervalRules.some((r) => r.key === added.key)) return this;
+    return new ConstraintSet({
+      ...this.state,
+      shiftIntervalRules: [...this.shiftIntervalRules, added],
+    });
+  }
+
+  /** 勤務間インターバルルールを削除する。不変。 */
+  removeIntervalRule(ruleKey: string): ConstraintSet {
+    return new ConstraintSet({
+      ...this.state,
+      shiftIntervalRules: this.shiftIntervalRules.filter((r) => r.key !== ruleKey),
+    });
+  }
+
+  /** 勤務間インターバルルールを丸ごと差し替える。不変。 */
+  updateIntervalRule(ruleKey: string, updated: ShiftIntervalRule): ConstraintSet {
+    const rules = this.shiftIntervalRules;
+    if (!rules.some((r) => r.key === ruleKey)) return this;
+    return new ConstraintSet({
+      ...this.state,
+      shiftIntervalRules: rules.map((r) => (r.key === ruleKey ? updated : r)),
+    });
+  }
+
+  // ========== 必須シーケンスルールの変更 ==========
+
+  /** 必須シーケンスルールを追加する（同じ key が既にあれば無視）。不変。 */
+  addPairingRule(rule: ShiftPairingRule | ShiftPairingRuleState): ConstraintSet {
+    const added = rule instanceof ShiftPairingRule ? rule : new ShiftPairingRule(rule);
+    if (this.shiftPairingRules.some((r) => r.key === added.key)) return this;
+    return new ConstraintSet({
+      ...this.state,
+      shiftPairingRules: [...this.shiftPairingRules, added],
+    });
+  }
+
+  /** 必須シーケンスルールを削除する。不変。 */
+  removePairingRule(ruleKey: string): ConstraintSet {
+    return new ConstraintSet({
+      ...this.state,
+      shiftPairingRules: this.shiftPairingRules.filter((r) => r.key !== ruleKey),
+    });
+  }
+
+  /** 必須シーケンスルールを丸ごと差し替える。不変。 */
+  updatePairingRule(ruleKey: string, updated: ShiftPairingRule): ConstraintSet {
+    const rules = this.shiftPairingRules;
+    if (!rules.some((r) => r.key === ruleKey)) return this;
+    return new ConstraintSet({
+      ...this.state,
+      shiftPairingRules: rules.map((r) => (r.key === ruleKey ? updated : r)),
+    });
+  }
+
   private mapRule(
     ruleKey: string,
     fn: (r: ShiftLeaderRule) => ShiftLeaderRule
@@ -338,6 +456,7 @@ export class ConstraintSet {
       ...this.state,
       leaderRules: this.state.leaderRules.map((r) => r.state),
       shiftIntervalRules: this.state.shiftIntervalRules?.map((r) => r.state),
+      shiftPairingRules: this.state.shiftPairingRules?.map((r) => r.state),
     };
   }
 
@@ -350,6 +469,9 @@ export class ConstraintSet {
       leaderRules: plain.leaderRules.map((r) => new ShiftLeaderRule(r)),
       shiftIntervalRules: plain.shiftIntervalRules?.map(
         (r) => new ShiftIntervalRule(r)
+      ),
+      shiftPairingRules: plain.shiftPairingRules?.map(
+        (r) => new ShiftPairingRule(r)
       ),
     });
   }

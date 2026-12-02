@@ -355,12 +355,23 @@ export function createHospitalDutyTypeSet(id: string): DutyTypeSet {
     }),
 
     // ════════ 変則二交代夜勤 ════════
-    DutyType.of("p-night-irregular", "準夜変則3", "≪", {
+    DutyType.of("p-night-irregular", "準夜変則3", "＜", {
       present: true,
       start: { hour: 20, minute: 30 }, end: { hour: 24, minute: 20 },
       tallyContributions: [tally(HOSPITAL_TALLY.P_NIGHT)],
     }),
-    DutyType.of("d-night-irregular", "深夜変則3", "≫", {
+    DutyType.of("p-night-irregular-leader", "準夜変則3リーダー", "≪", {
+      present: true,
+      start: { hour: 20, minute: 30 }, end: { hour: 24, minute: 20 },
+      tallyContributions: [tally(HOSPITAL_TALLY.P_NIGHT)],
+    }),
+    DutyType.of("d-night-irregular", "深夜変則3", "＞", {
+      present: true,
+      start: { hour: 0, minute: 20 }, end: { hour: 8, minute: 50 },
+      breakMinutes: 45,
+      tallyContributions: [tally(HOSPITAL_TALLY.D_NIGHT)],
+    }),
+    DutyType.of("d-night-irregular-leader", "深夜変則3リーダー", "≫", {
       present: true,
       start: { hour: 0, minute: 20 }, end: { hour: 8, minute: 50 },
       breakMinutes: 45,

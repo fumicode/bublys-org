@@ -1,14 +1,12 @@
 /**
  * ShiftIntervalConstraint — 勤務間インターバルのルールを「違反を出す制約」として扱うアダプタ
  *
- * 宣言的な ShiftIntervalRule（「遅番の翌日は早番・中番に入れない」）を、他の制約（連勤上限など）と
+ * 宣言的な ShiftIntervalRule（「深夜の翌日は準夜か休みのみ」）を、他の制約（連勤上限など）と
  * 同じ ScheduleConstraint インターフェースに載せる。
  *
  * 入れていいかの判定は持たない。ルールの allowsNextDay() に訊くだけで、ここの仕事は2つ:
  *   1. 勤務表のセル（勤務帯ID）を、ルールが話している勤務帯名に翻訳する
  *   2. 弾かれた組を ConstraintViolation に詰め替える
- * 判定をこちらに写すと、同じ「入れていいか」がサンプル生成器とここの2箇所に書かれてしまう。
- * ShiftLeaderConstraint が countOnShift/isSatisfiedOn を ShiftLeaderRule に任せているのと同じ形。
  *
  * 違反範囲を [前日, 翌日] の2日にしているのは、違反しているのがどちらか一方のセルではなく
  * 「2日のつなぎ目（間隔）」だから。表もこの2日の境目に印を出す。
@@ -47,13 +45,18 @@ export class ShiftIntervalConstraint implements ScheduleConstraint {
    */
   private readonly shiftNameById: Map<string, string>;
 
+  /** 全勤務帯の ID → 名前（違反メッセージの表示用。語彙外の勤務帯名を引くのに使う）。 */
+  private readonly allShiftNameById: Map<string, string>;
+
   /**
    * @param rule       勤務間インターバルのルール
    * @param shiftIdsOf 勤務帯名 → この勤務表で使う勤務帯ID群（同名の複数IDをまとめて扱う）
+   * @param allShiftNameById 全勤務帯の ID→名前（表示用。省略時はルールの語彙だけで表示）
    */
   constructor(
     readonly rule: ShiftIntervalRule,
-    shiftIdsOf: (shiftName: string) => string[]
+    shiftIdsOf: (shiftName: string) => string[],
+    allShiftNameById?: Map<string, string>,
   ) {
     this.type = `${SHIFT_INTERVAL_CONSTRAINT}:${rule.key}`;
     this.label = rule.label;
@@ -61,6 +64,7 @@ export class ShiftIntervalConstraint implements ScheduleConstraint {
     for (const name of rule.allShiftNames) {
       for (const id of shiftIdsOf(name)) this.shiftNameById.set(id, name);
     }
+    this.allShiftNameById = allShiftNameById ?? this.shiftNameById;
   }
 
   describe(): string {
@@ -69,7 +73,6 @@ export class ShiftIntervalConstraint implements ScheduleConstraint {
 
   check(schedule: MonthlyStaffSchedule): ConstraintViolation[] {
     const violations: ConstraintViolation[] = [];
-    // この勤務表にルールの勤務帯が1つも無い（名前が違うセット）なら、見るまでもない
     if (this.shiftNameById.size === 0) return violations;
 
     const days = schedule.workingDays();
@@ -78,35 +81,59 @@ export class ShiftIntervalConstraint implements ScheduleConstraint {
     const lastOfPrev = tail?.lastDay;
 
     for (const staffId of staffIds) {
+      // 前月末→今月1日
       if (tail && lastOfPrev && days.length > 0) {
         const prevShiftName = tail.shiftNameOn(staffId, lastOfPrev);
-        const nextShiftName = this.shiftNameOn(schedule, staffId, days[0]);
-        if (
-          prevShiftName !== undefined &&
-          nextShiftName !== undefined &&
-          !this.rule.allowsNextDay(prevShiftName, nextShiftName)
-        ) {
-          violations.push(this.toViolation(staffId, lastOfPrev, days[0], prevShiftName, nextShiftName));
+        if (prevShiftName !== undefined) {
+          const v = this.checkPair(schedule, staffId, lastOfPrev, days[0], prevShiftName);
+          if (v) violations.push(v);
         }
       }
+
       for (let i = 0; i + 1 < days.length; i++) {
         const prevDay = days[i];
         const nextDay = days[i + 1];
         const prevShiftName = this.shiftNameOn(schedule, staffId, prevDay);
-        const nextShiftName = this.shiftNameOn(schedule, staffId, nextDay);
+        if (prevShiftName === undefined) continue;
 
-        // 名前が引けないセル（休み・未定・ルール対象外の勤務帯）は語ることが無い。
-        // 判定そのものは下の allowsNextDay に任せる。
-        if (prevShiftName === undefined || nextShiftName === undefined) continue;
-        if (this.rule.allowsNextDay(prevShiftName, nextShiftName)) continue;
-
-        violations.push(
-          this.toViolation(staffId, prevDay, nextDay, prevShiftName, nextShiftName)
-        );
+        const v = this.checkPair(schedule, staffId, prevDay, nextDay, prevShiftName);
+        if (v) violations.push(v);
       }
     }
 
     return violations;
+  }
+
+  /**
+   * 前日が from-shift のとき、翌日が許可されているかを判定し、違反なら ConstraintViolation を返す。
+   *
+   * 翌日の勤務帯が:
+   * - 休み/未定（shiftId なし）→ allowsNextDay に undefined を渡す（ルールが許可する）
+   * - ルールの語彙にある勤務帯 → そのまま名前を渡す
+   * - ルールの語彙にない勤務帯（例: 深夜明けの翌日に日勤）→ 語彙外の名前を渡す（ルールが不許可にする）
+   */
+  private checkPair(
+    schedule: MonthlyStaffSchedule,
+    staffId: string,
+    prevDay: WorkingDay,
+    nextDay: WorkingDay,
+    prevShiftName: string,
+  ): ConstraintViolation | undefined {
+    const nextShiftId = schedule.getShiftIdFor(staffId, nextDay);
+    if (nextShiftId === undefined) {
+      // 休み/未定。ルールに聞く（インターバルルールは休みを常に許可する）
+      if (this.rule.allowsNextDay(prevShiftName, undefined)) return undefined;
+      return this.toViolation(staffId, prevDay, nextDay, prevShiftName, "休み");
+    }
+    const nextShiftName = this.shiftNameById.get(nextShiftId);
+    if (nextShiftName !== undefined) {
+      // ルールの語彙にある勤務帯
+      if (this.rule.allowsNextDay(prevShiftName, nextShiftName)) return undefined;
+      return this.toViolation(staffId, prevDay, nextDay, prevShiftName, nextShiftName);
+    }
+    // 語彙外の勤務帯（日勤など）。allowedNextShiftNames に入っていないので不許可。
+    const displayName = this.allShiftNameById.get(nextShiftId) ?? nextShiftId;
+    return this.toViolation(staffId, prevDay, nextDay, prevShiftName, displayName);
   }
 
   private toViolation(
@@ -119,7 +146,6 @@ export class ShiftIntervalConstraint implements ScheduleConstraint {
     return new ConstraintViolation({
       constraintType: this.type,
       staffId,
-      // 違反しているのは「この2日のつなぎ目」なので、範囲は前日と翌日の2日。
       days: [prevDay, nextDay],
       message: `${prevShiftName}の翌日に${nextShiftName}（${this.rule.restReason}）`,
       summary: `${prevShiftName}の翌日に${nextShiftName}`,

@@ -111,6 +111,22 @@ describe('ShiftIntervalConstraint（勤務間インターバル制約）の使�
     expect(new Set(violations.map((v) => v.key)).size).toBe(2);
   });
 
+  test('遅番の翌日がルールの語彙にない勤務帯（日勤等）でも違反になる', () => {
+    // 'day' は from にも allowed にも入っていない（ルールが知らない勤務帯）
+    const allNames = new Map([['late', '遅番'], ['early', '早番'], ['middle', '中番'], ['day', '日勤']]);
+    const constraint = new ShiftIntervalConstraint(rule, shiftIdsOf, allNames);
+    const violations = constraint.check(withRow('staff-A', ['late', 'day']));
+    expect(violations).toHaveLength(1);
+    expect(violations[0].message).toContain('遅番の翌日に日勤');
+  });
+
+  test('語彙外の勤務帯でも allShiftNameById が無ければ ID が表示名になる', () => {
+    const violations = check(withRow('staff-A', ['late', 'day']));
+    expect(violations).toHaveLength(1);
+    // allShiftNameById が無い → shiftNameById にも無い → ID がそのまま出る
+    expect(violations[0].message).toContain('遅番の翌日にday');
+  });
+
   test('勤務帯名が解決できない勤務表（名前が違うセット）では何も出ない', () => {
     const constraint = new ShiftIntervalConstraint(rule, () => []);
     expect(constraint.check(withRow('staff-A', ['late', 'early']))).toEqual([]);

@@ -9,7 +9,6 @@ export * from './store/Store.js';
 
 // Staff（スタッフ）
 export * from './staff/Staff.js';
-export * from './staff/DayOffStyle.js';
 export * from './staff/EmojiTag.js';
 // 病院固有のチーム・役割プリセット
 export * from './staff/HospitalStaffPresets.js';
@@ -47,9 +46,12 @@ export * from './schedule/ConstraintDelta.js';
 export * from './schedule/ShiftLeaderRule.js';
 // 責任者ルールを違反を出す制約として扱うアダプタ（未充足日を日単位の違反に）
 export * from './schedule/ShiftLeaderConstraint.js';
-// 勤務間インターバルの宣言的ルール（「遅番の翌日は早番・中番に入れない」）とその制約アダプタ
+// 勤務間インターバルの宣言的ルール（「深夜の翌日は準夜か休みのみ」）とその制約アダプタ
 export * from './schedule/ShiftIntervalRule.js';
 export * from './schedule/ShiftIntervalConstraint.js';
+// 必須シーケンスの宣言的ルール（「準夜の翌日は深夜」）とその制約アダプタ
+export * from './schedule/ShiftPairingRule.js';
+export * from './schedule/ShiftPairingConstraint.js';
 // 制約セット（勤務表が満たすべき制約をひとまとめ。グローバルのテンプレートと勤務表ごとの独自セット）
 export * from './schedule/ConstraintSet.js';
 
@@ -62,8 +64,6 @@ export * from './schedule/fillDemandStep.js';
 export * from './schedule/fillDemandBalancedStep.js';
 export * from './schedule/satisfyLeaderRulesStep.js';
 export * from './schedule/resolveAmbiguousLeaderSlotsStep.js';
-export * from './schedule/minDayOffStep.js';
-export * from './schedule/dayOffReason.js';
 export * from './schedule/restPressure.js';
 export * from './schedule/autoShiftSteps.js';
 
