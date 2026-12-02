@@ -411,6 +411,11 @@ export const MODEL_GRAPH: ModelGraph = {
           "optional": true
         },
         {
+          "name": "shiftPairingRules",
+          "type": "ShiftPairingRule[]",
+          "optional": true
+        },
+        {
           "name": "useReportPriority",
           "type": "boolean",
           "optional": true
@@ -425,6 +430,7 @@ export const MODEL_GRAPH: ModelGraph = {
         "minMonthlyDayOff",
         "maxDayOffPerDay",
         "shiftIntervalRules",
+        "shiftPairingRules",
         "leaderRules"
       ],
       "methods": [
@@ -458,9 +464,28 @@ export const MODEL_GRAPH: ModelGraph = {
         {
           "name": "intervalConstraints",
           "params": [
-            "shiftIdsOf"
+            "shiftIdsOf",
+            "allShiftNameById"
           ],
           "returns": "ShiftIntervalConstraint[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "shiftPairingRule",
+          "params": [
+            "key"
+          ],
+          "returns": "ShiftPairingRule | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "pairingConstraints",
+          "params": [
+            "shiftIdsOf"
+          ],
+          "returns": "ShiftPairingConstraint[]",
           "isStatic": false,
           "returnsSelf": false
         },
@@ -618,6 +643,62 @@ export const MODEL_GRAPH: ModelGraph = {
           "params": [
             "ruleKey",
             "minCount"
+          ],
+          "returns": "ConstraintSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "addIntervalRule",
+          "params": [
+            "rule"
+          ],
+          "returns": "ConstraintSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "removeIntervalRule",
+          "params": [
+            "ruleKey"
+          ],
+          "returns": "ConstraintSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "updateIntervalRule",
+          "params": [
+            "ruleKey",
+            "updated"
+          ],
+          "returns": "ConstraintSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "addPairingRule",
+          "params": [
+            "rule"
+          ],
+          "returns": "ConstraintSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "removePairingRule",
+          "params": [
+            "ruleKey"
+          ],
+          "returns": "ConstraintSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "updatePairingRule",
+          "params": [
+            "ruleKey",
+            "updated"
           ],
           "returns": "ConstraintSet",
           "isStatic": false,
@@ -832,75 +913,6 @@ export const MODEL_GRAPH: ModelGraph = {
             "plain"
           ],
           "returns": "DailyReservationInfo",
-          "isStatic": true,
-          "returnsSelf": true
-        }
-      ]
-    },
-    {
-      "name": "DayOffStyle",
-      "file": "staff/DayOffStyle.ts",
-      "kind": "value",
-      "fields": [
-        {
-          "name": "kind",
-          "type": "\"spread\" | \"clustered\"",
-          "optional": false
-        }
-      ],
-      "getters": [
-        "isClustered",
-        "maxRun",
-        "label"
-      ],
-      "methods": [
-        {
-          "name": "spread",
-          "params": [],
-          "returns": "DayOffStyle",
-          "isStatic": true,
-          "returnsSelf": true
-        },
-        {
-          "name": "clustered",
-          "params": [
-            "maxRun"
-          ],
-          "returns": "DayOffStyle",
-          "isStatic": true,
-          "returnsSelf": true
-        },
-        {
-          "name": "runLimitWithin",
-          "params": [
-            "maxConsecutiveWorkdays"
-          ],
-          "returns": "number",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "equals",
-          "params": [
-            "other"
-          ],
-          "returns": "boolean",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "toPlain",
-          "params": [],
-          "returns": "DayOffStyleState",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "fromPlain",
-          "params": [
-            "plain"
-          ],
-          "returns": "DayOffStyle",
           "isStatic": true,
           "returnsSelf": true
         }
@@ -2929,6 +2941,89 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
+      "name": "ShiftPairingConstraint",
+      "file": "schedule/ShiftPairingConstraint.ts",
+      "kind": "value",
+      "fields": [],
+      "getters": [],
+      "methods": [
+        {
+          "name": "describe",
+          "params": [],
+          "returns": "string",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "check",
+          "params": [
+            "schedule"
+          ],
+          "returns": "ConstraintViolation[]",
+          "isStatic": false,
+          "returnsSelf": false
+        }
+      ]
+    },
+    {
+      "name": "ShiftPairingRule",
+      "file": "schedule/ShiftPairingRule.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "key",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "pairs",
+          "type": "ShiftPairEntry[]",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "key",
+        "label",
+        "pairs",
+        "fromShiftNames",
+        "toShiftNames",
+        "allShiftNames"
+      ],
+      "methods": [
+        {
+          "name": "pairedTo",
+          "params": [
+            "fromShiftName"
+          ],
+          "returns": "string | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "allowsNextDay",
+          "params": [
+            "prevShiftName",
+            "nextShiftName"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "describe",
+          "params": [],
+          "returns": "string",
+          "isStatic": false,
+          "returnsSelf": false
+        }
+      ]
+    },
+    {
       "name": "Staff",
       "file": "staff/Staff.ts",
       "kind": "aggregate",
@@ -2959,11 +3054,6 @@ export const MODEL_GRAPH: ModelGraph = {
           "optional": true
         },
         {
-          "name": "dayOffStyle",
-          "type": "DayOffStyle",
-          "optional": true
-        },
-        {
           "name": "tags",
           "type": "EmojiTag[]",
           "optional": true
@@ -2975,8 +3065,6 @@ export const MODEL_GRAPH: ModelGraph = {
         "department",
         "team",
         "role",
-        "hasDayOffStyle",
-        "dayOffStyle",
         "tags"
       ],
       "methods": [
@@ -3039,15 +3127,6 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "changeRole",
           "params": [
             "role"
-          ],
-          "returns": "Staff",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "changeDayOffStyle",
-          "params": [
-            "style"
           ],
           "returns": "Staff",
           "isStatic": false,
@@ -3836,35 +3915,6 @@ export const MODEL_GRAPH: ModelGraph = {
           "returnsSelf": true
         },
         {
-          "name": "dayOffStyleOf",
-          "params": [
-            "staffId",
-            "staff"
-          ],
-          "returns": "DayOffStyle",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "hasDayOffStyleOverride",
-          "params": [
-            "staffId"
-          ],
-          "returns": "boolean",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "overrideDayOffStyle",
-          "params": [
-            "staffId",
-            "style"
-          ],
-          "returns": "WorkingStaffGroup",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
           "name": "temporaryStaff",
           "params": [],
           "returns": "Staff[]",
@@ -4005,11 +4055,6 @@ export const MODEL_GRAPH: ModelGraph = {
           "optional": true
         },
         {
-          "name": "dayOffStyle",
-          "type": "DayOffStyle",
-          "optional": true
-        },
-        {
           "name": "team",
           "type": "string",
           "optional": true
@@ -4028,8 +4073,6 @@ export const MODEL_GRAPH: ModelGraph = {
       "getters": [
         "hasShiftLimit",
         "allowedShiftIds",
-        "hasDayOffStyleOverride",
-        "dayOffStyleOverride",
         "hasTeamOverride",
         "teamOverride",
         "hasRoleOverride",
@@ -4089,24 +4132,6 @@ export const MODEL_GRAPH: ModelGraph = {
         {
           "name": "allowAllShifts",
           "params": [],
-          "returns": "WorkingStaffMember",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "dayOffStyleOf",
-          "params": [
-            "staff"
-          ],
-          "returns": "DayOffStyle",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "overrideDayOffStyle",
-          "params": [
-            "style"
-          ],
           "returns": "WorkingStaffMember",
           "isStatic": false,
           "returnsSelf": true
@@ -4326,6 +4351,14 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
+      "from": "ConstraintSet",
+      "to": "ShiftPairingRule",
+      "kind": "contains",
+      "via": "shiftPairingRules",
+      "many": true,
+      "foundBy": "type"
+    },
+    {
       "from": "ConstraintViolation",
       "to": "WorkingDay",
       "kind": "contains",
@@ -4503,14 +4536,6 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "from": "Staff",
-      "to": "DayOffStyle",
-      "kind": "contains",
-      "via": "dayOffStyle",
-      "many": false,
-      "foundBy": "type"
-    },
-    {
-      "from": "Staff",
       "to": "EmojiTag",
       "kind": "contains",
       "via": "tags",
@@ -4583,14 +4608,6 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "from": "WorkingStaffMember",
-      "to": "DayOffStyle",
-      "kind": "contains",
-      "via": "dayOffStyle",
-      "many": false,
-      "foundBy": "type"
-    },
-    {
-      "from": "WorkingStaffMember",
       "to": "Staff",
       "kind": "contains",
       "via": "staff",
@@ -4608,7 +4625,7 @@ export const MODEL_GRAPH: ModelGraph = {
   ],
   "diagnostics": {
     "sourceRoot": "hospital-shiftonton-bubly/hospital-shiftonton-model/src/lib",
-    "fileCount": 62,
+    "fileCount": 61,
     "classesWithoutState": [
       "AllowedShiftConstraint",
       "CalendarMonthRule",
@@ -4620,6 +4637,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "SchedulePeriod",
       "ShiftIntervalConstraint",
       "ShiftLeaderConstraint",
+      "ShiftPairingConstraint",
       "StaffProfile"
     ],
     "unresolvedTypes": [],

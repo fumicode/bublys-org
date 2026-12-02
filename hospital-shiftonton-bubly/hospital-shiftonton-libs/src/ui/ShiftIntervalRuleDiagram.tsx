@@ -3,16 +3,11 @@
 /**
  * ShiftIntervalRuleDiagram — 勤務間インターバルのルールをビジュアル化する図。
  *
- * 「遅番の翌日は早番・中番に入れない」を、左に前日のセル・右に翌日に選べるものを縦に並べ、
- * その間を「帰宅から8時間あける」インターバルで結んで見せる。腕（分岐）は、間隔が足りる先へは
- * 勤務帯の色でつながり、足りない先へは赤く途切れる（＝そこへは行けない）。
- *
- * 責任者ルールの図（LeaderRuleDiagram）が「多 → 1（このうち誰か一人が勤務帯へ）」なのに対し、
- * こちらは「1 → 多（この勤務帯の翌日、どれに行けるか）」。向きは逆だが、
- * 左右を腕でつないで宣言的ルールを1枚で読ませる、という作りは揃えてある。
+ * 「遅番の翌日に入れるのは休みか遅番だけ」を、左に前日のセル・右に翌日に入れるものだけを
+ * 縦に並べ、その間を「帰宅からN時間あける」インターバルで結んで見せる。
  *
  * 純粋な表示：ShiftIntervalRule と勤務帯セットだけから導出する（特定の稼働日には依存しない）。
- * どれが禁止かの判定はここで書き直さず、必ず rule.allowsNextDay() に訊く。
+ * どれが許可かの判定はここで書き直さず、必ず rule.allowsNextDay() に訊く。
  */
 import { FC } from "react";
 import type { HTMLAttributes } from "react";
@@ -23,7 +18,7 @@ import { SHIFT_BG, SHIFT_FG } from "./schedule-grid/constants.js";
 type ShiftIntervalRuleDiagramProps = {
   /** 描画する宣言的ルール */
   rule: ShiftIntervalRule;
-  /** この勤務表で使える勤務帯（開始時刻昇順）。翌日の選択肢として全部並べる */
+  /** この勤務表で使える勤務帯（開始時刻昇順）。翌日に入れるものを絞る元 */
   workShifts: WorkShift[];
 };
 
@@ -33,7 +28,6 @@ const ROW_GAP = 8; // 行間
 const SVG_W = 96; // 分岐部分の幅
 const SPLIT_X = 26; // 幹から腕が分かれる点の x
 
-const ALERT = "#e53935";
 const NEUTRAL = { bg: "#eceff1", fg: "#607d8b" };
 
 /** 翌日に選べるもの1つぶん。休みは勤務帯ではないので shiftId を持たない。 */
@@ -55,39 +49,46 @@ export const ShiftIntervalRuleDiagram: FC<ShiftIntervalRuleDiagramProps> = ({
   rule,
   workShifts,
 }) => {
-  // 前日のセル＝このルールが対象にする勤務帯。色は勤務帯セットから引く（無ければグレー）。
-  const fromShift = workShifts.find((w) => w.name === rule.fromShiftName);
-  const from = colorOf(fromShift?.id);
+  // 前日のセル＝このルールが対象にする勤務帯（複数ある場合はすべて）。
+  const fromNames = rule.fromShiftNames;
+  const fromShifts = fromNames
+    .map((name) => workShifts.find((w) => w.name === name))
+    .filter((w): w is WorkShift => w !== undefined);
+  const primaryFrom = colorOf(fromShifts[0]?.id);
 
-  // 翌日に選べるもの＝この勤務表の全勤務帯 ＋ 休み。
+  // 翌日に入れるもの＝ルールが許可した勤務帯 ＋ 休み だけを並べる。
   // 「入れる／入れない」は必ずルールに訊く（表示側で判定を書き直さない）。
+  // from が複数のとき、いずれかの from に対して allowed なら allowed とする。
   const options: NextOption[] = [
-    ...workShifts.map((shift) => ({
-      key: shift.id,
-      label: shift.name,
-      sub: shift.startTimeLabel,
-      shiftId: shift.id,
-      allowed: rule.allowsNextDay(rule.fromShiftName, shift.name),
-    })),
-    // 休みは勤務ではないので、このルールでは常に入れる（undefined を渡して確かめる）
-    {
-      key: "day-off",
-      label: "休み",
-      allowed: rule.allowsNextDay(rule.fromShiftName, undefined),
-    },
+    ...workShifts
+      .filter((shift) => fromNames.some((f) => rule.allowsNextDay(f, shift.name)))
+      .map((shift) => ({
+        key: shift.id,
+        label: shift.name,
+        sub: shift.startTimeLabel,
+        shiftId: shift.id,
+        allowed: true,
+      })),
+    ...(fromNames.some((f) => rule.allowsNextDay(f, undefined))
+      ? [{ key: "day-off", label: "休み", allowed: true }]
+      : []),
   ];
 
   const n = options.length;
+  const nFrom = fromNames.length;
   const svgH = Math.max(ROW_H, n * ROW_H + (n - 1) * ROW_GAP);
   const midY = svgH / 2;
   const rowCenterY = (i: number) => i * (ROW_H + ROW_GAP) + ROW_H / 2;
+  const fromListH = nFrom * ROW_H + (nFrom - 1) * ROW_GAP;
+  const fromTopOffset = (svgH - fromListH) / 2;
+  const fromCenterY = (i: number) => fromTopOffset + i * (ROW_H + ROW_GAP) + ROW_H / 2;
 
   return (
     <StyledDiagram>
       <div className="e-head">
         <span className="e-chip">{rule.label}</span>
         <span className="e-cond">
-          「{rule.fromShiftName}」の翌日に入れるのは <strong>休み</strong> か{" "}
+          「{fromNames.join("・")}」の翌日に入れるのは <strong>休み</strong> か{" "}
           <strong>
             {options
               .filter((o) => o.allowed && o.shiftId)
@@ -99,20 +100,29 @@ export const ShiftIntervalRuleDiagram: FC<ShiftIntervalRuleDiagramProps> = ({
       </div>
 
       <div className="e-body">
-        {/* 前日: このルールの勤務帯 */}
+        {/* 前日: このルールの勤務帯（複数のときは縦に並べる） */}
         <div className="e-side">
           <span className="e-side-label">前日</span>
-          <div
-            className="e-card e-prev"
-            style={{
-              background: from.bg,
-              color: from.fg,
-              borderColor: `${from.fg}59`,
-            }}
-          >
-            <span className="e-card-label">{rule.fromShiftName}</span>
-            {fromShift && <span className="e-card-sub">{fromShift.startTimeLabel}</span>}
-          </div>
+          <ul className="e-from-list" style={{ gap: ROW_GAP }}>
+            {fromNames.map((name) => {
+              const shift = workShifts.find((w) => w.name === name);
+              const c = colorOf(shift?.id);
+              return (
+                <li
+                  key={name}
+                  className="e-card e-prev"
+                  style={{
+                    background: c.bg,
+                    color: c.fg,
+                    borderColor: `${c.fg}59`,
+                  }}
+                >
+                  <span className="e-card-label">{name}</span>
+                  {shift && <span className="e-card-sub">{shift.startTimeLabel}</span>}
+                </li>
+              );
+            })}
+          </ul>
         </div>
 
         {/* 間隔: 帰宅から次の勤務まで N 時間。ここが足りるかどうかが分岐の理由。 */}
@@ -138,61 +148,54 @@ export const ShiftIntervalRuleDiagram: FC<ShiftIntervalRuleDiagramProps> = ({
           viewBox={`0 0 ${SVG_W} ${svgH}`}
           aria-hidden
         >
-          {/* 幹（前日から分岐点まで）。前日の勤務帯の色。 */}
-          <path
-            d={`M 0 ${midY} L ${SPLIT_X} ${midY}`}
-            fill="none"
-            stroke={from.fg}
-            strokeWidth={2.6}
-            strokeLinecap="round"
-          />
-          <circle cx={SPLIT_X} cy={midY} r={3.5} fill={from.fg} />
+          {/* 幹（前日の勤務帯から分岐点まで）。from が複数なら各カードから合流する。 */}
+          {fromNames.length === 1 ? (
+            <path
+              d={`M 0 ${midY} L ${SPLIT_X} ${midY}`}
+              fill="none"
+              stroke={primaryFrom.fg}
+              strokeWidth={2.6}
+              strokeLinecap="round"
+            />
+          ) : (
+            fromNames.map((name, i) => {
+              const shift = workShifts.find((w) => w.name === name);
+              const c = colorOf(shift?.id);
+              const y = fromCenterY(i);
+              const cx = SPLIT_X / 2;
+              return (
+                <path
+                  key={name}
+                  d={`M 0 ${y} C ${cx} ${y}, ${cx} ${midY}, ${SPLIT_X} ${midY}`}
+                  fill="none"
+                  stroke={c.fg}
+                  strokeWidth={2.2}
+                  strokeLinecap="round"
+                />
+              );
+            })
+          )}
+          <circle cx={SPLIT_X} cy={midY} r={3.5} fill={primaryFrom.fg} />
 
           {options.map((option, i) => {
             const y = rowCenterY(i);
             const color = colorOf(option.shiftId);
             const cx = (SPLIT_X + SVG_W) / 2;
-            const d = `M ${SPLIT_X} ${midY} C ${cx} ${midY}, ${cx} ${y}, ${SVG_W} ${y}`;
-            if (option.allowed) {
-              return (
-                <path
-                  key={option.key}
-                  d={d}
-                  fill="none"
-                  stroke={color.fg}
-                  strokeWidth={2.2}
-                  strokeLinecap="round"
-                />
-              );
-            }
-            // 入れない先: 赤い破線で伸ばし、途中で断ち切る（× を重ねる）
             return (
-              <g key={option.key}>
-                <path
-                  d={d}
-                  fill="none"
-                  stroke={ALERT}
-                  strokeWidth={1.8}
-                  strokeDasharray="4 3"
-                  strokeLinecap="round"
-                  opacity={0.7}
-                />
-                <g transform={`translate(${cx} ${(midY + y) / 2})`}>
-                  <circle r={7} fill="#fff" stroke={ALERT} strokeWidth={1.6} />
-                  <path
-                    d="M -3 -3 L 3 3 M 3 -3 L -3 3"
-                    stroke={ALERT}
-                    strokeWidth={1.8}
-                    strokeLinecap="round"
-                  />
-                </g>
-              </g>
+              <path
+                key={option.key}
+                d={`M ${SPLIT_X} ${midY} C ${cx} ${midY}, ${cx} ${y}, ${SVG_W} ${y}`}
+                fill="none"
+                stroke={color.fg}
+                strokeWidth={2.2}
+                strokeLinecap="round"
+              />
             );
           })}
           </svg>
         </div>
 
-        {/* 翌日: 選べるもの一覧（入れないものは打ち消す） */}
+        {/* 翌日: 入れるものだけ */}
         <div className="e-side">
           <span className="e-side-label">翌日</span>
           <ul className="e-next" style={{ gap: ROW_GAP }}>
@@ -201,21 +204,17 @@ export const ShiftIntervalRuleDiagram: FC<ShiftIntervalRuleDiagramProps> = ({
               return (
                 <li
                   key={option.key}
-                  className={`e-card e-next-card${option.allowed ? "" : " is-forbidden"}`}
+                  className="e-card e-next-card"
                   style={{
                     background: color.bg,
                     color: color.fg,
                     borderColor: `${color.fg}59`,
                   }}
-                  title={
-                    option.allowed
-                      ? `${rule.fromShiftName}の翌日に${option.label}は入れる`
-                      : `${rule.fromShiftName}の翌日に${option.label}は入れない（${rule.restReason}）`
-                  }
+                  title={`${fromNames.join("・")}の翌日に${option.label}は入れる`}
                 >
                   <span className="e-card-label">{option.label}</span>
                   {option.sub && <span className="e-card-sub">{option.sub}</span>}
-                  <span className="e-mark">{option.allowed ? "○" : "✕"}</span>
+                  <span className="e-mark">○</span>
                 </li>
               );
             })}
@@ -224,10 +223,6 @@ export const ShiftIntervalRuleDiagram: FC<ShiftIntervalRuleDiagramProps> = ({
       </div>
 
       <p className="e-why">{rule.describe()}</p>
-      <p className="e-note">
-        いまは勤務帯の組で持っています。勤務帯に終業時刻が入ったら、
-        {rule.minRestHours}時間から自動で導けます。
-      </p>
     </StyledDiagram>
   );
 };
@@ -310,6 +305,13 @@ const StyledDiagram = styled.div<HTMLAttributes<HTMLDivElement>>`
     font-variant-numeric: tabular-nums;
   }
 
+  .e-from-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
   .e-next {
     list-style: none;
     margin: 0;
@@ -324,28 +326,6 @@ const StyledDiagram = styled.div<HTMLAttributes<HTMLDivElement>>`
   .e-mark {
     font-weight: 700;
     color: #43a047;
-  }
-
-  /* 入れない勤務帯: 制約バーのアイコンと同じ見せ方（薄く＋赤で打ち消す） */
-  .e-next-card.is-forbidden {
-    position: relative;
-    opacity: 0.55;
-
-    .e-mark {
-      color: ${ALERT};
-      opacity: 1;
-    }
-    /* カードを横切る赤い打ち消し線（右端の ✕ は読めるよう手前で止める） */
-    &::after {
-      content: "";
-      position: absolute;
-      left: 6px;
-      right: 26px;
-      top: 50%;
-      height: 2px;
-      border-radius: 1px;
-      background: ${ALERT};
-    }
   }
 
   /* 間隔（帰宅から次の勤務まで） */
@@ -381,10 +361,5 @@ const StyledDiagram = styled.div<HTMLAttributes<HTMLDivElement>>`
     padding-top: 8px;
     border-top: 1px dashed #e0e4e7;
     color: #546e7a;
-  }
-  .e-note {
-    margin: 0;
-    font-size: 0.78em;
-    color: #b0bec5;
   }
 `;
