@@ -7,6 +7,7 @@ const MARK_CLASS: Record<ViolationMarkKind, string> = {
   range: "e-violation-bar",
   corner: "e-violation-corner",
   interval: "e-interval-bar",
+  pairing: "e-pairing-arrow",
 };
 
 type ViolationMarksProps = {
@@ -36,10 +37,12 @@ export const ViolationMarks: FC<ViolationMarksProps> = ({
 }) => (
   <>
     {marks.map(({ kind, violation, span, edge }) => {
-      // 境目の丸は帯からはみ出すので、当たり判定（ObjectView）の子として描く。
-      // 枠の ::after で描くと丸の上の操作が ObjectView に届かず、丸からバブルを開けない。
+      // 境目の丸・矢じりは帯からはみ出すので、当たり判定（ObjectView）の子として描く。
+      // 枠の ::after で描くと上の操作が ObjectView に届かず、バブルを開けない。
       const dot =
-        kind === "interval" ? <span className="e-interval-dot" /> : null;
+        kind === "interval" ? <span className="e-interval-dot" /> :
+        kind === "pairing" ? <span className="e-pairing-head" /> :
+        null;
       return (
         <span
           key={violation.key}

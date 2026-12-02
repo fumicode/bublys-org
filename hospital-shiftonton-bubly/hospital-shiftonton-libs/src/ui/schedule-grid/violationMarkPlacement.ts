@@ -1,5 +1,5 @@
 import type { ConstraintViolation, WorkingDay } from "../../domain/index.js";
-import { isShiftIntervalConstraintType } from "../../domain/index.js";
+import { isShiftIntervalConstraintType, isShiftPairingConstraintType } from "../../domain/index.js";
 import { SHIFT_WISH_MISMATCH } from "../shiftWishOptions.js";
 
 /**
@@ -23,7 +23,7 @@ import { SHIFT_WISH_MISMATCH } from "../shiftWishOptions.js";
  * 希望の円が無いセルでは何も描かれなかった（#216）。
  * 描画から切り離した純粋関数にしてあるので、DOM を用意せずに置き場所を固定できる。
  */
-export type ViolationMarkKind = "range" | "corner" | "interval";
+export type ViolationMarkKind = "range" | "corner" | "interval" | "pairing";
 
 export type ViolationMark = {
   kind: ViolationMarkKind;
@@ -43,9 +43,11 @@ export type ViolationMark = {
 const markKindOf = (violation: ConstraintViolation): ViolationMarkKind =>
   isShiftIntervalConstraintType(violation.constraintType)
     ? "interval"
-    : violation.days.length > 1
-      ? "range"
-      : "corner";
+    : isShiftPairingConstraintType(violation.constraintType)
+      ? "pairing"
+      : violation.days.length > 1
+        ? "range"
+        : "corner";
 
 /** 表示中の日（列）の並びの中で、違反が覆う日の最初と最後の位置。1日も表示されていなければ undefined。 */
 const visibleSpan = (
@@ -85,6 +87,16 @@ export function violationMarksOf(
       const lastDay = violation.days[violation.days.length - 1];
       if (!lastDay || !anchorDay.equals(lastDay) || span.first === span.last) continue;
     }
+    // ペアリングは前の日（from-shift の日）に置いて右へ矢印を出す
+    if (kind === "pairing") {
+      marks.push({
+        kind,
+        violation,
+        anchorDay: days[span.first],
+        span: span.last - span.first + 1,
+      });
+      continue;
+    }
     marks.push({
       kind,
       violation,
@@ -111,12 +123,19 @@ export function cellFaceMarksOf(
     if (violation.constraintType === SHIFT_WISH_MISMATCH) continue;
     const kind = markKindOf(violation);
     const lastDay = violation.days[violation.days.length - 1];
+    // interval: 後の日の左端に印。pairing: 前の日の右端に矢印（次の日への要求）
+    const edge =
+      kind === "interval"
+        ? lastDay?.equals(day) ? "left" : "right"
+        : kind === "pairing"
+          ? lastDay?.equals(day) ? "left" : "right"
+          : undefined;
     marks.push({
       kind,
       violation,
       anchorDay: day,
       span: 1,
-      ...(kind === "interval" ? { edge: lastDay?.equals(day) ? "left" : "right" } : {}),
+      ...(edge ? { edge } : {}),
     });
   }
   return marks;

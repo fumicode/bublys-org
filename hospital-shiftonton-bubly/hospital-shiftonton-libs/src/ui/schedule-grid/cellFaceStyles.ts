@@ -367,6 +367,56 @@ export const cellFaceStyles = css`
     transform: translateX(50%);
   }
 
+  /* ペアリング制約違反（準夜→深夜のような必須シーケンス）: セルの右寄りから右へはみ出す赤矢印。
+     「次の日に何が要るか」を向きで示す。連勤の下端の帯とは場所も形も違うので被らない。
+     勤務表では前の日（from-shift）に置き、右へ次のセルの中まで伸ばす。
+     起点はセル中央よりやや右（セルに入った値が読めるように）。
+     矢じりは翌日のセルの上に出す（z-index を高くし、翌日のコンテンツに隠れない）。 */
+  .e-pairing-arrow {
+    position: absolute;
+    top: 50%;
+    right: -0.5px;
+    width: calc(35% + 0.5px);
+    height: 6px;
+    transform: translateY(-50%);
+    background: ${VIOLATION};
+    cursor: pointer;
+    z-index: 5;
+    transition: height 0.1s;
+
+    &:hover {
+      height: 8px;
+    }
+
+    .e-pairing-head {
+      position: absolute;
+      top: 50%;
+      right: -1px;
+      transform: translate(100%, -50%);
+      width: 0;
+      height: 0;
+      border-top: 8px solid transparent;
+      border-bottom: 8px solid transparent;
+      border-left: 10px solid ${VIOLATION};
+    }
+  }
+
+  /* 1セルだけを描くとき（ドロップダウンの選択肢）: 前の日なら右端から矢印、後の日なら左端に棒 */
+  .e-pairing-arrow.is-right {
+    left: 65%;
+    right: -0.5px;
+    width: calc(35% + 0.5px);
+  }
+  .e-pairing-arrow.is-left {
+    left: -0.5px;
+    right: auto;
+    width: calc(35% + 0.5px);
+
+    .e-pairing-head {
+      display: none;
+    }
+  }
+
   /* 違反の印の当たり判定（ObjectView のラッパ span）。fullWidth で幅は枠いっぱいになるので、
      高さも枠いっぱいに広げる。膜は細い帯に沿うよう角丸を小さくする */
   .e-violation-hit {

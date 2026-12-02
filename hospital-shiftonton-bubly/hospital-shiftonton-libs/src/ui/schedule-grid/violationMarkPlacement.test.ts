@@ -1,5 +1,6 @@
 import {
   ALLOWED_SHIFT_CONSTRAINT,
+  SHIFT_PAIRING_CONSTRAINT,
   ConstraintViolation,
   WorkingDay,
 } from "@bublys-org/hospital-shiftonton-model";
@@ -97,6 +98,30 @@ describe("violationMarksOf — 違反の印の置き場所", () => {
       violationMarksOf([violation("shift-interval", on("03", "04"))], "s1", shown)
     ).toEqual([]);
   });
+
+  it("ペアリング制約は、前の日（from-shift）に印1つ（右へ矢印）", () => {
+    const marks = violationMarksOf(
+      [violation(`${SHIFT_PAIRING_CONSTRAINT}:p-to-d`, on("03", "04"))],
+      "s1",
+      days
+    );
+
+    expect(marks).toHaveLength(1);
+    expect(marks[0]).toMatchObject({ kind: "pairing", anchorDay: anchor("03"), span: 2 });
+  });
+
+  it("ペアリングと連勤が同じセルにかかっても、形が違うので両方出る", () => {
+    const marks = violationMarksOf(
+      [
+        violation("max-consecutive-workdays", on("01", "02", "03", "04", "05", "06")),
+        violation(`${SHIFT_PAIRING_CONSTRAINT}:p-to-d`, on("03", "04")),
+      ],
+      "s1",
+      days
+    );
+
+    expect(marks.map((m) => m.kind).sort()).toEqual(["pairing", "range"]);
+  });
 });
 
 describe("cellFaceMarksOf — 1セルだけを描くときの印（ドロップダウンの選択肢）", () => {
@@ -129,6 +154,16 @@ describe("cellFaceMarksOf — 1セルだけを描くときの印（ドロップ�
     ]);
     expect(summary(cellFaceMarksOf(v, "s1", day("03")))).toEqual([
       { kind: "interval", span: 1, edge: "right" },
+    ]);
+  });
+
+  it("ペアリング制約は、前の日なら右の境目・後の日なら左の境目", () => {
+    const v = [violation(`${SHIFT_PAIRING_CONSTRAINT}:p-to-d`, on("03", "04"))];
+    expect(summary(cellFaceMarksOf(v, "s1", day("03")))).toEqual([
+      { kind: "pairing", span: 1, edge: "right" },
+    ]);
+    expect(summary(cellFaceMarksOf(v, "s1", day("04")))).toEqual([
+      { kind: "pairing", span: 1, edge: "left" },
     ]);
   });
 

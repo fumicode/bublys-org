@@ -14,6 +14,11 @@ import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 
 export const SHIFT_PAIRING_CONSTRAINT = "shift-pairing";
 
+/** その制約種別がペアリング（準夜→深夜のような必須シーケンス）か。表示側が印の形を選ぶのに使う。 */
+export const isShiftPairingConstraintType = (type: string): boolean =>
+  type === SHIFT_PAIRING_CONSTRAINT ||
+  type.startsWith(`${SHIFT_PAIRING_CONSTRAINT}:`);
+
 export class ShiftPairingConstraint implements ScheduleConstraint {
   readonly type: string;
   readonly label: string;
@@ -86,15 +91,14 @@ export class ShiftPairingConstraint implements ScheduleConstraint {
     prevDay: WorkingDay,
     nextDay: WorkingDay,
     prevShiftName: string,
-    nextShiftName: string | undefined,
+    _nextShiftName: string | undefined,
     expectedShiftName: string | undefined
   ): ConstraintViolation {
-    const actual = nextShiftName ?? "休み";
     return new ConstraintViolation({
       constraintType: this.type,
       staffId,
       days: [prevDay, nextDay],
-      message: `${prevShiftName}の翌日は${expectedShiftName}が必要（現在: ${actual}）`,
+      message: `${prevShiftName}の翌日は${expectedShiftName}が必要`,
       summary: `${prevShiftName}の翌日は${expectedShiftName}`,
     });
   }
