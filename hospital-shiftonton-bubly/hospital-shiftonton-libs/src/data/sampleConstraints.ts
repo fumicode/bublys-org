@@ -17,9 +17,10 @@ const HOSPITAL_LEADER_RULE_DEFS: {
   label: string;
   shiftName: string;
   minCount: number;
+  dayTypeFilter?: "weekday" | "weekend";
 }[] = [
-  { key: "day-leader-a", label: "日勤L(A)", shiftName: "リーダー", minCount: 1 },
-  { key: "day-leader-b", label: "日勤L(B)", shiftName: "リーダー", minCount: 1 },
+  { key: "day-leader-a", label: "日勤L(A)", shiftName: "リーダー", minCount: 1, dayTypeFilter: "weekday" },
+  { key: "day-leader-b", label: "日勤L(B)", shiftName: "リーダー", minCount: 1, dayTypeFilter: "weekday" },
   { key: "night-leader-p", label: "準夜L", shiftName: "準夜リーダー", minCount: 1 },
   { key: "night-leader-d", label: "深夜L", shiftName: "深夜リーダー", minCount: 1 },
 ];
