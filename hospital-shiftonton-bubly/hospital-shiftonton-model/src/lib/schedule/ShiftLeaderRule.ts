@@ -19,6 +19,9 @@
 import type { WorkingDay } from "./WorkingDay.js";
 import type { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
 
+/** ルールが適用される日の種類 */
+export type DayTypeFilter = "weekday" | "weekend";
+
 export type ShiftLeaderRuleState = {
   /** 一意キー（例: "early" / "night"） */
   key: string;
@@ -30,6 +33,8 @@ export type ShiftLeaderRuleState = {
   leaderStaffIds: string[];
   /** 充足に必要な最低人数。既定 1（「いずれか1人」） */
   minCount?: number;
+  /** このルールが適用される日の種類。未設定＝毎日適用 */
+  dayTypeFilter?: DayTypeFilter;
 };
 
 export class ShiftLeaderRule {
@@ -54,6 +59,18 @@ export class ShiftLeaderRule {
   /** 充足に必要な最低人数（既定 1） */
   get minCount(): number {
     return this.state.minCount ?? 1;
+  }
+
+  /** このルールが適用される日の種類。undefined＝毎日適用 */
+  get dayTypeFilter(): DayTypeFilter | undefined {
+    return this.state.dayTypeFilter;
+  }
+
+  /** この日にルールが適用されるか */
+  appliesToDay(day: WorkingDay): boolean {
+    if (this.state.dayTypeFilter === undefined) return true;
+    if (this.state.dayTypeFilter === "weekday") return day.isWeekday;
+    return !day.isWeekday; // "weekend"
   }
 
   /**
@@ -119,5 +136,11 @@ export class ShiftLeaderRule {
       ...this.state,
       leaderStaffIds: this.state.leaderStaffIds.filter((id) => id !== staffId),
     });
+  }
+
+  /** 適用日種別を変えた新しいルールを返す。不変。 */
+  withDayTypeFilter(dayTypeFilter: DayTypeFilter | undefined): ShiftLeaderRule {
+    if (this.state.dayTypeFilter === dayTypeFilter) return this;
+    return new ShiftLeaderRule({ ...this.state, dayTypeFilter });
   }
 }

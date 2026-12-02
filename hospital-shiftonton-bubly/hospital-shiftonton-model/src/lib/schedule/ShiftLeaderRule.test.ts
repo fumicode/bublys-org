@@ -72,4 +72,45 @@ describe('ShiftLeaderRule（責任者の宣言的ルール ＝ ORルール）', 
     // early と middle の両方を「担当帯」とみなせば A・B とも該当 → 2人
     expect(rule.countOnShift(schedule, june1, ['early', 'middle'])).toBe(2);
   });
+
+  describe('dayTypeFilter（適用日種別）', () => {
+    const weekdayRule = rule.withDayTypeFilter('weekday');
+    const weekendRule = rule.withDayTypeFilter('weekend');
+    const mon = WorkingDay.of(2026, 6, 1);  // 月曜
+    const sat = WorkingDay.of(2026, 6, 6);  // 土曜
+    const sun = WorkingDay.of(2026, 6, 7);  // 日曜
+    const holiday = mon.withHoliday(true);   // 祝日の月曜
+
+    test('withDayTypeFilter で適用日種別を変えた新しいルールを返す', () => {
+      expect(weekdayRule.dayTypeFilter).toBe('weekday');
+      expect(weekdayRule).not.toBe(rule);
+      expect(weekdayRule.withDayTypeFilter('weekday')).toBe(weekdayRule);
+    });
+
+    test('weekday ルールは平日にだけ適用される', () => {
+      expect(weekdayRule.appliesToDay(mon)).toBe(true);
+      expect(weekdayRule.appliesToDay(sat)).toBe(false);
+      expect(weekdayRule.appliesToDay(sun)).toBe(false);
+      expect(weekdayRule.appliesToDay(holiday)).toBe(false);
+    });
+
+    test('weekend ルールは土日・祝日にだけ適用される', () => {
+      expect(weekendRule.appliesToDay(mon)).toBe(false);
+      expect(weekendRule.appliesToDay(sat)).toBe(true);
+      expect(weekendRule.appliesToDay(sun)).toBe(true);
+      expect(weekendRule.appliesToDay(holiday)).toBe(true);
+    });
+
+    test('dayTypeFilter 未設定はすべての日に適用される', () => {
+      expect(rule.appliesToDay(mon)).toBe(true);
+      expect(rule.appliesToDay(sat)).toBe(true);
+      expect(rule.appliesToDay(holiday)).toBe(true);
+    });
+
+    test('withDayTypeFilter(undefined) でフィルタを外せる', () => {
+      const cleared = weekdayRule.withDayTypeFilter(undefined);
+      expect(cleared.dayTypeFilter).toBeUndefined();
+      expect(cleared.appliesToDay(sat)).toBe(true);
+    });
+  });
 });

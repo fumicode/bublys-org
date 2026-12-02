@@ -44,6 +44,7 @@ export class ShiftLeaderConstraint implements ScheduleConstraint {
   check(schedule: MonthlyStaffSchedule): ConstraintViolation[] {
     const violations: ConstraintViolation[] = [];
     for (const day of schedule.workingDays()) {
+      if (!this.rule.appliesToDay(day)) continue;
       const count = this.rule.countOnShift(schedule, day, this.shiftIds);
       if (count < this.rule.minCount) {
         violations.push(
