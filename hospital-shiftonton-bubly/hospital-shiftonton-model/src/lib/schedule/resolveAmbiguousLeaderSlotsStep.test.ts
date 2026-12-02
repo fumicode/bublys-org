@@ -3,7 +3,6 @@ import { WorkingDay } from './WorkingDay.js';
 import { createDefaultWorkShifts } from './WorkShift.js';
 import { makeResolveAmbiguousLeaderSlotsStep } from './resolveAmbiguousLeaderSlotsStep.js';
 import type { AmbiguousLeaderSlot, AutoShiftContext, DecodedWish } from './autoShiftStep.js';
-import { DayOffStyle } from '../staff/DayOffStyle.js';
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
 
 describe('makeResolveAmbiguousLeaderSlotsStep（残った責任者枠を決める）', () => {
@@ -129,14 +128,6 @@ describe('makeResolveAmbiguousLeaderSlotsStep（残った責任者枠を決め�
         });
         expect(r.getShiftIdFor('B', day(5))).toBe('early');
       }
-    });
-
-    test('連休型の人の、単発の休みの隣（連休の相方の日）は取らない', () => {
-      const schedule = emptySchedule().assignDayOff('A', day(4)).assignDayOff('B', day(4));
-      const r = run(schedule, slotOn(5, ['A', 'B']), 0, {
-        dayOffStyleOf: (id) => (id === 'A' ? DayOffStyle.clustered(5) : DayOffStyle.spread()),
-      });
-      expect(r.getShiftIdFor('B', day(5))).toBe('early');
     });
 
     test('崩れ方が同じなら、これまで通り案ごとに選ぶ人が変わる', () => {

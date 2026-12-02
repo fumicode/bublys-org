@@ -13,8 +13,8 @@
  *   - 見せ方                  … 勤務表の名前の横にどう出すか（{@link ProfileMarkStyle}）。
  *                               出さない／そのまま（🔰 などの絵文字）／文字を囲む（「パ」「研修」）
  *
- * 休みの形・所属（部署）・責任者は、辞書には載せない**組み込みの項目**。値の出所が別にあり
- * （Staff の dayOffStyle / department、勤務表の制約セット）、読むときに StaffProfile が束ねる。
+ * 所属（部署）・責任者は、辞書には載せない**組み込みの項目**。値の出所が別にあり
+ * （Staff の department、勤務表の制約セット）、読むときに StaffProfile が束ねる。
  *
  * 店舗の概念がまだ無い（#225）ので、いまはアプリに1つ（id = "global"）。
  * state は子をインスタンスで持つ。保存形は {@link StaffProfileDictionaryPlain}。不変。
@@ -210,15 +210,14 @@ export class ProfileItem {
  * 組み込みの項目（辞書には載らず、値の出所が別にあるもの）。値は人ごとに決め、見せ方だけ
  * 辞書が持つ。責任者の役割そのもの（早責・予責・夜責の足し引き・担当勤務帯）は制約で決める。
  */
-export type BuiltInProfileItemKey = "department" | "leaderRoles" | "dayOffStyle";
+export type BuiltInProfileItemKey = "department" | "leaderRoles";
 
-/** 組み込みの項目を名前の横に出すか。既定は 所属＝出さない／責任者・休みの形＝出す */
+/** 組み込みの項目を名前の横に出すか。既定は 所属＝出さない／責任者＝出す */
 export type BuiltInProfileMarks = Record<BuiltInProfileItemKey, boolean>;
 
 export const DEFAULT_BUILT_IN_PROFILE_MARKS: BuiltInProfileMarks = {
   department: false,
   leaderRoles: true,
-  dayOffStyle: true,
 };
 
 export type StaffProfileDictionaryState = {

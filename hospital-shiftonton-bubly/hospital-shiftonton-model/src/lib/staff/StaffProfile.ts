@@ -7,26 +7,20 @@
  * |----------------|--------------------------------------------------|
  * | 絵文字タグ     | Staff.tags（フリーフォーム）                      |
  * | 責任者         | 勤務表の制約セット（責任者ルールの ID の並び）   |
- * | 休みの形       | Staff の既定 → WorkingStaffMember で上書き       |
  *
  * React も store も触らない純粋な組み立て。
  */
 import type { ShiftLeaderRule } from "../schedule/ShiftLeaderRule.js";
-import type { DayOffStyle } from "./DayOffStyle.js";
-// EmojiTag is used via Staff.tags
 import type { Staff } from "./Staff.js";
-import type { WorkingStaffMember } from "./WorkingStaffMember.js";
 
 /**
  * 名前の横に描く記号。何を描くかだけを言い、どう描くか（色・アイコン）は画面が決める。
  *   - emojiTag    … 絵文字タグ（🔰 など。フリーフォーム）
  *   - leader      … 責任者（早責など。役割ごとの色で描く）。staffIds はそのルールの担当者全員
- *   - dayOffStyle … 休みの形（分散型・連休型のアイコン）
  */
 export type ProfileMark =
   | { kind: "emojiTag"; emoji: string; label?: string }
-  | { kind: "leader"; ruleKey: string; label: string; shiftName: string; staffIds: readonly string[] }
-  | { kind: "dayOffStyle"; style: DayOffStyle };
+  | { kind: "leader"; ruleKey: string; label: string; shiftName: string; staffIds: readonly string[] };
 
 export class StaffProfile {
   constructor(readonly marks: readonly ProfileMark[]) {}
@@ -44,17 +38,16 @@ export class StaffProfile {
 
 export type StaffProfileSources = {
   staff?: Staff;
-  member?: WorkingStaffMember;
   leaderRules?: readonly ShiftLeaderRule[];
 };
 
 /**
  * その人のプロファイルを組み立てる。
- * 絵文字タグ → 責任者 → 休みの形 の順に並べる。
+ * 絵文字タグ → 責任者 の順に並べる。
  */
 export function staffProfileOf(
   staffId: string,
-  { staff, member, leaderRules = [] }: StaffProfileSources
+  { staff, leaderRules = [] }: StaffProfileSources
 ): StaffProfile {
   const marks: ProfileMark[] = [];
 
@@ -73,12 +66,6 @@ export function staffProfileOf(
       shiftName: r.shiftName,
       staffIds: r.leaderStaffIds,
     });
-  }
-
-  // 休みの形
-  if (staff || member) {
-    const style = member ? member.dayOffStyleOf(staff) : staff!.dayOffStyle;
-    marks.push({ kind: "dayOffStyle", style });
   }
 
   return new StaffProfile(marks);

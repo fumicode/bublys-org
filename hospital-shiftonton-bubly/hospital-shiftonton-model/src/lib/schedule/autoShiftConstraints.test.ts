@@ -11,7 +11,6 @@ import { fillDemandStep } from './fillDemandStep.js';
 import { fillDemandBalancedStep } from './fillDemandBalancedStep.js';
 import { makeSatisfyLeaderRulesStep } from './satisfyLeaderRulesStep.js';
 import { makeResolveAmbiguousLeaderSlotsStep } from './resolveAmbiguousLeaderSlotsStep.js';
-import { makeMinDayOffStep } from './minDayOffStep.js';
 import type { AutoShiftContext, AutoShiftStep, DecodedWish } from './autoShiftStep.js';
 import type { ScheduleConstraint } from './ScheduleConstraint.js';
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
@@ -174,12 +173,5 @@ describe('自動シフトは勤務表の制約を守る', () => {
       expect(schedule.isUndecided('s1', day(10))).toBe(true);
     });
 
-    test('月◯日休む は、休ませない日に休みを置かない', () => {
-      // 30日の月に29日休む＝置ける日はほぼ全部。それでも15日だけは置かない
-      const { schedule } = makeMinDayOffStep(29).run(emptySchedule(), ctxOf(['s1'], [noDayOffOn15]));
-
-      expect(schedule.isDayOff('s1', day(15))).toBe(false);
-      expect(schedule.countDayOffForStaff('s1')).toBe(29);
-    });
   });
 });

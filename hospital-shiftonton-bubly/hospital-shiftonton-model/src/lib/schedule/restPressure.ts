@@ -1,16 +1,15 @@
 /**
- * restPressure — その人をその日出勤にしたら、休みの形がどれだけ崩れるか
+ * restPressure — その人をその日出勤にしたら、休みがどれだけ崩れるか
  *
  * 責任者のように「誰かが出勤しなければならない枠」を、複数の候補から選ぶときに使う。
- * ルールは「**その日を出勤にしても休みの形が崩れにくい人から選ぶ**」。休みを置く段は
- * 先に確定した出勤の隙間にしか休みを入れられないので、出勤を確定させる側が休みの形を
- * 知らないと、休みの段が連休を作れなかったり、分散型の人に連休を作らされたりする。
+ * ルールは「**その日を出勤にしても休みが崩れにくい人から選ぶ**」。休みを置く段は
+ * 先に確定した出勤の隙間にしか休みを入れられないので、出勤を確定させる側が休みの
+ * 配分を見ないと、休みの段で休みを置く日が残らない。
  *
  * 比べる順（小さい方が崩れにくい。辞書順で比べる）:
  *   1. budget   … その日を出勤にすると、月の最低休日数を置く日が足りなくなるか
- *   2. overRun  … 休めない日の連続が、その人の続けてよい日数を超えるか
- *   3. pairSlot … 連休型の人で、単発の休みの隣（＝連休の相方になる日）を取ってしまうか
- *   4. streak   … 休めない日の連続の長さ（短いほど、休みを置く余地が残る）
+ *   2. overRun  … 休めない日の連続が、連勤上限を超えるか
+ *   3. streak   … 休めない日の連続の長さ（短いほど、休みを置く余地が残る）
  *
  * 「休めない日」は、出勤が入っている日と、未定でも出勤の希望がある日。未定の日をすべて
  * 休めると数えると、出勤の希望で埋まった週の人を「まだ余裕がある」と見誤り、休みを置く
@@ -22,37 +21,27 @@
 import type { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
 import type { WorkingDay } from "./WorkingDay.js";
 import type { AutoShiftContext } from "./autoShiftStep.js";
-import { DayOffStyle } from "../staff/DayOffStyle.js";
 
 export type RestPressure = {
   budget: number;
   overRun: number;
-  pairSlot: number;
   streak: number;
 };
 
-/** その人をその日出勤にしたときの、休みの形の崩れ方 */
+/** その人をその日出勤にしたときの、休みの崩れ方 */
 export function restPressureOf(
   schedule: MonthlyStaffSchedule,
   ctx: Pick<
     AutoShiftContext,
-    "dayOffStyleOf" | "maxConsecutiveWorkdays" | "minDayOff" | "preferenceOf"
+    "maxConsecutiveWorkdays" | "minDayOff" | "preferenceOf"
   >,
   staffId: string,
   day: WorkingDay
 ): RestPressure {
   const days = schedule.workingDays();
   const idx = days.findIndex((d) => d.equals(day));
-  const style = ctx.dayOffStyleOf?.(staffId) ?? DayOffStyle.DEFAULT;
-  const limit = style.runLimitWithin(ctx.maxConsecutiveWorkdays ?? Infinity);
+  const limit = ctx.maxConsecutiveWorkdays ?? Infinity;
   const tail = schedule.precedingTail;
-
-  const offAt = (j: number): boolean => {
-    if (j >= days.length) return false;
-    if (j >= 0) return schedule.isDayOff(staffId, days[j]);
-    const tailDay = tail?.days[tail.days.length + j];
-    return tailDay !== undefined && tail?.cellOf(staffId, tailDay)?.value.kind === "day-off";
-  };
 
   // 休めない日：出勤が入っている日か、未定でも出勤の希望がある日
   const cannotRest = (d: WorkingDay): boolean =>
@@ -77,12 +66,7 @@ export function restPressureOf(
     if (missing > undecidedAfter) budget = 1;
   }
 
-  // 連休型：単発の休み（その先は休みでない）の隣は、連休の相方にとっておく
-  const singleOffAt = (j: number, away: number): boolean => offAt(j) && !offAt(j + away);
-  const pairSlot =
-    style.isClustered && (singleOffAt(idx - 1, -1) || singleOffAt(idx + 1, +1)) ? 1 : 0;
-
-  return { budget, overRun: streak > limit ? 1 : 0, pairSlot, streak };
+  return { budget, overRun: streak > limit ? 1 : 0, streak };
 }
 
 /** 崩れにくい順に並べるための比較（a の方が崩れにくければ負） */
@@ -90,7 +74,6 @@ export function compareRestPressure(a: RestPressure, b: RestPressure): number {
   return (
     a.budget - b.budget ||
     a.overRun - b.overRun ||
-    a.pairSlot - b.pairSlot ||
     a.streak - b.streak
   );
 }

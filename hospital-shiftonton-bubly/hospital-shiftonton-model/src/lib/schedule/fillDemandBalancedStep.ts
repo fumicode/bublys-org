@@ -11,9 +11,8 @@
  * 何でも入れる人を後の帯のために温存する。
  *
  * 実行の流れは早番から順に版と同じ3段:
- *   1. 休みの確保（ctx.minDayOff があれば先に各自の休みを置く）
- *   2. 需要を埋める（最も足りない帯へ1人ずつ＝まんべんなく）
- *   3. 空きを埋め切る（需要を満たしてもなお未定で残る人を、いま人数が一番少ない帯へ入れる）
+ *   1. 需要を埋める（最も足りない帯へ1人ずつ＝まんべんなく）
+ *   2. 空きを埋め切る（需要を満たしてもなお未定で残る人を、いま人数が一番少ない帯へ入れる）
  *      ＝完成した勤務表に「何も入っていないセル」を残さない（必要人数は超えうる）。
  *
  * 候補・制約・大原則は早番から順に版と同じ:
@@ -27,7 +26,6 @@ import type {
   AutoShiftStepResult,
 } from "./autoShiftStep.js";
 import { canPlace, countWorkingByName } from "./autoShiftStep.js";
-import { placeMinDayOffs } from "./minDayOffStep.js";
 import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
 
 export const fillDemandBalancedStep: AutoShiftStep = {
@@ -36,23 +34,12 @@ export const fillDemandBalancedStep: AutoShiftStep = {
   group: "fill-demand",
   groupLabel: "必要人数を埋める",
   variantLabel: "まんべんなく",
-  grantsDayOffInStaffOrder: true,
   description:
-    "先に各スタッフの休み（月◯日）を確保し、必要人数に足りない勤務帯へ、全帯の充足率が均等になるよう最も足りない帯から1人ずつ配ります。需要を満たしたあとに残る空きセルも、いま人数が一番少ない帯へ入れて埋め切ります（未定を残さない）。早番だけ満杯で遅番ゼロ、になりにくい。休み希望の人は入れず、人間入力済みのセルも触りません。",
+    "必要人数に足りない勤務帯へ、全帯の充足率が均等になるよう最も足りない帯から1人ずつ配ります。需要を満たしたあとに残る空きセルも、いま人数が一番少ない帯へ入れて埋め切ります（未定を残さない）。早番だけ満杯で遅番ゼロ、になりにくい。休み希望の人は入れず、人間入力済みのセルも触りません。",
 
   run(schedule: MonthlyStaffSchedule, ctx: AutoShiftContext): AutoShiftStepResult {
     let result = schedule;
     let assigned = 0;
-
-    // 需要で埋め切ると空きセルが無くなって月◯日休めなくなるので、先に休みを確保しておく。
-    let dayOffAssigned = 0;
-    if (ctx.minDayOff !== undefined && ctx.minDayOff > 0) {
-      const placed = placeMinDayOffs(result, ctx, ctx.minDayOff, {
-        maxPerDay: ctx.maxDayOffPerDay,
-      });
-      result = placed.schedule;
-      dayOffAssigned = placed.assigned;
-    }
 
     for (const day of schedule.workingDays()) {
       // その日の候補プール（希望なし & 未定）。割り当てるたびに減らす
@@ -125,15 +112,12 @@ export const fillDemandBalancedStep: AutoShiftStep = {
     }
 
     const parts: string[] = [];
-    if (dayOffAssigned > 0) {
-      parts.push(`休みを ${dayOffAssigned}件（各自月${ctx.minDayOff}日）先に確保`);
-    }
     parts.push(`需要から ${assigned}件を確定`);
     if (extra > 0) parts.push(`残りの空きを ${extra}件 埋めました（まんべんなく）`);
 
     return {
       schedule: result,
-      assigned: assigned + dayOffAssigned + extra,
+      assigned: assigned + extra,
       message: `${parts.join("し、")}。`,
     };
   },

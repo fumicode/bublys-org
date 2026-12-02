@@ -3,11 +3,7 @@
  *
  * ドメインクラスは不変。更新メソッドは新しいインスタンスを返す。
  * department は省略可能（既存データとの互換性を保つため）。
- *
- * 休みの形（{@link DayOffStyle}）はその人の既定値。勤務表ごとに WorkingStaffMember で
- * 上書きできる。state は休みの形を**インスタンスで**持つので、保存形は {@link StaffPlain}。
  */
-import { DayOffStyle, type DayOffStylePlain } from "./DayOffStyle.js";
 import { EmojiTag, EmojiTags, type EmojiTagPlain } from "./EmojiTag.js";
 
 export type StaffState = {
@@ -19,8 +15,6 @@ export type StaffState = {
   team?: string;
   /** 役割ラベル（例: "師長", "リーダー", "一般"）。未設定は役割なし */
   role?: string;
-  /** 休みの形の既定値。未設定は分散型 */
-  dayOffStyle?: DayOffStyle;
   /** 絵文字タグ（#236）。フリーフォームで人に付ける。未設定は空 */
   tags?: EmojiTag[];
 };
@@ -32,7 +26,6 @@ export type StaffPlain = {
   department?: string;
   team?: string;
   role?: string;
-  dayOffStyle?: DayOffStylePlain;
   /** 絵文字タグ。空なら書かない（タグ以前の記録と同じ形・同じハッシュを保つ） */
   tags?: EmojiTagPlain[];
 };
@@ -61,16 +54,6 @@ export class Staff {
   /** 役割ラベル。未設定は undefined */
   get role(): string | undefined {
     return this.state.role;
-  }
-
-  /** 休みの形を決めているか（決めていなければ分散型として扱う） */
-  get hasDayOffStyle(): boolean {
-    return this.state.dayOffStyle !== undefined;
-  }
-
-  /** 休みの形。未設定は分散型 */
-  get dayOffStyle(): DayOffStyle {
-    return this.state.dayOffStyle ?? DayOffStyle.DEFAULT;
   }
 
   /** 絵文字タグ。未設定は空 */
@@ -122,18 +105,11 @@ export class Staff {
     return new Staff({ ...this.state, role });
   }
 
-  /** 休みの形を変えた新しい Staff を返す。変わらなければ自分自身。 */
-  changeDayOffStyle(style: DayOffStyle): Staff {
-    if (this.hasDayOffStyle && style.equals(this.dayOffStyle)) return this;
-    return new Staff({ ...this.state, dayOffStyle: style });
-  }
-
   toPlain(): StaffPlain {
     const plain: StaffPlain = { id: this.state.id, name: this.state.name };
     if (this.state.department !== undefined) plain.department = this.state.department;
     if (this.state.team !== undefined) plain.team = this.state.team;
     if (this.state.role !== undefined) plain.role = this.state.role;
-    if (this.state.dayOffStyle) plain.dayOffStyle = this.state.dayOffStyle.toPlain();
     if (this.state.tags && this.state.tags.length > 0) {
       plain.tags = EmojiTags.toPlain(this.state.tags);
     }
@@ -147,7 +123,6 @@ export class Staff {
       department: plain.department,
       team: plain.team,
       role: plain.role,
-      dayOffStyle: plain.dayOffStyle ? DayOffStyle.fromPlain(plain.dayOffStyle) : undefined,
       tags: plain.tags?.length ? EmojiTags.fromPlain(plain.tags) : undefined,
     });
   }

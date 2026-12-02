@@ -1,5 +1,4 @@
 import { ShiftLeaderRule } from '../schedule/ShiftLeaderRule.js';
-import { DayOffStyle } from './DayOffStyle.js';
 import { EmojiTag, EmojiTags } from './EmojiTag.js';
 import { Staff } from './Staff.js';
 import { staffProfileOf } from './StaffProfile.js';
@@ -23,10 +22,9 @@ const staff = new Staff({
 });
 
 describe('StaffProfile — 絵文字タグ＋組み込み表示を1つの見方に束ねる', () => {
-  test('記号は 絵文字タグ → 責任者 → 休みの形 の順に並ぶ', () => {
+  test('記号は 絵文字タグ → 責任者 の順に並ぶ', () => {
     const profile = staffProfileOf('a', {
       staff,
-      member: WorkingStaffMember.ofRoster('a'),
       leaderRules: [early],
     });
 
@@ -34,7 +32,6 @@ describe('StaffProfile — 絵文字タグ＋組み込み表示を1つの見方�
       { kind: 'emojiTag', emoji: '🔰', label: '新人' },
       { kind: 'emojiTag', emoji: '🍳' },
       { kind: 'leader', ruleKey: 'early', label: '早責', shiftName: '早番', staffIds: ['a'] },
-      { kind: 'dayOffStyle', style: DayOffStyle.DEFAULT },
     ]);
   });
 
@@ -44,14 +41,6 @@ describe('StaffProfile — 絵文字タグ＋組み込み表示を1つの見方�
 
     const outside = staffProfileOf('a', { staff });
     expect(outside.leaderMarks).toHaveLength(0);
-  });
-
-  test('休みの形は上書きがあればそれ', () => {
-    const member = WorkingStaffMember.ofRoster('a').overrideDayOffStyle(DayOffStyle.clustered(4));
-    const marks = staffProfileOf('a', { staff, member }).marks;
-    const dayOff = marks.find((m) => m.kind === 'dayOffStyle');
-    expect(dayOff).toMatchObject({ kind: 'dayOffStyle' });
-    expect((dayOff as { kind: 'dayOffStyle'; style: DayOffStyle }).style.label).toBe('連休型（4連まで）');
   });
 
   test('タグのない人は絵文字タグが出ない', () => {
