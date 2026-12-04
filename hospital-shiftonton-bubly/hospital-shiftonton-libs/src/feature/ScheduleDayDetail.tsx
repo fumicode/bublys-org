@@ -90,6 +90,8 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
     workShifts,
     staffIds,
     staffGroup,
+    excludeGenericDayOff: !!dutyTypeSet,
+    dutyTypes: dutyTypeSet?.types,
     createWorker: createCandidatesWorker,
   });
 

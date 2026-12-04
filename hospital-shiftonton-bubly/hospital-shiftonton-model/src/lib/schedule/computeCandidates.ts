@@ -49,6 +49,8 @@ export type CandidateComputationInput = {
   staffIds: string[];
   /** 休み種別の reason 一覧（"年" "介護" など）。渡すと種別ごとの休み候補も加える */
   dayOffReasons?: readonly string[];
+  /** 理由なしの休み（「休」）を候補から除外する。病院版では休みの種類分けがあるため true */
+  excludeGenericDayOff?: boolean;
 };
 
 /** 盤面の全未定セルについて候補集合を計算する（初期化・制約変更時） */
@@ -66,6 +68,7 @@ export function computeAllCandidates(
         day,
         input.workShifts,
         input.dayOffReasons,
+        input.excludeGenericDayOff,
       );
     }
   }
@@ -120,6 +123,7 @@ export function recomputeCandidates(
       cell.day,
       input.workShifts,
       input.dayOffReasons,
+      input.excludeGenericDayOff,
     );
   }
 

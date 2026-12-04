@@ -30,15 +30,19 @@ import type {
 import { canPlace } from "./autoShiftStep.js";
 import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
 import { ShiftLeaderRule } from "./ShiftLeaderRule.js";
+import type { ShiftPairingRule } from "./ShiftPairingRule.js";
 import type { WorkingDay } from "./WorkingDay.js";
 
 /**
  * @param rules 今回対象にするルール（今まで通り「今回抽出/選択中のロール」だけを渡す）。
  * @param allRules 宣言済みの全責任者ルール（兼務チェック用。rules を含んでいてよい）。
+ * @param pairingRules ペアリングルール。対象の勤務帯を持つリーダールールはこのステップでは
+ *   配置せず ambiguousLeaderSlots に回す（構成ルールステップでセット配置するため）。
  */
 export function makeSatisfyLeaderRulesStep(
   rules: ShiftLeaderRule[],
-  allRules: ShiftLeaderRule[]
+  allRules: ShiftLeaderRule[],
+  pairingRules?: readonly ShiftPairingRule[],
 ): AutoShiftStep {
   return {
     key: "satisfy-leader-rules",
@@ -50,6 +54,13 @@ export function makeSatisfyLeaderRulesStep(
       let result = schedule;
       let assigned = 0;
       const ambiguousLeaderSlots: AmbiguousLeaderSlot[] = [];
+
+      const pairingShiftNames = new Set<string>();
+      if (pairingRules) {
+        for (const r of pairingRules) {
+          for (const name of r.allShiftNames) pairingShiftNames.add(name);
+        }
+      }
 
       const resolveCoverShiftId = (rule: ShiftLeaderRule): string | undefined => {
         const coverShiftId = ctx.shiftIdByName.get(rule.shiftName);
@@ -71,6 +82,7 @@ export function makeSatisfyLeaderRulesStep(
 
       // candidateId が、currentRule 以外の宣言済みルールでも「一意に（or ほぼ一意に）必要」か。
       // そうなら currentRule の枠ではこの人を消費せず、他の候補に譲る。
+      // ペアリング対象のルールはこのステップでは配置しないので、兼務チェックからも除外する。
       const isCriticalElsewhere = (
         candidateId: string,
         day: WorkingDay,
@@ -78,6 +90,7 @@ export function makeSatisfyLeaderRulesStep(
       ): boolean => {
         for (const other of allRules) {
           if (other.key === currentRule.key) continue;
+          if (pairingShiftNames.has(other.shiftName)) continue;
           if (!other.leaderStaffIds.includes(candidateId)) continue;
           const otherCoverShiftId = resolveCoverShiftId(other);
           if (!otherCoverShiftId) continue;
@@ -95,6 +108,9 @@ export function makeSatisfyLeaderRulesStep(
           const coverShiftId = resolveCoverShiftId(rule);
           if (!coverShiftId) continue;
           const coverShiftIds = new Set([coverShiftId]);
+
+          // ペアリング対象の勤務帯は構成ルールステップでセット配置する
+          if (pairingShiftNames.has(rule.shiftName)) continue;
 
           while (!rule.isSatisfiedOn(result, day, coverShiftIds)) {
             const remainingNeed = rule.minCount - rule.countOnShift(result, day, coverShiftIds);

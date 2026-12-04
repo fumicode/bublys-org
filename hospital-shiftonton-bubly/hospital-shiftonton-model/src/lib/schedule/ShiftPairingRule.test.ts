@@ -19,7 +19,7 @@ describe("ShiftPairingRule", () => {
     expect(rule.allowsNextDay("準夜", "準夜")).toBe(false);
   });
 
-  test("休みも許可しない（インターバルルールとの違い）", () => {
+  test("翌日が対象外（休みなど）なら許可しない", () => {
     expect(rule.allowsNextDay("準夜", undefined)).toBe(false);
   });
 
@@ -58,6 +58,32 @@ describe("ShiftPairingRule", () => {
       "準夜", "準夜リーダー", "準夜変則3", "準夜変則3リーダー",
       "深夜", "深夜リーダー", "深夜変則3", "深夜変則3リーダー",
     ]);
+  });
+
+  test("pairedFrom で対応する from を引ける", () => {
+    expect(rule.pairedFrom("深夜")).toBe("準夜");
+    expect(rule.pairedFrom("深夜リーダー")).toBe("準夜リーダー");
+    expect(rule.pairedFrom("日勤")).toBeUndefined();
+  });
+
+  test("逆方向: 翌日が深夜なら前日は準夜のみ許可", () => {
+    expect(rule.allowsPrevDay("深夜", "準夜")).toBe(true);
+    expect(rule.allowsPrevDay("深夜", "日勤")).toBe(false);
+    expect(rule.allowsPrevDay("深夜", undefined)).toBe(false);
+  });
+
+  test("逆方向: 翌日が対象外なら何でも許可", () => {
+    expect(rule.allowsPrevDay("日勤", "準夜")).toBe(true);
+    expect(rule.allowsPrevDay("日勤", undefined)).toBe(true);
+  });
+
+  test("逆方向: 翌日が未定なら何でも許可", () => {
+    expect(rule.allowsPrevDay(undefined, "準夜")).toBe(true);
+  });
+
+  test("逆方向: リーダー同士のペアリング", () => {
+    expect(rule.allowsPrevDay("深夜リーダー", "準夜リーダー")).toBe(true);
+    expect(rule.allowsPrevDay("深夜リーダー", "準夜")).toBe(false);
   });
 
   test("describe でペア対応表を出す", () => {

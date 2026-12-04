@@ -25,7 +25,7 @@ import type {
   AutoShiftContext,
   AutoShiftStepResult,
 } from "./autoShiftStep.js";
-import { canPlace, countWorkingByName } from "./autoShiftStep.js";
+import { canPlace, countWorkingByName, countWorkingByCategory, checkPairing } from "./autoShiftStep.js";
 import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
 
 export const fillDemandStep: AutoShiftStep = {
@@ -40,8 +40,9 @@ export const fillDemandStep: AutoShiftStep = {
   run(schedule: MonthlyStaffSchedule, ctx: AutoShiftContext): AutoShiftStepResult {
     let result = schedule;
     let assigned = 0;
+    const days = schedule.workingDays();
 
-    for (const day of schedule.workingDays()) {
+    for (const day of days) {
       // その日の候補プール（希望なし & 未定）。割り当てるたびに減らす
       const pool = ctx.staffIds.filter(
         (s) => result.isUndecided(s, day) && ctx.preferenceOf(s, day).kind === "neutral"
@@ -56,12 +57,48 @@ export const fillDemandStep: AutoShiftStep = {
         // 不足分だけ、入れられる候補を貪欲に割り当てる
         for (const s of [...pool]) {
           if (remaining <= 0) break;
-          // 入れる帯か・勤務表の制約に新しい違反が出ないか（連勤・遅番明け…）
           if (!canPlace(ctx, result, s, day, { kind: "work", shiftId })) continue;
+          const pair = checkPairing(ctx, result, s, day, shiftId, days);
+          if (pair === undefined) continue;
           result = result.assignShift(s, day, shiftId);
           assigned++;
+          if (pair) {
+            result = result.assignShift(pair.staffId, pair.day, pair.shiftId);
+            assigned++;
+          }
           pool.splice(pool.indexOf(s), 1);
           remaining--;
+        }
+      }
+
+      // カテゴリ単位の需要（深夜計・準夜計・日勤計）を埋める。個別の勤務帯名では
+      // 必要人数が設定されていないが、カテゴリ全体で不足しているケースを拾う。
+      if (ctx.categoryDemand) {
+        for (const cat of ctx.categoryDemand) {
+          const current = countWorkingByCategory(result, day, cat.shiftIds);
+          let remaining = result.requiredFor(day, cat.category) - current;
+          if (remaining <= 0) continue;
+
+          for (const s of [...pool]) {
+            if (remaining <= 0) break;
+            let placed = false;
+            for (const shiftId of cat.shiftIds) {
+              if (!canPlace(ctx, result, s, day, { kind: "work", shiftId })) continue;
+              const pair = checkPairing(ctx, result, s, day, shiftId, days);
+              if (pair === undefined) continue;
+              result = result.assignShift(s, day, shiftId);
+              assigned++;
+              if (pair) {
+                result = result.assignShift(pair.staffId, pair.day, pair.shiftId);
+                assigned++;
+              }
+              pool.splice(pool.indexOf(s), 1);
+              remaining--;
+              placed = true;
+              break;
+            }
+            if (!placed) continue;
+          }
         }
       }
     }
@@ -69,15 +106,20 @@ export const fillDemandStep: AutoShiftStep = {
     // 需要を満たしてもなお未定のまま残るセル（＝その日の必要人数を超えるぶんの人）を、
     // 入れる勤務帯のうち先頭のものへ入れて埋める。「何も入っていない日」を残さない。
     let extra = 0;
-    for (const day of schedule.workingDays()) {
+    for (const day of days) {
       for (const s of ctx.staffIds) {
         if (!result.isUndecided(s, day)) continue;
-        if (ctx.preferenceOf(s, day).kind !== "neutral") continue; // 希望のある人は触らない
+        if (ctx.preferenceOf(s, day).kind !== "neutral") continue;
         for (const [, shiftId] of ctx.shiftIdByName) {
-          // 制約は帯によって答えが変わる（遅番明けは早番だけ駄目、など）ので帯ごとに見る
           if (!canPlace(ctx, result, s, day, { kind: "work", shiftId })) continue;
+          const pair = checkPairing(ctx, result, s, day, shiftId, days);
+          if (pair === undefined) continue;
           result = result.assignShift(s, day, shiftId);
           extra++;
+          if (pair) {
+            result = result.assignShift(pair.staffId, pair.day, pair.shiftId);
+            extra++;
+          }
           break;
         }
       }

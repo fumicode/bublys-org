@@ -408,13 +408,9 @@ export const cellFaceStyles = css`
     width: calc(35% + 0.5px);
   }
   .e-pairing-arrow.is-left {
-    left: -0.5px;
+    left: calc(-35%);
     right: auto;
     width: calc(35% + 0.5px);
-
-    .e-pairing-head {
-      display: none;
-    }
   }
 
   /* 違反の印の当たり判定（ObjectView のラッパ span）。fullWidth で幅は枠いっぱいになるので、

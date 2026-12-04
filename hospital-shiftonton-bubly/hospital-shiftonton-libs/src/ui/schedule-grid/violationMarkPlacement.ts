@@ -87,13 +87,15 @@ export function violationMarksOf(
       const lastDay = violation.days[violation.days.length - 1];
       if (!lastDay || !anchorDay.equals(lastDay) || span.first === span.last) continue;
     }
-    // ペアリングは前の日（from-shift の日）に置いて右へ矢印を出す
+    // ペアリングは翌日のセル（to 側）に左向きの矢印を出す。
+    // 「前日のペアリング要求に反している」ことを、翌日のセルから示す。
     if (kind === "pairing") {
       marks.push({
         kind,
         violation,
-        anchorDay: days[span.first],
-        span: span.last - span.first + 1,
+        anchorDay: days[span.last],
+        span: 1,
+        edge: "left",
       });
       continue;
     }

@@ -26,6 +26,10 @@ import {
   type DecodedWish,
   type ScheduleConstraint,
   type WorkingDay,
+  type DutyType,
+  type ShiftPairingRule,
+  buildNightWorkMinutesById,
+  HOSPITAL_TALLY,
 } from "@bublys-org/hospital-shiftonton-model";
 import {
   DAY_OFF_WISH,
@@ -148,6 +152,10 @@ export type AutoShiftParams = {
   maxDayOffPerDay?: number;
   /** 全体の連勤上限。連休型の人の出勤の塊をこの長さ（目標があれば小さい方）で区切る */
   maxConsecutiveWorkdays?: number;
+  /** 勤務区分（病院版）。カテゴリ単位の需要充足に使う。省略時はカテゴリ充足を行わない */
+  dutyTypes?: readonly DutyType[];
+  /** ペアリングルール（準夜→深夜など）。設定すると必要人数を埋めるステップもセットで連結配置する */
+  pairingRules?: readonly ShiftPairingRule[];
 };
 
 /** 自動シフトが目指す休みの置き方（制約セットから取り出したもの） */
@@ -176,6 +184,28 @@ export const autoShiftLimitsOf = (
 });
 
 /** params から各ステップ共通の文脈を組む（希望のデコード・希望の×／○の述語化） */
+/** DutyType の tallyContributions からカテゴリ → 勤務帯ID の対応を組み立てる */
+function buildCategoryDemand(
+  dutyTypes: readonly DutyType[],
+  workShifts: WorkShift[],
+): AutoShiftContext["categoryDemand"] {
+  const catMap = new Map<string, string[]>();
+  const shiftIdSet = new Set(workShifts.map((w) => w.id));
+  for (const dt of dutyTypes) {
+    if (!dt.present) continue;
+    if (!shiftIdSet.has(dt.id)) continue;
+    for (const c of dt.tallyContributions) {
+      let ids = catMap.get(c.category);
+      if (!ids) {
+        ids = [];
+        catMap.set(c.category, ids);
+      }
+      ids.push(dt.id);
+    }
+  }
+  return [...catMap.entries()].map(([category, shiftIds]) => ({ category, shiftIds }));
+}
+
 const buildContext = (params: AutoShiftParams): AutoShiftContext => {
   const {
     staffList,
@@ -185,6 +215,7 @@ const buildContext = (params: AutoShiftParams): AutoShiftContext => {
     minDayOff,
     maxDayOffPerDay,
     maxConsecutiveWorkdays,
+    dutyTypes,
   } = params;
 
   const shiftNameById = new Map(workShifts.map((w) => [w.id, w.name]));
@@ -213,6 +244,11 @@ const buildContext = (params: AutoShiftParams): AutoShiftContext => {
     minDayOff,
     maxDayOffPerDay,
     maxConsecutiveWorkdays,
+    categoryDemand: dutyTypes ? buildCategoryDemand(dutyTypes, workShifts) : undefined,
+    pairingRules: params.pairingRules,
+    nightWorkMinutesById: dutyTypes
+      ? buildNightWorkMinutesById(dutyTypes, [HOSPITAL_TALLY.P_NIGHT, HOSPITAL_TALLY.D_NIGHT])
+      : undefined,
   };
 };
 

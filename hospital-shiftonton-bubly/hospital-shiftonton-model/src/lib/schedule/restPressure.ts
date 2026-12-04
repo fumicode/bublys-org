@@ -25,6 +25,8 @@ import type { AutoShiftContext } from "./autoShiftStep.js";
 export type RestPressure = {
   budget: number;
   overRun: number;
+  /** 累積夜勤時間（分）。多い人ほど夜勤を避ける */
+  nightMinutes: number;
   streak: number;
 };
 
@@ -33,7 +35,7 @@ export function restPressureOf(
   schedule: MonthlyStaffSchedule,
   ctx: Pick<
     AutoShiftContext,
-    "maxConsecutiveWorkdays" | "minDayOff" | "preferenceOf"
+    "maxConsecutiveWorkdays" | "minDayOff" | "preferenceOf" | "nightWorkMinutesById"
   >,
   staffId: string,
   day: WorkingDay
@@ -66,7 +68,15 @@ export function restPressureOf(
     if (missing > undecidedAfter) budget = 1;
   }
 
-  return { budget, overRun: streak > limit ? 1 : 0, streak };
+  // 累積夜勤時間（分）。nightWorkMinutesById があるときだけ計算
+  let nightMinutes = 0;
+  if (ctx.nightWorkMinutesById) {
+    for (const a of schedule.assignmentsForStaff(staffId)) {
+      if (a.shiftId) nightMinutes += ctx.nightWorkMinutesById.get(a.shiftId) ?? 0;
+    }
+  }
+
+  return { budget, overRun: streak > limit ? 1 : 0, nightMinutes, streak };
 }
 
 /** 崩れにくい順に並べるための比較（a の方が崩れにくければ負） */
@@ -74,6 +84,7 @@ export function compareRestPressure(a: RestPressure, b: RestPressure): number {
   return (
     a.budget - b.budget ||
     a.overRun - b.overRun ||
+    a.nightMinutes - b.nightMinutes ||
     a.streak - b.streak
   );
 }

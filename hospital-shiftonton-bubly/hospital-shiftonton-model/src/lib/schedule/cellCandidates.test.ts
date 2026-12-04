@@ -4,6 +4,7 @@ import { WorkingDay } from "./WorkingDay.js";
 import { MaxConsecutiveWorkdaysConstraint } from "./MaxConsecutiveWorkdaysConstraint.js";
 import { MaxDayOffPerDayConstraint } from "./MaxDayOffPerDayConstraint.js";
 import {
+  enumerateCellCandidates,
   legalCandidatesFor,
   previewCellValues,
   violationsIntroducedBy,
@@ -12,6 +13,30 @@ import { AllowedShiftConstraint, ALLOWED_SHIFT_CONSTRAINT } from "./AllowedShift
 import { WorkingStaffGroup } from "../staff/WorkingStaffGroup.js";
 import { WorkingStaffMember } from "../staff/WorkingStaffMember.js";
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
+
+describe("enumerateCellCandidates", () => {
+  const early = WorkShift.of("early", "早番", { hour: 7 });
+
+  it("既定では理由なし休み（{ kind: 'day-off' }）を含む", () => {
+    const cells = enumerateCellCandidates([early]);
+    expect(cells.some((c) => c.kind === "day-off" && !("reason" in c && c.reason))).toBe(true);
+  });
+
+  it("excludeGenericDayOff で理由なし休みを除外する", () => {
+    const cells = enumerateCellCandidates([early], undefined, true);
+    const genericDayOffs = cells.filter((c) => c.kind === "day-off" && !("reason" in c && c.reason));
+    expect(genericDayOffs).toEqual([]);
+  });
+
+  it("excludeGenericDayOff でも種別つき休みは残る", () => {
+    const cells = enumerateCellCandidates([early], ["年", "代"], true);
+    const reasoned = cells.filter((c) => c.kind === "day-off");
+    expect(reasoned).toEqual([
+      { kind: "day-off", reason: "年" },
+      { kind: "day-off", reason: "代" },
+    ]);
+  });
+});
 
 describe("legalCandidatesFor", () => {
   const early = WorkShift.of("early", "早番", { hour: 7 });

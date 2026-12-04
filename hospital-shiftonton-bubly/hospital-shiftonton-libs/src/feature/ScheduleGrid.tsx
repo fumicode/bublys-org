@@ -22,6 +22,7 @@ import {
   fulfillWishesStep,
   makeSatisfyLeaderRulesStep,
   makeResolveAmbiguousLeaderSlotsStep,
+  makeSatisfyCompositionRulesStep,
   WorkingDay,
   AUTO_SHIFT_STEPS,
   type AutoShiftStep,
@@ -288,6 +289,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   );
   const leaderRules = useMemo(() => constraints?.leaderRules ?? [], [constraints]);
   const compositionRules = useMemo(() => constraints?.compositionRules ?? [], [constraints]);
+  const pairingRules = useMemo(() => constraints?.shiftPairingRules ?? [], [constraints]);
   /**
    * 制約バーに渡す制約セット。まだ読めていない間は既定値だけの空セットを描く
    * （**表示用に作るだけで保存はしない**。保存の起点は useConstraintSetEditor が
@@ -475,6 +477,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     workShifts,
     staffIds,
     staffGroup,
+    excludeGenericDayOff: !!dutyTypes,
+    dutyTypes: dutyTypes ?? undefined,
     createWorker: createCandidatesWorker,
   });
 
@@ -628,6 +632,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
       constraints: allConstraints,
       // 「必要人数を埋める」は先に各自の休み（月◯日／1日◯人まで）を確保してから埋める
       ...limits,
+      dutyTypes: dutyTypes ?? undefined,
+      pairingRules,
     });
     recordScheduleMutation(store, { schedule, transform: () => result.schedule });
     const note = step.grantsDayOffInStaffOrder ? priorityNote : null;
@@ -653,6 +659,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
         // 完成案が勤務表の制約（連勤・遅番明け…）に違反する
         constraints: allConstraints,
         ...limits,
+        dutyTypes: dutyTypes ?? undefined,
+        pairingRules,
       }).schedule;
     const buildCandidate = (phase: number): MonthlyStaffSchedule => {
       let s = schedule;
@@ -660,7 +668,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
 
       // ambiguousLeaderSlots が要るので runOn（.scheduleだけ取り出す）は使わず直接呼ぶ
       const leaderFill = runAutoShiftStep(
-        makeSatisfyLeaderRulesStep(relevantRules, leaderRules),
+        makeSatisfyLeaderRulesStep(relevantRules, leaderRules, pairingRules),
         {
           schedule: s,
           staffList: prioritizedStaff,
@@ -669,14 +677,22 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           staffGroup,
           constraints: allConstraints,
           ...limits,
+          dutyTypes: dutyTypes ?? undefined,
+          pairingRules,
         }
       );
       s = leaderFill.schedule;
 
+      // 非ペアリングの曖昧リーダー枠を構成ルールより先に解決する。
+      // 後にすると構成ルールが候補者を準夜/深夜に使い、日勤リーダー等が空く。
       s = runOn(
         s,
         makeResolveAmbiguousLeaderSlotsStep(leaderFill.ambiguousLeaderSlots ?? [], { phase })
       );
+
+      if (compositionRules.length > 0 && dutyTypes) {
+        s = runOn(s, makeSatisfyCompositionRulesStep(compositionRules, dutyTypes, pairingRules));
+      }
       return s;
     };
     const candidates = Array.from({ length: DAY_OFF_CANDIDATE_COUNT }, (_, i) => ({

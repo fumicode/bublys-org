@@ -17,16 +17,21 @@ import type { WorkingDay } from "./WorkingDay.js";
 /**
  * そのセルに入れうる値の全体（勤務帯 + 休み + 未定）。候補集合の出発点。
  * dayOffReasons を渡すと、種別ごとの休み（{ kind: "day-off", reason }）も候補に加える。
+ * excludeGenericDayOff を渡すと、理由なしの休み（{ kind: "day-off" }）を候補に含めない。
+ * 病院版では休みの種類分けがされているため、理由なしの「休」は提案しない。
  */
 export function enumerateCellCandidates(
   workShifts: WorkShift[],
   dayOffReasons?: readonly string[],
+  excludeGenericDayOff?: boolean,
 ): ShiftCell[] {
   const cells: ShiftCell[] = workShifts.map((w) => ({
     kind: "work",
     shiftId: w.id,
   }));
-  cells.push({ kind: "day-off" });
+  if (!excludeGenericDayOff) {
+    cells.push({ kind: "day-off" });
+  }
   if (dayOffReasons) {
     for (const reason of dayOffReasons) {
       cells.push({ kind: "day-off", reason });
@@ -63,8 +68,9 @@ export function evaluateCellCandidates(
   day: WorkingDay,
   workShifts: WorkShift[],
   dayOffReasons?: readonly string[],
+  excludeGenericDayOff?: boolean,
 ): CellCandidateEvaluation[] {
-  const cells = enumerateCellCandidates(workShifts, dayOffReasons).filter(
+  const cells = enumerateCellCandidates(workShifts, dayOffReasons, excludeGenericDayOff).filter(
     (cell) => cell.kind !== "undecided"
   );
   const introduced = violationsIntroducedBy(schedule, constraints, staffId, day, cells);
@@ -129,8 +135,9 @@ export function legalCandidatesFor(
   day: WorkingDay,
   workShifts: WorkShift[],
   dayOffReasons?: readonly string[],
+  excludeGenericDayOff?: boolean,
 ): ShiftCell[] {
-  return evaluateCellCandidates(schedule, constraints, staffId, day, workShifts, dayOffReasons)
+  return evaluateCellCandidates(schedule, constraints, staffId, day, workShifts, dayOffReasons, excludeGenericDayOff)
     .filter((evaluation) => evaluation.blockedBy.length === 0)
     .map((evaluation) => evaluation.cell);
 }

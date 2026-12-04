@@ -73,13 +73,44 @@ export class ShiftPairingConstraint implements ScheduleConstraint {
         const prevShiftName = this.shiftNameOn(schedule, staffId, prevDay);
         const nextShiftName = this.shiftNameOn(schedule, staffId, nextDay);
 
-        if (prevShiftName === undefined) continue;
-        if (this.rule.allowsNextDay(prevShiftName, nextShiftName)) continue;
+        // 順方向: 前日が FROM なら翌日は TO でなければならない
+        if (prevShiftName !== undefined) {
+          if (!schedule.isUndecided(staffId, nextDay)) {
+            if (!this.rule.allowsNextDay(prevShiftName, nextShiftName)) {
+              const expected = this.rule.pairedTo(prevShiftName);
+              violations.push(
+                this.toViolation(staffId, prevDay, nextDay, prevShiftName, nextShiftName, expected)
+              );
+            }
+          }
+        }
 
-        const expected = this.rule.pairedTo(prevShiftName);
-        violations.push(
-          this.toViolation(staffId, prevDay, nextDay, prevShiftName, nextShiftName, expected)
-        );
+        // 逆方向: 翌日が TO なら前日は FROM でなければならない
+        if (nextShiftName !== undefined) {
+          if (!schedule.isUndecided(staffId, prevDay)) {
+            if (!this.rule.allowsPrevDay(nextShiftName, prevShiftName)) {
+              const expectedFrom = this.rule.pairedFrom(nextShiftName);
+              violations.push(
+                this.toReverseViolation(staffId, prevDay, nextDay, nextShiftName, prevShiftName, expectedFrom)
+              );
+            }
+          }
+        }
+      }
+
+      // 逆方向: 月初（期の最初の日）に TO 側が入っている場合、前月末が FROM でなければ違反
+      // ただし前月末が不明なら例外（月初は単独配置OK）
+      if (tail && lastOfPrev && days.length > 0) {
+        const firstNextName = this.shiftNameOn(schedule, staffId, days[0]);
+        if (firstNextName !== undefined) {
+          const prevName = tail.shiftNameOn(staffId, lastOfPrev);
+          if (!this.rule.allowsPrevDay(firstNextName, prevName)) {
+            const expectedFrom = this.rule.pairedFrom(firstNextName);
+            violations.push(
+              this.toReverseViolation(staffId, lastOfPrev, days[0], firstNextName, prevName, expectedFrom)
+            );
+          }
+        }
       }
     }
 
@@ -100,6 +131,23 @@ export class ShiftPairingConstraint implements ScheduleConstraint {
       days: [prevDay, nextDay],
       message: `${prevShiftName}の翌日は${expectedShiftName}が必要`,
       summary: `${prevShiftName}の翌日は${expectedShiftName}`,
+    });
+  }
+
+  private toReverseViolation(
+    staffId: string,
+    prevDay: WorkingDay,
+    nextDay: WorkingDay,
+    nextShiftName: string,
+    _prevShiftName: string | undefined,
+    expectedFromName: string | undefined
+  ): ConstraintViolation {
+    return new ConstraintViolation({
+      constraintType: this.type,
+      staffId,
+      days: [prevDay, nextDay],
+      message: `${nextShiftName}の前日は${expectedFromName}が必要`,
+      summary: `${nextShiftName}の前日は${expectedFromName}`,
     });
   }
 

@@ -46,7 +46,7 @@ export const ViolationMarks: FC<ViolationMarksProps> = ({
       return (
         <span
           key={violation.key}
-          className={`${MARK_CLASS[kind]}${edge === "right" ? " is-right" : ""}`}
+          className={`${MARK_CLASS[kind]}${edge === "right" ? " is-right" : edge === "left" ? " is-left" : ""}`}
           style={{ ["--span" as string]: span } as CSSProperties}
           title={`${violation.message}（ダブルクリックで詳細）`}
           onMouseDown={(e) => e.stopPropagation()}

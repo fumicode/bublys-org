@@ -36,6 +36,24 @@ function nightWorkingMinutes(
 }
 
 /**
+ * DutyType ID → 夜勤実働分のマップを構築する。
+ * 夜勤カテゴリに属さない DutyType は含まない。
+ * 自動シフトの候補ソート（夜勤時間のバランシング）で使う。
+ */
+export function buildNightWorkMinutesById(
+  dutyTypes: readonly DutyType[],
+  nightCategories: readonly string[],
+): ReadonlyMap<string, number> {
+  const nightCatSet = new Set(nightCategories);
+  const result = new Map<string, number>();
+  for (const dt of dutyTypes) {
+    const mins = nightWorkingMinutes(dt, nightCatSet);
+    if (mins !== undefined) result.set(dt.id, mins);
+  }
+  return result;
+}
+
+/**
  * 勤務表の全スタッフの夜勤時間を集計する。
  *
  * @param nightCategories 夜勤とみなすタリーカテゴリ（例: ["準夜", "深夜"]）

@@ -27,6 +27,7 @@ import {
   WorkShift,
   WorkingStaffGroup,
   diffScheduleCells,
+  type DutyType,
   type DeadCellDiagnosis,
   type ScheduleCandidatesPlain,
 } from "@bublys-org/hospital-shiftonton-model";
@@ -53,6 +54,10 @@ export type UseScheduleCandidatesParams = {
   staffIds: string[];
   /** 勤務スタッフ群（可能勤務帯で候補を絞る）。群がまだ無い勤務表なら省略 */
   staffGroup?: WorkingStaffGroup;
+  /** 理由なしの休み（「休」）を候補から除外する。病院版では休みの種類分けがあるため true */
+  excludeGenericDayOff?: boolean;
+  /** 勤務区分（病院版）。構成ルール制約の判定に使う */
+  dutyTypes?: readonly DutyType[];
   /** 候補集合 worker を作る（app 層から注入）。省略時は main thread で同期計算する */
   createWorker?: () => Worker;
 };
@@ -82,6 +87,8 @@ export function useScheduleCandidates({
   workShifts,
   staffIds,
   staffGroup,
+  excludeGenericDayOff,
+  dutyTypes,
   createWorker,
 }: UseScheduleCandidatesParams): ScheduleCandidatesResult {
   const [candidates, setCandidates] = useState(() => ScheduleCandidates.empty(""));
@@ -147,7 +154,7 @@ export function useScheduleCandidates({
   // 可能勤務帯を変えても勤務表のセルは1つも変わらないので、セルの差分だけでは候補が更新されない。
   const contextVersion = useMemo(
     () => ({}),
-    [constraints, workShifts, staffIds, checkShiftWish, wishByStaff, staffGroup]
+    [constraints, workShifts, staffIds, checkShiftWish, wishByStaff, staffGroup, excludeGenericDayOff, dutyTypes]
   );
   const lastContextRef = useRef<object | null>(null);
   const lastSignatureRef = useRef<string | null>(null);
@@ -180,8 +187,15 @@ export function useScheduleCandidates({
       ? diffScheduleCells(reusable.schedule, schedule)
       : undefined;
 
-    // 希望から休み種別の reason を集める（"day-off:年" → "年"）
+    // 休み種別の reason を集める。
+    // 非在席の DutyType（年休・週休等）の shortName を種別として使う。
+    // 希望にしかない種別（DutyType未定義の休み）も加える。
     const reasonSet = new Set<string>();
+    if (dutyTypes) {
+      for (const dt of dutyTypes) {
+        if (!dt.present) reasonSet.add(dt.shortName);
+      }
+    }
     for (const wish of wishByStaff.values()) {
       for (const day of schedule.workingDays()) {
         const wishes = wish.wishesOn(day);
@@ -202,6 +216,8 @@ export function useScheduleCandidates({
       wishes: [...wishByStaff.values()].map((w) => w.toPlain()),
       staffGroup: staffGroup?.toPlain() ?? null,
       dayOffReasons,
+      excludeGenericDayOff,
+      dutyTypes: dutyTypes?.map((dt) => dt.state),
       previous: reusable?.candidates.toPlain(),
       changed: changed?.map((cell) => ({
         staffId: cell.staffId,

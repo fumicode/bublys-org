@@ -16,6 +16,7 @@ import {
   WorkShift,
   WorkingDay,
   WorkingStaffGroup,
+  DutyType,
   computeAllCandidates,
   deadCellDiagnosisToPlain,
   findRepairsForDeadCell,
@@ -28,6 +29,7 @@ import {
   type StaffMonthlyShiftWishPlain,
   type WorkShiftState,
   type WorkingStaffGroupPlain,
+  type DutyTypeState,
 } from "@bublys-org/hospital-shiftonton-model";
 import { buildScheduleConstraints } from "../scheduleConstraints.js";
 
@@ -54,6 +56,10 @@ export type CandidateRequest = {
   staffGroup: WorkingStaffGroupPlain | null;
   /** 休み種別の reason 一覧（"年" "介護" など）。種別ごとの休み候補を加える */
   dayOffReasons?: string[];
+  /** 理由なしの休み（「休」）を候補から除外する。病院版では休みの種類分けがあるため true */
+  excludeGenericDayOff?: boolean;
+  /** 勤務区分（病院版）。構成ルール制約の判定に使う。省略時は構成ルール制約を組まない */
+  dutyTypes?: DutyTypeState[];
   /**
    * 差分計算するときだけ渡す。previous（前回の候補集合）と changed（変わったセル）が
    * 揃っているときは影響範囲だけ計算し、揃っていなければ全計算する。
@@ -82,14 +88,16 @@ function rebuildInput(request: CandidateRequest): CandidateComputationInput {
   const staffGroup = request.staffGroup
     ? WorkingStaffGroup.fromPlain(request.staffGroup)
     : undefined;
+  const dutyTypes = request.dutyTypes?.map((s) => new DutyType(s));
 
   return {
     schedule,
     workShifts,
     staffIds: request.staffIds,
     dayOffReasons: request.dayOffReasons,
+    excludeGenericDayOff: request.excludeGenericDayOff,
     constraints: buildScheduleConstraints({
-      modelConstraints: aggregate?.modelConstraints(shiftIdsOf),
+      modelConstraints: aggregate?.modelConstraints(shiftIdsOf, dutyTypes),
       wish: request.checkShiftWish ? { wishByStaff, shiftNameById } : undefined,
       allowedShift:
         staffGroup && (aggregate?.checkAllowedShift ?? true)

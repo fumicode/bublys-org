@@ -13,6 +13,7 @@ import {
   fulfillWishesStep,
   makeSatisfyLeaderRulesStep,
   makeResolveAmbiguousLeaderSlotsStep,
+  makeSatisfyCompositionRulesStep,
   type AutoShiftStep,
 } from "@bublys-org/hospital-shiftonton-model";
 import { useAppStore } from "@bublys-org/state-management";
@@ -109,6 +110,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
   const { minDayOff, maxDayOffPerDay: maxPerDay } = limits;
   const allLeaderRules = useMemo(() => constraints?.leaderRules ?? [], [constraints]);
   const compositionRules = useMemo(() => constraints?.compositionRules ?? [], [constraints]);
+  const pairingRules = useMemo(() => constraints?.shiftPairingRules ?? [], [constraints]);
   const relevantRules = useMemo(
     () =>
       allLeaderRules.filter(
@@ -199,6 +201,8 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
       staffGroup,
       constraints: allConstraints,
       ...limits,
+      dutyTypes: dutyTypes ?? undefined,
+      pairingRules,
     });
     recordScheduleMutation(store, { schedule, transform: () => result.schedule });
     const note = step.grantsDayOffInStaffOrder ? priorityNote : null;
@@ -224,6 +228,8 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
         staffGroup,
         constraints: allConstraints,
         ...limits,
+        dutyTypes: dutyTypes ?? undefined,
+        pairingRules,
       }).schedule;
     // 1案 = 希望を叶える → 責任者を満たす（他ルールとの兼務を考慮し、一意に決まる枠だけ確定）
     //     → 残った枠を phase 違いで決める → 月の休みを入れる（phase）
@@ -233,7 +239,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
 
       // ambiguousLeaderSlots が要るので runOn（.scheduleだけ取り出す）は使わず直接呼ぶ
       const leaderFill = runAutoShiftStep(
-        makeSatisfyLeaderRulesStep(relevantRules, allLeaderRules),
+        makeSatisfyLeaderRulesStep(relevantRules, allLeaderRules, pairingRules),
         {
           schedule: s,
           staffList: prioritizedStaff,
@@ -242,6 +248,8 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
           staffGroup,
           constraints: allConstraints,
           ...limits,
+          dutyTypes: dutyTypes ?? undefined,
+          pairingRules,
         }
       );
       s = leaderFill.schedule;
@@ -250,6 +258,10 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
         s,
         makeResolveAmbiguousLeaderSlotsStep(leaderFill.ambiguousLeaderSlots ?? [], { phase })
       );
+
+      if (compositionRules.length > 0 && dutyTypes) {
+        s = runOn(s, makeSatisfyCompositionRulesStep(compositionRules, dutyTypes, pairingRules));
+      }
       return s;
     };
     const candidates = Array.from({ length: DAY_OFF_CANDIDATE_COUNT }, (_, i) => ({

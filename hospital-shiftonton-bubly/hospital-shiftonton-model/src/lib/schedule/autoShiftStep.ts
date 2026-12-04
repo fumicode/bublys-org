@@ -19,6 +19,7 @@
 import type { WorkingDay } from "./WorkingDay.js";
 import type { MonthlyStaffSchedule, ShiftCell } from "./MonthlyStaffSchedule.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
+import type { ShiftPairingRule } from "./ShiftPairingRule.js";
 import { introducesViolation } from "./placementCheck.js";
 /** デコード済みの「その日のその人の希望」。希望キーの意味解釈は上位層が行う */
 export type DecodedWish =
@@ -64,6 +65,26 @@ export type AutoShiftContext = {
    * 省略時は上限なしとして扱う。
    */
   maxConsecutiveWorkdays?: number;
+  /**
+   * カテゴリ単位の需要（病院版）。深夜計・準夜計・日勤計など、複数の勤務帯を
+   * 1つのカテゴリとしてまとめた必要人数を持つ。省略時はカテゴリ単位の充足を見ない。
+   */
+  categoryDemand?: ReadonlyArray<{
+    /** カテゴリ名（RequiredStaffing に保存されるキー。例: "深夜"） */
+    category: string;
+    /** このカテゴリに属する勤務帯ID（配列順＝配置優先順） */
+    shiftIds: string[];
+  }>;
+  /**
+   * ペアリングルール（準夜→深夜など）。設定すると、ペアリング対象の勤務帯を
+   * 配置するときにセットで連結配置する（片方だけ残さない）。
+   */
+  pairingRules?: readonly ShiftPairingRule[];
+  /**
+   * 勤務帯ID → 夜勤実働分。夜勤カテゴリに属さない帯は含まない。
+   * 候補ソートで夜勤時間のバランシングに使う（夜勤が少ない人を優先）。
+   */
+  nightWorkMinutesById?: ReadonlyMap<string, number>;
 };
 
 /**
@@ -149,6 +170,20 @@ export const canPlace = (
   return !ctx.constraints || !introducesViolation(schedule, ctx.constraints, staffId, day, cell);
 };
 
+/** カテゴリに属する勤務帯IDの合計出勤人数 */
+export const countWorkingByCategory = (
+  schedule: MonthlyStaffSchedule,
+  day: WorkingDay,
+  shiftIds: readonly string[],
+): number => {
+  const idSet = new Set(shiftIds);
+  let count = 0;
+  for (const a of schedule.assignmentsOn(day)) {
+    if (a.shiftId && idSet.has(a.shiftId)) count++;
+  }
+  return count;
+};
+
 /** その日・勤務帯名ごとの現在の出勤人数（名前粒度。Pass A の確定なども含む） */
 export const countWorkingByName = (
   schedule: MonthlyStaffSchedule,
@@ -163,4 +198,77 @@ export const countWorkingByName = (
     m.set(name, (m.get(name) ?? 0) + 1);
   }
   return m;
+};
+
+// ===== ペアリング連結配置ヘルパ =====
+
+/** ペアリング連結配置の結果。null = 月境界で単独配置OK。undefined = ペアが組めない。 */
+export type PairPlacement = { staffId: string; day: WorkingDay; shiftId: string } | null;
+
+/**
+ * ペアリング対象の勤務帯を配置するとき、ペア先を検証する。
+ * 配置は行わない（呼び出し側が本体とペアを順番に積む）。
+ *
+ * メインのシフトはまだ schedule に反映されていないので、ペア先の制約判定は
+ * メインを仮配置した盤面で行う（連勤上限など、メインの配置が前提条件になる制約を見逃さない）。
+ *
+ * @returns null = 月境界で単独配置OK。undefined = ペアが組めない（スキップ）。
+ *   { staffId, day, shiftId } = ペア先の配置情報。
+ *   ペアリング対象外なら null。
+ */
+export const checkPairing = (
+  ctx: AutoShiftContext,
+  schedule: MonthlyStaffSchedule,
+  staffId: string,
+  day: WorkingDay,
+  shiftId: string,
+  days: readonly WorkingDay[],
+): PairPlacement | undefined => {
+  const rules = ctx.pairingRules;
+  if (!rules || rules.length === 0) return null;
+
+  const shiftName = ctx.shiftNameById.get(shiftId);
+  if (!shiftName) return null;
+
+  const dayIndex = days.indexOf(day);
+  const isFirst = dayIndex === 0;
+  const isLast = dayIndex === days.length - 1;
+
+  // FROM側: 翌日にTO側
+  for (const rule of rules) {
+    const toName = rule.pairedTo(shiftName);
+    if (toName) {
+      if (isLast) return null;
+      const nextDay = dayIndex + 1 < days.length ? days[dayIndex + 1] : undefined;
+      if (!nextDay) return undefined;
+      const toShiftId = ctx.shiftIdByName.get(toName);
+      if (!toShiftId) return undefined;
+      if (!schedule.isUndecided(staffId, nextDay)) return undefined;
+      if (ctx.preferenceOf(staffId, nextDay).kind !== "neutral") return undefined;
+      const tentative = schedule.assignShift(staffId, day, shiftId);
+      if (!canPlace(ctx, tentative, staffId, nextDay, { kind: "work", shiftId: toShiftId }))
+        return undefined;
+      return { staffId, day: nextDay, shiftId: toShiftId };
+    }
+  }
+
+  // TO側: 前日にFROM側
+  for (const rule of rules) {
+    const fromName = rule.pairedFrom(shiftName);
+    if (fromName) {
+      if (isFirst) return null;
+      const prevDay = dayIndex > 0 ? days[dayIndex - 1] : undefined;
+      if (!prevDay) return undefined;
+      const fromShiftId = ctx.shiftIdByName.get(fromName);
+      if (!fromShiftId) return undefined;
+      if (!schedule.isUndecided(staffId, prevDay)) return undefined;
+      if (ctx.preferenceOf(staffId, prevDay).kind !== "neutral") return undefined;
+      const tentative = schedule.assignShift(staffId, day, shiftId);
+      if (!canPlace(ctx, tentative, staffId, prevDay, { kind: "work", shiftId: fromShiftId }))
+        return undefined;
+      return { staffId, day: prevDay, shiftId: fromShiftId };
+    }
+  }
+
+  return null; // ペアリング対象外
 };
