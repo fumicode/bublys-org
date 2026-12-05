@@ -59,6 +59,16 @@ export const ProfileMarks: FC<ProfileMarksProps> = ({ marks, onSelectRule, onSel
           return (
             <LeaderMark key={`leader:${mark.ruleKey}`} mark={mark} onSelectRule={onSelectRule} />
           );
+        case "affinity":
+          return (
+            <span
+              key="affinity"
+              className="e-profile-symbol"
+              title={mark.tooltip}
+            >
+              🧲
+            </span>
+          );
         case "dayOffStyle":
           return (
             <span
