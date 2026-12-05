@@ -4,8 +4,10 @@ import {
   tallyCategories,
   hasTotalColumn,
   formatTallyValue,
+  defaultWeeklyRestReason,
 } from "./dutyTally.js";
 import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { DutyType } from "./DutyType.js";
 import { createGovernmentDutyTypeSet, GOV_TALLY } from "./DutyTypeSet.js";
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
 
@@ -159,5 +161,29 @@ describe("formatTallyValue", () => {
   });
   it("0 はそのまま", () => {
     expect(formatTallyValue(0)).toBe("0");
+  });
+});
+
+describe("defaultWeeklyRestReason", () => {
+  it("計に算入される不在 DutyType の shortName を返す", () => {
+    const dutyTypes = createGovernmentDutyTypeSet().types;
+    expect(defaultWeeklyRestReason(dutyTypes)).toBe("週");
+  });
+
+  it("不在の DutyType がなければ undefined", () => {
+    const onlyPresent = [
+      DutyType.of("dt-day", "日勤", "日", { present: true, tallyContributions: [] }),
+    ];
+    expect(defaultWeeklyRestReason(onlyPresent)).toBeUndefined();
+  });
+
+  it("countsTowardTotal: false だけなら undefined", () => {
+    const annual = [
+      DutyType.of("dt-annual", "年休", "年休", {
+        present: false,
+        tallyContributions: [{ category: "年休", weight: 1.0, countsTowardTotal: false }],
+      }),
+    ];
+    expect(defaultWeeklyRestReason(annual)).toBeUndefined();
   });
 });

@@ -14,6 +14,7 @@ import {
   makeSatisfyLeaderRulesStep,
   makeResolveAmbiguousLeaderSlotsStep,
   makeMinDayOffStep,
+  defaultWeeklyRestReason,
   type AutoShiftStep,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { useAppStore } from "@bublys-org/state-management";
@@ -250,7 +251,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
       );
       s = runOn(
         s,
-        makeMinDayOffStep(minDayOff, { maxPerDay, phase })
+        makeMinDayOffStep(minDayOff, { maxPerDay, phase, govWeeklyRestReason: dutyTypes ? defaultWeeklyRestReason(dutyTypes) : undefined })
       );
       return s;
     };

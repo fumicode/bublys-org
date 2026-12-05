@@ -131,3 +131,19 @@ export function computeDutyTally(
 export function formatTallyValue(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
+
+/**
+ * 自動シフトが休みを置くときの既定の reason（shortName）を返す。
+ * 「計」に算入される不在の DutyType のうち最初のもの（＝週休）。なければ undefined。
+ */
+export function defaultWeeklyRestReason(
+  dutyTypes: readonly DutyType[],
+): string | undefined {
+  for (const dt of dutyTypes) {
+    if (dt.present) continue;
+    for (const c of dt.tallyContributions) {
+      if (c.countsTowardTotal !== false) return dt.shortName;
+    }
+  }
+  return undefined;
+}

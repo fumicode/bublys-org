@@ -359,4 +359,58 @@ describe('makeMinDayOffStep（月◯日休む）', () => {
       });
     });
   });
+
+  describe('行政版（govWeeklyRestReason）', () => {
+    const govStep = makeMinDayOffStep(8, { govWeeklyRestReason: '週' });
+
+    test('休みに reason "週" が付く', () => {
+      const result = govStep.run(emptySchedule(), ctxOf(['A']));
+      expect(result.assigned).toBe(8);
+      for (const d of emptySchedule().workingDays()) {
+        const cell = result.schedule.statusOf('A', d);
+        if (cell.kind === 'day-off') {
+          expect(cell.reason).toBe('週');
+        }
+      }
+    });
+
+    test('土日から先に埋める', () => {
+      const result = govStep.run(emptySchedule(), ctxOf(['A']));
+      const offDays = emptySchedule().workingDays().filter(
+        (d) => result.schedule.isDayOff('A', d),
+      );
+      const weekendOffs = offDays.filter((d) => d.weekday === 0 || d.weekday === 6);
+      // 2026年6月は土日が 8日あるので、8日の休みは全て土日に入るはず
+      expect(weekendOffs.length).toBe(8);
+    });
+
+    test('土日だけでは足りない場合、平日にも週を入れる', () => {
+      let schedule = emptySchedule();
+      // 土日の一部を出勤（work）にして埋める
+      const weekends = schedule.workingDays().filter((d) => d.weekday === 0 || d.weekday === 6);
+      for (const d of weekends.slice(0, 3)) {
+        schedule = schedule.assignShift('A', d, 'early');
+      }
+      const result = govStep.run(schedule, ctxOf(['A']));
+      expect(result.schedule.countDayOffForStaff('A')).toBe(8);
+      // 一部は平日に入ったはず
+      const offDays = schedule.workingDays().filter(
+        (d) => result.schedule.isDayOff('A', d),
+      );
+      const weekdayOffs = offDays.filter((d) => d.weekday !== 0 && d.weekday !== 6);
+      expect(weekdayOffs.length).toBeGreaterThanOrEqual(1);
+    });
+
+    test('govWeeklyRestReason なしなら従来の休みの形ロジックが動く', () => {
+      const normalStep = makeMinDayOffStep(8);
+      const result = normalStep.run(emptySchedule(), ctxOf(['A']));
+      // reason は付かない
+      for (const d of emptySchedule().workingDays()) {
+        const cell = result.schedule.statusOf('A', d);
+        if (cell.kind === 'day-off') {
+          expect(cell.reason).toBeUndefined();
+        }
+      }
+    });
+  });
 });
