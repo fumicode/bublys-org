@@ -11,6 +11,7 @@ export * from './store/Store.js';
 export * from './staff/Staff.js';
 export * from './staff/DayOffStyle.js';
 export * from './staff/EmojiTag.js';
+export * from './staff/StaffAffinity.js';
 // スタッフプロファイル（絵文字タグ＋組み込みの表示を束ねる。#236）
 export * from './staff/StaffProfile.js';
 // 勤務スタッフ群（勤務表とスタッフの間の入れ物。名簿から来た人と臨時の人を区別する）
@@ -71,6 +72,7 @@ export * from './schedule/MinMonthlyDayOffConstraint.js';
 export * from './schedule/MaxDayOffPerDayConstraint.js';
 export * from './schedule/RequiredStaffingConstraint.js';
 export * from './schedule/AllowedShiftConstraint.js';
+export * from './schedule/StaffAffinityConstraint.js';
 
 // 候補集合（まだ決まっていないセルに入れられる値を、制約から絞り込んで持つ）
 export * from './schedule/cellCandidates.js';
