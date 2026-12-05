@@ -37,20 +37,25 @@ export const staffProfileResolver = ({
     const cached = cache.get(staffId);
     if (cached) return cached;
     let staff = byId.get(staffId);
-    // タグだけ APP スコープの最新値を使う（pinned の焼き付けは古い可能性がある）
+    // タグ・相性は APP スコープの最新値を使う（pinned の焼き付けは古い可能性がある）
     if (staff && globalStaffById) {
       const global = globalStaffById.get(staffId);
-      if (global && global.tags !== staff.tags) {
+      if (global && (global.tags !== staff.tags || global.affinities !== staff.affinities)) {
         staff = new Staff({
           ...staff.state,
           tags: global.tags.length > 0 ? [...global.tags] : undefined,
+          affinities: global.affinities.length > 0 ? [...global.affinities] : undefined,
         });
       }
     }
+    const staffNameOf = globalStaffById
+      ? (id: string) => globalStaffById.get(id)?.name ?? byId.get(id)?.name
+      : (id: string) => byId.get(id)?.name;
     const profile = staffProfileOf(staffId, {
       staff,
       member: staffGroup?.memberOf(staffId),
       leaderRules,
+      staffNameOf,
     });
     cache.set(staffId, profile);
     return profile;

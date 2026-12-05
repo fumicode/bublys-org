@@ -2717,6 +2717,11 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "tags",
           "type": "EmojiTag[]",
           "optional": true
+        },
+        {
+          "name": "affinities",
+          "type": "StaffAffinity[]",
+          "optional": true
         }
       ],
       "getters": [
@@ -2725,7 +2730,8 @@ export const MODEL_GRAPH: ModelGraph = {
         "department",
         "hasDayOffStyle",
         "dayOffStyle",
-        "tags"
+        "tags",
+        "affinities"
       ],
       "methods": [
         {
@@ -2751,6 +2757,25 @@ export const MODEL_GRAPH: ModelGraph = {
           "params": [
             "emoji",
             "label"
+          ],
+          "returns": "Staff",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "addAffinity",
+          "params": [
+            "affinity"
+          ],
+          "returns": "Staff",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "removeAffinity",
+          "params": [
+            "targetStaffId",
+            "kind"
           ],
           "returns": "Staff",
           "isStatic": false,
@@ -2798,6 +2823,94 @@ export const MODEL_GRAPH: ModelGraph = {
           "returns": "Staff",
           "isStatic": true,
           "returnsSelf": true
+        }
+      ]
+    },
+    {
+      "name": "StaffAffinity",
+      "file": "staff/StaffAffinity.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "targetStaffId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "kind",
+          "type": "AffinityKind",
+          "optional": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "optional": true
+        }
+      ],
+      "getters": [
+        "targetStaffId",
+        "kind",
+        "reason"
+      ],
+      "methods": [
+        {
+          "name": "withReason",
+          "params": [
+            "reason"
+          ],
+          "returns": "StaffAffinity",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "sameTarget",
+          "params": [
+            "other"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "StaffAffinityState",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "StaffAffinity",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
+      "name": "StaffAffinityConstraint",
+      "file": "schedule/StaffAffinityConstraint.ts",
+      "kind": "value",
+      "fields": [],
+      "getters": [],
+      "methods": [
+        {
+          "name": "describe",
+          "params": [],
+          "returns": "string",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "check",
+          "params": [
+            "schedule"
+          ],
+          "returns": "ConstraintViolation[]",
+          "isStatic": false,
+          "returnsSelf": false
         }
       ]
     },
@@ -4302,6 +4415,14 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "from": "Staff",
+      "to": "StaffAffinity",
+      "kind": "contains",
+      "via": "affinities",
+      "many": true,
+      "foundBy": "type"
+    },
+    {
+      "from": "Staff",
       "to": "DayOffStyle",
       "kind": "contains",
       "via": "dayOffStyle",
@@ -4315,6 +4436,14 @@ export const MODEL_GRAPH: ModelGraph = {
       "via": "tags",
       "many": true,
       "foundBy": "type"
+    },
+    {
+      "from": "StaffAffinity",
+      "to": "Staff",
+      "kind": "references",
+      "via": "targetStaffId",
+      "many": false,
+      "foundBy": "id-naming"
     },
     {
       "from": "StaffMonthlyShiftWish",
@@ -4415,7 +4544,7 @@ export const MODEL_GRAPH: ModelGraph = {
   ],
   "diagnostics": {
     "sourceRoot": "hotel-shift-puzzle-bubly/hotel-shift-puzzle-model/src/lib",
-    "fileCount": 61,
+    "fileCount": 63,
     "classesWithoutState": [
       "AllowedShiftConstraint",
       "CalendarMonthRule",
@@ -4427,6 +4556,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "SchedulePeriod",
       "ShiftIntervalConstraint",
       "ShiftLeaderConstraint",
+      "StaffAffinityConstraint",
       "StaffProfile"
     ],
     "unresolvedTypes": [],

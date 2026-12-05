@@ -9,8 +9,10 @@
  */
 import {
   AllowedShiftConstraint,
+  StaffAffinityConstraint,
   type ConstraintSet,
   type ScheduleConstraint,
+  type Staff,
   type StaffMonthlyShiftWish,
   type WorkShift,
   type WorkingStaffGroup,
@@ -45,6 +47,12 @@ export type BuildScheduleConstraintsArgs = {
     staffGroup: WorkingStaffGroup;
     shiftNameById: Map<string, string>;
   };
+  /** 相性も見るならグローバル名簿とスタッフ名と勤務帯名を渡す（省略時は相性チェックなし）。 */
+  affinity?: {
+    globalStaffById: ReadonlyMap<string, Staff>;
+    staffNameById: ReadonlyMap<string, string>;
+    shiftNameById: ReadonlyMap<string, string>;
+  };
 };
 
 export const buildScheduleConstraints = (
@@ -55,6 +63,11 @@ export const buildScheduleConstraints = (
   if (args.allowedShift) {
     constraints.push(
       new AllowedShiftConstraint(args.allowedShift.staffGroup, args.allowedShift.shiftNameById)
+    );
+  }
+  if (args.affinity) {
+    constraints.push(
+      new StaffAffinityConstraint(args.affinity.globalStaffById, args.affinity.staffNameById, args.affinity.shiftNameById)
     );
   }
   return constraints;
@@ -76,17 +89,25 @@ export const scheduleConstraintsOf = (args: {
   workShifts: WorkShift[];
   wishByStaff: Map<string, StaffMonthlyShiftWish>;
   staffGroup: WorkingStaffGroup | undefined;
+  /** グローバル名簿（相性チェック用）。渡さなければ相性チェックなし */
+  globalStaffById?: ReadonlyMap<string, Staff>;
+  /** スタッフID → 名前（相性の違反メッセージ用） */
+  staffNameById?: ReadonlyMap<string, string>;
 }): ScheduleConstraint[] => {
-  const { constraintSet, workShifts, wishByStaff, staffGroup } = args;
+  const { constraintSet, workShifts, wishByStaff, staffGroup, globalStaffById, staffNameById } = args;
   const shiftIdsOf = (shiftName: string) =>
     workShifts.filter((w) => w.name === shiftName).map((w) => w.id);
-  const shiftNameById = new Map(workShifts.map((w) => [w.id, w.name]));
+  const shiftNameById_ = new Map(workShifts.map((w) => [w.id, w.name]));
   return buildScheduleConstraints({
     modelConstraints: constraintSet?.modelConstraints(shiftIdsOf),
-    wish: (constraintSet?.checkShiftWish ?? true) ? { wishByStaff, shiftNameById } : undefined,
+    wish: (constraintSet?.checkShiftWish ?? true) ? { wishByStaff, shiftNameById: shiftNameById_ } : undefined,
     allowedShift:
       staffGroup && (constraintSet?.checkAllowedShift ?? true)
-        ? { staffGroup, shiftNameById }
+        ? { staffGroup, shiftNameById: shiftNameById_ }
+        : undefined,
+    affinity:
+      globalStaffById && staffNameById
+        ? { globalStaffById, staffNameById, shiftNameById: shiftNameById_ }
         : undefined,
   });
 };
