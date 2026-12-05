@@ -26,6 +26,7 @@ import { scheduleConstraintsOf } from "./scheduleConstraints.js";
 import { ScheduleWorld } from "./ScheduleWorld.js";
 import { wishesOfPeriod } from "./shiftWishMonths.js";
 import { useWorkingStaff } from "./workingStaff.js";
+import { useGlobalStaffById } from "./staffProfile.js";
 
 type Props = {
   scheduleId: string;
@@ -44,17 +45,23 @@ const ScheduleViolationViewBody: FC<Props> = ({ scheduleId, violationKey }) => {
     scheduleId
   );
 
-  // グリッドと同じ制約セット（連勤＋責任者＋シフト希望＋可能勤務帯）で再計算して、key で該当違反を引く。
+  const globalStaffById = useGlobalStaffById();
+  const staffNameById = useMemo(
+    () => new Map(staffList.map((s) => [s.id, s.name])),
+    [staffList]
+  );
+
+  // グリッドと同じ制約セット（連勤＋責任者＋シフト希望＋可能勤務帯＋相性）で再計算して、key で該当違反を引く。
   // 集約から解決するので、責任者の日単位違反も同じ key で復元できる。
   const violation = useMemo(() => {
     if (!schedule) return undefined;
     const wishByStaff = wishesOfPeriod(allWishes, schedule.period);
     return schedule
       .checkConstraints(
-        scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup })
+        scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, globalStaffById, staffNameById })
       )
       .find((v) => v.key === violationKey);
-  }, [schedule, allWishes, workShifts, constraints, staffGroup, violationKey]);
+  }, [schedule, allWishes, workShifts, constraints, staffGroup, globalStaffById, staffNameById, violationKey]);
 
   if (!schedule) {
     return <div style={{ padding: 16, color: "#666" }}>勤務表を読み込み中…</div>;
