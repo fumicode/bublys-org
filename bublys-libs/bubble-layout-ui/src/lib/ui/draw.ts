@@ -61,6 +61,14 @@ export interface DrawInput {
   /** 短辺がこれを切った泡は描かない。0 で「なし（ぜんぶ描く）」 */
   readonly drawMin?: number;
   readonly selectedId?: BubbleId | null;
+  /**
+   * **その場で大きく見せる泡**（一覧の中で選んだ札）。
+   *
+   * ★ 一覧の札を選んでも、並びは動かさない（焦点を寄せない）。動かす代わりに、選んだ札だけを
+   *   **いま居る所で**原寸まで大きく描く ── 「選ぶたびに札が手前へ走ってくる」のをやめるため。
+   *   書くのは絵だけ。世界にも配置にも何も書かない。
+   */
+  readonly magnifyId?: BubbleId | null;
   /** 見えない親の縁に触れている（枠をシアンにする） */
   readonly hoverRing?: BubbleId | null;
   /** 掴んでいる泡とその中身（掴めなくする） */
@@ -269,6 +277,7 @@ export function drawField(input: DrawInput): FieldDraw {
       layout,
       viewport,
       selectedId,
+      magnifyId: input.magnifyId ?? null,
       hoverRing,
       skip,
       grabbed: input.grabbedId ?? null,
@@ -377,6 +386,7 @@ interface Ctx {
   readonly layout: Layout;
   readonly viewport: Viewport;
   readonly selectedId: BubbleId | null;
+  readonly magnifyId: BubbleId | null;
   readonly hoverRing: BubbleId | null;
   readonly skip: ReadonlySet<BubbleId> | null;
   readonly grabbed: BubbleId | null;
@@ -493,8 +503,25 @@ function drawBubble(p: Placement, i: number, isTiny: boolean, c: Ctx): BubbleDra
    * ★ 泡の置き場所は**留めからの相対**。留めと泡はどちらも transform なので、
    *   同じ曲線で動けば合成の側で足し合わされる ── 途中のどの絵でも辻褄が合う。
    */
+  /**
+   * ★ **選んだ札は、その場で原寸まで大きく描く**（`magnifyId` の註）。
+   *   真ん中を動かさずに倍率だけ上げ、並びのいちばん手前に出す。魚眼で縮んでいない札は何も変わらない。
+   */
+  const full = b.id === c.magnifyId && here ? hostScale(here.host) : 0;
+  const magnified = full > s * 1.02;
+  const sx = magnified ? full : s;
+  let px = magnified ? p.x + p.w / 2 - (bw * full) / 2 : p.x;
+  let py = magnified ? p.y + p.h / 2 - (bh * full) / 2 : p.y;
+  if (magnified && held && home) {
+    // 端の札は、大きくすると枠で切れる。入るぶんには枠の中へ寄せる（入らない大きさなら頭を合わせる）
+    const boxW = home.host.w * home.host.scale - (home.view.x.reserve ?? 0) * home.host.scale;
+    const boxH = home.host.h * home.host.scale - (home.view.y.reserve ?? 0) * home.host.scale;
+    px = Math.max(ox, Math.min(px, ox + boxW - bw * full));
+    py = Math.max(oy, Math.min(py, oy + boxH - bh * full));
+  }
+  if (magnified) hold['zIndex'] = zOf(c.layout.order.length + 1);
   style['transform'] =
-    `translate(${(p.x - ox).toFixed(2)}px,${(p.y - oy).toFixed(2)}px) scale(${s.toFixed(5)})`;
+    `translate(${(px - ox).toFixed(2)}px,${(py - oy).toFixed(2)}px) scale(${sx.toFixed(5)})`;
 
   let className: string;
   let op: number;
@@ -550,7 +577,7 @@ function drawBubble(p: Placement, i: number, isTiny: boolean, c: Ctx): BubbleDra
      *   どちらを見せたいのかを決め直してから、式ごと作り替えること。
      *   いまの 0.5 は**繋ぎの値**であって、決まりではない。
      */
-    op = clamp(p.alpha, 0, 1) * clamp(0.5 + 0.5 * Math.min(1, s), 0.15, 1);
+    op = magnified ? 1 : clamp(p.alpha, 0, 1) * clamp(0.5 + 0.5 * Math.min(1, s), 0.15, 1);
     style['display'] = out || isTiny || (op < 0.02 && !vis) ? 'none' : '';
     const chip = p.box.h <= 34;
     const host = c.world.isHost(b.id);
@@ -576,9 +603,9 @@ function drawBubble(p: Placement, i: number, isTiny: boolean, c: Ctx): BubbleDra
       (b.id === c.selectedId ? ' sel' : '') +
       (chip ? ' chip' : '') +
       (host ? ' host' : '') +
-      (12 * s < MARK_MIN ? ' nt' : '') +   // 題名：字の下限 6.5px を切ったら出さない
-      (sHere < contentMin ? ' nc' : '') + // 中身：題名より奥まで描く（自分の海の中での縮みで見る）
-      (s <= 0.2 ? ' nb' : '') +
+      (!magnified && 12 * s < MARK_MIN ? ' nt' : '') +   // 題名：字の下限 6.5px を切ったら出さない
+      (!magnified && sHere < contentMin ? ' nc' : '') + // 中身：題名より奥まで描く（自分の海の中での縮みで見る）
+      (!magnified && s <= 0.2 ? ' nb' : '') +
       mcls;
   }
   style['opacity'] = Math.round(op * 1000) / 1000;

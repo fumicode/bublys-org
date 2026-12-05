@@ -11,7 +11,9 @@ import { MID_MONTH_SCHEDULE_ID, hasSampleFor } from '@bublys-org/hotel-shift-puz
 /** 開けるものは**バブリが名乗る**（`bubly.ts`）── 単体でも OS の中でも同じ 1 つ */
 import { menuItems } from "../bubly";
 import { MobileNotice } from './MobileNotice';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { DomainRegistry } from '@bublys-org/domain-registry';
+import { MANDARA_ARRANGEMENT_DOMAIN, MandaraSea, type MandaraSeaHandle, type MandaraSeed } from '@bublys-org/bubble-mandara-feature';
 import { useAppDispatch, setLightweightMode } from '@bublys-org/state-management';
 
 BubbleRouteRegistry.registerRoutes(hotelShiftPuzzleBubbleRoutes);
@@ -59,7 +61,60 @@ function LightweightByDefault() {
   return null;
 }
 
+/**
+ * ★ **海は曼荼羅**（`bubble-mandara`）。どの泡も 3×3 の 9 マスを持ち、中心が自分の中身、周りが開いたもの。
+ *   旧い層の海は `?ui=layers` を付ければ今も開ける（見比べ・切り戻し用）。
+ */
+const USE_MANDARA = typeof window === 'undefined' || new URLSearchParams(window.location.search).get('ui') !== 'layers';
+
+/** 世界線に記録する型。曼荼羅の並び（`MandaraWorldLine`）を足す */
+const DOMAIN: DomainRegistry = { ...BUBBLE_ARRANGEMENT_DOMAIN, ...MANDARA_ARRANGEMENT_DOMAIN };
+
+const SCHEDULE_LIST_URL = 'hotel-shift-puzzle/schedules';
+
+/**
+ * はじめの並び。**中心は勤務表の一覧**、そこから開いた勤務表が右、という元の流れのまま。
+ * 例データがあれば、作成途中の勤務表の中に入った状態で始まる（開いた瞬間に「表」が見えている）。
+ */
+const SAMPLE = hasSampleFor(availableStoreFormats);
+const MANDARA_SEEDS: MandaraSeed[] = SAMPLE
+  ? [{ url: scheduleUrl(MID_MONTH_SCHEDULE_ID), cell: 6 }]
+  : [{ url: storeListUrl(), cell: 4 }];
+
+/** 泡の札に出す名前。脇の帯と同じ呼び方にそろえ、あとは種類ごとに言う */
+const TITLE_BY_TYPE: Record<string, string> = {
+  'schedule-list': '勤務表一覧', schedule: '勤務表', 'staff-list': 'スタッフ一覧', staff: 'スタッフ',
+  'store-list': '店舗', 'work-shift-list': '勤務帯', 'constraint-set': '制約', 'constraint-limit': '制約（人数）',
+  'constraint-leader-rule': '責任者ルール', 'constraint-shift-interval-rule': '勤務間隔ルール',
+  'staff-shift-wish': '希望シフト', 'shift-wish-month': '希望シフト（月）', 'shift-wish-list': '希望シフト一覧',
+  'schedule-day': '1日の配置', 'schedule-staff': '出勤スタッフ', 'schedule-review': '見直し',
+  'schedule-violation': '違反', 'schedule-extract': '抜き出し', 'schedule-world-line': '世界線',
+  'schedule-tree': '世界線の木', 'shift-excel': 'Excel', 'world-file': 'ファイル',
+  'schedule-reservation-info': '予約情報',
+};
+const titleOf = (url: string): string | undefined => {
+  const route = BubbleRouteRegistry.matchRoute(url);
+  return (route && TITLE_BY_TYPE[route.type]) ?? menuItems.find((m) => m.url === url)?.label;
+};
+
 export function App() {
+  const [sea, setSea] = useState<MandaraSeaHandle | null>(null);
+  const openUrl = useCallback((url: string) => sea?.open(url), [sea]);
+  const mandara = useMemo(
+    () => (
+      <MandaraSea
+        routes={hotelShiftPuzzleBubbleRoutes}
+        rootUrl={SCHEDULE_LIST_URL}
+        seeds={MANDARA_SEEDS}
+        startIn={SAMPLE ? scheduleUrl(MID_MONTH_SCHEDULE_ID) : undefined}
+        titleOf={titleOf}
+        // アドレスは旧い海と同じ形（/universe@<節>）。戻る・進むで並びが戻る
+        worldLine={{ scopeId: 'hotel-mandara' }}
+        onReady={setSea}
+      />
+    ),
+    [],
+  );
   return (
     <BublyStoreProvider
       persistKey="hotel-shift-puzzle-standalone"
@@ -73,8 +128,9 @@ export function App() {
        */
       initialBubbleUrls={INITIAL_BUBBLE_URLS}
       enableWorldLine
-      domainRegistry={BUBBLE_ARRANGEMENT_DOMAIN}
-      urlBinding={makeSnapshotCodec('universe')}
+      domainRegistry={DOMAIN}
+      // アドレスを書くのは 1 人だけ。曼荼羅のときは曼荼羅の世界線が書く
+      urlBinding={USE_MANDARA ? undefined : makeSnapshotCodec('universe')}
     >
       <SampleWhenEmpty />
       {/* スマホで初めて開いたときに、PC での作成・編集を勧める（MobileNotice の註） */}
@@ -87,6 +143,7 @@ export function App() {
         backdropColor="hsl(20, 40%, 22%)"
         // 岸はいったん切る。縁の近くで離すと思いがけず貼り付いて、初めての人が戸惑う
         isShowreEnabled={false}
+        {...(USE_MANDARA ? { sea: mandara, onOpenUrl: openUrl } : {})}
       />
     </BublyStoreProvider>
   );

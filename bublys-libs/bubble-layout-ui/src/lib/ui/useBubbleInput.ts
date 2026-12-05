@@ -180,6 +180,13 @@ export interface BubbleInputOptions {
    */
   readonly claimDrop?: (info: ClaimDropInfo) => boolean;
   /**
+   * **触っても焦点を寄せない泡か**（一覧の札）。
+   *
+   * ★ 一覧の札を選ぶたびに並びが送られて札が手前へ走ってくるのは、選ぶ手を邪魔する。
+   *   一覧では焦点を動かさず、選んだ札をその場で大きく描く（`draw.ts` の `magnifyId`）。
+   */
+  readonly quietTap?: (id: BubbleId) => boolean;
+  /**
    * ドラッグしている間ずっと、いまの居場所を知らせる（予告を出すため）。
    * 掴んでいないとき・離したあとは `null` が来る。
    */
@@ -642,12 +649,12 @@ export function useBubbleInput(o: BubbleInputOptions): BubbleInput {
     o.onDragInfo?.(null);
     if (!d) {
       // ② 中身を触って、動かさずに離した ＝ 触った。その泡へ視点が寄る（値は1つも書かない）
-      if (t) setWorld(focusOn(world, layout, t.id, rules));
+      if (t && !o.quietTap?.(t.id)) setWorld(focusOn(world, layout, t.id, rules));
       return;
     }
     if (!d.started) {
       // ② ドラッグせずに離した ＝ 触った。その泡へ視点が寄る（値は1つも書かない）
-      if (d.kind === 'bubble') setWorld(focusOn(world, layout, d.id, rules));
+      if (d.kind === 'bubble' && !o.quietTap?.(d.id)) setWorld(focusOn(world, layout, d.id, rules));
       show();
       return;
     }
