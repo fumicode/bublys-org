@@ -10,9 +10,11 @@
  */
 import {
   ConstraintSet,
+  StaffAffinityConstraint,
   type ConstraintSources,
   type DutyType,
   type ScheduleConstraint,
+  type Staff,
   type StaffPeriodShiftWish,
   type WorkShift,
   type WorkingStaffGroup,
@@ -39,6 +41,7 @@ export const buildShiftLookups = (
  *
  * 内部では ConstraintSet.allConstraints(sources) に委譲する。
  * ConstraintSet がまだ読めないときは既定値で空のセットを作り、既定の ON/OFF で返す。
+ * 相性制約はまだ ConstraintConfig に移行していないので、ここで追加する。
  */
 export const scheduleConstraintsOf = (args: {
   constraintSet: ConstraintSet | undefined;
@@ -46,16 +49,23 @@ export const scheduleConstraintsOf = (args: {
   wishByStaff: Map<string, StaffPeriodShiftWish>;
   staffGroup: WorkingStaffGroup | undefined;
   dutyTypes?: readonly DutyType[];
+  globalStaffById?: ReadonlyMap<string, Staff>;
+  staffNameById?: ReadonlyMap<string, string>;
 }): ScheduleConstraint[] => {
-  const { constraintSet, workShifts, wishByStaff, staffGroup, dutyTypes } = args;
+  const { constraintSet, workShifts, wishByStaff, staffGroup, dutyTypes, globalStaffById, staffNameById } = args;
   const set = constraintSet ?? ConstraintSet.empty("fallback");
   const { shiftIdsOf, shiftNameById } = buildShiftLookups(workShifts);
-  return set.allConstraints({
+  const constraints = set.allConstraints({
     shiftIdsOf,
     shiftNameById,
     wishByStaff,
     staffGroup,
     dutyTypes,
   });
+  if (globalStaffById && staffNameById) {
+    constraints.push(
+      new StaffAffinityConstraint(globalStaffById, staffNameById, shiftNameById)
+    );
+  }
+  return constraints;
 };
-
