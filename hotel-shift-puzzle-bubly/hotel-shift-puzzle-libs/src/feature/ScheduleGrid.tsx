@@ -551,6 +551,37 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     [staffList, globalStaffById]
   );
 
+  // 🧲クリック: その人の相性ペア全員を選択に足す（全員入っていれば外す＝トグル）。
+  const selectAffinityStaff = useCallback(
+    (staffId: string) => {
+      const self = globalStaffById.get(staffId);
+      const visible = new Set(staffList.map((s) => s.id));
+      const peerIds = new Set<string>();
+      // 本人が持つ相性の相手
+      if (self) {
+        for (const a of self.affinities) {
+          if (visible.has(a.targetStaffId)) peerIds.add(a.targetStaffId);
+        }
+      }
+      // 他の人が本人を対象に持つ相性
+      for (const [otherId, other] of globalStaffById) {
+        if (otherId === staffId || !visible.has(otherId)) continue;
+        if (other.affinities.some((a) => a.targetStaffId === staffId)) peerIds.add(otherId);
+      }
+      if (peerIds.size === 0) return;
+      // 本人も含めて選択する
+      const ids = [staffId, ...peerIds];
+      setSelectedStaffIds((prev) => {
+        const next = new Set(prev);
+        const allIn = ids.every((id) => next.has(id));
+        if (allIn) ids.forEach((id) => next.delete(id));
+        else ids.forEach((id) => next.add(id));
+        return next;
+      });
+    },
+    [staffList, globalStaffById]
+  );
+
   // 休みのセルに触れたときの説明：その休みがいまの表で何の役目を果たしているか。
   // 置いたときの経緯は保存せず、いまの表（前月の末尾ともひと続き）から読み解く。
   const shiftIdByName = useMemo(
@@ -1096,6 +1127,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           onToggleStaffSelected={toggleStaffSelected}
           onSelectRule={selectRuleStaff}
           onSelectTag={selectTagStaff}
+          onSelectAffinity={selectAffinityStaff}
           minDayOff={constraints?.minMonthlyDayOff}
           maxConsecutiveWorkdays={barConstraintSet.maxConsecutiveWorkdays}
           dayOffTarget={minDayOff}

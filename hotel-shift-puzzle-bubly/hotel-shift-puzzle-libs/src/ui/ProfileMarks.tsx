@@ -10,6 +10,7 @@ type ProfileMarksProps = {
   marks: readonly ProfileMark[];
   onSelectRule?: (staffIds: string[]) => void;
   onSelectTag?: (emoji: string) => void;
+  onSelectAffinity?: (staffId: string) => void;
 };
 
 /**
@@ -20,7 +21,7 @@ type ProfileMarksProps = {
  *   - leader      … 責任者のバッジ（役割ごとの色。押すと関係者を選ぶ）
  *   - dayOffStyle … 休みの形のアイコン
  */
-export const ProfileMarks: FC<ProfileMarksProps> = ({ marks, onSelectRule, onSelectTag }) => (
+export const ProfileMarks: FC<ProfileMarksProps> = ({ marks, onSelectRule, onSelectTag, onSelectAffinity }) => (
   <>
     {marks.map((mark) => {
       switch (mark.kind) {
@@ -59,16 +60,37 @@ export const ProfileMarks: FC<ProfileMarksProps> = ({ marks, onSelectRule, onSel
           return (
             <LeaderMark key={`leader:${mark.ruleKey}`} mark={mark} onSelectRule={onSelectRule} />
           );
-        case "affinity":
-          return (
+        case "affinity": {
+          const affinityClickable = !!onSelectAffinity;
+          const magnet = (
             <span
               key="affinity"
-              className="e-profile-symbol"
-              title={mark.tooltip}
+              className={`e-profile-symbol${affinityClickable ? " is-clickable" : ""}`}
+              title={
+                affinityClickable
+                  ? `${mark.tooltip}（クリックで相性ペアを選択）`
+                  : mark.tooltip
+              }
             >
               🧲
             </span>
           );
+          if (!onSelectAffinity) return <Fragment key="affinity">{magnet}</Fragment>;
+          return (
+            <span
+              key="affinity"
+              style={{ display: "inline-flex" }}
+              role="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectAffinity(mark.staffId);
+              }}
+              onDoubleClick={(e) => e.stopPropagation()}
+            >
+              {magnet}
+            </span>
+          );
+        }
         case "dayOffStyle":
           return (
             <span
@@ -127,12 +149,13 @@ export const ProfileMarkGroups: FC<{
   profile: StaffProfile;
   onSelectRule?: (staffIds: string[]) => void;
   onSelectTag?: (emoji: string) => void;
-}> = ({ profile, onSelectRule, onSelectTag }) => {
+  onSelectAffinity?: (staffId: string) => void;
+}> = ({ profile, onSelectRule, onSelectTag, onSelectAffinity }) => {
   const leaders = profile.leaderMarks;
   const others = profile.marks.filter((m) => m.kind !== "leader");
   return (
     <span className="e-profile-groups">
-      <ProfileMarks marks={others} onSelectRule={onSelectRule} onSelectTag={onSelectTag} />
+      <ProfileMarks marks={others} onSelectRule={onSelectRule} onSelectTag={onSelectTag} onSelectAffinity={onSelectAffinity} />
       {leaders.length > 0 && (
         <span className={`e-leader-stack${leaders.length > 1 ? " is-stacked" : ""}`}>
           <ProfileMarks marks={leaders} onSelectRule={onSelectRule} />

@@ -63,6 +63,8 @@ type StaffScheduleRowProps = {
   onSelectRule?: (staffIds: string[]) => void;
   /** 絵文字タグをクリックしたときに、同じタグの人を選択させるコールバック */
   onSelectTag?: (emoji: string) => void;
+  /** 🧲をクリックしたときに、相性ペアの人を選択させるコールバック */
+  onSelectAffinity?: (staffId: string) => void;
   /** 前月の確定版から引き継いだ★。この人にスコアがあれば名前の横に出す（自動シフトで休みを優先する順） */
   inheritedScores?: readonly StarEntry[];
   /** 名前から開くバブルの URL。省略時はスタッフの正規 URL */
@@ -118,6 +120,7 @@ export const StaffScheduleRow: FC<StaffScheduleRowProps> = ({
   profile,
   onSelectRule,
   onSelectTag,
+  onSelectAffinity,
   inheritedScores,
   staffUrl,
   focused,
@@ -180,7 +183,7 @@ export const StaffScheduleRow: FC<StaffScheduleRowProps> = ({
             <PersonIcon fontSize="small" className="e-staff-icon" />
             <span className="e-staff-name">{staff.name}</span>
             <span className="e-staff-badges">
-              {profile && <ProfileMarkGroups profile={profile} onSelectRule={onSelectRule} onSelectTag={onSelectTag} />}
+              {profile && <ProfileMarkGroups profile={profile} onSelectRule={onSelectRule} onSelectTag={onSelectTag} onSelectAffinity={onSelectAffinity} />}
               {priority && priority.score > 0 && (
                 <span
                   className="e-priority-badge"

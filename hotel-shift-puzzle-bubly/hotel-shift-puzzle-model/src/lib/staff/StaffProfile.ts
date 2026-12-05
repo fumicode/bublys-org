@@ -28,7 +28,7 @@ export type ProfileMark =
   | { kind: "emojiTag"; emoji: string; label?: string }
   | { kind: "leader"; ruleKey: string; label: string; shiftName: string; staffIds: readonly string[] }
   | { kind: "dayOffStyle"; style: DayOffStyle }
-  | { kind: "affinity"; tooltip: string };
+  | { kind: "affinity"; staffId: string; tooltip: string };
 
 export class StaffProfile {
   constructor(readonly marks: readonly ProfileMark[]) {}
@@ -76,7 +76,7 @@ export function staffProfileOf(
       const reason = a.reason ? `（${a.reason}）` : "";
       lines.push(`${kindLabel}: ${name}${reason}`);
     }
-    marks.push({ kind: "affinity", tooltip: `🧲 ${lines.join("、")}` });
+    marks.push({ kind: "affinity", staffId, tooltip: `🧲 ${lines.join("、")}` });
   }
 
   // 責任者（勤務表の制約セットが担当者を決めている）
