@@ -11,7 +11,8 @@ import {
   DailyReservationInfo,
   ConstraintViolation,
   StaffMonthlyShiftWish,
-  type DayOffType,
+  type DutyType,
+  dutyWishKey,
   type ShiftCell,
   type ShiftSuggestion,
   type ScheduleConstraint,
@@ -21,6 +22,10 @@ import {
   type CellValuePreview,
   type StarEntry,
   type StaffProfile,
+  tallyCategories as computeTallyCategories,
+  computeDutyTally,
+  hasTotalColumn as hasTallyTotal,
+  type TallyCategory,
 } from "../domain/index.js";
 import {
   STAFF_COL_WIDTH_COMPACT,
@@ -28,6 +33,7 @@ import {
   PREV_COL_WIDTH,
   OFF_COL_WIDTH,
   EARLY_COL_WIDTH,
+  TALLY_COL_WIDTH,
   EARLY_SHIFT_NAME,
   DEMAND_CELL_KEY_PREFIX,
   requiredCellKey,
@@ -193,8 +199,8 @@ type ScheduleGridViewProps = {
     cell: ShiftCell,
     direction: ApproveDirection
   ) => boolean;
-  /** 休みの種別（行政用）。ドロップダウンのサブメニューに出す */
-  dayOffTypes?: readonly DayOffType[];
+  /** 勤務区分（行政用）。ドロップダウンの候補と希望表示に使う */
+  dutyTypes?: readonly DutyType[];
 };
 
 /**
@@ -269,7 +275,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
   forcedCellOf,
   isDeadCell,
   onApproveForced,
-  dayOffTypes,
+  dutyTypes,
 }) => {
   const days = schedule.workingDays();
 
@@ -310,6 +316,21 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
       ),
     [workShifts]
   );
+
+  // 勤務区分ベースのカテゴリ別集計（行政用）
+  const tallyCats = useMemo<TallyCategory[]>(
+    () => (dutyTypes && dutyTypes.length > 0 ? computeTallyCategories(dutyTypes) : []),
+    [dutyTypes],
+  );
+  const showTallyTotal = useMemo(() => hasTallyTotal(tallyCats), [tallyCats]);
+  const tallyByStaff = useMemo(() => {
+    if (!dutyTypes || dutyTypes.length === 0 || tallyCats.length === 0) return undefined;
+    const staffIds = staffList.map((s) => s.id);
+    const tallies = computeDutyTally(schedule, staffIds, dutyTypes, tallyCats);
+    const m = new Map<string, { byCategory: ReadonlyMap<string, number>; total: number }>();
+    for (const t of tallies) m.set(t.staffId, { byCategory: t.byCategory, total: t.total });
+    return m;
+  }, [schedule, staffList, dutyTypes, tallyCats]);
 
   // 勤務帯名 → id（責任者ルールの担当勤務帯の色を引くため）
   const shiftIdByName = useMemo(() => {
@@ -419,14 +440,14 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     return m;
   }, [workShifts]);
 
-  const dayOffTypeMap = useMemo(() => {
-    if (!dayOffTypes || dayOffTypes.length === 0) return undefined;
-    const m = new Map(dayOffTypes.map((t) => [t.id, t]));
+  const dutyTypeMap = useMemo(() => {
+    if (!dutyTypes || dutyTypes.length === 0) return undefined;
+    const m = new Map(dutyTypes.map((t) => [dutyWishKey(t.id), t]));
     return (key: string) => m.get(key);
-  }, [dayOffTypes]);
+  }, [dutyTypes]);
 
   const getWishEntries = (staffId: string, day: WorkingDay) =>
-    wishEntriesFor(wishByStaff, staffId, day, (name) => shiftByName.get(name), dayOffTypeMap);
+    wishEntriesFor(wishByStaff, staffId, day, (name) => shiftByName.get(name), dutyTypeMap);
 
   // ----- 必要人数 -----
   const [editingRequired, setEditingRequired] = useState<EditingRequired | null>(null);
@@ -453,6 +474,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     staffList,
     days,
     shiftOptions,
+    dutyTypes: dutyTypes as DutyType[] | undefined,
     onChangeCells,
     selection,
     onSelectionChange,
@@ -485,11 +507,20 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
   const editingCell = kb.editing && kb.selection?.kind === "staff" ? kb.selection : null;
   const previewByOption = useMemo(() => {
     if (!editingCell || !constraints) return new Map<string, CellValuePreview>();
-    const cells: ShiftCell[] = [
-      ...shiftOptions.map((w): ShiftCell => ({ kind: "work", shiftId: w.id })),
-      { kind: "day-off" },
-      { kind: "undecided" },
-    ];
+    const cells: ShiftCell[] = dutyTypes && dutyTypes.length > 0
+      ? [
+          ...dutyTypes.map((dt): ShiftCell =>
+            dt.present
+              ? { kind: "work", shiftId: dt.id }
+              : { kind: "day-off", reason: dt.shortName }
+          ),
+          { kind: "undecided" },
+        ]
+      : [
+          ...shiftOptions.map((w): ShiftCell => ({ kind: "work", shiftId: w.id })),
+          { kind: "day-off" },
+          { kind: "undecided" },
+        ];
     const previews = previewCellValues(
       schedule,
       constraints,
@@ -499,7 +530,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     );
     return new Map(previews.map((p) => [optionKeyOf(p.cell), p]));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- セルは staffId と日で同定する
-  }, [editingCell?.staffId, editingCell?.day.key, constraints, schedule, shiftOptions]);
+  }, [editingCell?.staffId, editingCell?.day.key, constraints, schedule, shiftOptions, dutyTypes]);
   const optionFaceFor = (s: ShiftSuggestion): ShiftOptionFace => {
     const cell = suggestionToCell(s);
     if (!editingCell) {
@@ -538,9 +569,15 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
   const precedingCols =
     precedingDays.length > 0 ? `repeat(${precedingDays.length}, ${PREV_COL_WIDTH}px) ` : "";
   const staffCol = compact ? `${STAFF_COL_WIDTH_COMPACT}px` : "max-content";
-  const gridTemplateColumns = `${staffCol} ${precedingCols}repeat(${days.length}, ${DAY_COL_WIDTH}px) ${OFF_COL_WIDTH}px ${EARLY_COL_WIDTH}px`;
-  // スタッフ列の右から、前月の列＋日列＋休＋早までを覆う span（部署セパレータ・予約トグル帯）
-  const daysThroughSummarySpan = `2 / ${precedingDays.length + days.length + 4}`;
+  const hasGovTally = tallyCats.length > 0;
+  const tallyTotalCols = showTallyTotal ? 1 : 0;
+  const rightCols = hasGovTally
+    ? `repeat(${tallyCats.length + tallyTotalCols}, ${TALLY_COL_WIDTH}px)`
+    : `${OFF_COL_WIDTH}px ${EARLY_COL_WIDTH}px`;
+  const gridTemplateColumns = `${staffCol} ${precedingCols}repeat(${days.length}, ${DAY_COL_WIDTH}px) ${rightCols}`;
+  // スタッフ列の右から、前月の列＋日列＋右端列を覆う span（部署セパレータ・予約トグル帯）
+  const rightColCount = hasGovTally ? tallyCats.length + tallyTotalCols : 2;
+  const daysThroughSummarySpan = `2 / ${precedingDays.length + days.length + 2 + rightColCount}`;
 
   // 部署グルーピング時は department ヘッダー行を挿入してスタッフ行を並べる
   const renderStaffRows = () => {
@@ -579,6 +616,10 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
           dayOffReasonOf={dayOffReasonOf}
           forcedCellOf={forcedCellOf}
           isDeadCell={isDeadCell}
+          tallyCounts={tallyByStaff?.get(staff.id)?.byCategory}
+          tallyTotal={tallyByStaff?.get(staff.id)?.total}
+          tallyCategories={tallyCats.length > 0 ? tallyCats : undefined}
+          showTallyTotal={showTallyTotal}
         />
       ));
     }
@@ -630,6 +671,10 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
           dayOffReasonOf={dayOffReasonOf}
           forcedCellOf={forcedCellOf}
           isDeadCell={isDeadCell}
+          tallyCounts={tallyByStaff?.get(staff.id)?.byCategory}
+          tallyTotal={tallyByStaff?.get(staff.id)?.total}
+          tallyCategories={tallyCats.length > 0 ? tallyCats : undefined}
+          showTallyTotal={showTallyTotal}
         />
       )),
     ]);
@@ -658,8 +703,8 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
       >
         {/* 予約情報（中/夕/泊・備考・婚礼）を日付ヘッダの「上」に読み取り専用で出す。
             嵩張るので折りたためるようにする。入力は専用バブルで行う（reservationInfoUrl を
-            渡すとダブルクリックで開く）。 */}
-        {reservationInfoUrl && (
+            渡すとダブルクリックで開く）。行政版（hasGovTally）では不要。 */}
+        {reservationInfoUrl && !hasGovTally && (
           <>
             <div
               className="e-res-toggle"
@@ -682,6 +727,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
                 precedingCount={precedingDays.length}
                 reservationInfo={reservationInfo}
                 reservationInfoUrl={reservationInfoUrl}
+                tallyColumnCount={tallyCats.length}
               />
             )}
           </>
@@ -750,12 +796,29 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
             </div>
           );
         })}
-        <div className="e-off-head" title="月間の休み日数">
-          休
-        </div>
-        <div className="e-early-head" title="月間の早番日数">
-          早
-        </div>
+        {hasGovTally ? (
+          <>
+            {tallyCats.map((cat) => (
+              <div key={`tally-h:${cat.name}`} className="e-tally-head" title={`月間の${cat.name}`}>
+                {cat.name}
+              </div>
+            ))}
+            {showTallyTotal && (
+              <div className="e-tally-head is-total" title="月間休暇日数の計（週＋祝・代）">
+                計
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="e-off-head" title="月間の休み日数">
+              休
+            </div>
+            <div className="e-early-head" title="月間の早番日数">
+              早
+            </div>
+          </>
+        )}
 
         {/* スタッフ行（部署グルーピングあり/なし） */}
         {renderStaffRows()}
@@ -783,6 +846,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
             // 減光するのは責任者ロール行だけ。フォーカス中のルールの行を残して他ロール行を退かせる。
             // 人数の行（必要人数・休み）はどのロールを見ているときも充足を読み取る土台なので減光しない。
             dimmed={focusActive && !!row.ruleKey && !focusedRuleKeys.has(row.ruleKey)}
+            trailingSpan={rightColCount}
             onPressCell={kb.pressCell}
             isInRange={kb.isInRange}
             onEditRequired={(params) => {
@@ -823,7 +887,6 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
         activeIndex={kb.activeIndex}
         onPick={kb.applySuggestion}
         faceOf={optionFaceFor}
-        dayOffTypes={dayOffTypes}
       />
     </StyledWrap>
   );

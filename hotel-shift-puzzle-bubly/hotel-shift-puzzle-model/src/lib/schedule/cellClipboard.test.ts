@@ -1,4 +1,5 @@
 import {
+  cellText,
   cellsToText,
   copyCell,
   describeSkipped,
@@ -10,6 +11,7 @@ import {
 import type { ShiftCell } from "./MonthlyStaffSchedule.js";
 import { WorkShift, createDefaultWorkShifts } from "./WorkShift.js";
 import { WorkingDay } from "./WorkingDay.js";
+import { DutyType } from "./DutyType.js";
 
 /**
  * セルのコピー・貼り付け（#166）。
@@ -125,6 +127,44 @@ describe("cellClipboard（勤務表のセルのコピー・貼り付け）", () 
       expect(plan.skipped["no-shift"]).toBe(1);
     });
 
+  });
+
+  describe("cellText（DutyType 対応）", () => {
+    const govDutyTypes = [
+      DutyType.of("dt-day", "日勤", "日", { present: true, tallyContributions: [] }),
+      DutyType.of("dt-weekly", "週休", "週", { present: false, tallyContributions: [{ category: "週", weight: 1.0 }] }),
+      DutyType.of("dt-annual", "年休", "年休", { present: false, tallyContributions: [{ category: "年休", weight: 1.0, countsTowardTotal: false }] }),
+    ];
+
+    it("出勤セルは DutyType.shortName を返す", () => {
+      const cell: ShiftCell = { kind: "work", shiftId: "dt-day" };
+      expect(cellText(cell, shifts, govDutyTypes)).toBe("日");
+    });
+
+    it("休みセルは reason を返す（reason あり）", () => {
+      const cell: ShiftCell = { kind: "day-off", reason: "週" };
+      expect(cellText(cell, shifts, govDutyTypes)).toBe("週");
+    });
+
+    it("休みセルは reason なしなら「休」を返す", () => {
+      const cell: ShiftCell = { kind: "day-off" };
+      expect(cellText(cell, shifts, govDutyTypes)).toBe("休");
+    });
+
+    it("未定は空文字", () => {
+      const cell: ShiftCell = { kind: "undecided" };
+      expect(cellText(cell, shifts, govDutyTypes)).toBe("");
+    });
+
+    it("DutyType に無い shiftId はホテル版と同じフォールバック", () => {
+      const cell: ShiftCell = { kind: "work", shiftId: "early" };
+      expect(cellText(cell, shifts, govDutyTypes)).toBe("7");
+    });
+
+    it("dutyTypes なしの場合はホテル版と同じ動作", () => {
+      expect(cellText({ kind: "work", shiftId: "early" }, shifts)).toBe("7");
+      expect(cellText({ kind: "day-off" }, shifts)).toBe("休");
+    });
   });
 
   it("貼れなかった件数を、理由ごとに知らせる", () => {

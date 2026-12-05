@@ -17,6 +17,7 @@ import {
   StaffMonthlyShiftWish,
   ConstraintSet,
   ConfirmedSchedule,
+  DutyTypeSet,
   type SchedulePeriod,
   fulfillWishesStep,
   makeSatisfyLeaderRulesStep,
@@ -29,7 +30,6 @@ import {
   type AutoShiftStep,
   type ScheduleRepair,
   type ShiftCell,
-  createGovernmentDayOffTypeSet,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { useAppStore } from "@bublys-org/state-management";
 import { ScheduleGridView } from "../ui/ScheduleGridView.js";
@@ -49,7 +49,7 @@ import {
   useObjectRepo,
   useIsAbsent,
 } from "../objects/repository.js";
-import { commitCandidates, localScopeId } from "../objects/commit.js";
+import { runCandidateBranches, growScope, localScopeId } from "../objects/commit.js";
 import {
   autoShiftLimitsOf,
   dayOffStyleResolver,
@@ -89,6 +89,7 @@ import {
 } from "./recordScheduleEdit.js";
 import {
   WORKSHIFT_SET_TYPE,
+  DUTY_TYPE_SET_TYPE,
   SCHEDULE_TYPE,
   WORKING_STAFF_GROUP_TYPE,
   SCHEDULE_RESERVATION_INFO_TYPE,
@@ -168,8 +169,6 @@ type ScheduleGridProps = {
   onOpenReview?: () => void;
   /** 前月の振り返りバブルの URL を作る（前月の勤務表IDを渡す）。引き継ぎ欄から開く */
   precedingReviewUrl?: (scheduleId: string) => string;
-  /** 休みの種別（行政用）。ドロップダウンのサブメニューに出す */
-  dayOffTypes?: readonly import("@bublys-org/hotel-shift-puzzle-model").DayOffType[];
 };
 
 /** 新しい責任者ルールの一意キーを生成する。 */
@@ -198,7 +197,6 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   reviewUrl,
   onOpenReview,
   precedingReviewUrl,
-  dayOffTypes,
 }) => {
   const store = useAppStore();
   const { scope } = useScheduleHistory();
@@ -237,12 +235,9 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   // storeId は人に見せない。見せるのは店舗の名前（記録が無ければ ID のまま）
   const resolvedStore = useStore(schedule?.storeId);
   const storeName = resolvedStore?.name ?? "";
-  const resolvedDayOffTypes = useMemo(
-    () => dayOffTypes ?? (resolvedStore?.format.id === "government"
-      ? createGovernmentDayOffTypeSet("").types
-      : undefined),
-    [dayOffTypes, resolvedStore?.format.id]
-  );
+  // この勤務表の勤務区分セット（行政版で使う。DutyTypeSet から希望表示・ドロップダウンを導出）
+  const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, scheduleId);
+  const dutyTypes = useMemo(() => dutyTypeSet?.types, [dutyTypeSet]);
 
   // ----- 部署フィルタ / グルーピング状態 -----
   const [groupByDept, setGroupByDept] = useState(false);
@@ -384,8 +379,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   // 自動シフトも同じリストを使う（置くたびに、これに新しい違反が出ないかを見る）。
   const allConstraints = useMemo(
     () =>
-      scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup }),
-    [workShifts, constraints, wishByStaff, staffGroup]
+      scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, dutyTypes }),
+    [workShifts, constraints, wishByStaff, staffGroup, dutyTypes]
   );
 
   /**
@@ -604,6 +599,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     store,
     schedule,
     workShifts,
+    dutyTypes,
     onMessage: setAutoMessage,
   });
 
@@ -678,54 +674,64 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
       subsetStaff,
       priorityStars
     );
-    const runOn = (sched: MonthlyStaffSchedule, step: AutoShiftStep) =>
-      runAutoShiftStep(step, {
-        schedule: sched,
-        staffList: prioritizedStaff,
-        workShifts,
-        wishByStaff,
-        staffGroup,
-        // handleRunStep と同じく制約リストと休みの目標を丸ごと渡す。渡さないと、
-        // 完成案が勤務表の制約（連勤・遅番明け…）に違反する
-        constraints: allConstraints,
-        ...limits,
-      }).schedule;
-    const buildCandidate = (phase: number): MonthlyStaffSchedule => {
-      let s = schedule;
-      s = runOn(s, fulfillWishesStep);
+    const scopeId = localScopeId(SCHEDULE_TYPE, scheduleId);
+    const STEP_COUNT = 4;
 
-      // ambiguousLeaderSlots が要るので runOn（.scheduleだけ取り出す）は使わず直接呼ぶ
-      const leaderFill = runAutoShiftStep(
-        makeSatisfyLeaderRulesStep(relevantRules, leaderRules),
-        {
-          schedule: s,
-          staffList: prioritizedStaff,
-          workShifts,
-          wishByStaff,
-          staffGroup,
-          constraints: allConstraints,
-          ...limits,
-        }
-      );
-      s = leaderFill.schedule;
-
-      s = runOn(
-        s,
-        makeResolveAmbiguousLeaderSlotsStep(leaderFill.ambiguousLeaderSlots ?? [], { phase })
-      );
-      s = runOn(s, makeMinDayOffStep(minDayOff, { maxPerDay, phase }));
-      return s;
+    const makeOnPlace = (commandGroupId: string, stepIndex: number, stepLabel: string) => {
+      let first = true;
+      return (sched: MonthlyStaffSchedule) => {
+        growScope(store, scopeId, { save: [{ type: SCHEDULE_TYPE, obj: sched }] }, {
+          commandGroupId,
+          commandStepIndex: stepIndex,
+          commandStepCount: STEP_COUNT,
+          ...(first ? { intentLabel: stepLabel } : {}),
+        });
+        first = false;
+      };
     };
-    const candidates = Array.from({ length: DAY_OFF_CANDIDATE_COUNT }, (_, i) => ({
-      obj: buildCandidate(i),
-      label: `案${i + 1}`,
-    }));
-    commitCandidates(
+
+    const commonParams = {
+      staffList: prioritizedStaff,
+      workShifts,
+      wishByStaff,
+      staffGroup,
+      constraints: allConstraints,
+      ...limits,
+    };
+
+    runCandidateBranches(
       store,
-      localScopeId(SCHEDULE_TYPE, scheduleId),
+      scopeId,
       SCHEDULE_TYPE,
       schedule,
-      candidates
+      DAY_OFF_CANDIDATE_COUNT,
+      (phase, commandGroupId) => {
+        let s = schedule;
+
+        s = runAutoShiftStep(fulfillWishesStep, {
+          ...commonParams, schedule: s, onPlace: makeOnPlace(commandGroupId, 0, fulfillWishesStep.label),
+        }).schedule;
+
+        const satisfyStep = makeSatisfyLeaderRulesStep(relevantRules, leaderRules);
+        const leaderFill = runAutoShiftStep(satisfyStep, {
+          ...commonParams, schedule: s, onPlace: makeOnPlace(commandGroupId, 1, satisfyStep.label),
+        });
+        s = leaderFill.schedule;
+
+        const dayOffStep = makeMinDayOffStep(minDayOff, { maxPerDay, phase });
+        s = runAutoShiftStep(dayOffStep, {
+          ...commonParams, schedule: s, onPlace: makeOnPlace(commandGroupId, 2, dayOffStep.label),
+        }).schedule;
+
+        const resolveStep = makeResolveAmbiguousLeaderSlotsStep(
+          leaderFill.ambiguousLeaderSlots ?? [], { phase }
+        );
+        s = runAutoShiftStep(resolveStep, {
+          ...commonParams, schedule: s, onPlace: makeOnPlace(commandGroupId, 3, resolveStep.label),
+        }).schedule;
+
+        return `案${phase + 1}`;
+      }
     );
     // 完成案は「月◯日休む」まで入れるので、並び順が休みの優先に効いている
     setAutoMessage(
@@ -790,6 +796,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
       workShifts,
       wishByStaff: wishByStaffForApex,
       staffGroup,
+      dutyTypes,
     });
 
     const draft = buildReview({
@@ -1084,7 +1091,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           forcedCellOf={forcedCellOf}
           isDeadCell={isDeadCell}
           onApproveForced={handleApproveForced}
-          dayOffTypes={resolvedDayOffTypes}
+          dutyTypes={dutyTypes}
         />
       </div>
 

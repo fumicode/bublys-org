@@ -42,6 +42,8 @@ type ReservationInfoRowsProps = {
   reservationInfo?: DailyReservationInfo;
   /** 予約・稼働情報の編集バブル URL。ダブルクリックで開く（無ければ開けない） */
   reservationInfoUrl?: string;
+  /** タリー列の数（休・早の後にフィラーを追加する） */
+  tallyColumnCount?: number;
 };
 
 /**
@@ -53,6 +55,7 @@ export const ReservationInfoRows: FC<ReservationInfoRowsProps> = ({
   precedingCount = 0,
   reservationInfo,
   reservationInfoUrl,
+  tallyColumnCount = 0,
 }) => {
   const { openBubble } = useContext(BubblesContext);
   const currentBubbleId = useContext(CurrentBubbleContext);
@@ -110,6 +113,9 @@ export const ReservationInfoRows: FC<ReservationInfoRowsProps> = ({
 
           <div className="e-res-filler" />
           <div className="e-res-early-filler" />
+          {tallyColumnCount > 0 && (
+            <div className="e-res-early-filler" style={{ gridColumn: `span ${tallyColumnCount}` }} />
+          )}
         </Fragment>
       ))}
     </>

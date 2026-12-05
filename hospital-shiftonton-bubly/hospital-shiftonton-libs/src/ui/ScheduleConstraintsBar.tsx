@@ -1,0 +1,405 @@
+'use client';
+
+/**
+ * ScheduleConstraintsBar — 勤務表に効く制約を「動的アイコン」で並べるバー。
+ *
+ * 制約を向きで3グループに分けて表示する:
+ *   - 稼働日ごと（縦↕）: 責任者ルール（早責/予責/夜責）＋ 休み上限（1日 N 人まで）
+ *   - 人ごと（横↔）    : 休日（月 N 日以上）＋ 連勤（N 連勤まで）＋ 勤務間インターバル（遅番明け）
+ *   - 全体             : 希望（できるだけ希望に沿う）
+ *
+ * 責任者アイコンは、スタッフ名右の責任者の記号（ProfileMarks）と同じく、単クリックで
+ * その関係者を選択してフォーカス/解決モードに入る（onSelectRule）。ダブルクリックでは
+ * ObjectView 経由で schedule-leader-rule バブルを開く（既存動作を維持）。
+ */
+import { FC, Fragment, ReactNode } from "react";
+import styled from "styled-components";
+import { ObjectView } from "@bublys-org/bubbles-ui";
+import {
+  SCHEDULE_LEADER_RULE_VIEW_TYPE,
+  CONSTRAINT_LIMIT_VIEW_TYPE,
+  SHIFT_INTERVAL_RULE_VIEW_TYPE,
+  SHIFT_PAIRING_RULE_VIEW_TYPE,
+  SHIFT_COMPOSITION_RULE_VIEW_TYPE,
+} from "./viewObjectTypes.js";
+import { ShiftIntervalRule, ShiftLeaderRule, ShiftPairingRule, ShiftCompositionRule, ConstraintSet } from "../domain/index.js";
+import { leaderRoleColor } from "./leaderRoleColors.js";
+import { SHIFT_BG, SHIFT_FG } from "./schedule-grid/constants.js";
+import { IconColor, IconFrame, IconCaption } from "./constraint-icons/common.js";
+import { LeaderConstraintIcon } from "./constraint-icons/LeaderConstraintIcon.js";
+import {
+  limitSpecsIn,
+  type LimitGroup,
+  type LimitSpec,
+} from "./constraint-icons/limitSpecs.js";
+import { ShiftIntervalIcon } from "./constraint-icons/ShiftIntervalIcon.js";
+import { ShiftPairingIcon } from "./constraint-icons/ShiftPairingIcon.js";
+
+type ScheduleConstraintsBarProps = {
+  /**
+   * 描く対象の制約セット。**バーが出すものは全部ここから出る**
+   * （責任者ルール・勤務間インターバル・連勤・休日・休み上限・希望）。
+   * 値をばらして渡していた頃は、呼び出し側が `?? 5` のような既定を書き直していて、
+   * モデルの既定と二重になっていた。
+   */
+  constraintSet: ConstraintSet;
+  /**
+   * スタッフID → 表示名（tooltip 用）。
+   * 担当者は勤務表ごとに決まる（名簿は勤務表が生まれるときに焼き付く）ので、
+   * グローバルの制約セットを描くときは渡さない。渡さなければ ID をそのまま出す。
+   */
+  nameOf?: (staffId: string) => string;
+  /** 担当勤務帯名 → 色（アイコンの流れを勤務帯色で塗る）。未解決は既定グレー。 */
+  shiftColorOf?: (shiftName: string) => IconColor;
+  /** 責任者アイコンの単クリック: その関係者を選択（フォーカス/解決モード）。 */
+  onSelectRule?: (staffIds: string[]) => void;
+  /** 現在フォーカス中（選択中）のスタッフID。ルールの関係者が全員含まれればそのアイコンを強調する。 */
+  selectedStaffIds?: Set<string>;
+  /**
+   * 制約1つぶんのバブル URL を作る。渡すとどのアイコンもダブルクリックで開く。
+   *
+   * URL の形は app 層の関心事なので、libs は「どの種類の何番か」だけを言う
+   * （"leader-rules" のような URL の断片もここには書かない）。
+   * 制約が増えても prop は増えない。
+   */
+  bubbleUrlOf?: (
+    kind: "leaderRule" | "shiftInterval" | "shiftPairing" | "limit" | "compositionRule",
+    key: string
+  ) => string;
+  /** 責任者ルールを新規追加する。渡すと「＋」が出る。 */
+  onAddRule?: () => void;
+};
+
+const DEFAULT_SHIFT_COLOR: IconColor = { bg: "#eceff1", fg: "#455a64" };
+
+/** 勤務帯ID から色を引く（早番＝青 …）。ScheduleGrid から shiftColorOf 経由で使う。 */
+export const shiftColorById = (shiftId: string | undefined): IconColor => ({
+  bg: (shiftId && SHIFT_BG[shiftId]) || DEFAULT_SHIFT_COLOR.bg,
+  fg: (shiftId && SHIFT_FG[shiftId]) || DEFAULT_SHIFT_COLOR.fg,
+});
+
+/**
+ * 勤務帯の並びから `shiftColorOf`（担当勤務帯名 → 色）を作る。
+ *
+ * 責任者ルールが持つのは勤務帯の**名前**だけなので、色を引くには名前→ID の解決が要る。
+ * 同じ名前の勤務帯が時刻違いで複数あるときは**先頭（開始時刻昇順の最初）を代表**にする。
+ * 色の真実（SHIFT_BG / SHIFT_FG）がこのファイルにあるので、解決もここに置く
+ * （呼び出し側で書き写すと、勤務表とグローバルで色が食い違いうる）。
+ */
+export const shiftColorOfNames = (
+  shifts: readonly { id: string; name: string }[]
+): ((shiftName: string) => IconColor) => {
+  const idByName = new Map<string, string>();
+  for (const w of shifts) if (!idByName.has(w.name)) idByName.set(w.name, w.id);
+  return (shiftName: string) => shiftColorById(idByName.get(shiftName));
+};
+
+export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
+  constraintSet,
+  nameOf,
+  shiftColorOf,
+  onSelectRule,
+  selectedStaffIds,
+  bubbleUrlOf,
+  onAddRule,
+}) => {
+  /**
+   * アイコンを「開けるもの」にする。URL を作れないときは素の図のまま返す。
+   * 包み方を3種で分けないのが要点（開くものと開かないものの非対称を作らない）。
+   */
+  const openable = (
+    frame: ReactNode,
+    kind: "leaderRule" | "shiftInterval" | "shiftPairing" | "limit" | "compositionRule",
+    key: string,
+    type: string,
+    label: string
+  ): ReactNode => {
+    const url = bubbleUrlOf?.(kind, key);
+    return url ? (
+      <ObjectView
+        key={key}
+        type={type}
+        url={url}
+        label={label}
+        openingPosition="origin-side"
+      >
+        {frame}
+      </ObjectView>
+    ) : (
+      <Fragment key={key}>{frame}</Fragment>
+    );
+  };
+
+  // 責任者アイコン1つ（単クリック=選択 / ダブルクリック=図バブル）
+  const renderLeader = (rule: ShiftLeaderRule): ReactNode => {
+    const color = shiftColorOf?.(rule.shiftName) ?? DEFAULT_SHIFT_COLOR;
+    const chip = leaderRoleColor(rule.key);
+    const who =
+      rule.leaderStaffIds.length > 0
+        ? rule.leaderStaffIds.map((id) => nameOf?.(id) ?? id).join("・")
+        : "（該当者なし）";
+    const quota =
+      rule.minCount <= 1 ? "のうちいずれか1人" : `のうち最低${rule.minCount}人`;
+    const title = `${rule.label}: ${rule.shiftName}に ${who} ${quota}`;
+
+    // この制約にフォーカス中か＝関係者が全員いま選択されている（selectRuleStaff の判定と同じ）。
+    const focused =
+      rule.leaderStaffIds.length > 0 &&
+      !!selectedStaffIds &&
+      rule.leaderStaffIds.every((id) => selectedStaffIds.has(id));
+
+    const frame = (
+      <IconFrame
+        className={`${onSelectRule ? "is-clickable" : ""}${focused ? " is-focused" : ""}`}
+        style={{ ["--focus" as string]: chip.fg }}
+        title={title}
+        role={onSelectRule ? "button" : undefined}
+        onClick={
+          onSelectRule
+            ? (e) => {
+                e.stopPropagation();
+                onSelectRule(rule.leaderStaffIds);
+              }
+            : undefined
+        }
+      >
+        <LeaderConstraintIcon
+          count={rule.leaderStaffIds.length}
+          minCount={rule.minCount}
+          color={color}
+        />
+        <IconCaption
+          style={
+            focused
+              ? {
+                  color: chip.fg,
+                  fontWeight: 700,
+                  background: chip.bg,
+                  border: `1px solid ${chip.border}`,
+                  borderRadius: 4,
+                  padding: "0 5px",
+                }
+              : { color: chip.fg, fontWeight: 700 }
+          }
+        >
+          {rule.label}
+        </IconCaption>
+      </IconFrame>
+    );
+
+    // ダブルクリックで図バブルを開く（ObjectView）。単クリックの選択は内側で stopPropagation 済み。
+    return openable(frame, "leaderRule", rule.key, SCHEDULE_LEADER_RULE_VIEW_TYPE, rule.label);
+  };
+
+  // 勤務間インターバルのアイコン1つ（ダブルクリック=図バブル）。
+  // ルール自身が describe() で自己記述するので、ツールチップも表示もそこから導く
+  // （同じ文をここで書き直さない）。
+  const renderInterval = (rule: ShiftIntervalRule): ReactNode => {
+    const frame = (
+      <IconFrame
+        className={bubbleUrlOf ? "is-clickable" : ""}
+        title={`${rule.describe()}${bubbleUrlOf ? "（ダブルクリックで詳細）" : ""}`}
+      >
+        <ShiftIntervalIcon
+          fromShiftName={rule.fromShiftName}
+          forbiddenShiftNames={rule.forbiddenNextShiftNames}
+          restHours={rule.minRestHours}
+          colorOf={(name) => shiftColorOf?.(name) ?? DEFAULT_SHIFT_COLOR}
+        />
+        <IconCaption>{rule.label}</IconCaption>
+      </IconFrame>
+    );
+
+    return openable(
+      frame,
+      "shiftInterval",
+      rule.key,
+      SHIFT_INTERVAL_RULE_VIEW_TYPE,
+      rule.label
+    );
+  };
+
+  // 必須シーケンスのアイコン1つ（ダブルクリック=図バブル）。
+  const renderPairing = (rule: ShiftPairingRule): ReactNode => {
+    const frame = (
+      <IconFrame
+        className={bubbleUrlOf ? "is-clickable" : ""}
+        title={`${rule.describe()}${bubbleUrlOf ? "（ダブルクリックで詳細）" : ""}`}
+      >
+        <ShiftPairingIcon
+          pairs={rule.pairs}
+          colorOf={(name) => shiftColorOf?.(name) ?? DEFAULT_SHIFT_COLOR}
+        />
+        <IconCaption>{rule.label}</IconCaption>
+      </IconFrame>
+    );
+
+    return openable(
+      frame,
+      "shiftPairing",
+      rule.key,
+      SHIFT_PAIRING_RULE_VIEW_TYPE,
+      rule.label
+    );
+  };
+
+  // 勤務帯構成ルールのアイコン1つ（カテゴリ＋タグ条件を表示）。
+  const renderComposition = (rule: ShiftCompositionRule): ReactNode => {
+    const reqText = rule.requirements.map((r) => {
+      const min = r.minCount ?? 1;
+      return min <= 1 ? `${r.tag}が1人以上` : `${r.tag}が最低${min}人`;
+    }).join("・");
+    const title = `${rule.tallyCategory}帯に${reqText}${bubbleUrlOf ? "（ダブルクリックで詳細）" : ""}`;
+
+    const tagLabels = rule.requirements.map((r) => {
+      const min = r.minCount ?? 1;
+      return `${r.tag}≥${min}`;
+    }).join(" ");
+
+    const frame = (
+      <IconFrame
+        className={bubbleUrlOf ? "is-clickable" : ""}
+        title={title}
+      >
+        <svg className="e-icon-svg" width={80} height={80} viewBox="0 0 80 80" aria-hidden>
+          <rect x={8} y={12} width={64} height={56} rx={8} fill="#eceff1" stroke="#90a4ae" strokeWidth={1.2} />
+          <text x={40} y={34} fontSize="11" fontWeight="700" fill="#455a64" textAnchor="middle">
+            {rule.tallyCategory}
+          </text>
+          <text x={40} y={52} fontSize="8" fontWeight="600" fill="#607d8b" textAnchor="middle">
+            {tagLabels}
+          </text>
+        </svg>
+        <IconCaption>{rule.label}</IconCaption>
+      </IconFrame>
+    );
+
+    return openable(frame, "compositionRule", rule.key, SHIFT_COMPOSITION_RULE_VIEW_TYPE, rule.label);
+  };
+
+  // 数と真偽で言い切れる制約（連勤・休日・休み上限・希望）。
+  // 描き方も文言も limitSpecs の1行から出るので、ここには制約ごとの分岐が無い。
+  const renderLimit = (spec: LimitSpec): ReactNode => {
+    const value = spec.read(constraintSet);
+    const frame = (
+      <IconFrame
+        className={bubbleUrlOf ? "is-clickable" : ""}
+        title={`${spec.describe(value)}${bubbleUrlOf ? "（ダブルクリックで詳細）" : ""}`}
+      >
+        {spec.render(value)}
+        <IconCaption>{spec.caption}</IconCaption>
+      </IconFrame>
+    );
+    return openable(frame, "limit", spec.key, CONSTRAINT_LIMIT_VIEW_TYPE, spec.caption);
+  };
+
+  const leaderRules = constraintSet.leaderRules;
+  const compositionRules = constraintSet.compositionRules;
+  const intervalRules = constraintSet.shiftIntervalRules;
+  const pairingRules = constraintSet.shiftPairingRules;
+
+  const renderLimits = (group: LimitGroup): ReactNode[] =>
+    limitSpecsIn(group).map(renderLimit);
+
+  return (
+    <StyledBar>
+      {/* 稼働日ごと（縦） */}
+      <div className="e-group">
+        <span className="e-group-label">稼働日ごと<span className="e-axis">↕</span></span>
+        <div className="e-icons">
+          {leaderRules.map(renderLeader)}
+          {compositionRules.map(renderComposition)}
+          {renderLimits("per-day")}
+          {onAddRule && (
+            <button
+              type="button"
+              className="e-add-rule"
+              onClick={onAddRule}
+              title="責任者ルールを追加"
+            >
+              ＋
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* 人ごと（横） */}
+      <div className="e-group">
+        <span className="e-group-label">人ごと<span className="e-axis">↔</span></span>
+        <div className="e-icons">
+          {renderLimits("per-person")}
+          {intervalRules.map(renderInterval)}
+          {pairingRules.map(renderPairing)}
+        </div>
+      </div>
+
+      {/* 全体 */}
+      <div className="e-group">
+        <span className="e-group-label">全体</span>
+        <div className="e-icons">
+          {renderLimits("whole")}
+        </div>
+      </div>
+    </StyledBar>
+  );
+};
+
+const StyledBar = styled.div`
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  padding: 8px 10px;
+  background: #fafafa;
+  border: 1px solid #eceff1;
+  border-radius: 8px;
+
+  .e-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    /* グループ間の仕切り */
+    &:not(:last-child) {
+      padding-right: 10px;
+      border-right: 1px dashed #dfe4e7;
+    }
+  }
+
+  .e-group-label {
+    font-size: 0.72em;
+    font-weight: 700;
+    color: #607d8b;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .e-axis {
+    color: #90a4ae;
+    font-size: 1.1em;
+  }
+
+  .e-icons {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* 責任者ルール追加ボタン */
+  .e-add-rule {
+    align-self: center;
+    width: 32px;
+    height: 32px;
+    border: 1px dashed #b0bec5;
+    border-radius: 8px;
+    background: #fff;
+    color: #546e7a;
+    font-size: 1.1em;
+    cursor: pointer;
+    &:hover {
+      background: #eceff1;
+      border-color: #78909c;
+      color: #37474f;
+    }
+  }
+`;

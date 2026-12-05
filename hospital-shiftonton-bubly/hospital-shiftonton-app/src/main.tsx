@@ -1,11 +1,13 @@
+import 'modern-normalize';
 import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
+import * as ReactDOM from 'react-dom/client';
+import App from './app/app';
 
-function App() {
-  return <p>シフトントン（病院版） — 準備中</p>;
-}
+const root = ReactDOM.createRoot(
+  document.getElementById('root') as HTMLElement
+);
 
-createRoot(document.getElementById('root')!).render(
+root.render(
   <StrictMode>
     <App />
   </StrictMode>

@@ -205,6 +205,15 @@
       "path": "./koyomi-bubly/koyomi-app"
     },
     {
+      "path": "./hospital-shiftonton-bubly/hospital-shiftonton-electron"
+    },
+    {
+      "path": "./hospital-shiftonton-bubly/hospital-shiftonton-model"
+    },
+    {
+      "path": "./hospital-shiftonton-bubly/hospital-shiftonton-libs"
+    },
+    {
       "path": "./hospital-shiftonton-bubly/hospital-shiftonton-app"
     }
   ]

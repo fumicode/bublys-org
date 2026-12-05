@@ -81,6 +81,8 @@ export const StyledWrap = styled.div`
   .e-off-total,
   .e-early-head,
   .e-early-total,
+  .e-tally-head,
+  .e-tally-total,
   .e-res-head,
   .e-res-cell,
   .e-res-filler,
@@ -355,6 +357,54 @@ export const StyledWrap = styled.div`
     border-top: 2px solid #b0bec5;
   }
 
+  /* 勤務区分ベースのカテゴリ別集計列（行政用） */
+  .e-tally-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #f3e5f5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 0.75em;
+    color: #6a1b9a;
+    border-left: 1px solid #e0e0e0;
+    white-space: nowrap;
+  }
+  .e-tally-total {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 0.85em;
+    color: #6a1b9a;
+    font-variant-numeric: tabular-nums;
+    border-left: 1px solid #eee;
+    background: #faf5fc;
+  }
+  .e-tally-head.is-total {
+    background: #ede7f6;
+    color: #4a148c;
+    border-left: 2px solid #ce93d8;
+  }
+  .e-tally-total.is-total {
+    border-left: 2px solid #e1bee7;
+    background: #f3ecf7;
+    color: #4a148c;
+  }
+  .e-tally-total.is-under-min {
+    color: #d32f2f;
+    background: #ffebee;
+  }
+  .e-tally-total.is-dimmed {
+    filter: blur(1.4px);
+    opacity: 0.4;
+  }
+  .e-tally-total.is-focused {
+    background: #fdf5ff;
+  }
+
   /* 集計行の右端（休・早列の下）。セルではなく「列が無い」余白として見せる */
   .e-sum-rail-end {
     background: transparent;
@@ -599,6 +649,8 @@ export const StyledWrap = styled.div`
     .e-off-total,
     .e-early-head,
     .e-early-total,
+    .e-tally-head,
+    .e-tally-total,
     .e-res-filler,
     .e-res-early-filler {
       right: auto;

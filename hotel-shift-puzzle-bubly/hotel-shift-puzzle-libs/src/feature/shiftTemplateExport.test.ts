@@ -29,24 +29,19 @@ function buildTestInput(): FormatInput {
   > = {
     s1: {
       "2026-11-01": { shift: "day-off", reason: "週" },
-      "2026-11-02": { shift: "shift-a" },
+      "2026-11-02": { shift: "shift-A" },
       "2026-11-03": { shift: "day-off", reason: "祝" },
     },
     s2: {
-      "2026-11-01": { shift: "shift-b" },
+      "2026-11-01": { shift: "shift-B" },
       "2026-11-02": { shift: "day-off", reason: "年" },
-      "2026-11-03": { shift: "shift-a" },
+      "2026-11-03": { shift: "shift-A" },
     },
     s3: {
-      "2026-11-01": { shift: "shift-a" },
-      "2026-11-02": { shift: "shift-a" },
+      "2026-11-01": { shift: "shift-A" },
+      "2026-11-02": { shift: "shift-A" },
       "2026-11-03": { shift: "day-off", reason: "週" },
     },
-  };
-
-  const shiftNames: Record<string, string> = {
-    "shift-a": "A勤務",
-    "shift-b": "B勤務",
   };
 
   return {
@@ -62,7 +57,6 @@ function buildTestInput(): FormatInput {
       const a = assignments[staffId]?.[dayKey];
       return a?.reason;
     },
-    shiftNameOf: (shiftId) => shiftNames[shiftId],
   };
 }
 

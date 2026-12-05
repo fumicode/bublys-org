@@ -36,6 +36,8 @@ type SummaryRowProps = {
    * 違反が無い日は undefined。ダブルクリックで違反バブルを開く（ObjectView）。
    */
   leaderViolationUrl?: (ruleKey: string, day: WorkingDay) => string | undefined;
+  /** 休・早の2列＋タリー列を跨ぐ数（既定は2＝休＋早のみ） */
+  trailingSpan?: number;
 };
 
 /**
@@ -59,6 +61,7 @@ export const SummaryRow: FC<SummaryRowProps> = ({
   onPressCell,
   isInRange,
   leaderViolationUrl,
+  trailingSpan = 2,
 }) => {
   const isFirst = rowIndex === 0;
   // この行の必要人数のセル（dayKey が null なら見出し）にカーソルがいるか
@@ -241,10 +244,10 @@ export const SummaryRow: FC<SummaryRowProps> = ({
         );
       })}
 
-      {/* 休・早はスタッフ帯専用。集計行は日列で終わり、grid 配置だけ右2列を跨ぐ */}
+      {/* 休・早（＋タリー）はスタッフ帯専用。集計行は日列で終わり、grid 配置だけ右の列を跨ぐ */}
       <div
         className={`e-sum-rail-end${firstCls}${dimCls}`}
-        style={{ gridColumn: "span 2" }}
+        style={{ gridColumn: `span ${trailingSpan}` }}
         aria-hidden
       />
     </>

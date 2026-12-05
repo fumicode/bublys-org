@@ -16,6 +16,7 @@ import {
   planValuePaste,
   type MonthlyStaffSchedule,
   type PastePlan,
+  type DutyType,
   type ShiftCell,
   type WorkShift,
 } from "@bublys-org/hotel-shift-puzzle-model";
@@ -39,9 +40,11 @@ export function useCellClipboard(args: {
   /** 読み込み中（undefined）のあいだは何もしない */
   schedule: MonthlyStaffSchedule | undefined;
   workShifts: WorkShift[];
+  /** 行政版: DutyType[] が渡されたらそちらで貼り付けの文字を解決する */
+  dutyTypes?: readonly DutyType[];
   onMessage: (message: string) => void;
 }): CellClipboardHandlers {
-  const { store, schedule, workShifts, onMessage } = args;
+  const { store, schedule, workShifts, dutyTypes, onMessage } = args;
   const scheduleId = schedule?.id;
   const content = useCellClipboardContent();
 
@@ -92,7 +95,8 @@ export function useCellClipboard(args: {
               Array.from({ length: Math.ceil(statuses.length / columns) }, (_, r) =>
                 statuses.slice(r * columns, (r + 1) * columns)
               ),
-              workShifts
+              workShifts,
+              dutyTypes,
             );
       cellClipboardStore.set({
         scheduleId,
@@ -115,6 +119,7 @@ export function useCellClipboard(args: {
         staffIds,
         days,
         shifts: workShifts,
+        dutyTypes,
       });
       // クリップボードの文字が、このカットで書いたものならカットとして貼る
       const current = cellClipboardStore.get();
