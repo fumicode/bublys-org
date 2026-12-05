@@ -10,6 +10,7 @@
 import {
   AllowedShiftConstraint,
   type ConstraintSet,
+  type DutyType,
   type ScheduleConstraint,
   type StaffMonthlyShiftWish,
   type WorkShift,
@@ -76,13 +77,14 @@ export const scheduleConstraintsOf = (args: {
   workShifts: WorkShift[];
   wishByStaff: Map<string, StaffMonthlyShiftWish>;
   staffGroup: WorkingStaffGroup | undefined;
+  dutyTypes?: readonly DutyType[];
 }): ScheduleConstraint[] => {
-  const { constraintSet, workShifts, wishByStaff, staffGroup } = args;
+  const { constraintSet, workShifts, wishByStaff, staffGroup, dutyTypes } = args;
   const shiftIdsOf = (shiftName: string) =>
     workShifts.filter((w) => w.name === shiftName).map((w) => w.id);
   const shiftNameById = new Map(workShifts.map((w) => [w.id, w.name]));
   return buildScheduleConstraints({
-    modelConstraints: constraintSet?.modelConstraints(shiftIdsOf),
+    modelConstraints: constraintSet?.modelConstraints(shiftIdsOf, dutyTypes),
     wish: (constraintSet?.checkShiftWish ?? true) ? { wishByStaff, shiftNameById } : undefined,
     allowedShift:
       staffGroup && (constraintSet?.checkAllowedShift ?? true)

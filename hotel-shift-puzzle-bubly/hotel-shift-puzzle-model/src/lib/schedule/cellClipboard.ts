@@ -11,9 +11,10 @@
  * セル入力と同じ）。可能勤務帯の外の値も同じで、貼ったうえで違反として出る（#216）。
  */
 import type { ShiftCell } from "./MonthlyStaffSchedule.js";
+import type { DutyType } from "./DutyType.js";
 import type { WorkShift } from "./WorkShift.js";
 import type { WorkingDay } from "./WorkingDay.js";
-import { resolveShiftInput } from "./resolveShiftInput.js";
+import { resolveShiftInput, resolveDutyInput } from "./resolveShiftInput.js";
 
 /** コピーしたセル1つ（中身）。勤務帯は ID と名前の両方を持つ（ID で合わせ、無ければ名前） */
 export type CopiedCell = {
@@ -91,6 +92,8 @@ type PasteLayout = {
   days: readonly WorkingDay[];
   /** 貼り付け先の勤務表で使える勤務帯 */
   shifts: readonly WorkShift[];
+  /** 行政版: DutyType[] が渡されたらそちらで文字を解決する */
+  dutyTypes?: readonly DutyType[];
 };
 
 /**
@@ -106,13 +109,18 @@ export function planValuePaste(
     targets: readonly { staffId: string; day: WorkingDay }[];
   }
 ): PastePlan {
-  const { grid, targets, staffIds, days, shifts } = args;
+  const { grid, targets, staffIds, days, shifts, dutyTypes } = args;
   const skipped = emptySkipped();
   const changes: CellPaste[] = [];
 
+  const resolve = (text: string): ShiftCell | undefined =>
+    dutyTypes && dutyTypes.length > 0
+      ? resolveDutyInput(text, dutyTypes)
+      : resolveShiftInput(text, [...shifts]);
+
   const put = (staffId: string, day: WorkingDay, text: string) => {
     const to: ShiftCell | undefined =
-      text.trim() === "" ? { kind: "undecided" } : resolveShiftInput(text, [...shifts]);
+      text.trim() === "" ? { kind: "undecided" } : resolve(text);
     if (!to) {
       skipped.unreadable++;
       return;
