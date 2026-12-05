@@ -361,6 +361,14 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     return (id: string) => map.get(id) ?? id;
   }, [staffList]);
 
+  // グローバル名簿（相性・タグの最新値を持つ）。pinned の焼き付けは古い可能性があるので
+  // APP スコープの最新値を使う。制約（相性チェック）とプロファイル（タグ表示）の両方が参照する。
+  const globalStaffById = useGlobalStaffById();
+  const staffNameById = useMemo(
+    () => new Map(staffList.map((s) => [s.id, s.name])),
+    [staffList]
+  );
+
   // この勤務表と同じ年月のシフト希望を staffId 別に引けるようにする
   const wishByStaff = useMemo(
     () =>
@@ -379,8 +387,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   // 自動シフトも同じリストを使う（置くたびに、これに新しい違反が出ないかを見る）。
   const allConstraints = useMemo(
     () =>
-      scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, dutyTypes }),
-    [workShifts, constraints, wishByStaff, staffGroup, dutyTypes]
+      scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, dutyTypes, globalStaffById, staffNameById }),
+    [workShifts, constraints, wishByStaff, staffGroup, dutyTypes, globalStaffById, staffNameById]
   );
 
   /**
@@ -505,8 +513,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
 
   // 名前の横の記号（🔰・責任者・休みの形…）＝スタッフプロファイル（#236）。
   // 休みの形は上の dayOffStyleOf と同じ引き方（メンバーの上書き → その人の既定値）で読む。
-  // タグは APP スコープの最新値を使う（pinned の焼き付けは古い可能性がある）。
-  const globalStaffById = useGlobalStaffById();
+  // タグ・相性は APP スコープの最新値を使う（pinned の焼き付けは古い可能性がある）。
   const profileOf = useMemo(
     () =>
       staffProfileResolver({
@@ -818,6 +825,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
       wishByStaff: wishByStaffForApex,
       staffGroup,
       dutyTypes,
+      globalStaffById,
+      staffNameById,
     });
 
     const draft = buildReview({
@@ -1083,6 +1092,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           dayNoteOf={showRokuyo ? rokuyoNoteOf : undefined}
           wishByStaff={wishByStaff}
           violations={violations}
+          globalStaffById={globalStaffById}
           constraints={allConstraints}
           groupByDepartment={groupByDept}
           workingStaffSlot={workingStaffSlot}
