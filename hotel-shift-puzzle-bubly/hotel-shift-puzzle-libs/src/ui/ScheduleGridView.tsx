@@ -21,6 +21,7 @@ import {
   type CellValuePreview,
   type StarEntry,
   type StaffProfile,
+  parseAffinityConstraintType,
 } from "../domain/index.js";
 import {
   STAFF_COL_WIDTH_COMPACT,
@@ -41,6 +42,7 @@ import {
   ConstraintHoverOverlay,
   type ConstraintHoverGroup,
 } from "./schedule-grid/ConstraintHoverOverlay.js";
+import { AffinityLinesOverlay, type AffinityHoverPair } from "./schedule-grid/AffinityLinesOverlay.js";
 import { SummaryRow } from "./schedule-grid/SummaryRow.js";
 import { ReservationInfoRows } from "./schedule-grid/ReservationInfoRows.js";
 import { PrecedingHeadCells } from "./schedule-grid/PrecedingCells.js";
@@ -98,6 +100,8 @@ type ScheduleGridViewProps = {
   wishByStaff?: Map<string, StaffMonthlyShiftWish>;
   /** 制約違反の一覧。該当セルに赤線を引き、クリックで違反バブルを開く */
   violations?: ConstraintViolation[];
+  /** グローバル名簿（相性ペアのホバー表示用。渡さなければ相性リボンを出さない） */
+  globalStaffById?: ReadonlyMap<string, Staff>;
   /** true のとき部署別にグループ化して表示する */
   groupByDepartment?: boolean;
   /**
@@ -242,6 +246,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
   staffColumnActions,
   wishByStaff,
   violations = [],
+  globalStaffById,
   groupByDepartment = false,
   workingStaffSlot,
   leaderRules = [],
@@ -370,6 +375,68 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     if (groups.length === 0) return null;
     return { dayKey, groups };
   }, [hoveredCell, leaderRules, staffList, shiftIdByName, days, violations, schedule, workShifts]);
+
+  // ホバー中セルの人が関わる相性ペアを、違反＋グローバル名簿から導く。
+  // 違反があるペアは⚠️（点滅）、満たされているペアは✅（静止）で描く。
+  const affinityHoverInfo = useMemo((): { dayKey: string; pairs: AffinityHoverPair[] } | null => {
+    if (!globalStaffById) return null;
+    if (!hoveredCell || hoveredCell.startsWith(DEMAND_CELL_KEY_PREFIX)) return null;
+    const sep = hoveredCell.indexOf(":");
+    if (sep < 0) return null;
+    const staffId = hoveredCell.slice(0, sep);
+    const dayKey = hoveredCell.slice(sep + 1);
+    const day = days.find((d) => d.key === dayKey);
+    if (!day) return null;
+
+    // この日にこの人が関わる相性違反ペアを集める（violated = true）
+    const violatedKeys = new Set<string>();
+    for (const v of violations) {
+      if (!v.coversDay(day)) continue;
+      const parsed = parseAffinityConstraintType(v.constraintType);
+      if (!parsed) continue;
+      if (v.staffId === staffId) {
+        violatedKeys.add([staffId, parsed.peerStaffId].sort().join(":") + ":" + parsed.kind);
+      } else if (parsed.peerStaffId === staffId && v.staffId) {
+        violatedKeys.add([staffId, v.staffId].sort().join(":") + ":" + parsed.kind);
+      }
+    }
+
+    // グローバル名簿からこの人が関わる全相性ペアを集める（表に居る相手のみ）
+    const visible = new Set(staffList.map((s) => s.id));
+    const seen = new Set<string>();
+    const pairs: AffinityHoverPair[] = [];
+
+    const addPair = (peerId: string, kind: "repulsion" | "attraction") => {
+      const pairKey = [staffId, peerId].sort().join(":") + ":" + kind;
+      if (seen.has(pairKey)) return;
+      seen.add(pairKey);
+      pairs.push({
+        staffIdA: staffId,
+        staffIdB: peerId,
+        kind,
+        violated: violatedKeys.has(pairKey),
+      });
+    };
+
+    // ホバー中の人が持つ相性（自分 → 相手）
+    const self = globalStaffById.get(staffId);
+    if (self) {
+      for (const a of self.affinities) {
+        if (visible.has(a.targetStaffId)) addPair(a.targetStaffId, a.kind);
+      }
+    }
+
+    // 他の人がホバー中の人を対象に持つ相性（相手 → 自分）
+    for (const [otherId, other] of globalStaffById) {
+      if (otherId === staffId || !visible.has(otherId)) continue;
+      for (const a of other.affinities) {
+        if (a.targetStaffId === staffId) addPair(otherId, a.kind);
+      }
+    }
+
+    if (pairs.length === 0) return null;
+    return { dayKey, pairs };
+  }, [hoveredCell, days, violations, globalStaffById, staffList]);
 
   // この勤務表で選べる勤務帯（勤務表の WorkShiftSet から渡される。開始時刻昇順）
   const shiftOptions = workShifts;
@@ -808,6 +875,14 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
             gridRef={kb.gridRef}
             dayKey={hoverInfo.dayKey}
             groups={hoverInfo.groups}
+          />
+        )}
+
+        {affinityHoverInfo && (
+          <AffinityLinesOverlay
+            gridRef={kb.gridRef}
+            dayKey={affinityHoverInfo.dayKey}
+            pairs={affinityHoverInfo.pairs}
           />
         )}
 
