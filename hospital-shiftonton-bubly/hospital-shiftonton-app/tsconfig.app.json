@@ -29,21 +29,5 @@
     "eslint.config.mjs"
   ],
   "include": ["src/**/*.js", "src/**/*.jsx", "src/**/*.ts", "src/**/*.tsx"],
-  "references": [
-    {
-      "path": "../../bublys-libs/world-line-graph/tsconfig.lib.json"
-    },
-    {
-      "path": "../../bublys-libs/state-management"
-    },
-    {
-      "path": "../hospital-shiftonton-model/tsconfig.lib.json"
-    },
-    {
-      "path": "../hospital-shiftonton-libs/tsconfig.lib.json"
-    },
-    {
-      "path": "../../bublys-libs/bubbles-ui"
-    }
-  ]
+  "references": []
 }
