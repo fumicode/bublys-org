@@ -523,6 +523,27 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     [staffList, staffGroup, leaderRules, globalStaffById]
   );
 
+  // 絵文字タグのクリック: 同じタグを持つ人を選択に足す（全員入っていれば外す＝トグル）。
+  const selectTagStaff = useCallback(
+    (emoji: string) => {
+      const ids = staffList
+        .filter((s) => {
+          const global = globalStaffById.get(s.id);
+          return global?.tags.some((t) => t.emoji === emoji);
+        })
+        .map((s) => s.id);
+      if (ids.length === 0) return;
+      setSelectedStaffIds((prev) => {
+        const next = new Set(prev);
+        const allIn = ids.every((id) => next.has(id));
+        if (allIn) ids.forEach((id) => next.delete(id));
+        else ids.forEach((id) => next.add(id));
+        return next;
+      });
+    },
+    [staffList, globalStaffById]
+  );
+
   // 休みのセルに触れたときの説明：その休みがいまの表で何の役目を果たしているか。
   // 置いたときの経緯は保存せず、いまの表（前月の末尾ともひと続き）から読み解く。
   const shiftIdByName = useMemo(
@@ -1064,6 +1085,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           selectedStaffIds={selectedStaffIds}
           onToggleStaffSelected={toggleStaffSelected}
           onSelectRule={selectRuleStaff}
+          onSelectTag={selectTagStaff}
           minDayOff={constraints?.minMonthlyDayOff}
           maxConsecutiveWorkdays={barConstraintSet.maxConsecutiveWorkdays}
           dayOffTarget={minDayOff}
