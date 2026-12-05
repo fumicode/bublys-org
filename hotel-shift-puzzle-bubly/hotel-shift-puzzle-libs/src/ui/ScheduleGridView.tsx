@@ -155,6 +155,8 @@ type ScheduleGridViewProps = {
   onSelectRule?: (staffIds: string[]) => void;
   /** 絵文字タグのクリックで、同じタグの人を選択させるコールバック */
   onSelectTag?: (emoji: string) => void;
+  /** 🧲クリックで、相性ペアの人を選択させるコールバック */
+  onSelectAffinity?: (staffId: string) => void;
   /** 月の最低休日数。これ未満のスタッフは右端の休み合計を赤くする（制約の可視化） */
   minDayOff?: number;
   /** 連勤の上限。選択中のスタッフの行に連勤・連休の線を引く色の基準（無ければ線を引かない） */
@@ -268,6 +270,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
   onToggleStaffSelected,
   onSelectRule,
   onSelectTag,
+  onSelectAffinity,
   minDayOff,
   maxConsecutiveWorkdays,
   dayOffTarget,
@@ -675,6 +678,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
           profile={profileOf?.(staff.id)}
           onSelectRule={onSelectRule}
           onSelectTag={onSelectTag}
+          onSelectAffinity={onSelectAffinity}
           inheritedScores={inheritedScores}
           staffUrl={staffUrlOf?.(staff.id)}
           focused={focusActive && !!selectedStaffIds?.has(staff.id)}
@@ -731,6 +735,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
           profile={profileOf?.(staff.id)}
           onSelectRule={onSelectRule}
           onSelectTag={onSelectTag}
+          onSelectAffinity={onSelectAffinity}
           inheritedScores={inheritedScores}
           staffUrl={staffUrlOf?.(staff.id)}
           focused={focusActive && !!selectedStaffIds?.has(staff.id)}
