@@ -457,18 +457,20 @@ export function createHospitalDutyTypeSet(id: string): DutyTypeSet {
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.WEEKLY_REST, 1.0, false)],
     }),
-    DutyType.of("holiday", "祝日", "祝日", {
+    DutyType.of("holiday", "祝日", "祝", {
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.HOLIDAY, 1.0, false)],
-      aliases: ["祝"],
+      aliases: ["祝日"],
     }),
-    DutyType.of("annual-leave", "年休", "年", {
+    DutyType.of("annual-leave", "年休", "Φ", {
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 1.0, false)],
+      aliases: ["年"],
     }),
-    DutyType.of("substitute", "代休指定", "代指", {
+    DutyType.of("substitute", "代休指定", "代", {
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.WEEKLY_REST, 1.0, false)],
+      aliases: ["代指"],
     }),
     DutyType.of("substitute-2", "代休指Ⅱ", "代Ⅱ", {
       present: false,

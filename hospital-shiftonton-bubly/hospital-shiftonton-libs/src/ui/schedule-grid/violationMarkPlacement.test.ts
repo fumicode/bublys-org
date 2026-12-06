@@ -107,7 +107,7 @@ describe("violationMarksOf — 違反の印の置き場所", () => {
     );
 
     expect(marks).toHaveLength(1);
-    expect(marks[0]).toMatchObject({ kind: "pairing", anchorDay: anchor("03"), span: 2 });
+    expect(marks[0]).toMatchObject({ kind: "pairing", anchorDay: anchor("04"), span: 1 });
   });
 
   it("ペアリングと連勤が同じセルにかかっても、形が違うので両方出る", () => {

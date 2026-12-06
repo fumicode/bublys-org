@@ -406,6 +406,11 @@ export const MODEL_GRAPH: ModelGraph = {
           "optional": true
         },
         {
+          "name": "checkMaxDayOffPerDay",
+          "type": "boolean",
+          "optional": true
+        },
+        {
           "name": "shiftIntervalRules",
           "type": "ShiftIntervalRule[]",
           "optional": true
@@ -434,6 +439,7 @@ export const MODEL_GRAPH: ModelGraph = {
         "checkAllowedShift",
         "minMonthlyDayOff",
         "maxDayOffPerDay",
+        "checkMaxDayOffPerDay",
         "shiftIntervalRules",
         "shiftPairingRules",
         "compositionRules",
@@ -551,6 +557,15 @@ export const MODEL_GRAPH: ModelGraph = {
         },
         {
           "name": "withCheckAllowedShift",
+          "params": [
+            "check"
+          ],
+          "returns": "ConstraintSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "withCheckMaxDayOffPerDay",
           "params": [
             "check"
           ],
@@ -3209,10 +3224,29 @@ export const MODEL_GRAPH: ModelGraph = {
           "returnsSelf": false
         },
         {
+          "name": "pairedFrom",
+          "params": [
+            "toShiftName"
+          ],
+          "returns": "string | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
           "name": "allowsNextDay",
           "params": [
             "prevShiftName",
             "nextShiftName"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "allowsPrevDay",
+          "params": [
+            "nextShiftName",
+            "prevShiftName"
           ],
           "returns": "boolean",
           "isStatic": false,
@@ -3868,6 +3902,15 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "symbolForDayOff",
           "params": [
             "reason"
+          ],
+          "returns": "string | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "symbolForDutyName",
+          "params": [
+            "name"
           ],
           "returns": "string | undefined",
           "isStatic": false,
@@ -4854,7 +4897,7 @@ export const MODEL_GRAPH: ModelGraph = {
   ],
   "diagnostics": {
     "sourceRoot": "hospital-shiftonton-bubly/hospital-shiftonton-model/src/lib",
-    "fileCount": 64,
+    "fileCount": 66,
     "classesWithoutState": [
       "AllowedShiftConstraint",
       "CalendarMonthRule",
