@@ -243,18 +243,61 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
     );
   };
 
-  // 勤務帯構成ルールのアイコン1つ（カテゴリ＋タグ条件を表示）。
+  // 勤務帯構成ルールのアイコン1つ（円グラフ風: 役割を色セクションで表示）。
   const renderComposition = (rule: ShiftCompositionRule): ReactNode => {
-    const reqText = rule.requirements.map((r) => {
+    const reqText = rule.roles.map((r) => {
       const min = r.minCount ?? 1;
-      return min <= 1 ? `${r.tag}が1人以上` : `${r.tag}が最低${min}人`;
+      return min <= 1 ? `${r.role}が1人以上` : `${r.role}が最低${min}人`;
     }).join("・");
-    const title = `${rule.tallyCategory}帯に${reqText}${bubbleUrlOf ? "（ダブルクリックで詳細）" : ""}`;
+    const title = `${rule.label}に${reqText}${bubbleUrlOf ? "（ダブルクリックで詳細）" : ""}`;
 
-    const tagLabels = rule.requirements.map((r) => {
-      const min = r.minCount ?? 1;
-      return `${r.tag}≥${min}`;
-    }).join(" ");
+    // ベン図と同じ並び順（ブリッジを中央に）で色を対応させる
+    const sectorColors = ["#64b5f6", "#81c784", "#ffb74d", "#f06292"];
+    const cx = 40, cy = 36, r = 24;
+    const roleNames = rule.roles.map((ro) => ro.role);
+    const coOccurs = (a: string, b: string) =>
+      rule.placements.some((p) => p.roles.includes(a) && p.roles.includes(b));
+    let ordered: string[];
+    if (roleNames.length <= 2) {
+      ordered = [...roleNames];
+    } else {
+      const scored = roleNames.map((rn) => ({
+        role: rn,
+        count: roleNames.filter((o) => o !== rn && coOccurs(rn, o)).length,
+      }));
+      scored.sort((a, b) => b.count - a.count);
+      if (scored[0].count === 0) {
+        ordered = [...roleNames];
+      } else {
+        const bridge = scored[0].role;
+        const sides = roleNames.filter((rn) => rn !== bridge);
+        ordered = [sides[0], bridge, ...sides.slice(1)];
+      }
+    }
+    const roleColorIndex = new Map(ordered.map((rn, i) => [rn, i]));
+
+    const total = rule.roles.reduce((s, ro) => s + (ro.minCount ?? 1), 0) || 1;
+
+    // 各役割の累積角度を minCount の割合で計算（ベン図の並び順で）
+    const sectors: { startAngle: number; endAngle: number; colorIdx: number }[] = [];
+    let acc = 0;
+    for (const rn of ordered) {
+      const ro = rule.roles.find((r2) => r2.role === rn);
+      const count = ro?.minCount ?? 1;
+      const start = (acc / total) * 2 * Math.PI - Math.PI / 2;
+      acc += count;
+      const end = (acc / total) * 2 * Math.PI - Math.PI / 2;
+      sectors.push({ startAngle: start, endAngle: end, colorIdx: roleColorIndex.get(rn) ?? 0 });
+    }
+
+    const sectorPath = (startAngle: number, endAngle: number): string => {
+      const x1 = cx + r * Math.cos(startAngle);
+      const y1 = cy + r * Math.sin(startAngle);
+      const x2 = cx + r * Math.cos(endAngle);
+      const y2 = cy + r * Math.sin(endAngle);
+      const large = endAngle - startAngle > Math.PI ? 1 : 0;
+      return `M${cx},${cy} L${x1},${y1} A${r},${r} 0 ${large} 1 ${x2},${y2} Z`;
+    };
 
     const frame = (
       <IconFrame
@@ -262,12 +305,22 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
         title={title}
       >
         <svg className="e-icon-svg" width={80} height={80} viewBox="0 0 80 80" aria-hidden>
-          <rect x={8} y={12} width={64} height={56} rx={8} fill="#eceff1" stroke="#90a4ae" strokeWidth={1.2} />
-          <text x={40} y={34} fontSize="11" fontWeight="700" fill="#455a64" textAnchor="middle">
-            {rule.tallyCategory}
+          {sectors.map((sec, i) => (
+            <path
+              key={i}
+              d={sectorPath(sec.startAngle, sec.endAngle)}
+              fill={sectorColors[sec.colorIdx % sectorColors.length]}
+              stroke="#fff"
+              strokeWidth={1.5}
+            />
+          ))}
+          <circle cx={cx} cy={cy} r={r} fill="none" stroke="#90a4ae" strokeWidth={1.2} />
+          <circle cx={cx} cy={cy + 2} r={11} fill="rgba(255,255,255,0.88)" />
+          <text x={cx} y={cy + 1} fontSize="11" fontWeight="800" fill="#263238" textAnchor="middle">
+            {total}人
           </text>
-          <text x={40} y={52} fontSize="8" fontWeight="600" fill="#607d8b" textAnchor="middle">
-            {tagLabels}
+          <text x={cx} y={cy + 10} fontSize="7.5" fontWeight="600" fill="#546e7a" textAnchor="middle">
+            以上
           </text>
         </svg>
         <IconCaption>{rule.label}</IconCaption>
