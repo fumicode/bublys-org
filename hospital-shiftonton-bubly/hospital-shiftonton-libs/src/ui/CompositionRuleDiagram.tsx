@@ -1,127 +1,298 @@
 'use client';
 
 /**
- * CompositionRuleDiagram — 勤務帯構成ルール（準夜帯構成/深夜帯構成）をビジュアル化する図。
+ * CompositionRuleDiagram — 勤務帯構成ルールをベン図で可視化する。
  *
- * カテゴリに属する勤務帯を列挙し、各タグ条件に合致するものをハイライトで結んで見せる。
- * 読み取り専用（編集は将来）。
+ * 役割を横並びの重なる円として描き、勤務帯を勤務表と同じ記号（shortName）で
+ * 該当するゾーンに配置する。構造（役割と配置）は読み取り専用。
+ * 最小人数だけ ±ボタンで調整できる。
  */
-import { FC } from "react";
+import { FC, useMemo } from "react";
 import type { HTMLAttributes } from "react";
 import styled from "styled-components";
-import type { ShiftCompositionRule, DutyType } from "../domain/index.js";
+import type {
+  ShiftCompositionRule,
+  DutyType,
+  RoleRequirement,
+  DutyTypePlacement,
+} from "../domain/index.js";
 import { SHIFT_BG, SHIFT_FG } from "./schedule-grid/constants.js";
 
 type CompositionRuleDiagramProps = {
   rule: ShiftCompositionRule;
   dutyTypes: readonly DutyType[];
+  onSetMinCount?: (role: string, minCount: number) => void;
 };
 
-const NEUTRAL = { bg: "#eceff1", fg: "#607d8b" };
-const MATCH_BG = "#e3f2fd";
-const MATCH_BORDER = "#90caf9";
+// ── ベン図レイアウトの計算 ──
 
-const colorOf = (shiftId?: string) => ({
-  bg: (shiftId && SHIFT_BG[shiftId]) || NEUTRAL.bg,
-  fg: (shiftId && SHIFT_FG[shiftId]) || NEUTRAL.fg,
-});
+type VennZone = {
+  key: string;
+  roles: string[];
+  placements: DutyTypePlacement[];
+};
+
+const CIRCLE_COLORS = [
+  { bg: "rgba(21, 101, 192, 0.12)", border: "#64b5f6", text: "#0d47a1", badge: "#bbdefb" },
+  { bg: "rgba(46, 125, 50, 0.12)", border: "#81c784", text: "#1b5e20", badge: "#c8e6c9" },
+  { bg: "rgba(245, 127, 23, 0.12)", border: "#ffb74d", text: "#e65100", badge: "#ffe0b2" },
+  { bg: "rgba(194, 24, 91, 0.12)", border: "#f06292", text: "#880e4f", badge: "#f8bbd0" },
+];
+
+type CircleLayout = {
+  role: string;
+  minCount: number;
+  colorIndex: number;
+  left: number;
+  width: number;
+};
+
+function computeVennLayout(
+  roles: readonly RoleRequirement[],
+  placements: readonly DutyTypePlacement[],
+) {
+  if (roles.length === 0)
+    return { zones: [] as VennZone[], circles: [] as CircleLayout[] };
+
+  const roleNames = roles.map((r) => r.role);
+  const coOccurs = (a: string, b: string) =>
+    placements.some((p) => p.roles.includes(a) && p.roles.includes(b));
+
+  let ordered: string[];
+  if (roleNames.length <= 2) {
+    ordered = [...roleNames];
+  } else {
+    const scored = roleNames.map((r) => ({
+      role: r,
+      count: roleNames.filter((o) => o !== r && coOccurs(r, o)).length,
+    }));
+    scored.sort((a, b) => b.count - a.count);
+    if (scored[0].count === 0) {
+      // 共起がない（placements が空など）→ 元の順序のまま
+      ordered = [...roleNames];
+    } else {
+      const bridge = scored[0].role;
+      const sides = roleNames.filter((r) => r !== bridge);
+      ordered = [sides[0], bridge, ...sides.slice(1)];
+    }
+  }
+
+  // ゾーン
+  const zones: VennZone[] = [];
+  for (let i = 0; i < ordered.length; i++) {
+    const role = ordered[i];
+    zones.push({
+      key: role,
+      roles: [role],
+      placements: placements.filter(
+        (p) => p.roles.length === 1 && p.roles[0] === role,
+      ),
+    });
+    if (i < ordered.length - 1) {
+      const next = ordered[i + 1];
+      if (coOccurs(role, next)) {
+        zones.push({
+          key: `${role}∩${next}`,
+          roles: [role, next],
+          placements: placements.filter(
+            (p) => p.roles.includes(role) && p.roles.includes(next),
+          ),
+        });
+      }
+    }
+  }
+
+  // 円の位置（% で計算）
+  const n = ordered.length;
+  const overlap = n > 1 ? 0.28 : 0;
+  const circleW = 1 / (n - (n - 1) * overlap);
+
+  const circles: CircleLayout[] = ordered.map((role, i) => {
+    const req = roles.find((r) => r.role === role);
+    return {
+      role,
+      minCount: req?.minCount ?? 1,
+      colorIndex: i % CIRCLE_COLORS.length,
+      left: i * circleW * (1 - overlap),
+      width: circleW,
+    };
+  });
+
+  return { zones, circles };
+}
+
+function zonePosition(
+  zone: VennZone,
+  circles: CircleLayout[],
+): { left: number; width: number } {
+  const involved = circles.filter((c) => zone.roles.includes(c.role));
+  if (involved.length === 0) return { left: 0, width: 1 };
+
+  if (zone.roles.length === 1) {
+    const c = involved[0];
+    const neighbors = circles.filter(
+      (o) => o.role !== c.role && (o.left + o.width > c.left) && (o.left < c.left + c.width),
+    );
+    if (neighbors.length === 0) return { left: c.left, width: c.width };
+    const leftN = neighbors.filter((o) => o.left < c.left);
+    const rightN = neighbors.filter((o) => o.left > c.left);
+    let zLeft = c.left;
+    let zRight = c.left + c.width;
+    if (leftN.length > 0) {
+      const overlapEnd = Math.max(...leftN.map((o) => o.left + o.width));
+      const mid = (c.left + overlapEnd) / 2;
+      zLeft = Math.max(zLeft, mid);
+    }
+    if (rightN.length > 0) {
+      const overlapStart = Math.min(...rightN.map((o) => o.left));
+      const mid = (c.left + c.width + overlapStart) / 2;
+      zRight = Math.min(zRight, mid);
+    }
+    return { left: zLeft, width: zRight - zLeft };
+  }
+
+  const lefts = involved.map((c) => c.left);
+  const rights = involved.map((c) => c.left + c.width);
+  const overlapLeft = Math.max(...lefts);
+  const overlapRight = Math.min(...rights);
+  return { left: overlapLeft, width: Math.max(0, overlapRight - overlapLeft) };
+}
+
+// ── Component ──
+
+const NEUTRAL_BG = "#eceff1";
+const NEUTRAL_FG = "#607d8b";
 
 export const CompositionRuleDiagram: FC<CompositionRuleDiagramProps> = ({
   rule,
   dutyTypes,
+  onSetMinCount,
 }) => {
-  const categoryDutyTypes = dutyTypes.filter(
-    (dt) => dt.present && dt.tallyContributions.some((c) => c.category === rule.tallyCategory)
+  const dtById = new Map(dutyTypes.map((dt) => [dt.id, dt]));
+  const layout = useMemo(
+    () => computeVennLayout(rule.roles, rule.placements),
+    [rule.roles, rule.placements],
   );
 
+  if (layout.zones.length === 0) {
+    return (
+      <Wrap>
+        <div className="e-head">
+          <span className="e-chip">{rule.label}</span>
+        </div>
+        <span className="e-empty">（役割が定義されていません）</span>
+      </Wrap>
+    );
+  }
+
   return (
-    <StyledDiagram>
+    <Wrap>
       <div className="e-head">
         <span className="e-chip">{rule.label}</span>
-        <span className="e-category">（{rule.tallyCategory}帯の構成）</span>
       </div>
 
-      {/* このカテゴリに属する勤務帯 */}
-      <div className="e-section">
-        <span className="e-section-label">対象の勤務帯</span>
-        <div className="e-duty-types">
-          {categoryDutyTypes.map((dt) => {
-            const c = colorOf(dt.id);
-            return (
-              <div
-                key={dt.id}
-                className="e-duty-card"
-                style={{ background: c.bg, color: c.fg, borderColor: `${c.fg}59` }}
-              >
-                <span className="e-duty-name">{dt.name}</span>
-                {dt.tags.length > 0 && (
-                  <span className="e-duty-tags">
-                    {dt.tags.map((t) => (
-                      <span key={t} className="e-tag">{t}</span>
-                    ))}
+      <div className="e-venn">
+        {/* 円の背景 */}
+        {layout.circles.map((c) => {
+          const col = CIRCLE_COLORS[c.colorIndex];
+          return (
+            <div
+              key={c.role}
+              className="e-circle"
+              style={{
+                left: `${c.left * 100}%`,
+                width: `${c.width * 100}%`,
+                background: col.bg,
+                borderColor: col.border,
+              }}
+            >
+              <span className="e-circle-label" style={{ color: col.text }}>
+                {c.role}
+              </span>
+              {onSetMinCount ? (
+                <span className="e-mincount e-mincount--editable">
+                  <button
+                    className="e-mincount-btn"
+                    style={{ color: col.text }}
+                    onClick={() => onSetMinCount(c.role, Math.max(0, c.minCount - 1))}
+                  >
+                    −
+                  </button>
+                  <span
+                    className="e-mincount-value"
+                    style={{ background: col.badge, color: col.text }}
+                  >
+                    {c.minCount}人以上
                   </span>
-                )}
-              </div>
-            );
-          })}
-          {categoryDutyTypes.length === 0 && (
-            <span className="e-empty">（該当する勤務帯がありません）</span>
-          )}
-        </div>
-      </div>
+                  <button
+                    className="e-mincount-btn"
+                    style={{ color: col.text }}
+                    onClick={() => onSetMinCount(c.role, c.minCount + 1)}
+                  >
+                    +
+                  </button>
+                </span>
+              ) : (
+                <span
+                  className="e-mincount"
+                  style={{ background: col.badge, color: col.text }}
+                >
+                  {c.minCount}人以上
+                </span>
+              )}
+            </div>
+          );
+        })}
 
-      {/* タグ条件ごとの要件 */}
-      <div className="e-section">
-        <span className="e-section-label">必要な構成</span>
-        <div className="e-requirements">
-          {rule.requirements.map((req) => {
-            const min = req.minCount ?? 1;
-            const matching = categoryDutyTypes.filter((dt) => dt.hasTag(req.tag));
-            return (
-              <div key={req.tag} className="e-req-row">
-                <div className="e-req-header">
-                  <span className="e-req-tag">{req.tag}</span>
-                  <span className="e-req-count">≧{min}人</span>
-                </div>
-                <div className="e-req-matching">
-                  {matching.map((dt) => {
-                    const c = colorOf(dt.id);
-                    return (
-                      <span
-                        key={dt.id}
-                        className="e-match-chip"
-                        style={{
-                          background: MATCH_BG,
-                          color: c.fg,
-                          borderColor: MATCH_BORDER,
-                        }}
-                      >
-                        {dt.name}
-                      </span>
-                    );
-                  })}
-                  {matching.length === 0 && (
-                    <span className="e-no-match">（該当なし）</span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        {/* ゾーンごとに記号を配置 */}
+        {layout.zones.map((zone) => {
+          const pos = zonePosition(zone, layout.circles);
+          if (zone.placements.length === 0) return null;
+
+          return (
+            <div
+              key={zone.key}
+              className="e-zone"
+              style={{
+                left: `${pos.left * 100}%`,
+                width: `${pos.width * 100}%`,
+              }}
+            >
+              {zone.placements.map((p) => {
+                const dt = dtById.get(p.dutyTypeId);
+                const symbol = dt?.shortName ?? dt?.name?.slice(0, 2) ?? p.dutyTypeId.slice(0, 2);
+                const bg = (dt && SHIFT_BG[dt.id]) || NEUTRAL_BG;
+                const fg = (dt && SHIFT_FG[dt.id]) || NEUTRAL_FG;
+                return (
+                  <span
+                    key={p.dutyTypeId}
+                    className="e-cell"
+                    style={{ background: bg, color: fg }}
+                    title={`${dt?.name ?? p.dutyTypeId}（${p.roles.join("・")}）`}
+                  >
+                    {symbol}
+                  </span>
+                );
+              })}
+            </div>
+          );
+        })}
       </div>
 
       <p className="e-note">
         稼働日ごとに、上記の条件をすべて満たしているかを判定します。
         不足している条件があれば違反として表示されます。
       </p>
-    </StyledDiagram>
+    </Wrap>
   );
 };
 
-const StyledDiagram = styled.div<HTMLAttributes<HTMLDivElement>>`
+// ── Styled ──
+
+const Wrap = styled.div<HTMLAttributes<HTMLDivElement>>`
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   padding: 14px 16px;
   font-size: 0.86em;
   color: #37474f;
@@ -130,7 +301,6 @@ const StyledDiagram = styled.div<HTMLAttributes<HTMLDivElement>>`
     display: flex;
     align-items: center;
     gap: 8px;
-    flex-wrap: wrap;
   }
   .e-chip {
     padding: 2px 8px;
@@ -141,96 +311,111 @@ const StyledDiagram = styled.div<HTMLAttributes<HTMLDivElement>>`
     font-weight: 700;
     white-space: nowrap;
   }
-  .e-category {
-    color: #78909c;
-    font-size: 0.9em;
+
+  /* ── ベン図 ── */
+  .e-venn {
+    position: relative;
+    height: 180px;
+    margin: 0 4px;
   }
 
-  .e-section {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+  .e-circle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border: 2.5px solid;
+    border-radius: 50%;
   }
-  .e-section-label {
-    font-size: 0.78em;
-    font-weight: 700;
-    color: #90a4ae;
-  }
-
-  .e-duty-types {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .e-duty-card {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 10px;
-    border: 1px solid;
-    border-radius: 6px;
+  .e-circle-label {
+    position: absolute;
+    top: 10px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-weight: 800;
+    font-size: 0.88em;
     white-space: nowrap;
+    user-select: none;
   }
-  .e-duty-name {
+
+  /* ── 最小人数（読み取り専用） ── */
+  .e-mincount {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 3px 12px;
+    border-radius: 999px;
     font-weight: 700;
+    font-size: 0.82em;
+    white-space: nowrap;
+    user-select: none;
   }
-  .e-duty-tags {
-    display: flex;
-    gap: 3px;
+
+  /* ── 最小人数（編集可能: −/値/+ ） ── */
+  .e-mincount--editable {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    padding: 0;
+    background: none;
   }
-  .e-tag {
-    font-size: 0.75em;
-    padding: 1px 4px;
-    border-radius: 3px;
+  .e-mincount-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: none;
     background: rgba(0, 0, 0, 0.06);
-    color: inherit;
+    border-radius: 50%;
+    font-weight: 800;
+    font-size: 0.9em;
+    cursor: pointer;
+    line-height: 1;
+    &:hover {
+      background: rgba(0, 0, 0, 0.12);
+    }
+  }
+  .e-mincount-value {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.82em;
+    white-space: nowrap;
+    margin: 0 2px;
   }
 
-  .e-requirements {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .e-req-row {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 8px 10px;
-    background: #fafafa;
-    border: 1px solid #eceff1;
-    border-radius: 6px;
-  }
-  .e-req-header {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .e-req-tag {
-    font-weight: 700;
-    font-size: 1.05em;
-    color: #37474f;
-  }
-  .e-req-count {
-    font-size: 0.85em;
-    color: #546e7a;
-    font-weight: 600;
-  }
-  .e-req-matching {
+  /* ── ゾーン（記号を並べる領域） ── */
+  .e-zone {
+    position: absolute;
+    top: 34px;
+    bottom: 38px;
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
+    align-items: center;
+    justify-content: center;
+    align-content: center;
+    gap: 5px;
+    padding: 2px;
   }
-  .e-match-chip {
-    padding: 2px 7px;
-    border-radius: 4px;
-    border: 1px solid;
-    font-size: 0.85em;
-    white-space: nowrap;
+
+  /* ── 勤務表セルと同じ記号 ── */
+  .e-cell {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 5px;
+    font-weight: 700;
+    font-size: 0.92em;
+    line-height: 1;
+    cursor: default;
+    flex-shrink: 0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
   }
-  .e-no-match {
-    font-size: 0.85em;
-    color: #ef5350;
-  }
+
   .e-empty {
     color: #b0bec5;
     font-size: 0.85em;

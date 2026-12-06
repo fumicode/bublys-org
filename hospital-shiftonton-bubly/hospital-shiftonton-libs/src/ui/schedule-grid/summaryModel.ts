@@ -99,8 +99,7 @@ export function buildSummaryRows(
       ),
   }));
 
-  // 勤務帯構成ルール行（◯/✕）。shiftId → DutyType のマップで判定する。
-  const dutyTypeMap = new Map(dutyTypes.map((dt) => [dt.id, dt]));
+  // 勤務帯構成ルール行（◯/✕）。配置はルール自身が持つので dutyTypes の解決は不要。
   const compositionRows: SummaryRow[] = compositionRules.map((rule) => ({
     key: `composition:${rule.key}`,
     ruleKey: rule.key,
@@ -109,7 +108,7 @@ export function buildSummaryRows(
     fg: "#455a64",
     count: () => 0,
     leaderPresent: (i: number) =>
-      rule.isSatisfiedOn(schedule, days[i], dutyTypeMap),
+      rule.isSatisfiedOn(schedule, days[i]),
   }));
 
   if (leaderOnly) return [...leaderRows, ...compositionRows];

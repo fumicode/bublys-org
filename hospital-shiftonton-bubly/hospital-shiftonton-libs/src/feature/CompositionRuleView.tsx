@@ -4,14 +4,15 @@
  * CompositionRuleView — 構成ルール1件のバブルの中身（feature 層）。
  *
  * 制約セットから該当ルールを取り出し、勤務帯セットの DutyType と一緒に
- * CompositionRuleDiagram へ渡す。いまは読み取り専用。
+ * CompositionRuleDiagram へ渡す。構造は読み取り専用、最小人数だけ編集可能。
  */
-import { FC, useMemo } from "react";
-import { ConstraintSet, DutyTypeSet } from "@bublys-org/hospital-shiftonton-model";
+import { FC, useMemo, useCallback } from "react";
+import { DutyTypeSet } from "@bublys-org/hospital-shiftonton-model";
 import { CompositionRuleDiagram } from "../ui/CompositionRuleDiagram.js";
 import { useObject } from "../objects/repository.js";
-import { DUTY_TYPE_SET_TYPE, CONSTRAINT_SET_TYPE } from "../objects/hospitalObjects.js";
+import { DUTY_TYPE_SET_TYPE } from "../objects/hospitalObjects.js";
 import { ConstraintSetWorld } from "./ConstraintSetWorld.js";
+import { useConstraintSetEditor } from "./useConstraintSetEditor.js";
 
 type CompositionRuleViewProps = {
   constraintSetId?: string;
@@ -27,11 +28,23 @@ const CompositionRuleViewBody: FC<CompositionRuleViewProps> = ({
     () => dutyTypeSet?.types ?? [],
     [dutyTypeSet],
   );
-  const constraints = useObject<ConstraintSet>(CONSTRAINT_SET_TYPE, constraintSetId);
+
+  const { constraintSet, canEdit, commit } = useConstraintSetEditor(constraintSetId);
 
   const rule = useMemo(
-    () => constraints?.compositionRule(ruleKey),
-    [constraints, ruleKey],
+    () => constraintSet?.compositionRule(ruleKey),
+    [constraintSet, ruleKey],
+  );
+
+  const onSetMinCount = useCallback(
+    (role: string, minCount: number) => {
+      commit((set) => {
+        const r = set.compositionRule(ruleKey);
+        if (!r) return set;
+        return set.updateCompositionRule(r.setMinCount(role, minCount));
+      });
+    },
+    [commit, ruleKey],
   );
 
   if (!rule) {
@@ -42,7 +55,13 @@ const CompositionRuleViewBody: FC<CompositionRuleViewProps> = ({
     );
   }
 
-  return <CompositionRuleDiagram rule={rule} dutyTypes={dutyTypes} />;
+  return (
+    <CompositionRuleDiagram
+      rule={rule}
+      dutyTypes={dutyTypes}
+      onSetMinCount={canEdit ? onSetMinCount : undefined}
+    />
+  );
 };
 
 export const CompositionRuleView: FC<CompositionRuleViewProps> = (props) => (

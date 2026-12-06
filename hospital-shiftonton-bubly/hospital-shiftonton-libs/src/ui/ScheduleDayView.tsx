@@ -268,14 +268,13 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
 
         {/* 勤務帯構成ルール（カテゴリごとのタグ条件）のこの日の充足 */}
         {compositionRules.length > 0 && (() => {
-          const dtMap = new Map(dutyTypes.map((dt) => [dt.id, dt]));
           return compositionRules.map((rule) => {
-            const results = rule.checkOnDay(schedule, day, dtMap);
+            const results = rule.checkOnDay(schedule, day);
             const satisfied = results.every((r) => r.satisfied);
             const tooltip = satisfied
               ? `${rule.label}: 全条件充足`
               : `${rule.label}: ${results.filter((r) => !r.satisfied).map((r) =>
-                  r.minCount <= 1 ? `${r.tag}が不在` : `${r.tag}が${r.actual}/${r.minCount}人`
+                  r.minCount <= 1 ? `${r.role}が不在` : `${r.role}が${r.actual}/${r.minCount}人`
                 ).join("、")}`;
             return (
               <tr key={`composition:${rule.key}`}>
@@ -285,8 +284,7 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
                   </span>
                 </td>
                 {workShifts.map((w) => {
-                  const dt = dtMap.get(w.id);
-                  const matches = dt !== undefined && rule.matchesDutyType(dt);
+                  const matches = rule.includesDutyType(w.id);
                   return matches ? (
                     <td
                       key={w.id}

@@ -512,9 +512,7 @@ export const MODEL_GRAPH: ModelGraph = {
         },
         {
           "name": "compositionConstraints",
-          "params": [
-            "dutyTypes"
-          ],
+          "params": [],
           "returns": "ShiftCompositionConstraint[]",
           "isStatic": false,
           "returnsSelf": false
@@ -2814,39 +2812,48 @@ export const MODEL_GRAPH: ModelGraph = {
           "optional": false
         },
         {
-          "name": "tallyCategory",
-          "type": "string",
+          "name": "roles",
+          "type": "RoleRequirement[]",
           "optional": false
         },
         {
-          "name": "requirements",
-          "type": "TagRequirement[]",
+          "name": "placements",
+          "type": "DutyTypePlacement[]",
           "optional": false
         }
       ],
       "getters": [
         "key",
         "label",
-        "tallyCategory",
-        "requirements"
+        "roles",
+        "placements",
+        "placedDutyTypeIds"
       ],
       "methods": [
         {
-          "name": "matchesDutyType",
+          "name": "includesDutyType",
           "params": [
-            "dt",
-            "tag"
+            "dutyTypeId",
+            "role"
           ],
           "returns": "boolean",
           "isStatic": false,
           "returnsSelf": false
         },
         {
-          "name": "countsByTagOnDay",
+          "name": "dutyTypeIdsForRole",
+          "params": [
+            "role"
+          ],
+          "returns": "string[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "countsByRoleOnDay",
           "params": [
             "schedule",
-            "day",
-            "dutyTypes"
+            "day"
           ],
           "returns": "Map<string, number>",
           "isStatic": false,
@@ -2856,10 +2863,9 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "checkOnDay",
           "params": [
             "schedule",
-            "day",
-            "dutyTypes"
+            "day"
           ],
-          "returns": "TagRequirementResult[]",
+          "returns": "RoleRequirementResult[]",
           "isStatic": false,
           "returnsSelf": false
         },
@@ -2867,8 +2873,7 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "isSatisfiedOn",
           "params": [
             "schedule",
-            "day",
-            "dutyTypes"
+            "day"
           ],
           "returns": "boolean",
           "isStatic": false,
@@ -2878,10 +2883,9 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "unsatisfiedOn",
           "params": [
             "schedule",
-            "day",
-            "dutyTypes"
+            "day"
           ],
-          "returns": "TagRequirementResult[]",
+          "returns": "RoleRequirementResult[]",
           "isStatic": false,
           "returnsSelf": false
         },
@@ -2895,9 +2899,47 @@ export const MODEL_GRAPH: ModelGraph = {
           "returnsSelf": true
         },
         {
-          "name": "withRequirements",
+          "name": "withRoles",
           "params": [
-            "requirements"
+            "roles"
+          ],
+          "returns": "ShiftCompositionRule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "withPlacements",
+          "params": [
+            "placements"
+          ],
+          "returns": "ShiftCompositionRule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "placeDutyType",
+          "params": [
+            "dutyTypeId",
+            "roles"
+          ],
+          "returns": "ShiftCompositionRule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "removeDutyType",
+          "params": [
+            "dutyTypeId"
+          ],
+          "returns": "ShiftCompositionRule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "setMinCount",
+          "params": [
+            "role",
+            "minCount"
           ],
           "returns": "ShiftCompositionRule",
           "isStatic": false,
