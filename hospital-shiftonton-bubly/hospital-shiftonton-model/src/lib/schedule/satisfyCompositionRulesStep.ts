@@ -1,7 +1,7 @@
 /**
  * satisfyCompositionRulesStep — 自動シフトのステップ「構成ルールを満たす」
  *
- * 宣言的ルール `ShiftCompositionRule`（「カテゴリ X にタグ A が最低 n1 人、タグ B が最低 n2 人…」）を
+ * 宣言的ルール `ShiftCompositionRule`（役割ごとの最低人数 + 勤務帯の配置）を
  * 各稼働日で満たしにいくコマンド。
  *
  * **ペアリング連結**: 準夜→深夜のような必須シーケンスは常にセットで配置する。
@@ -33,12 +33,14 @@ export function makeSatisfyCompositionRulesStep(
   dutyTypes: readonly DutyType[],
   pairingRules?: readonly ShiftPairingRule[],
 ): AutoShiftStep {
-  const dutyTypeMap = new Map(dutyTypes.map((dt) => [dt.id, dt]));
   const localShiftIdByName = new Map<string, string>();
   for (const dt of dutyTypes) {
     if (!localShiftIdByName.has(dt.name)) localShiftIdByName.set(dt.name, dt.id);
   }
   const shiftNameById = new Map(dutyTypes.map((dt) => [dt.id, dt.name]));
+  const dutyTypePresent = new Set(
+    dutyTypes.filter((dt) => dt.present).map((dt) => dt.id),
+  );
 
   // ペアリングの逆引き: TO側の勤務帯名 → FROM側の勤務帯名
   const reversePairMap = new Map<string, string>();
@@ -86,10 +88,6 @@ export function makeSatisfyCompositionRulesStep(
 
       type PairInfo = { day: WorkingDay; shiftId: string } | null;
 
-      /**
-       * FROM側のペア先（翌日のTO側）を検証する。
-       * @returns ペア配置先の情報。月末なら null（単独配置OK）。配置不可なら undefined。
-       */
       const checkForwardPair = (
         staffId: string,
         day: WorkingDay,
@@ -120,10 +118,6 @@ export function makeSatisfyCompositionRulesStep(
         return undefined;
       };
 
-      /**
-       * TO側のペア先（前日のFROM側）を検証する。
-       * @returns ペア配置先の情報。月初なら null（単独配置OK）。配置不可なら undefined。
-       */
       const checkReversePair = (
         staffId: string,
         day: WorkingDay,
@@ -150,14 +144,12 @@ export function makeSatisfyCompositionRulesStep(
         return { day: prevDay, shiftId: fromShiftId };
       };
 
-      /** そのシフトがペアリングFROM側か */
       const isPairingFrom = (shiftId: string): boolean => {
         if (!pairingRules || pairingRules.length === 0) return false;
         const name = shiftNameById.get(shiftId);
         return name !== undefined && pairingRules.some((r) => r.pairedTo(name) !== undefined);
       };
 
-      /** そのシフトがペアリングTO側か */
       const isPairingTo = (shiftId: string): boolean => {
         const name = shiftNameById.get(shiftId);
         return name !== undefined && reversePairMap.has(name);
@@ -173,25 +165,23 @@ export function makeSatisfyCompositionRulesStep(
 
       for (const day of days) {
         for (const rule of rules) {
-          const unsatisfied = rule.unsatisfiedOn(result, day, dutyTypeMap);
+          const unsatisfied = rule.unsatisfiedOn(result, day);
           if (unsatisfied.length === 0) continue;
 
           for (const req of unsatisfied) {
             let remaining = req.minCount - req.actual;
             if (remaining <= 0) continue;
 
-            const shiftIdsForTag = dutyTypes
-              .filter((dt) => dt.present && rule.matchesDutyType(dt, req.tag))
-              .map((dt) => dt.id);
-            if (shiftIdsForTag.length === 0) continue;
+            const shiftIdsForRole = rule
+              .dutyTypeIdsForRole(req.role)
+              .filter((id) => dutyTypePresent.has(id));
+            if (shiftIdsForRole.length === 0) continue;
 
-            // FROM側のシフトとTO側のシフトを分ける
-            const fromShifts = shiftIdsForTag.filter((id) => isPairingFrom(id));
-            const toShifts = shiftIdsForTag.filter((id) => isPairingTo(id));
-            const normalShifts = shiftIdsForTag.filter(
+            const fromShifts = shiftIdsForRole.filter((id) => isPairingFrom(id));
+            const toShifts = shiftIdsForRole.filter((id) => isPairingTo(id));
+            const normalShifts = shiftIdsForRole.filter(
               (id) => !isPairingFrom(id) && !isPairingTo(id),
             );
-            // ペアリング対象のシフトを先に試す（FROM → TO → ペアリング無し）
             const orderedShifts = [...fromShifts, ...toShifts, ...normalShifts];
 
             const sorted = sortedPool(day);
@@ -228,7 +218,6 @@ export function makeSatisfyCompositionRulesStep(
                   break;
                 }
 
-                // ペアリング無し: そのまま配置
                 result = result.assignShift(staffId, day, shiftId);
                 assigned++;
                 remaining--;

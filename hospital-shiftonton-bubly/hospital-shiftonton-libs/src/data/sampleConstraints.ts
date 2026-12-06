@@ -24,28 +24,38 @@ const HOSPITAL_LEADER_RULE_DEFS: {
   { key: "day-leader-b", label: "日勤L(B)", shiftName: "リーダー", minCount: 1, dayTypeFilter: "weekday" },
 ];
 
-/** 勤務帯構成ルール（カテゴリごとに求めるタグ条件をまとめた制約） */
+/** 勤務帯構成ルール（役割ごとの要件 + 勤務帯の配置） */
 import type { ShiftCompositionRuleState } from "@bublys-org/hospital-shiftonton-model";
 
 const HOSPITAL_COMPOSITION_RULE_DEFS: ShiftCompositionRuleState[] = [
   {
     key: "p-night-composition",
     label: "準夜帯構成",
-    tallyCategory: "準夜",
-    requirements: [
-      { tag: "三交代", minCount: 1 },
-      { tag: "変則", minCount: 1 },
-      { tag: "リーダー", minCount: 1 },
+    roles: [
+      { role: "三交代", minCount: 1 },
+      { role: "変則", minCount: 1 },
+      { role: "リーダー", minCount: 1 },
+    ],
+    placements: [
+      { dutyTypeId: "p-night", roles: ["三交代"] },
+      { dutyTypeId: "p-night-leader", roles: ["三交代", "リーダー"] },
+      { dutyTypeId: "p-night-irregular", roles: ["変則"] },
+      { dutyTypeId: "p-night-irregular-leader", roles: ["変則", "リーダー"] },
     ],
   },
   {
     key: "d-night-composition",
     label: "深夜帯構成",
-    tallyCategory: "深夜",
-    requirements: [
-      { tag: "三交代", minCount: 1 },
-      { tag: "変則", minCount: 1 },
-      { tag: "リーダー", minCount: 1 },
+    roles: [
+      { role: "三交代", minCount: 1 },
+      { role: "変則", minCount: 1 },
+      { role: "リーダー", minCount: 1 },
+    ],
+    placements: [
+      { dutyTypeId: "d-night", roles: ["三交代"] },
+      { dutyTypeId: "d-night-leader", roles: ["三交代", "リーダー"] },
+      { dutyTypeId: "d-night-irregular", roles: ["変則"] },
+      { dutyTypeId: "d-night-irregular-leader", roles: ["変則", "リーダー"] },
     ],
   },
 ];

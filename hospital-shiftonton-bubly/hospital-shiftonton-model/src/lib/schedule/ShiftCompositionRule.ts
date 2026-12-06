@@ -1,26 +1,33 @@
 /**
  * ShiftCompositionRule — 勤務帯構成ルール
  *
- * 「集計カテゴリ X の勤務帯の内訳として、タグ A が最低 n1 人、タグ B が最低 n2 人…」
+ * 「この帯の内訳として、役割 A が最低 n1 人、役割 B が最低 n2 人…」
  * という、1日の勤務帯の構成に対する制約を宣言的に表す。
  *
- *   - 準夜帯構成 = (tallyCategory="準夜", requirements=[
- *       { tag: "三交代", minCount: 1 },
- *       { tag: "変則",   minCount: 1 },
- *       { tag: "リーダー", minCount: 1 },
- *     ])
+ * どの勤務帯がどの役割に属するかは、DutyType 側のタグではなく、
+ * このルールが持つ placements（配置）で定義する。
+ * UIでは横並びの円（ベン図）に勤務帯バブリをドラッグ＆ドロップして配置し、
+ * 置いた場所そのものが定義になる。
  *
- * ShiftLeaderRule が「この人たちのうち誰かがこの勤務帯に入ること」（人が主語）なのに対し、
- * こちらは「この時間帯の内訳にこのタグの勤務が含まれること」（勤務帯の構成が主語）。
+ *   - 準夜帯構成 = (roles=[三交代≥1, 変則≥1, リーダー≥1], placements=[
+ *       { dutyTypeId: "p-night", roles: ["三交代"] },
+ *       { dutyTypeId: "p-night-leader", roles: ["三交代", "リーダー"] },
+ *       ...
+ *     ])
  */
-import type { DutyType } from "./DutyType.js";
 import type { WorkingDay } from "./WorkingDay.js";
 import type { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
 
-/** タグ条件1つ（例: { tag: "三交代", minCount: 1 }） */
-export type TagRequirement = {
-  tag: string;
+/** 役割1つの要件（例: { role: "三交代", minCount: 1 }） */
+export type RoleRequirement = {
+  role: string;
   minCount?: number;
+};
+
+/** 勤務帯がどの円（役割）に属するかの配置 */
+export type DutyTypePlacement = {
+  dutyTypeId: string;
+  roles: string[];
 };
 
 export type ShiftCompositionRuleState = {
@@ -28,15 +35,15 @@ export type ShiftCompositionRuleState = {
   key: string;
   /** 表示ラベル（例: "準夜帯構成"） */
   label: string;
-  /** 対象の集計カテゴリ（例: "準夜"）。DutyType の tallyContributions.category で判定 */
-  tallyCategory: string;
-  /** このカテゴリに求めるタグ条件のリスト */
-  requirements: TagRequirement[];
+  /** 役割ごとの要件（円の定義） */
+  roles: RoleRequirement[];
+  /** 勤務帯がどの役割に属するか（UIでの配置結果） */
+  placements: DutyTypePlacement[];
 };
 
-/** タグ条件1つの充足結果 */
-export type TagRequirementResult = {
-  tag: string;
+/** 役割1つの充足結果 */
+export type RoleRequirementResult = {
+  role: string;
   minCount: number;
   actual: number;
   satisfied: boolean;
@@ -53,64 +60,77 @@ export class ShiftCompositionRule {
     return this.state.label;
   }
 
-  get tallyCategory(): string {
-    return this.state.tallyCategory;
+  get roles(): readonly RoleRequirement[] {
+    return this.state.roles;
   }
 
-  get requirements(): readonly TagRequirement[] {
-    return this.state.requirements;
+  get placements(): readonly DutyTypePlacement[] {
+    return this.state.placements;
   }
 
   /**
-   * DutyType がこのルールのカテゴリに属し、指定タグを持つか。
-   * タグを指定しなければ、カテゴリに属するかだけを返す。
+   * 指定した勤務帯がこのルールの配置に含まれるか。
+   * role を指定すれば、その役割にも属しているかを見る。
    */
-  matchesDutyType(dt: DutyType, tag?: string): boolean {
-    const contributesToCategory = dt.tallyContributions.some(
-      (c) => c.category === this.state.tallyCategory
+  includesDutyType(dutyTypeId: string, role?: string): boolean {
+    const placement = this.state.placements.find(
+      (p) => p.dutyTypeId === dutyTypeId
     );
-    if (!contributesToCategory) return false;
-    return tag === undefined || dt.hasTag(tag);
+    if (!placement) return false;
+    return role === undefined || placement.roles.includes(role);
+  }
+
+  /** このルールの配置に含まれる全 dutyTypeId */
+  get placedDutyTypeIds(): readonly string[] {
+    return this.state.placements.map((p) => p.dutyTypeId);
+  }
+
+  /** 指定した役割に属する dutyTypeId の一覧 */
+  dutyTypeIdsForRole(role: string): string[] {
+    return this.state.placements
+      .filter((p) => p.roles.includes(role))
+      .map((p) => p.dutyTypeId);
   }
 
   /**
-   * その稼働日のタグ別カウントを返す。
-   * dutyTypes は shiftId → DutyType の解決用マップ。
+   * その稼働日の役割別カウントを返す。
    */
-  countsByTagOnDay(
+  countsByRoleOnDay(
     schedule: MonthlyStaffSchedule,
     day: WorkingDay,
-    dutyTypes: ReadonlyMap<string, DutyType>
   ): Map<string, number> {
     const counts = new Map<string, number>();
-    for (const req of this.state.requirements) {
-      counts.set(req.tag, 0);
+    for (const req of this.state.roles) {
+      counts.set(req.role, 0);
     }
+
+    const placementByDutyTypeId = new Map(
+      this.state.placements.map((p) => [p.dutyTypeId, p])
+    );
+
     for (const a of schedule.assignmentsOn(day)) {
       if (!a.isWorking || a.shiftId === undefined) continue;
-      const dt = dutyTypes.get(a.shiftId);
-      if (dt === undefined) continue;
-      if (!dt.tallyContributions.some((c) => c.category === this.state.tallyCategory)) continue;
-      for (const req of this.state.requirements) {
-        if (dt.hasTag(req.tag)) {
-          counts.set(req.tag, (counts.get(req.tag) ?? 0) + 1);
+      const placement = placementByDutyTypeId.get(a.shiftId);
+      if (!placement) continue;
+      for (const role of placement.roles) {
+        if (counts.has(role)) {
+          counts.set(role, (counts.get(role) ?? 0) + 1);
         }
       }
     }
     return counts;
   }
 
-  /** 各タグ条件の充足結果を返す */
+  /** 各役割の充足結果を返す */
   checkOnDay(
     schedule: MonthlyStaffSchedule,
     day: WorkingDay,
-    dutyTypes: ReadonlyMap<string, DutyType>
-  ): TagRequirementResult[] {
-    const counts = this.countsByTagOnDay(schedule, day, dutyTypes);
-    return this.state.requirements.map((req) => {
+  ): RoleRequirementResult[] {
+    const counts = this.countsByRoleOnDay(schedule, day);
+    return this.state.roles.map((req) => {
       const min = req.minCount ?? 1;
-      const actual = counts.get(req.tag) ?? 0;
-      return { tag: req.tag, minCount: min, actual, satisfied: actual >= min };
+      const actual = counts.get(req.role) ?? 0;
+      return { role: req.role, minCount: min, actual, satisfied: actual >= min };
     });
   }
 
@@ -118,18 +138,16 @@ export class ShiftCompositionRule {
   isSatisfiedOn(
     schedule: MonthlyStaffSchedule,
     day: WorkingDay,
-    dutyTypes: ReadonlyMap<string, DutyType>
   ): boolean {
-    return this.checkOnDay(schedule, day, dutyTypes).every((r) => r.satisfied);
+    return this.checkOnDay(schedule, day).every((r) => r.satisfied);
   }
 
-  /** 不充足のタグ条件だけを返す（全充足なら空配列） */
+  /** 不充足の役割だけを返す（全充足なら空配列） */
   unsatisfiedOn(
     schedule: MonthlyStaffSchedule,
     day: WorkingDay,
-    dutyTypes: ReadonlyMap<string, DutyType>
-  ): TagRequirementResult[] {
-    return this.checkOnDay(schedule, day, dutyTypes).filter((r) => !r.satisfied);
+  ): RoleRequirementResult[] {
+    return this.checkOnDay(schedule, day).filter((r) => !r.satisfied);
   }
 
   // ========== 更新 ==========
@@ -138,7 +156,42 @@ export class ShiftCompositionRule {
     return new ShiftCompositionRule({ ...this.state, label });
   }
 
-  withRequirements(requirements: TagRequirement[]): ShiftCompositionRule {
-    return new ShiftCompositionRule({ ...this.state, requirements });
+  withRoles(roles: RoleRequirement[]): ShiftCompositionRule {
+    return new ShiftCompositionRule({ ...this.state, roles });
+  }
+
+  withPlacements(placements: DutyTypePlacement[]): ShiftCompositionRule {
+    return new ShiftCompositionRule({ ...this.state, placements });
+  }
+
+  /** 勤務帯を指定した役割に配置する */
+  placeDutyType(dutyTypeId: string, roles: string[]): ShiftCompositionRule {
+    const existing = this.state.placements.filter(
+      (p) => p.dutyTypeId !== dutyTypeId
+    );
+    return new ShiftCompositionRule({
+      ...this.state,
+      placements: [...existing, { dutyTypeId, roles }],
+    });
+  }
+
+  /** 勤務帯を配置から外す */
+  removeDutyType(dutyTypeId: string): ShiftCompositionRule {
+    return new ShiftCompositionRule({
+      ...this.state,
+      placements: this.state.placements.filter(
+        (p) => p.dutyTypeId !== dutyTypeId
+      ),
+    });
+  }
+
+  /** 役割の下限人数を変更する */
+  setMinCount(role: string, minCount: number): ShiftCompositionRule {
+    return new ShiftCompositionRule({
+      ...this.state,
+      roles: this.state.roles.map((r) =>
+        r.role === role ? { ...r, minCount } : r
+      ),
+    });
   }
 }

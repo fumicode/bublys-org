@@ -80,7 +80,7 @@ export type ConstraintSetPlain = Omit<
   leaderRules: ShiftLeaderRuleState[];
   shiftIntervalRules?: ShiftIntervalRuleState[];
   shiftPairingRules?: ShiftPairingRuleState[];
-  compositionRules?: ShiftCompositionRuleState[];
+  compositionRules?: (ShiftCompositionRuleState | Record<string, unknown>)[];
   /**
    * 旧形式：参照レポート（紐づけた振り返りの ID）。読むときだけ受け付けて捨てる。
    * 前月の確定版は勤務表の店舗と年月から決まるので、紐づけを持たなくなった（#231）。
@@ -89,6 +89,31 @@ export type ConstraintSetPlain = Omit<
   /** 旧形式：参照レポートを複数紐づけられた頃の配列。読むときだけ受け付けて捨てる */
   linkedReportIds?: string[];
 };
+
+/**
+ * 旧形式（tallyCategory + requirements）→ 新形式（roles + placements）のマイグレーション。
+ * 旧データには placements がないので空配列にする（UIで再配置が必要）。
+ */
+function migrateCompositionRule(
+  r: ShiftCompositionRuleState | Record<string, unknown>
+): ShiftCompositionRuleState {
+  if ("roles" in r && "placements" in r) return r as ShiftCompositionRuleState;
+  const legacy = r as {
+    key: string;
+    label?: string;
+    tallyCategory?: string;
+    requirements?: { tag: string; minCount?: number }[];
+  };
+  return {
+    key: legacy.key,
+    label: legacy.label ?? legacy.tallyCategory ?? legacy.key,
+    roles: (legacy.requirements ?? []).map((req) => ({
+      role: req.tag,
+      minCount: req.minCount,
+    })),
+    placements: [],
+  };
+}
 
 /** 各制約設定の既定値。 */
 export const DEFAULT_MAX_CONSECUTIVE_WORKDAYS = 5;
@@ -255,14 +280,23 @@ export class ConstraintSet {
 
   /**
    * 構成ルールを「違反を出す制約」に変換して返す。
-   * dutyTypes は shiftId → DutyType の解決用マップ。
+   * 配置（placements）はルール自身が持つので、dutyTypes の解決は不要。
    */
-  compositionConstraints(
-    dutyTypes: ReadonlyMap<string, import("./DutyType.js").DutyType>
-  ): ShiftCompositionConstraint[] {
+  compositionConstraints(): ShiftCompositionConstraint[] {
     return this.compositionRules.map(
-      (rule) => new ShiftCompositionConstraint(rule, dutyTypes)
+      (rule) => new ShiftCompositionConstraint(rule)
     );
+  }
+
+  /** 構成ルールを更新して新しいセットを返す。key が一致するルールを差し替える。不変。 */
+  updateCompositionRule(rule: ShiftCompositionRule): ConstraintSet {
+    const rules = this.compositionRules.map((r) =>
+      r.key === rule.key ? rule : r,
+    );
+    return new ConstraintSet({
+      ...this.state,
+      compositionRules: rules,
+    });
   }
 
   // ========== 上限・スイッチの変更 ==========
@@ -331,13 +365,10 @@ export class ConstraintSet {
     const allShiftNameById = dutyTypes
       ? new Map(dutyTypes.filter((dt) => dt.present).map((dt) => [dt.id, dt.name]))
       : undefined;
-    const dutyTypeMap = dutyTypes
-      ? new Map(dutyTypes.map((dt) => [dt.id, dt]))
-      : new Map<string, import("./DutyType.js").DutyType>();
     return [
       new MaxConsecutiveWorkdaysConstraint(this.maxConsecutiveWorkdays),
       ...this.leaderConstraints(shiftIdsOf),
-      ...this.compositionConstraints(dutyTypeMap),
+      ...this.compositionConstraints(),
       ...this.intervalConstraints(shiftIdsOf, allShiftNameById),
       ...this.pairingConstraints(shiftIdsOf),
       new MinMonthlyDayOffConstraint(this.minMonthlyDayOff, dutyTypes),
@@ -524,7 +555,7 @@ export class ConstraintSet {
         (r) => new ShiftPairingRule(r)
       ),
       compositionRules: plain.compositionRules?.map(
-        (r) => new ShiftCompositionRule(r)
+        (r) => new ShiftCompositionRule(migrateCompositionRule(r))
       ),
     });
   }

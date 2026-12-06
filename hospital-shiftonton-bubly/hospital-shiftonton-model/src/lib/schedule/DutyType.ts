@@ -40,7 +40,10 @@ export type DutyTypeState = {
   tallyContributions: TallyContribution[];
   /** 入力用の別名（ローマ字読みなど） */
   aliases?: string[];
-  /** グルーピング用のタグ（"三交代", "リーダー", "休み" 等） */
+  /**
+   * @deprecated 構成ルールの配置（placements）に移行済み。
+   * 旧データとの互換のため型定義は残すが、新規では使わない。
+   */
   tags?: string[];
 };
 
@@ -182,11 +185,15 @@ export class DutyType {
     return this.state.aliases ?? [];
   }
 
-  /** グルーピング用のタグ */
+  /**
+   * @deprecated 構成ルールの配置（placements）に移行済み。
+   * 旧データとの互換のため残すが、新規では使わない。
+   */
   get tags(): string[] {
     return this.state.tags ?? [];
   }
 
+  /** @deprecated placements に移行済み */
   hasTag(tag: string): boolean {
     return this.tags.includes(tag);
   }
