@@ -12,6 +12,7 @@ import {
   rokuyoOf,
   HolidayCalendar as HolidayCalendarModel,
   DayMemoBook,
+  japaneseHolidayCalendar,
 } from "@bublys-org/koyomi-model";
 import { RokuyoCalendarView, type DayInfo } from "../ui/RokuyoCalendarView.js";
 import { DayDetailView } from "../ui/DayDetailView.js";
@@ -62,7 +63,7 @@ export const KoyomiCalendar: FC<Props> = ({
   );
 
   const holidays =
-    externalHolidays ?? HolidayCalendarModel.empty(shown.year);
+    externalHolidays ?? japaneseHolidayCalendar(shown.year);
 
   const shift = (n: number) =>
     setShown(({ year: y, month: m }) => {
