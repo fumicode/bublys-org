@@ -243,7 +243,7 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
     );
   };
 
-  // 勤務帯構成ルールのアイコン1つ（円グラフ風: 役割を色セクションで表示）。
+  // 勤務帯構成ルールのアイコン1つ（ベン図風: 役割を重なる円で表示）。
   const renderComposition = (rule: ShiftCompositionRule): ReactNode => {
     const reqText = rule.roles.map((r) => {
       const min = r.minCount ?? 1;
@@ -251,9 +251,13 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
     }).join("・");
     const title = `${rule.label}に${reqText}${bubbleUrlOf ? "（ダブルクリックで詳細）" : ""}`;
 
-    // ベン図と同じ並び順（ブリッジを中央に）で色を対応させる
-    const sectorColors = ["#64b5f6", "#81c784", "#ffb74d", "#f06292"];
-    const cx = 40, cy = 36, r = 24;
+    // ベン図と同じ並び順（ブリッジを中央に）・同じ色
+    const circleColors = [
+      { stroke: "#64b5f6", text: "#0d47a1" },
+      { stroke: "#81c784", text: "#1b5e20" },
+      { stroke: "#ffb74d", text: "#e65100" },
+      { stroke: "#f06292", text: "#880e4f" },
+    ];
     const roleNames = rule.roles.map((ro) => ro.role);
     const coOccurs = (a: string, b: string) =>
       rule.placements.some((p) => p.roles.includes(a) && p.roles.includes(b));
@@ -274,54 +278,50 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
         ordered = [sides[0], bridge, ...sides.slice(1)];
       }
     }
-    const roleColorIndex = new Map(ordered.map((rn, i) => [rn, i]));
 
-    const total = rule.roles.reduce((s, ro) => s + (ro.minCount ?? 1), 0) || 1;
-
-    // 各役割の累積角度を minCount の割合で計算（ベン図の並び順で）
-    const sectors: { startAngle: number; endAngle: number; colorIdx: number }[] = [];
-    let acc = 0;
-    for (const rn of ordered) {
-      const ro = rule.roles.find((r2) => r2.role === rn);
-      const count = ro?.minCount ?? 1;
-      const start = (acc / total) * 2 * Math.PI - Math.PI / 2;
-      acc += count;
-      const end = (acc / total) * 2 * Math.PI - Math.PI / 2;
-      sectors.push({ startAngle: start, endAngle: end, colorIdx: roleColorIndex.get(rn) ?? 0 });
-    }
-
-    const sectorPath = (startAngle: number, endAngle: number): string => {
-      const x1 = cx + r * Math.cos(startAngle);
-      const y1 = cy + r * Math.sin(startAngle);
-      const x2 = cx + r * Math.cos(endAngle);
-      const y2 = cy + r * Math.sin(endAngle);
-      const large = endAngle - startAngle > Math.PI ? 1 : 0;
-      return `M${cx},${cy} L${x1},${y1} A${r},${r} 0 ${large} 1 ${x2},${y2} Z`;
-    };
+    // 重なる円を横に並べる（ベン図のミニチュア）
+    const n = ordered.length;
+    const svgW = 80, svgH = 80;
+    const cy = 36;
+    const circleR = n <= 1 ? 20 : n === 2 ? 18 : 16;
+    const overlap = circleR * 0.55;
+    const totalW = n <= 1 ? circleR * 2 : circleR * 2 + (n - 1) * (circleR * 2 - overlap);
+    const startX = (svgW - totalW) / 2 + circleR;
 
     const frame = (
       <IconFrame
         className={bubbleUrlOf ? "is-clickable" : ""}
         title={title}
       >
-        <svg className="e-icon-svg" width={80} height={80} viewBox="0 0 80 80" aria-hidden>
-          {sectors.map((sec, i) => (
-            <path
-              key={i}
-              d={sectorPath(sec.startAngle, sec.endAngle)}
-              fill={sectorColors[sec.colorIdx % sectorColors.length]}
-              stroke="#fff"
-              strokeWidth={1.5}
-            />
-          ))}
-          <circle cx={cx} cy={cy} r={r} fill="none" stroke="#90a4ae" strokeWidth={1.2} />
-          <circle cx={cx} cy={cy + 2} r={11} fill="rgba(255,255,255,0.88)" />
-          <text x={cx} y={cy + 1} fontSize="11" fontWeight="800" fill="#263238" textAnchor="middle">
-            {total}人
-          </text>
-          <text x={cx} y={cy + 10} fontSize="7.5" fontWeight="600" fill="#546e7a" textAnchor="middle">
-            以上
-          </text>
+        <svg className="e-icon-svg" width={svgW} height={svgH} viewBox={`0 0 ${svgW} ${svgH}`} aria-hidden>
+          {ordered.map((roleName, i) => {
+            const cx = startX + i * (circleR * 2 - overlap);
+            const c = circleColors[i % circleColors.length];
+            return (
+              <Fragment key={i}>
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={circleR}
+                  fill={c.stroke}
+                  fillOpacity={0.25}
+                  stroke={c.stroke}
+                  strokeWidth={2}
+                />
+                <text
+                  x={cx}
+                  y={cy}
+                  fontSize="11"
+                  fontWeight="700"
+                  fill={c.text}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                >
+                  {roleName[0]}
+                </text>
+              </Fragment>
+            );
+          })}
         </svg>
         <IconCaption>{rule.label}</IconCaption>
       </IconFrame>

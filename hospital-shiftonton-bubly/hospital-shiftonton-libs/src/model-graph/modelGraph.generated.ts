@@ -518,6 +518,15 @@ export const MODEL_GRAPH: ModelGraph = {
           "returnsSelf": false
         },
         {
+          "name": "updateCompositionRule",
+          "params": [
+            "rule"
+          ],
+          "returns": "ConstraintSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
           "name": "withMaxConsecutiveWorkdays",
           "params": [
             "days"
