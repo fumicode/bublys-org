@@ -66,6 +66,7 @@ export function createGlobalConstraintSet(id: string): ConstraintSet {
     ),
     shiftIntervalRules: DEFAULT_SHIFT_INTERVAL_RULES.map((r) => new ShiftIntervalRule(r)),
     shiftPairingRules: DEFAULT_SHIFT_PAIRING_RULES.map((r) => new ShiftPairingRule(r)),
+    checkMaxDayOffPerDay: false,
   });
 }
 
@@ -109,5 +110,6 @@ export function createScheduleConstraintSet(
     ),
     shiftIntervalRules: DEFAULT_SHIFT_INTERVAL_RULES.map((r) => new ShiftIntervalRule(r)),
     shiftPairingRules: DEFAULT_SHIFT_PAIRING_RULES.map((r) => new ShiftPairingRule(r)),
+    checkMaxDayOffPerDay: false,
   });
 }

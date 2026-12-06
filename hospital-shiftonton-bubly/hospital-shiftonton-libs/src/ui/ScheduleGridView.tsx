@@ -315,6 +315,16 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     return m;
   }, [workShifts, dutyTypes]);
 
+  const dayOffSymbolOf = useMemo(() => {
+    if (!dutyTypes) return undefined;
+    const map = new Map<string, string>();
+    for (const dt of dutyTypes) {
+      if (!dt.present) map.set(dt.name, dt.shortName);
+    }
+    if (map.size === 0) return undefined;
+    return (reason: string) => map.get(reason) ?? reason;
+  }, [dutyTypes]);
+
   // 勤務区分ベースのカテゴリ別集計
   const tallyCats = useMemo<TallyCategory[]>(
     () => (dutyTypes && dutyTypes.length > 0 ? computeTallyCategories(dutyTypes) : []),
@@ -505,7 +515,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
           ...dutyTypes.map((dt): ShiftCell =>
             dt.present
               ? { kind: "work", shiftId: dt.id }
-              : { kind: "day-off", reason: dt.shortName }
+              : { kind: "day-off", reason: dt.name }
           ),
           { kind: "undecided" },
         ]
@@ -609,6 +619,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
           tallyTotal={tallyByStaff?.get(staff.id)?.total}
           tallyCategories={tallyCats}
           showTallyTotal={showTallyTotal}
+          dayOffSymbolOf={dayOffSymbolOf}
         />
       ));
     }
@@ -663,6 +674,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
           tallyTotal={tallyByStaff?.get(staff.id)?.total}
           tallyCategories={tallyCats}
           showTallyTotal={showTallyTotal}
+          dayOffSymbolOf={dayOffSymbolOf}
         />
       )),
     ]);
@@ -830,6 +842,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
         activeIndex={kb.activeIndex}
         onPick={kb.applySuggestion}
         faceOf={optionFaceFor}
+        dayOffSymbolOf={dayOffSymbolOf}
       />
     </StyledWrap>
   );

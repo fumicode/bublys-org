@@ -5,3 +5,4 @@ export * from "./sampleStaff.js";
 export * from "./sampleWorkingStaff.js";
 export * from "./sampleSchedule.js";
 export * from "./sampleConstraints.js";
+export * from "./sampleWishes.js";

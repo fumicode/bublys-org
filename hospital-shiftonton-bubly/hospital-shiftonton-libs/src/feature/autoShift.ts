@@ -32,7 +32,6 @@ import {
   HOSPITAL_TALLY,
 } from "@bublys-org/hospital-shiftonton-model";
 import {
-  DAY_OFF_WISH,
   isDayOffWish,
   dayOffWishReason,
   isWorkWish,
@@ -48,10 +47,10 @@ export type { AutoShiftStep, AutoShiftStepResult };
  *
  * 入力仕様は「休」か「勤務帯ごとの×／○」のどちらか一方なので、×・○は**その日に入れる帯を
  * 絞り込むもの**として読む:
- *   - 休みたい                     → day-off
+ *   - 休暇区分が選ばれている         → day-off（reason 付き）
  *   - 絞った候補が1帯だけ           → work（その帯に決まる）
  *   - 絞った候補が2帯以上           → neutral（需要充足ステップが残りから選ぶ）
- *   - × で全帯が消えた             → day-off（入れる帯が無い＝休みたい。入力表と同じ扱い）
+ *   - × で全帯が消えた             → day-off（入れる帯が無い＝休みたい）
  *   - 希望なし                     → neutral
  *
  * 候補の絞り方は「○が付いていれば○の帯だけ、無ければ×を除いた残り」。つまり「早番○」と
@@ -69,10 +68,8 @@ export const decodeWishForStaff = (
   const keys = Object.keys(wishes);
   if (keys.length === 0) return { kind: "neutral" };
 
-  if (wishes[DAY_OFF_WISH] === "want") return { kind: "day-off" };
-
-  // 種別つき休み希望（"day-off:年" など）
-  const dayOffWishKey = keys.find((k) => isDayOffWish(k) && k !== DAY_OFF_WISH && wishes[k] === "want");
+  // 休暇区分（"day-off:年休" など）
+  const dayOffWishKey = keys.find((k) => isDayOffWish(k) && wishes[k] === "want");
   if (dayOffWishKey) {
     const reason = dayOffWishReason(dayOffWishKey);
     return { kind: "day-off", reason };

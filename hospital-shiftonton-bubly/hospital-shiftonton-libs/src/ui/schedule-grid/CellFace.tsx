@@ -7,7 +7,7 @@ import {
 import type { WorkShift, ConstraintViolation, ShiftCell } from "../../domain/index.js";
 import { SHIFT_BG, SHIFT_FG } from "./constants.js";
 import { wishText, type WishEntry } from "./wishSummary.js";
-import { DAY_OFF_WISH, workWishKey } from "../shiftWishOptions.js";
+import { dayOffWishKey, workWishKey } from "../shiftWishOptions.js";
 import { ViolationMarks } from "./ViolationMarks.js";
 import type { ViolationMark } from "./violationMarkPlacement.js";
 import { RunMarks } from "./RunMarks.js";
@@ -60,6 +60,8 @@ export type CellFaceProps = {
    * ダブルクリックで違反バブルを開く。
    */
   violationUrl?: (violation: ConstraintViolation) => string;
+  /** 休みの reason（DutyType の name）→ 表示記号（shortName）を引く。省略時は reason をそのまま出す */
+  dayOffSymbolOf?: (reason: string) => string;
   /** 追加クラス（選択モード時の is-focused / is-dimmed、ドロップダウンの縮小表示など）。 */
   cellClassName?: string;
 } & Omit<HTMLAttributes<HTMLDivElement>, "className" | "style" | "title">;
@@ -98,6 +100,7 @@ export const CellFace: FC<CellFaceProps> = ({
   inRange = false,
   cutSource = false,
   violationUrl,
+  dayOffSymbolOf,
   cellClassName,
   ...divProps
 }) => {
@@ -122,7 +125,7 @@ export const CellFace: FC<CellFaceProps> = ({
     if (shift) title = `${shift.name}（${shift.startTimeLabel}）`;
   } else if (cell.kind === "day-off") {
     className += " e-off";
-    content = cell.reason ?? "休";
+    content = cell.reason ? (dayOffSymbolOf ? dayOffSymbolOf(cell.reason) : cell.reason) : "休";
   } else if (dead) {
     // 詰み: 何を入れてもどれかの制約に反する。承認できる手が無いので値は描かず、
     // 「ここは埋まらない」ことだけを示す（理由は candidateHint が title に添える）。
@@ -137,7 +140,7 @@ export const CellFace: FC<CellFaceProps> = ({
       forcedCandidate.kind === "work"
         ? (forcedShift?.shortName ?? forcedShift?.startHour ?? forcedCandidate.shiftId)
         : forcedCandidate.kind === "day-off"
-          ? (forcedCandidate.reason ?? "休")
+          ? (forcedCandidate.reason ? (dayOffSymbolOf ? dayOffSymbolOf(forcedCandidate.reason) : forcedCandidate.reason) : "休")
           : "休";
     const forcedStyle =
       forcedCandidate.kind === "work"
@@ -182,7 +185,7 @@ export const CellFace: FC<CellFaceProps> = ({
   const centerShift = hasValue ? shift : forcedShift;
   const assignedWishKey =
     centerValue?.kind === "day-off"
-      ? DAY_OFF_WISH
+      ? dayOffWishKey(centerValue.reason ?? "unknown")
       : centerValue?.kind === "work"
         ? workWishKey(centerShift?.name ?? centerValue.shiftId)
         : undefined;

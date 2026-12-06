@@ -52,17 +52,17 @@ function buildSimpleInput(): FormatInput {
   // 休みの理由
   const dayOffReasons = new Map<string, Map<string, string>>();
   dayOffReasons.set("staff-0", new Map([
-    ["2026-10-25", "週"], ["2026-10-31", "週"],
-    ["2026-11-01", "週"], ["2026-11-03", "祝"],
+    ["2026-10-25", "週休"], ["2026-10-31", "週休"],
+    ["2026-11-01", "週休"], ["2026-11-03", "祝日"],
   ]));
   dayOffReasons.set("staff-1", new Map([
-    ["2026-10-25", "週"], ["2026-10-31", "週"],
-    ["2026-11-01", "週"], ["2026-11-03", "祝"],
-    ["2026-10-28", "年"], ["2026-10-29", "年"],
+    ["2026-10-25", "週休"], ["2026-10-31", "週休"],
+    ["2026-11-01", "週休"], ["2026-11-03", "祝日"],
+    ["2026-10-28", "年次有給休暇"], ["2026-10-29", "年次有給休暇"],
   ]));
   dayOffReasons.set("staff-2", new Map([
-    ["2026-10-25", "週"], ["2026-10-31", "週"],
-    ["2026-11-01", "週"], ["2026-11-03", "祝"],
+    ["2026-10-25", "週休"], ["2026-10-31", "週休"],
+    ["2026-11-01", "週休"], ["2026-11-03", "祝日"],
   ]));
 
   return {
@@ -204,7 +204,7 @@ describe("formatGovernmentShift: 確定した勤務割当", () => {
       staffRows: [{ rowNumber: 1, subNumber: undefined, name: "T　E", staffId: "s1" }],
       shiftValueOf: () => DAY_OFF,
       wishesOf: () => ({}),
-      dayOffReasonOf: () => "週",
+      dayOffReasonOf: () => "週休",
     };
 
     const grid = formatGovernmentShift(input, GOVERNMENT_SYMBOL_MAPPING);
@@ -300,9 +300,9 @@ describe("ラウンドトリップ（パース → フォーマット → 再パ
           const dutyId = m[1];
           const duty = dutyTypeSet.findById(dutyId);
           if (duty && !duty.present) {
-            // 不在の勤務区分 → DAY_OFF + 理由（shortName）
+            // 不在の勤務区分 → DAY_OFF + 理由（name）
             shifts.set(dayKey, DAY_OFF);
-            reasons.set(dayKey, duty.shortName);
+            reasons.set(dayKey, duty.name);
           } else {
             // 在席の勤務区分 → 勤務帯IDそのまま
             shifts.set(dayKey, dutyId);

@@ -188,12 +188,12 @@ export function useScheduleCandidates({
       : undefined;
 
     // 休み種別の reason を集める。
-    // 非在席の DutyType（年休・週休等）の shortName を種別として使う。
+    // 非在席の DutyType（年休・週休等）の name を種別として使う。
     // 希望にしかない種別（DutyType未定義の休み）も加える。
     const reasonSet = new Set<string>();
     if (dutyTypes) {
       for (const dt of dutyTypes) {
-        if (!dt.present) reasonSet.add(dt.shortName);
+        if (!dt.present) reasonSet.add(dt.name);
       }
     }
     for (const wish of wishByStaff.values()) {

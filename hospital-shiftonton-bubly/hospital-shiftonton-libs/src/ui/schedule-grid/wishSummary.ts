@@ -1,6 +1,5 @@
 import type { WorkingDay, StaffMonthlyShiftWish, WorkShift, DutyType } from "../../domain/index.js";
 import {
-  DAY_OFF_WISH,
   dayOffWishReason,
   isWorkWish,
   workWishName,
@@ -15,7 +14,7 @@ import { SHIFT_FG } from "./constants.js";
  * その1文字を、文字色と同じ色の円で囲んで「これは希望であって確定ではない」ことを示す。
  */
 export type WishEntry = {
-  /** 希望のオプションキー（"day-off" / "work:早番"） */
+  /** 希望のオプションキー（"day-off:週休" / "work:早番"） */
   key: string;
   /** 表示ラベル（休み / 早番 …）。tooltip や希望行に使う */
   label: string;
@@ -54,16 +53,7 @@ export function wishEntriesFor(
   if (!wishes) return [];
 
   return Object.entries(wishes).map(([key, pref]) => {
-    if (key === DAY_OFF_WISH) {
-      return {
-        key,
-        label: wishOptionLabel(key),
-        char: "休",
-        pref,
-        color: DAY_OFF_WISH_COLOR,
-      };
-    }
-    // 種別つき休み希望キー（"day-off:年" など。旧形式）
+    // 休暇区分の希望キー（"day-off:週休" など）
     const reason = dayOffWishReason(key);
     if (reason) {
       const dt = dutyTypeOf?.(key);

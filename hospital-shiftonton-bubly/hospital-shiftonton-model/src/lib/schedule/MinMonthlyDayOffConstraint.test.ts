@@ -94,7 +94,7 @@ describe("MinMonthlyDayOffConstraint（行政版・DutyType集計）", () => {
     expect(violations.length).toBe(1);
   });
 
-  it("週休・祝代は「計」に算入され、最低日数に届けば違反にしない", () => {
+  it("週休・祝日代休は「計」に算入され、最低日数に届けば違反にしない", () => {
     let schedule = MonthlyStaffSchedule.create({
       id: "sched-1",
       storeId: "store-1",
@@ -107,7 +107,7 @@ describe("MinMonthlyDayOffConstraint（行政版・DutyType集計）", () => {
         shiftId: "dt-day",
       });
     }
-    // 23〜26を週休 (4日), 27〜30を祝代 (4日) → 計 = 8
+    // 23〜26を週休 (4日), 27〜30を祝日・代休 (4日) → 計 = 8
     for (let d = 23; d <= 26; d++) {
       schedule = schedule.setCell("s1", WorkingDay.of(2026, 6, d), {
         kind: "day-off",
@@ -117,7 +117,7 @@ describe("MinMonthlyDayOffConstraint（行政版・DutyType集計）", () => {
     for (let d = 27; d <= 30; d++) {
       schedule = schedule.setCell("s1", WorkingDay.of(2026, 6, d), {
         kind: "day-off",
-        reason: "祝代",
+        reason: "祝日・代休",
       });
     }
     const constraint = new MinMonthlyDayOffConstraint(8, govDutyTypes);

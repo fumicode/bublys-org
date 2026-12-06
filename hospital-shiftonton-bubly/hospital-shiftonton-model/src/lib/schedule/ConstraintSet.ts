@@ -43,6 +43,8 @@ export type ConstraintSetState = {
   minMonthlyDayOff?: number;
   /** 1日に休んでよい人数の上限。省略時 8。 */
   maxDayOffPerDay?: number;
+  /** 1日の休み上限を制約として見るか。省略時 true。 */
+  checkMaxDayOffPerDay?: boolean;
   /**
    * 勤務間インターバルのルール（「遅番の翌日は早番・中番に入れない」など）。
    * 省略時は DEFAULT_SHIFT_INTERVAL_RULES（遅番明けの早番・中番を禁止）。
@@ -186,6 +188,11 @@ export class ConstraintSet {
     return this.state.maxDayOffPerDay ?? DEFAULT_MAX_DAY_OFF_PER_DAY;
   }
 
+  /** 1日の休み上限を制約として見るか。既定 true。 */
+  get checkMaxDayOffPerDay(): boolean {
+    return this.state.checkMaxDayOffPerDay ?? true;
+  }
+
   /** 勤務間インターバルのルール。既定は DEFAULT_SHIFT_INTERVAL_RULES。 */
   get shiftIntervalRules(): ShiftIntervalRule[] {
     return (
@@ -287,6 +294,12 @@ export class ConstraintSet {
     return new ConstraintSet({ ...this.state, checkAllowedShift: check });
   }
 
+  /** 1日の休み上限を制約として見るかを変えた新しいセットを返す。不変。 */
+  withCheckMaxDayOffPerDay(check: boolean): ConstraintSet {
+    if (check === this.checkMaxDayOffPerDay) return this;
+    return new ConstraintSet({ ...this.state, checkMaxDayOffPerDay: check });
+  }
+
   /** 前月の確定版から引き継いだ★を自動シフトの優先度に使うかを変えた新しいセットを返す。不変。 */
   withUseStarPriority(use: boolean): ConstraintSet {
     if (use === this.useStarPriority) return this;
@@ -328,7 +341,9 @@ export class ConstraintSet {
       ...this.intervalConstraints(shiftIdsOf, allShiftNameById),
       ...this.pairingConstraints(shiftIdsOf),
       new MinMonthlyDayOffConstraint(this.minMonthlyDayOff, dutyTypes),
-      new MaxDayOffPerDayConstraint(this.maxDayOffPerDay),
+      ...(this.checkMaxDayOffPerDay
+        ? [new MaxDayOffPerDayConstraint(this.maxDayOffPerDay)]
+        : []),
     ];
   }
 

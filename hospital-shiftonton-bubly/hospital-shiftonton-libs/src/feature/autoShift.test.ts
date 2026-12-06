@@ -5,7 +5,7 @@ import {
   CalendarMonthPeriod,
 } from '@bublys-org/hospital-shiftonton-model';
 import { autoShiftLimitsOf, decodeWishForStaff } from './autoShift.js';
-import { DAY_OFF_WISH, toggleWishInput, workWishKey } from '../ui/shiftWishOptions.js';
+import { dayOffWishKey, toggleWishInput, workWishKey } from '../ui/shiftWishOptions.js';
 
 describe('decodeWishForStaff（×で候補を絞る）', () => {
   const d1 = WorkingDay.of(2026, 6, 1);
@@ -16,8 +16,9 @@ describe('decodeWishForStaff（×で候補を絞る）', () => {
   ]);
   const empty = () =>
     StaffMonthlyShiftWish.create({ staffId: 'staff-A', period: CalendarMonthPeriod.of(2026, 6) });
+  const WEEKLY_OFF = dayOffWishKey('週休');
   const OPTION_KEYS = [
-    DAY_OFF_WISH,
+    WEEKLY_OFF,
     workWishKey('早番'),
     workWishKey('中番'),
     workWishKey('遅番'),
@@ -32,8 +33,8 @@ describe('decodeWishForStaff（×で候補を絞る）', () => {
     expect(decode(empty())).toEqual({ kind: 'neutral' });
   });
 
-  test('休 は day-off', () => {
-    expect(decode(click(empty(), DAY_OFF_WISH))).toEqual({ kind: 'day-off' });
+  test('週休 は day-off（reason 付き）', () => {
+    expect(decode(click(empty(), WEEKLY_OFF))).toEqual({ kind: 'day-off', reason: '週休' });
   });
 
   test('× で残りが1帯だけなら、その帯に決まる', () => {
@@ -62,11 +63,6 @@ describe('decodeWishForStaff（×で候補を絞る）', () => {
       empty()
     );
     expect(decode(w)).toEqual({ kind: 'day-off' });
-  });
-
-  test('出勤したい（休みに×）は neutral。帯を選ばないので需要充足に任せる', () => {
-    const w = empty().setPreference(d1, DAY_OFF_WISH, 'avoid');
-    expect(decode(w)).toEqual({ kind: 'neutral' });
   });
 
   test('「勤務帯○」は、その帯を希望していると読む', () => {

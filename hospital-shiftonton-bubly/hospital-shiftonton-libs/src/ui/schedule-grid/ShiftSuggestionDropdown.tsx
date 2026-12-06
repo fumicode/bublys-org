@@ -47,6 +47,8 @@ type ShiftSuggestionDropdownProps = {
   onPick: (s: ShiftSuggestion) => void;
   /** 選択肢の「入れたときのセルの姿」。 */
   faceOf: (s: ShiftSuggestion) => ShiftOptionFace;
+  /** 休みの reason → 表示記号 */
+  dayOffSymbolOf?: (reason: string) => string;
 };
 
 /**
@@ -83,6 +85,7 @@ export const ShiftSuggestionDropdown: FC<ShiftSuggestionDropdownProps> = ({
   activeIndex,
   onPick,
   faceOf,
+  dayOffSymbolOf,
 }) => {
   const sepIdx = dutySeparatorIndex(suggestions);
   return (
@@ -101,6 +104,7 @@ export const ShiftSuggestionDropdown: FC<ShiftSuggestionDropdownProps> = ({
             active={i === activeIndex}
             onPick={() => onPick(s)}
             separator={i === sepIdx}
+            dayOffSymbolOf={dayOffSymbolOf}
           />
         ))}
       </StyledList>
@@ -113,12 +117,13 @@ type ShiftOptionRowProps = {
   face: ShiftOptionFace;
   active: boolean;
   onPick: () => void;
+  dayOffSymbolOf?: (reason: string) => string;
   /** 在席→不在の区切り線をこの行の下に描く */
   separator?: boolean;
 };
 
 /** 選択肢1行（セルの姿・名前・違反の文） */
-const ShiftOptionRow: FC<ShiftOptionRowProps> = ({ suggestion: s, face, active, onPick, separator }) => {
+const ShiftOptionRow: FC<ShiftOptionRowProps> = ({ suggestion: s, face, active, onPick, separator, dayOffSymbolOf }) => {
   const name =
     s.kind === "work"
       ? s.shift.name
@@ -148,6 +153,7 @@ const ShiftOptionRow: FC<ShiftOptionRowProps> = ({ suggestion: s, face, active, 
           wishEntries={face.wishEntries}
           violationMarks={face.marks}
           wishViolation={face.wishViolation}
+          dayOffSymbolOf={dayOffSymbolOf}
           cellClassName="is-option-face"
         />
       </span>

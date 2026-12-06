@@ -120,7 +120,7 @@ describe("Excel ラウンドトリップ（確定値 export → reimport）", ()
           const duty = dutyTypeSet.findById(dutyId);
           if (duty && !duty.present) {
             shifts.set(dayKey, "day-off");
-            reasons.set(dayKey, duty.shortName);
+            reasons.set(dayKey, duty.name);
           } else {
             shifts.set(dayKey, dutyId);
           }

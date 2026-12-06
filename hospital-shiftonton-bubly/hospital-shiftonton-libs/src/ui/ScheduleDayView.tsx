@@ -19,7 +19,7 @@ import { SHIFT_BG, SHIFT_FG, WEEKDAY_LABELS } from "./schedule-grid/constants.js
 import { leaderRoleStyle } from "./leaderRoleColors.js";
 import { ProfileMarkGroups, profileMarkStyles } from "./ProfileMarks.js";
 import { wishEntriesFor, wishText, type WishEntry } from "./schedule-grid/wishSummary.js";
-import { DAY_OFF_WISH } from "./shiftWishOptions.js";
+import { isDayOffWish } from "./shiftWishOptions.js";
 
 type ScheduleDayViewProps = {
   /** 表示する稼働日 */
@@ -180,7 +180,7 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
 
               {(() => {
                 const forced = forcedCell?.kind === "day-off";
-                const offWish = wishes.find((e) => e.key === DAY_OFF_WISH);
+                const offWish = wishes.find((e) => isDayOffWish(e.key));
                 const title = [
                   `${staff.name} を${isOff ? "休みから戻す" : "休みにする"}`,
                   offWish && `希望: ${wishText(offWish)}`,

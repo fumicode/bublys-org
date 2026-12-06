@@ -29,11 +29,11 @@ describe("enumerateCellCandidates", () => {
   });
 
   it("excludeGenericDayOff でも種別つき休みは残る", () => {
-    const cells = enumerateCellCandidates([early], ["年", "代"], true);
+    const cells = enumerateCellCandidates([early], ["年次有給休暇", "代休"], true);
     const reasoned = cells.filter((c) => c.kind === "day-off");
     expect(reasoned).toEqual([
-      { kind: "day-off", reason: "年" },
-      { kind: "day-off", reason: "代" },
+      { kind: "day-off", reason: "年次有給休暇" },
+      { kind: "day-off", reason: "代休" },
     ]);
   });
 });

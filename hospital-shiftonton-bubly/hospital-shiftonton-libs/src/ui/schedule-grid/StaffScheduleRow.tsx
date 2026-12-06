@@ -92,6 +92,8 @@ type StaffScheduleRowProps = {
   tallyCategories: readonly { name: string }[];
   /** 「計」列を表示するか */
   showTallyTotal?: boolean;
+  /** 休みの reason（DutyType の name）→ 表示記号（shortName）を引く */
+  dayOffSymbolOf?: (reason: string) => string;
 };
 
 /**
@@ -133,6 +135,7 @@ export const StaffScheduleRow: FC<StaffScheduleRowProps> = ({
   tallyTotal,
   tallyCategories,
   showTallyTotal,
+  dayOffSymbolOf,
 }) => {
   // 選択モード中の行の見た目：選択対象は強調（浮かせる）、対象外は減光（blur）。
   // 行は grid の直接の子（名前セル＋各日セル＋休合計＋早番日数）なので、各セルに同じクラスを付ける。
@@ -254,6 +257,7 @@ export const StaffScheduleRow: FC<StaffScheduleRowProps> = ({
               forced?.kind === "work" ? shiftMap.get(forced.shiftId) : undefined
             }
             violationUrl={violationUrl}
+            dayOffSymbolOf={dayOffSymbolOf}
             cellClassName={rowMod.trim() || undefined}
           />
         );

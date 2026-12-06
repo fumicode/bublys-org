@@ -142,8 +142,8 @@ describe("cellClipboard（勤務表のセルのコピー・貼り付け）", () 
     });
 
     it("休みセルは reason を返す（reason あり）", () => {
-      const cell: ShiftCell = { kind: "day-off", reason: "週" };
-      expect(cellText(cell, shifts, govDutyTypes)).toBe("週");
+      const cell: ShiftCell = { kind: "day-off", reason: "週休" };
+      expect(cellText(cell, shifts, govDutyTypes)).toBe("週休");
     });
 
     it("休みセルは reason なしなら「休」を返す", () => {

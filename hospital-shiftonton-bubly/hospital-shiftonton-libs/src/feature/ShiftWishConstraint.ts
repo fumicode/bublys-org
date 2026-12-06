@@ -21,9 +21,7 @@ import {
   type ScheduleConstraint,
 } from "@bublys-org/hospital-shiftonton-model";
 import {
-  DAY_OFF_WISH,
   SHIFT_WISH_MISMATCH,
-  isDayOffWish,
   dayOffWishKey,
   workWishKey,
   wishOptionLabel,
@@ -66,20 +64,8 @@ export function wishMismatchFor(
   const wants = keys.filter((k) => wishes[k] === "want");
   const avoids = keys.filter((k) => wishes[k] === "avoid");
 
-  // avoid の判定: 種別なし "day-off" の avoid は全ての休み割当に効く
-  const violatesAvoid = avoids.some((k) => {
-    if (k === assignedOptionKey) return true;
-    if (k === DAY_OFF_WISH && isDayOffWish(assignedOptionKey)) return true;
-    return false;
-  });
-  // want の充足判定:
-  //   - 完全一致（"day-off:年" want → "day-off:年" 割当）
-  //   - 種別なし "day-off" want は全ての休み割当で充足
-  const satisfiesWant = wants.some((k) => {
-    if (k === assignedOptionKey) return true;
-    if (k === DAY_OFF_WISH && isDayOffWish(assignedOptionKey)) return true;
-    return false;
-  });
+  const violatesAvoid = avoids.some((k) => k === assignedOptionKey);
+  const satisfiesWant = wants.some((k) => k === assignedOptionKey);
   const violatesWant = wants.length > 0 && !satisfiesWant;
   if (!violatesAvoid && !violatesWant) return null;
 
@@ -113,7 +99,7 @@ export class ShiftWishConstraint implements ScheduleConstraint {
 
         const assigned =
           status.kind === "day-off"
-            ? (status.reason ? dayOffWishKey(status.reason) : DAY_OFF_WISH)
+            ? dayOffWishKey(status.reason ?? "unknown")
             : workWishKey(this.ctx.shiftNameById.get(status.shiftId) ?? status.shiftId);
 
         const mismatch = wishMismatchFor(day, wish, assigned);

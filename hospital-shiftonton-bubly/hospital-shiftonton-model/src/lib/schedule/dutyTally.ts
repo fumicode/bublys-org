@@ -51,17 +51,17 @@ export function hasTotalColumn(categories: readonly TallyCategory[]): boolean {
 
 type DutyTypeLookup = {
   byId: Map<string, DutyType>;
-  byShortName: Map<string, DutyType>;
+  byName: Map<string, DutyType>;
 };
 
 function buildLookup(dutyTypes: readonly DutyType[]): DutyTypeLookup {
   const byId = new Map<string, DutyType>();
-  const byShortName = new Map<string, DutyType>();
+  const byName = new Map<string, DutyType>();
   for (const dt of dutyTypes) {
     byId.set(dt.id, dt);
-    byShortName.set(dt.shortName, dt);
+    byName.set(dt.name, dt);
   }
-  return { byId, byShortName };
+  return { byId, byName };
 }
 
 /**
@@ -77,7 +77,7 @@ function resolveDutyType(
   lookup: DutyTypeLookup,
 ): DutyType | undefined {
   if (shiftId) return lookup.byId.get(shiftId);
-  if (isDayOff && dayOffReason) return lookup.byShortName.get(dayOffReason);
+  if (isDayOff && dayOffReason) return lookup.byName.get(dayOffReason);
   return undefined;
 }
 
@@ -133,7 +133,7 @@ export function formatTallyValue(value: number): string {
 }
 
 /**
- * 自動シフトが休みを置くときの既定の reason（shortName）を返す。
+ * 自動シフトが休みを置くときの既定の reason（name）を返す。
  * 「計」に算入される不在の DutyType のうち最初のもの（＝週休）。なければ undefined。
  */
 export function defaultWeeklyRestReason(
@@ -142,7 +142,7 @@ export function defaultWeeklyRestReason(
   for (const dt of dutyTypes) {
     if (dt.present) continue;
     for (const c of dt.tallyContributions) {
-      if (c.countsTowardTotal !== false) return dt.shortName;
+      if (c.countsTowardTotal !== false) return dt.name;
     }
   }
   return undefined;

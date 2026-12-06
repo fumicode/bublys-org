@@ -145,7 +145,7 @@ export const suggestionToCell = (s: ShiftSuggestion): ShiftCell => {
   if (s.kind === "duty") {
     return s.dutyType.present
       ? { kind: "work", shiftId: s.dutyType.id }
-      : { kind: "day-off", reason: s.dutyType.shortName };
+      : { kind: "day-off", reason: s.dutyType.name };
   }
   if (s.kind === "day-off") return { kind: "day-off", reason: s.reason };
   return { kind: "undecided" };

@@ -19,7 +19,7 @@ describe('wishMismatchFor（希望と割当の食い違い判定）', () => {
 
   test('したい(○)があるのに割当がそのどれでもない場合は食い違い', () => {
     const w = wish().setPreference(d1, 'work:早番', 'want');
-    const result = wishMismatchFor(d1, w, 'day-off');
+    const result = wishMismatchFor(d1, w, 'day-off:週休');
     expect(result).not.toBeNull();
     expect(result?.wishText).toContain('早番○');
   });

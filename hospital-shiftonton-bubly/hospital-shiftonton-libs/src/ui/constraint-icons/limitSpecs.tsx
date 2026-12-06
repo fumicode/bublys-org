@@ -45,6 +45,8 @@ export type LimitSpec = {
   read: (set: ConstraintSet) => number | boolean;
   /** 値を適用した新しい制約セットを返す */
   apply: (set: ConstraintSet, value: number | boolean) => ConstraintSet;
+  /** この制約をバーに出すかどうか。省略時は常に出す */
+  visible?: (set: ConstraintSet) => boolean;
   /** いまの値を1行の日本語にする（ツールチップと図の説明） */
   describe: (value: number | boolean) => string;
   /**
@@ -75,6 +77,7 @@ export const LIMIT_SPECS: LimitSpec[] = [
     unit: "人まで",
     read: (set) => set.maxDayOffPerDay,
     apply: (set, v) => set.withMaxDayOffPerDay(asNumber(v)),
+    visible: (set) => set.checkMaxDayOffPerDay,
     describe: (v) => `1日に休めるのは${asNumber(v)}人まで`,
     render: (v, size, onCommit) => (
       <MaxDayOffPerDayIcon max={asNumber(v)} size={size} onCommit={onCommit} />
@@ -158,6 +161,8 @@ export const LIMIT_SPECS: LimitSpec[] = [
 export const limitSpecOf = (key: string): LimitSpec | undefined =>
   LIMIT_SPECS.find((spec) => spec.key === key);
 
-/** その群に属する制約（バーの振り分け用） */
-export const limitSpecsIn = (group: LimitGroup): LimitSpec[] =>
-  LIMIT_SPECS.filter((spec) => spec.group === group);
+/** その群に属する制約（バーの振り分け用）。constraintSet を渡すと visible で絞る */
+export const limitSpecsIn = (group: LimitGroup, constraintSet?: ConstraintSet): LimitSpec[] =>
+  LIMIT_SPECS.filter((spec) =>
+    spec.group === group && (!constraintSet || !spec.visible || spec.visible(constraintSet))
+  );

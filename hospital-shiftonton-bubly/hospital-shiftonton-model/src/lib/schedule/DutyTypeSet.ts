@@ -448,19 +448,29 @@ export function createHospitalDutyTypeSet(id: string): DutyTypeSet {
     DutyType.of("training", "研修", "研", { present: false }),
 
     // ════════ 休暇系（全日） ════════
-    DutyType.of("weekly", "週休", "週", {
+    DutyType.of("weekly", "週休", "／", {
+      present: false,
+      tallyContributions: [tally(HOSPITAL_TALLY.WEEKLY_REST, 1.0, false)],
+      aliases: ["週"],
+    }),
+    DutyType.of("non-working", "非勤務日", "//", {
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.WEEKLY_REST, 1.0, false)],
     }),
-    DutyType.of("holiday", "祝日", "祝", {
+    DutyType.of("holiday", "祝日", "祝日", {
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.HOLIDAY, 1.0, false)],
+      aliases: ["祝"],
     }),
     DutyType.of("annual-leave", "年休", "年", {
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 1.0, false)],
     }),
-    DutyType.of("substitute", "代休", "代", {
+    DutyType.of("substitute", "代休指定", "代指", {
+      present: false,
+      tallyContributions: [tally(HOSPITAL_TALLY.WEEKLY_REST, 1.0, false)],
+    }),
+    DutyType.of("substitute-2", "代休指Ⅱ", "代Ⅱ", {
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.WEEKLY_REST, 1.0, false)],
     }),
@@ -475,6 +485,30 @@ export function createHospitalDutyTypeSet(id: string): DutyTypeSet {
       tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 0.5, false)],
     }),
     DutyType.of("pm-annual-leave", "PM年休", "PM年", {
+      present: false,
+      tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 0.5, false)],
+    }),
+    DutyType.of("am-substitute", "半日代休", "/半", {
+      present: false,
+      tallyContributions: [tally(HOSPITAL_TALLY.WEEKLY_REST, 0.5, false)],
+    }),
+    DutyType.of("pm-substitute", "半日代休", "半/", {
+      present: false,
+      tallyContributions: [tally(HOSPITAL_TALLY.WEEKLY_REST, 0.5, false)],
+    }),
+    DutyType.of("am-half-leave", "半日休暇", "/休", {
+      present: false,
+      tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 0.5, false)],
+    }),
+    DutyType.of("pm-half-leave", "半日休暇", "休/", {
+      present: false,
+      tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 0.5, false)],
+    }),
+    DutyType.of("am-special-leave", "午前特休", "特/", {
+      present: false,
+      tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 0.5, false)],
+    }),
+    DutyType.of("pm-special-leave", "午後特休", "/特", {
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 0.5, false)],
     }),

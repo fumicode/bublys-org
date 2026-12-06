@@ -16,6 +16,7 @@ import {
   createSampleWorkingStaffGroupFor,
   createGlobalConstraintSet,
   createScheduleConstraintSet,
+  createSampleWishes,
 } from "../data/index.js";
 import {
   HOSPITAL_FORMAT,
@@ -34,6 +35,7 @@ import {
   CONSTRAINT_SET_TYPE,
   GLOBAL_CONSTRAINT_SET_ID,
   globalDutyTypeSetId,
+  STAFF_SHIFT_WISH_TYPE,
 } from "./hospitalObjects.js";
 
 /**
@@ -99,6 +101,11 @@ export function buildSampleItems(): BundleItem[] {
       type: CONSTRAINT_SET_TYPE,
       obj: createScheduleConstraintSet(schedule.constraintSetId, staffList),
     });
+  }
+
+  // スタッフのシフト希望（external なのでグローバルに置く）
+  for (const wish of createSampleWishes()) {
+    items.push({ type: STAFF_SHIFT_WISH_TYPE, obj: wish });
   }
 
   return items;

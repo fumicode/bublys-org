@@ -73,8 +73,8 @@ describe("computeDutyTally", () => {
 
   it("週休を数える（全日 = 1.0）", () => {
     const schedule = makeSchedule([
-      { staffId: "alice", dayIndex: 0, dayOffReason: "週" },
-      { staffId: "alice", dayIndex: 1, dayOffReason: "週" },
+      { staffId: "alice", dayIndex: 0, dayOffReason: "週休" },
+      { staffId: "alice", dayIndex: 1, dayOffReason: "週休" },
       { staffId: "alice", dayIndex: 2, shiftId: "shift-A" },
     ]);
     const [tally] = computeDutyTally(schedule, ["alice"], types);
@@ -83,9 +83,9 @@ describe("computeDutyTally", () => {
 
   it("年休（半日 = 0.5）を合算する", () => {
     const schedule = makeSchedule([
-      { staffId: "bob", dayIndex: 0, dayOffReason: "AM年" },
-      { staffId: "bob", dayIndex: 1, dayOffReason: "PM年" },
-      { staffId: "bob", dayIndex: 2, dayOffReason: "年" },
+      { staffId: "bob", dayIndex: 0, dayOffReason: "AM年休" },
+      { staffId: "bob", dayIndex: 1, dayOffReason: "PM年休" },
+      { staffId: "bob", dayIndex: 2, dayOffReason: "年次有給休暇" },
     ]);
     const [tally] = computeDutyTally(schedule, ["bob"], types);
     expect(tally.byCategory.get(GOV_TALLY.ANNUAL_LEAVE)).toBe(2.0);
@@ -94,7 +94,7 @@ describe("computeDutyTally", () => {
   it("H勤務（在席で週に寄与）を集計に含む", () => {
     const schedule = makeSchedule([
       { staffId: "carol", dayIndex: 0, shiftId: "shift-H" },
-      { staffId: "carol", dayIndex: 1, dayOffReason: "週" },
+      { staffId: "carol", dayIndex: 1, dayOffReason: "週休" },
     ]);
     const [tally] = computeDutyTally(schedule, ["carol"], types);
     expect(tally.byCategory.get(GOV_TALLY.WEEKLY_REST)).toBe(2);
@@ -119,8 +119,8 @@ describe("computeDutyTally", () => {
 
   it("複数スタッフを一度に集計する", () => {
     const schedule = makeSchedule([
-      { staffId: "alice", dayIndex: 0, dayOffReason: "週" },
-      { staffId: "bob", dayIndex: 0, dayOffReason: "年" },
+      { staffId: "alice", dayIndex: 0, dayOffReason: "週休" },
+      { staffId: "bob", dayIndex: 0, dayOffReason: "年次有給休暇" },
     ]);
     const tallies = computeDutyTally(schedule, ["alice", "bob"], types);
     expect(tallies).toHaveLength(2);
@@ -130,10 +130,10 @@ describe("computeDutyTally", () => {
 
   it("total は countsTowardTotal なカテゴリのみ合算する", () => {
     const schedule = makeSchedule([
-      { staffId: "alice", dayIndex: 0, dayOffReason: "週" },
-      { staffId: "alice", dayIndex: 1, dayOffReason: "週" },
-      { staffId: "alice", dayIndex: 2, dayOffReason: "祝" },
-      { staffId: "alice", dayIndex: 3, dayOffReason: "年" },
+      { staffId: "alice", dayIndex: 0, dayOffReason: "週休" },
+      { staffId: "alice", dayIndex: 1, dayOffReason: "週休" },
+      { staffId: "alice", dayIndex: 2, dayOffReason: "祝日" },
+      { staffId: "alice", dayIndex: 3, dayOffReason: "年次有給休暇" },
     ]);
     const [tally] = computeDutyTally(schedule, ["alice"], types);
     // 週2 + 祝・代1 = 3。年休1は計に入らない
@@ -143,8 +143,8 @@ describe("computeDutyTally", () => {
 
   it("振替休日や夏季休暇はどのカテゴリにも寄与しない", () => {
     const schedule = makeSchedule([
-      { staffId: "alice", dayIndex: 0, dayOffReason: "振" },
-      { staffId: "alice", dayIndex: 1, dayOffReason: "夏" },
+      { staffId: "alice", dayIndex: 0, dayOffReason: "振替休日" },
+      { staffId: "alice", dayIndex: 1, dayOffReason: "夏季休暇" },
     ]);
     const [tally] = computeDutyTally(schedule, ["alice"], types);
     expect(tally.byCategory.size).toBe(0);
@@ -165,9 +165,9 @@ describe("formatTallyValue", () => {
 });
 
 describe("defaultWeeklyRestReason", () => {
-  it("計に算入される不在 DutyType の shortName を返す", () => {
+  it("計に算入される不在 DutyType の name を返す", () => {
     const dutyTypes = createGovernmentDutyTypeSet().types;
-    expect(defaultWeeklyRestReason(dutyTypes)).toBe("週");
+    expect(defaultWeeklyRestReason(dutyTypes)).toBe("週休");
   });
 
   it("不在の DutyType がなければ undefined", () => {

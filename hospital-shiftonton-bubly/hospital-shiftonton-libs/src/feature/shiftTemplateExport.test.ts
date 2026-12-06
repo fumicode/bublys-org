@@ -35,19 +35,19 @@ function buildTestInput(): FormatInput {
     Record<string, { shift: string | "day-off" | null; reason?: string }>
   > = {
     s1: {
-      "2026-11-01": { shift: "day-off", reason: "週" },
+      "2026-11-01": { shift: "day-off", reason: "週休" },
       "2026-11-02": { shift: "shift-A" },
-      "2026-11-03": { shift: "day-off", reason: "祝" },
+      "2026-11-03": { shift: "day-off", reason: "祝日" },
     },
     s2: {
       "2026-11-01": { shift: "shift-B" },
-      "2026-11-02": { shift: "day-off", reason: "年" },
+      "2026-11-02": { shift: "day-off", reason: "年次有給休暇" },
       "2026-11-03": { shift: "shift-A" },
     },
     s3: {
       "2026-11-01": { shift: "shift-A" },
       "2026-11-02": { shift: "shift-A" },
-      "2026-11-03": { shift: "day-off", reason: "週" },
+      "2026-11-03": { shift: "day-off", reason: "週休" },
     },
   };
 

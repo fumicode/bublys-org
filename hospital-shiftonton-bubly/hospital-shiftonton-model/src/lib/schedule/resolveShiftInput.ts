@@ -133,7 +133,7 @@ export function resolveDutyInput(
   if (!match) return undefined;
   return match.present
     ? { kind: "work", shiftId: match.id }
-    : { kind: "day-off", reason: match.shortName };
+    : { kind: "day-off", reason: match.name };
 }
 
 /** DutyType が入力（前方一致）の候補になるか */

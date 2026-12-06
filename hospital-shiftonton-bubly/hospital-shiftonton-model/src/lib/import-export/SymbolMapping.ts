@@ -62,13 +62,18 @@ export type SymbolMappingPlain = SymbolMappingState;
 
 export class SymbolMapping {
   private readonly bySymbol: ReadonlyMap<string, SymbolEntryPlain>;
+  private readonly dutyNameToSymbolMap: ReadonlyMap<string, string>;
 
-  constructor(readonly state: SymbolMappingState) {
+  constructor(
+    readonly state: SymbolMappingState,
+    nameToSymbol?: ReadonlyMap<string, string>,
+  ) {
     const map = new Map<string, SymbolEntryPlain>();
     for (const entry of state.entries) {
       map.set(entry.symbol, entry);
     }
     this.bySymbol = map;
+    this.dutyNameToSymbolMap = nameToSymbol ?? new Map();
   }
 
   get entries(): readonly SymbolEntryPlain[] {
@@ -126,6 +131,10 @@ export class SymbolMapping {
     return undefined;
   }
 
+  symbolForDutyName(name: string): string | undefined {
+    return this.dutyNameToSymbolMap.get(name);
+  }
+
   symbolForWish(optionKey: string): string | undefined {
     for (const entry of this.state.entries) {
       if (
@@ -144,14 +153,14 @@ export class SymbolMapping {
   /** 記号を追加する。同じ symbol がすでにあれば上書き */
   addEntry(entry: SymbolEntryPlain): SymbolMapping {
     const filtered = this.state.entries.filter((e) => e.symbol !== entry.symbol);
-    return new SymbolMapping({ entries: [...filtered, entry] });
+    return new SymbolMapping({ entries: [...filtered, entry] }, this.dutyNameToSymbolMap);
   }
 
   /** 記号を削除する */
   removeEntry(symbol: string): SymbolMapping {
     return new SymbolMapping({
       entries: this.state.entries.filter((e) => e.symbol !== symbol),
-    });
+    }, this.dutyNameToSymbolMap);
   }
 
   /** 記号の解釈やラベルを更新する */
@@ -163,7 +172,7 @@ export class SymbolMapping {
       entries: this.state.entries.map((e) =>
         e.symbol === symbol ? { ...e, ...update } : e,
       ),
-    });
+    }, this.dutyNameToSymbolMap);
   }
 
   // ========== シリアライズ ==========
@@ -200,7 +209,7 @@ function splitMultiWish(text: string): string[] {
 
 // ========== DutyTypeSet からの自動生成 ==========
 
-/** DutyType の id から希望オプションキーを作る。行政版の希望は全部この形式 */
+/** DutyType の id から希望オプションキーを作る。行政版の希望は全部この形式。セルの dayOffReason は name で持つ */
 export const dutyWishKey = (dutyTypeId: string): string => `duty:${dutyTypeId}`;
 
 /**
@@ -247,9 +256,14 @@ export function buildSymbolMappingFromDutyTypeSet(
   set: DutyTypeSet,
   extraEntries: readonly SymbolEntryPlain[] = [],
 ): SymbolMapping {
-  return new SymbolMapping({
-    entries: [...buildSymbolEntriesFromDutyTypeSet(set), ...extraEntries],
-  });
+  const nameToSymbol = new Map<string, string>();
+  for (const dt of set.types) {
+    nameToSymbol.set(dt.name, dt.shortName);
+  }
+  return new SymbolMapping(
+    { entries: [...buildSymbolEntriesFromDutyTypeSet(set), ...extraEntries] },
+    nameToSymbol,
+  );
 }
 
 // ========== 行政版のデフォルト ==========

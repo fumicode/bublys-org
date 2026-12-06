@@ -17,7 +17,7 @@ import {
   collectedAtLabel,
   shiftWishStatusOf,
 } from '../ui/shiftWishStatus.js';
-import { DAY_OFF_WISH } from '../ui/shiftWishOptions.js';
+import { dayOffWishKey } from '../ui/shiftWishOptions.js';
 
 const schedule = (year: number, month: number, id = `sch-${year}-${month}`) =>
   MonthlyStaffSchedule.create({ id, storeId: 'store-1', period: CalendarMonthPeriod.of(year, month) });
@@ -31,7 +31,7 @@ const emptyWish = (staffId: string, year: number, m: number) =>
 const filledWish = (staffId: string, year: number, m: number) =>
   emptyWish(staffId, year, m).setPreference(
     WorkingDay.of(year, m, 1),
-    DAY_OFF_WISH,
+    dayOffWishKey('週休'),
     'want'
   );
 

@@ -3,7 +3,7 @@
 import { FC } from "react";
 import styled from "styled-components";
 import {
-  DAY_OFF_WISH,
+  isDayOffWish,
   isBlockedByDayOff,
   nextWishPreference,
   wishMarkOf,
@@ -33,7 +33,7 @@ const cellClass = (
   pref: ShiftWishPreference | undefined
 ): string => {
   if (!pref) return "";
-  if (optionKey === DAY_OFF_WISH) return pref === "want" ? "is-day-off" : "is-avoid";
+  if (isDayOffWish(optionKey)) return pref === "want" ? "is-day-off" : "is-avoid";
   return pref === "want" ? "is-want" : "is-avoid";
 };
 

@@ -8,6 +8,7 @@ import {
 } from '@bublys-org/hospital-shiftonton-model';
 import { buildReview } from './buildReview.js';
 import { buildScheduleConstraints } from './scheduleConstraints.js';
+import { dayOffWishKey } from '../ui/shiftWishOptions.js';
 
 describe('buildReview（確定時の振り返りの計算）', () => {
   const days = Array.from({ length: 6 }, (_, i) => WorkingDay.of(2026, 6, i + 1));
@@ -42,7 +43,7 @@ describe('buildReview（確定時の振り返りの計算）', () => {
   const wishA = StaffMonthlyShiftWish.create({
     staffId: 'staff-A',
     period: CalendarMonthPeriod.of(2026, 6),
-  }).setPreference(day1, 'day-off', 'want'); // 6/1 は休みたいが早番に入った＝譲歩
+  }).setPreference(day1, dayOffWishKey('週休'), 'want'); // 6/1 は週休を取りたいが早番に入った＝譲歩
 
   const staffIds = ['staff-A', 'staff-B', 'staff-C', 'staff-D'];
 
@@ -70,7 +71,7 @@ describe('buildReview（確定時の振り返りの計算）', () => {
         staffId: 'staff-A',
         label: '希望',
         dayKeys: [day1.key],
-        message: '希望と異なる割当です（希望: 休み○ ／ 割当: 早番）',
+        message: '希望と異なる割当です（希望: 週休○ ／ 割当: 早番）',
       },
     ]);
   });

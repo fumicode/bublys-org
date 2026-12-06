@@ -299,7 +299,7 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
   const pairingRules = constraintSet.shiftPairingRules;
 
   const renderLimits = (group: LimitGroup): ReactNode[] =>
-    limitSpecsIn(group).map(renderLimit);
+    limitSpecsIn(group, constraintSet).map(renderLimit);
 
   return (
     <StyledBar>
