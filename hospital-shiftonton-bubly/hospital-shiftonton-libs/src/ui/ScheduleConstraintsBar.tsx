@@ -262,15 +262,16 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
     );
   };
 
-  // 勤務帯構成ルールのアイコン1つ（ベン図風: 役割を重なる円で表示）。
+  // 勤務帯構成ルールのアイコン1つ（ベン図風: 役割を重なる円＋頭文字で表示）。
   const renderComposition = (rule: ShiftCompositionRule): ReactNode => {
-    const reqText = rule.roles.map((r) => {
+    const parts: string[] = [`実人数${rule.totalMin}人以上`];
+    for (const r of rule.roles) {
       const min = r.minCount ?? 1;
-      return min <= 1 ? `${r.role}が1人以上` : `${r.role}が最低${min}人`;
-    }).join("・");
-    const title = `${rule.label}に${reqText}${bubbleUrlOf ? "（ダブルクリックで詳細）" : ""}`;
+      if (r.exact) parts.push(`${r.role}がちょうど${min}人`);
+      else parts.push(min <= 1 ? `${r.role}が1人以上` : `${r.role}が最低${min}人`);
+    }
+    const title = `${rule.label}に${parts.join("・")}${bubbleUrlOf ? "（ダブルクリックで詳細）" : ""}`;
 
-    // ベン図と同じ並び順（ブリッジを中央に）・同じ色
     const circleColors = [
       { stroke: "#64b5f6", text: "#0d47a1" },
       { stroke: "#81c784", text: "#1b5e20" },
@@ -298,27 +299,32 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
       }
     }
 
-    // 重なる円を横に並べる（ベン図のミニチュア）
     const n = ordered.length;
     const svgW = 80, svgH = 80;
 
-    // 対象の勤務帯（配置の順）の記号。引けるものだけ並べる。あるときは円を少し上へ寄せて下に1行あける
+    // 円の下の1行に、対象の勤務帯の記号（配置の順。引けるものだけ）と最低人数（≧N）を並べる。
+    // 記号は勤務表のセルと同じ文字・色。入りきらない分は「…」
     const allSymbolFaces = shiftSymbolOf
       ? rule.placements
           .map((p) => shiftSymbolOf(p.dutyTypeId))
           .filter((src): src is ShiftSymbolSource => src !== undefined)
           .map((src) => symbolFaceOf(src))
       : [];
-    const SYMBOL_W = 14, SYMBOL_H = 14, SYMBOL_GAP = 2, SYMBOL_Y = 60, MAX_SYMBOLS = 4;
+    const SYMBOL_W = 14, SYMBOL_H = 14, SYMBOL_GAP = 2, MAX_SYMBOLS = 3;
+    const ROW_CY = svgH - 12; // 下の行の中心
+    const SYMBOL_Y = ROW_CY - SYMBOL_H / 2;
+    const BADGE_W = 22; // 「≧N」のおよその幅
     const symbolOverflow = allSymbolFaces.length > MAX_SYMBOLS;
     const symbolFaces = allSymbolFaces.slice(0, MAX_SYMBOLS);
     const symbolsW =
       symbolFaces.length * SYMBOL_W +
       Math.max(0, symbolFaces.length - 1) * SYMBOL_GAP +
-      (symbolOverflow ? 10 : 0);
-    const symbolsX0 = (svgW - symbolsW) / 2;
+      (symbolOverflow ? 8 : 0);
+    const rowW = symbolsW + (symbolsW > 0 ? 4 : 0) + BADGE_W;
+    const symbolsX0 = (svgW - rowW) / 2;
+    const badgeCx = symbolsX0 + rowW - BADGE_W / 2;
 
-    const cy = symbolFaces.length > 0 ? 30 : 36;
+    const cy = 30;
     const circleR = n <= 1 ? 20 : n === 2 ? 18 : 16;
     const overlap = circleR * 0.55;
     const totalW = n <= 1 ? circleR * 2 : circleR * 2 + (n - 1) * (circleR * 2 - overlap);
@@ -358,7 +364,7 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
               </Fragment>
             );
           })}
-          {/* 対象の勤務帯を、勤務表のセルと同じ記号で円の下に並べる（入りきらない分は「…」） */}
+          {/* 対象の勤務帯を、勤務表のセルと同じ記号で並べる */}
           {symbolFaces.map((face, i) => {
             const x = symbolsX0 + i * (SYMBOL_W + SYMBOL_GAP);
             return (
@@ -375,7 +381,7 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
                 />
                 <text
                   x={x + SYMBOL_W / 2}
-                  y={SYMBOL_Y + SYMBOL_H / 2}
+                  y={ROW_CY}
                   fontSize={face.text.length <= 1 ? 10 : face.text.length === 2 ? 7.5 : 6}
                   fontWeight="700"
                   fill={face.fg}
@@ -389,8 +395,8 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
           })}
           {symbolOverflow && (
             <text
-              x={symbolsX0 + symbolFaces.length * (SYMBOL_W + SYMBOL_GAP) + 1}
-              y={SYMBOL_Y + SYMBOL_H / 2}
+              x={symbolsX0 + symbolFaces.length * (SYMBOL_W + SYMBOL_GAP)}
+              y={ROW_CY}
               fontSize="10"
               fill="#90a4ae"
               dominantBaseline="central"
@@ -398,6 +404,18 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
               …
             </text>
           )}
+          {/* 最低人数バッジ（記号が無ければ中央に来る） */}
+          <text
+            x={badgeCx}
+            y={ROW_CY}
+            fontSize="13"
+            fontWeight="700"
+            fill="#37474f"
+            textAnchor="middle"
+            dominantBaseline="central"
+          >
+            ≧{rule.totalMin}
+          </text>
         </svg>
         <IconCaption>{rule.label}</IconCaption>
       </IconFrame>

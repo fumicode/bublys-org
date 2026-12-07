@@ -280,16 +280,25 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
           );
         })}
 
-        {/* 勤務帯構成ルール（カテゴリごとのタグ条件）のこの日の充足 */}
+        {/* 勤務帯構成ルール（役割ごとの条件 + 実人数の下限）のこの日の充足 */}
         {compositionRules.length > 0 && (() => {
           return compositionRules.map((rule) => {
-            const results = rule.checkOnDay(schedule, day);
-            const satisfied = results.every((r) => r.satisfied);
-            const tooltip = satisfied
+            const result = rule.checkOnDay(schedule, day);
+            const unsatisfiedParts: string[] = [];
+            if (!result.totalSatisfied)
+              unsatisfiedParts.push(`実人数が不足（${result.actualTotal}/${result.totalMin}人）`);
+            for (const r of result.roles) {
+              if (r.satisfied) continue;
+              if (r.exact && r.actual > r.minCount)
+                unsatisfiedParts.push(`${r.role}が超過（${r.actual}/${r.minCount}人）`);
+              else if (r.minCount <= 1)
+                unsatisfiedParts.push(`${r.role}が不在`);
+              else
+                unsatisfiedParts.push(`${r.role}が${r.actual}/${r.minCount}人`);
+            }
+            const tooltip = result.satisfied
               ? `${rule.label}: 全条件充足`
-              : `${rule.label}: ${results.filter((r) => !r.satisfied).map((r) =>
-                  r.minCount <= 1 ? `${r.role}が不在` : `${r.role}が${r.actual}/${r.minCount}人`
-                ).join("、")}`;
+              : `${rule.label}: ${unsatisfiedParts.join("、")}`;
             return (
               <tr key={`composition:${rule.key}`}>
                 <td className="e-foot-label">
@@ -302,10 +311,10 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
                   return matches ? (
                     <td
                       key={w.id}
-                      className={`e-foot e-leader-cell ${satisfied ? "is-present" : "is-absent"}`}
+                      className={`e-foot e-leader-cell ${result.satisfied ? "is-present" : "is-absent"}`}
                       title={tooltip}
                     >
-                      {satisfied ? "◯" : "✕"}
+                      {result.satisfied ? "◯" : "✕"}
                     </td>
                   ) : (
                     <td key={w.id} className="e-foot e-leader-cell" />

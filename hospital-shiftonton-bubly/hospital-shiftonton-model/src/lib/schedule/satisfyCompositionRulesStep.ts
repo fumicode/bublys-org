@@ -1,7 +1,7 @@
 /**
  * satisfyCompositionRulesStep — 自動シフトのステップ「構成ルールを満たす」
  *
- * 宣言的ルール `ShiftCompositionRule`（役割ごとの最低人数 + 勤務帯の配置）を
+ * 宣言的ルール `ShiftCompositionRule`（役割ごとの最低人数 + 実人数の下限 + 勤務帯の配置）を
  * 各稼働日で満たしにいくコマンド。
  *
  * **ペアリング連結**: 準夜→深夜のような必須シーケンスは常にセットで配置する。
@@ -165,10 +165,12 @@ export function makeSatisfyCompositionRulesStep(
 
       for (const day of days) {
         for (const rule of rules) {
-          const unsatisfied = rule.unsatisfiedOn(result, day);
-          if (unsatisfied.length === 0) continue;
+          const check = rule.checkOnDay(result, day);
+          if (check.satisfied) continue;
 
-          for (const req of unsatisfied) {
+          // 1) 不充足の役割を先に埋める
+          for (const req of check.roles) {
+            if (req.satisfied) continue;
             let remaining = req.minCount - req.actual;
             if (remaining <= 0) continue;
 
@@ -223,6 +225,63 @@ export function makeSatisfyCompositionRulesStep(
                 remaining--;
                 break;
               }
+            }
+          }
+
+          // 2) 実人数の不足を埋める（役割は充足したが人数が足りない場合）
+          const recheck = rule.checkOnDay(result, day);
+          if (recheck.totalSatisfied) continue;
+
+          let totalRemaining = recheck.totalMin - recheck.actualTotal;
+          const allPlacedIds = rule.placedDutyTypeIds.filter((id) =>
+            dutyTypePresent.has(id)
+          );
+          if (allPlacedIds.length === 0) continue;
+
+          const fromShifts = allPlacedIds.filter((id) => isPairingFrom(id));
+          const toShifts = allPlacedIds.filter((id) => isPairingTo(id));
+          const normalShifts = allPlacedIds.filter(
+            (id) => !isPairingFrom(id) && !isPairingTo(id),
+          );
+          const orderedShifts = [...fromShifts, ...toShifts, ...normalShifts];
+
+          const sorted = sortedPool(day);
+          for (const staffId of sorted) {
+            if (totalRemaining <= 0) break;
+            for (const shiftId of orderedShifts) {
+              if (!canPlace(ctx, result, staffId, day, { kind: "work", shiftId }))
+                continue;
+
+              if (isPairingFrom(shiftId)) {
+                const pair = checkForwardPair(staffId, day, shiftId);
+                if (pair === undefined) continue;
+                result = result.assignShift(staffId, day, shiftId);
+                assigned++;
+                totalRemaining--;
+                if (pair) {
+                  result = result.assignShift(staffId, pair.day, pair.shiftId);
+                  assigned++;
+                }
+                break;
+              }
+
+              if (isPairingTo(shiftId)) {
+                const pair = checkReversePair(staffId, day, shiftId);
+                if (pair === undefined) continue;
+                result = result.assignShift(staffId, day, shiftId);
+                assigned++;
+                totalRemaining--;
+                if (pair) {
+                  result = result.assignShift(staffId, pair.day, pair.shiftId);
+                  assigned++;
+                }
+                break;
+              }
+
+              result = result.assignShift(staffId, day, shiftId);
+              assigned++;
+              totalRemaining--;
+              break;
             }
           }
         }

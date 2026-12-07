@@ -91,13 +91,30 @@ export type ConstraintSetPlain = Omit<
 };
 
 /**
- * 旧形式（tallyCategory + requirements）→ 新形式（roles + placements）のマイグレーション。
- * 旧データには placements がないので空配列にする（UIで再配置が必要）。
+ * 旧形式のマイグレーション。
+ *
+ * 形式1: tallyCategory + requirements（最初期）
+ * 形式2: roles + placements（現行モデル。totalMin は後から追加）
+ * 形式3: groups + totalMin（開発中に一時的に使われた。コミット前に廃止）
  */
 function migrateCompositionRule(
   r: ShiftCompositionRuleState | Record<string, unknown>
 ): ShiftCompositionRuleState {
   if ("roles" in r && "placements" in r) return r as ShiftCompositionRuleState;
+
+  // 形式3: groups モデル → roles+placements に戻せないので空にする
+  if ("groups" in r) {
+    const g = r as { key: string; label?: string; totalMin?: number };
+    return {
+      key: g.key,
+      label: g.label ?? g.key,
+      totalMin: g.totalMin,
+      roles: [],
+      placements: [],
+    };
+  }
+
+  // 形式1: tallyCategory + requirements
   const legacy = r as {
     key: string;
     label?: string;
