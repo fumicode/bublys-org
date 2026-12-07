@@ -31,31 +31,33 @@ const HOSPITAL_COMPOSITION_RULE_DEFS: ShiftCompositionRuleState[] = [
   {
     key: "p-night-composition",
     label: "準夜帯構成",
+    totalMin: 3,
     roles: [
       { role: "三交代", minCount: 1 },
-      { role: "変則", minCount: 1 },
-      { role: "リーダー", minCount: 1 },
+      { role: "変則二交代", minCount: 1 },
+      { role: "リーダー", minCount: 1, exact: true },
     ],
     placements: [
       { dutyTypeId: "p-night", roles: ["三交代"] },
       { dutyTypeId: "p-night-leader", roles: ["三交代", "リーダー"] },
-      { dutyTypeId: "p-night-irregular", roles: ["変則"] },
-      { dutyTypeId: "p-night-irregular-leader", roles: ["変則", "リーダー"] },
+      { dutyTypeId: "p-night-irregular", roles: ["変則二交代"] },
+      { dutyTypeId: "p-night-irregular-leader", roles: ["変則二交代", "リーダー"] },
     ],
   },
   {
     key: "d-night-composition",
     label: "深夜帯構成",
+    totalMin: 3,
     roles: [
       { role: "三交代", minCount: 1 },
-      { role: "変則", minCount: 1 },
-      { role: "リーダー", minCount: 1 },
+      { role: "変則二交代", minCount: 1 },
+      { role: "リーダー", minCount: 1, exact: true },
     ],
     placements: [
       { dutyTypeId: "d-night", roles: ["三交代"] },
       { dutyTypeId: "d-night-leader", roles: ["三交代", "リーダー"] },
-      { dutyTypeId: "d-night-irregular", roles: ["変則"] },
-      { dutyTypeId: "d-night-irregular-leader", roles: ["変則", "リーダー"] },
+      { dutyTypeId: "d-night-irregular", roles: ["変則二交代"] },
+      { dutyTypeId: "d-night-irregular-leader", roles: ["変則二交代", "リーダー"] },
     ],
   },
 ];

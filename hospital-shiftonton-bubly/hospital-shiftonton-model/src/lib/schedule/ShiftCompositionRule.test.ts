@@ -22,20 +22,21 @@ function scheduleWith(assignments: Record<string, string>): MonthlyStaffSchedule
   return schedule;
 }
 
-// 統合ルール：準夜帯に三交代≥1、変則≥1、リーダー≥1
+// 統合ルール：準夜帯に三交代≥1、変則≥1、リーダー=1、実人数≥3
 const pNightComposition = new ShiftCompositionRule({
   key: "p-night-composition",
   label: "準夜帯構成",
+  totalMin: 3,
   roles: [
     { role: "三交代", minCount: 1 },
-    { role: "変則", minCount: 1 },
-    { role: "リーダー", minCount: 1 },
+    { role: "変則二交代", minCount: 1 },
+    { role: "リーダー", minCount: 1, exact: true },
   ],
   placements: [
     { dutyTypeId: "p-night", roles: ["三交代"] },
     { dutyTypeId: "p-night-leader", roles: ["三交代", "リーダー"] },
-    { dutyTypeId: "p-night-irregular", roles: ["変則"] },
-    { dutyTypeId: "p-night-irregular-leader", roles: ["変則", "リーダー"] },
+    { dutyTypeId: "p-night-irregular", roles: ["変則二交代"] },
+    { dutyTypeId: "p-night-irregular-leader", roles: ["変則二交代", "リーダー"] },
   ],
 });
 
@@ -75,24 +76,26 @@ describe("ShiftCompositionRule", () => {
     });
   });
 
-  describe("countsByRoleOnDay", () => {
-    it("役割別カウントを返す", () => {
+  describe("countOnDay", () => {
+    it("役割別カウントと実人数を返す", () => {
       const schedule = scheduleWith({
         s1: "p-night",
         s2: "p-night-leader",
         s3: "p-night-irregular",
       });
-      const counts = pNightComposition.countsByRoleOnDay(schedule, day1);
-      expect(counts.get("三交代")).toBe(2); // pNight + pNightLeader
-      expect(counts.get("変則")).toBe(1);
-      expect(counts.get("リーダー")).toBe(1);
+      const { roleCounts, headcount } = pNightComposition.countOnDay(schedule, day1);
+      expect(roleCounts.get("三交代")).toBe(2); // pNight + pNightLeader
+      expect(roleCounts.get("変則二交代")).toBe(1);
+      expect(roleCounts.get("リーダー")).toBe(1);
+      expect(headcount).toBe(3);
     });
 
     it("空の勤務表では全役割 0", () => {
-      const counts = pNightComposition.countsByRoleOnDay(emptySchedule(), day1);
-      expect(counts.get("三交代")).toBe(0);
-      expect(counts.get("変則")).toBe(0);
-      expect(counts.get("リーダー")).toBe(0);
+      const { roleCounts, headcount } = pNightComposition.countOnDay(emptySchedule(), day1);
+      expect(roleCounts.get("三交代")).toBe(0);
+      expect(roleCounts.get("変則二交代")).toBe(0);
+      expect(roleCounts.get("リーダー")).toBe(0);
+      expect(headcount).toBe(0);
     });
   });
 
@@ -102,25 +105,29 @@ describe("ShiftCompositionRule", () => {
         s1: "p-night-leader",   // 三交代 + リーダー
         s2: "p-night-irregular", // 変則
       });
-      const results = pNightComposition.checkOnDay(schedule, day1);
-      expect(results).toEqual([
-        { role: "三交代", minCount: 1, actual: 1, satisfied: true },
-        { role: "変則", minCount: 1, actual: 1, satisfied: true },
-        { role: "リーダー", minCount: 1, actual: 1, satisfied: true },
+      const result = pNightComposition.checkOnDay(schedule, day1);
+      expect(result.roles).toEqual([
+        { role: "三交代", minCount: 1, exact: false, actual: 1, satisfied: true },
+        { role: "変則二交代", minCount: 1, exact: false, actual: 1, satisfied: true },
+        { role: "リーダー", minCount: 1, exact: true, actual: 1, satisfied: true },
       ]);
+      // 実人数は2人（1人が三交代+リーダーを兼ねる）→ totalMin=3 に不足
+      expect(result.actualTotal).toBe(2);
+      expect(result.totalSatisfied).toBe(false);
+      expect(result.satisfied).toBe(false);
     });
 
     it("不足している役割は satisfied: false", () => {
       const schedule = scheduleWith({ s1: "p-night" }); // 三交代のみ
-      const results = pNightComposition.checkOnDay(schedule, day1);
-      expect(results[0]).toEqual({ role: "三交代", minCount: 1, actual: 1, satisfied: true });
-      expect(results[1]).toEqual({ role: "変則", minCount: 1, actual: 0, satisfied: false });
-      expect(results[2]).toEqual({ role: "リーダー", minCount: 1, actual: 0, satisfied: false });
+      const result = pNightComposition.checkOnDay(schedule, day1);
+      expect(result.roles[0]).toEqual({ role: "三交代", minCount: 1, exact: false, actual: 1, satisfied: true });
+      expect(result.roles[1]).toEqual({ role: "変則二交代", minCount: 1, exact: false, actual: 0, satisfied: false });
+      expect(result.roles[2]).toEqual({ role: "リーダー", minCount: 1, exact: true, actual: 0, satisfied: false });
     });
   });
 
   describe("isSatisfiedOn", () => {
-    it("三交代＋変則＋リーダーが揃えば充足", () => {
+    it("三交代＋変則＋リーダーが揃い、実人数も足りれば充足", () => {
       const schedule = scheduleWith({
         s1: "p-night",           // 三交代
         s2: "p-night-leader",    // 三交代 + リーダー
@@ -129,10 +136,20 @@ describe("ShiftCompositionRule", () => {
       expect(pNightComposition.isSatisfiedOn(schedule, day1)).toBe(true);
     });
 
-    it("準夜変則3L で変則＋リーダーの両方を満たせる", () => {
+    it("準夜変則3L で変則＋リーダーの両方を満たせるが、実人数が足りなければ不充足", () => {
       const schedule = scheduleWith({
         s1: "p-night",                  // 三交代
         s2: "p-night-irregular-leader", // 変則 + リーダー
+      });
+      // 役割はすべて充足するが、実人数2人 < totalMin 3
+      expect(pNightComposition.isSatisfiedOn(schedule, day1)).toBe(false);
+    });
+
+    it("準夜変則3L + 準夜 + 準夜変則3 で全充足", () => {
+      const schedule = scheduleWith({
+        s1: "p-night",                  // 三交代
+        s2: "p-night-irregular-leader", // 変則 + リーダー
+        s3: "p-night-irregular",        // 変則
       });
       expect(pNightComposition.isSatisfiedOn(schedule, day1)).toBe(true);
     });
@@ -141,6 +158,7 @@ describe("ShiftCompositionRule", () => {
       const schedule = scheduleWith({
         s1: "p-night",
         s2: "p-night-irregular",
+        s3: "p-night",
       });
       expect(pNightComposition.isSatisfiedOn(schedule, day1)).toBe(false);
     });
@@ -149,59 +167,78 @@ describe("ShiftCompositionRule", () => {
       const schedule = scheduleWith({
         s1: "p-night",
         s2: "p-night-leader",
-      });
-      expect(pNightComposition.isSatisfiedOn(schedule, day1)).toBe(false);
-    });
-
-    it("三交代がいなければ不充足", () => {
-      const schedule = scheduleWith({
-        s1: "p-night-irregular",
-        s2: "p-night-irregular-leader",
+        s3: "p-night",
       });
       expect(pNightComposition.isSatisfiedOn(schedule, day1)).toBe(false);
     });
 
     it("配置に含まれない勤務帯は無視される", () => {
-      const schedule = scheduleWith({ s1: "day", s2: "day" });
+      const schedule = scheduleWith({ s1: "day", s2: "day", s3: "day" });
       expect(pNightComposition.isSatisfiedOn(schedule, day1)).toBe(false);
     });
   });
 
-  describe("unsatisfiedOn", () => {
+  describe("totalMin", () => {
+    it("totalMin が明示されていればその値を返す", () => {
+      expect(pNightComposition.totalMin).toBe(3);
+    });
+
+    it("totalMin が省略されていれば roles の minCount の合計を返す", () => {
+      const rule = new ShiftCompositionRule({
+        key: "test",
+        label: "テスト",
+        roles: [
+          { role: "A", minCount: 2 },
+          { role: "B", minCount: 1 },
+        ],
+        placements: [],
+      });
+      expect(rule.totalMin).toBe(3);
+    });
+
+    it("役割が重複で充足しても実人数が足りなければ不充足", () => {
+      // 1人で三交代+リーダーを満たし、もう1人で変則を満たす → 役割OK、実人数2
+      const schedule = scheduleWith({
+        s1: "p-night-leader",    // 三交代+リーダー
+        s2: "p-night-irregular", // 変則
+      });
+      const result = pNightComposition.checkOnDay(schedule, day1);
+      expect(result.roles.every((r) => r.satisfied)).toBe(true);
+      expect(result.totalSatisfied).toBe(false);
+      expect(result.satisfied).toBe(false);
+    });
+  });
+
+  describe("unsatisfiedRolesOn", () => {
     it("不充足の役割だけを返す", () => {
       const schedule = scheduleWith({
         s1: "p-night", // 三交代のみ
       });
-      const unsat = pNightComposition.unsatisfiedOn(schedule, day1);
+      const unsat = pNightComposition.unsatisfiedRolesOn(schedule, day1);
       expect(unsat).toHaveLength(2);
-      expect(unsat.map((r) => r.role)).toEqual(["変則", "リーダー"]);
+      expect(unsat.map((r) => r.role)).toEqual(["変則二交代", "リーダー"]);
     });
 
-    it("全充足なら空配列", () => {
+    it("全役割充足なら空配列", () => {
       const schedule = scheduleWith({
         s1: "p-night-leader",
         s2: "p-night-irregular",
       });
-      expect(pNightComposition.unsatisfiedOn(schedule, day1)).toEqual([]);
+      expect(pNightComposition.unsatisfiedRolesOn(schedule, day1)).toEqual([]);
     });
   });
 
-  describe("minCount > 1", () => {
-    it("minCount: 2 で不足判定", () => {
-      const rule = new ShiftCompositionRule({
-        key: "test",
-        label: "テスト",
-        roles: [{ role: "三交代", minCount: 2 }],
-        placements: [
-          { dutyTypeId: "p-night", roles: ["三交代"] },
-          { dutyTypeId: "p-night-leader", roles: ["三交代", "リーダー"] },
-        ],
+  describe("exact semantics", () => {
+    it("exact で count を超えると不充足", () => {
+      const schedule = scheduleWith({
+        s1: "p-night-leader",
+        s2: "p-night-irregular-leader", // リーダー 2人 → exact=1 超過
+        s3: "p-night",
       });
-      const schedule = scheduleWith({ s1: "p-night" }); // 三交代 1人
-      expect(rule.isSatisfiedOn(schedule, day1)).toBe(false);
-
-      const schedule2 = scheduleWith({ s1: "p-night", s2: "p-night-leader" }); // 三交代 2人
-      expect(rule.isSatisfiedOn(schedule2, day1)).toBe(true);
+      const result = pNightComposition.checkOnDay(schedule, day1);
+      const leaderResult = result.roles.find((r) => r.role === "リーダー");
+      expect(leaderResult?.satisfied).toBe(false);
+      expect(leaderResult?.actual).toBe(2);
     });
   });
 
@@ -243,7 +280,20 @@ describe("ShiftCompositionRule", () => {
     it("役割の下限人数を変更できる", () => {
       const updated = pNightComposition.setMinCount("三交代", 2);
       expect(updated.roles.find((r) => r.role === "三交代")?.minCount).toBe(2);
-      expect(updated.roles.find((r) => r.role === "変則")?.minCount).toBe(1); // 他は変わらない
+      expect(updated.roles.find((r) => r.role === "変則二交代")?.minCount).toBe(1); // 他は変わらない
+    });
+  });
+
+  describe("withTotalMin", () => {
+    it("totalMin を変更した新インスタンスを返す", () => {
+      const updated = pNightComposition.withTotalMin(5);
+      expect(updated.totalMin).toBe(5);
+      expect(pNightComposition.totalMin).toBe(3); // 元は変わらない
+    });
+
+    it("0 未満にはならない", () => {
+      const updated = pNightComposition.withTotalMin(-1);
+      expect(updated.totalMin).toBe(0);
     });
   });
 });

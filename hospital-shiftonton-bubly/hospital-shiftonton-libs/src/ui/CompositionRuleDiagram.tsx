@@ -42,6 +42,7 @@ const CIRCLE_COLORS = [
 type CircleLayout = {
   role: string;
   minCount: number;
+  exact: boolean;
   colorIndex: number;
   left: number;
   width: number;
@@ -112,6 +113,7 @@ function computeVennLayout(
     return {
       role,
       minCount: req?.minCount ?? 1,
+      exact: req?.exact ?? false,
       colorIndex: i % CIRCLE_COLORS.length,
       left: i * circleW * (1 - overlap),
       width: circleW,
@@ -179,6 +181,7 @@ export const CompositionRuleDiagram: FC<CompositionRuleDiagramProps> = ({
       <Wrap>
         <div className="e-head">
           <span className="e-chip">{rule.label}</span>
+          <span className="e-total">≥{rule.totalMin}人</span>
         </div>
         <span className="e-empty">（役割が定義されていません）</span>
       </Wrap>
@@ -189,6 +192,7 @@ export const CompositionRuleDiagram: FC<CompositionRuleDiagramProps> = ({
     <Wrap>
       <div className="e-head">
         <span className="e-chip">{rule.label}</span>
+        <span className="e-total">≥{rule.totalMin}人</span>
       </div>
 
       <div className="e-venn">
@@ -222,7 +226,7 @@ export const CompositionRuleDiagram: FC<CompositionRuleDiagramProps> = ({
                     className="e-mincount-value"
                     style={{ background: col.badge, color: col.text }}
                   >
-                    {c.minCount}人以上
+                    {c.exact ? `${c.minCount}人` : `${c.minCount}人以上`}
                   </span>
                   <button
                     className="e-mincount-btn"
@@ -237,7 +241,7 @@ export const CompositionRuleDiagram: FC<CompositionRuleDiagramProps> = ({
                   className="e-mincount"
                   style={{ background: col.badge, color: col.text }}
                 >
-                  {c.minCount}人以上
+                  {c.exact ? `${c.minCount}人` : `${c.minCount}人以上`}
                 </span>
               )}
             </div>
@@ -280,7 +284,7 @@ export const CompositionRuleDiagram: FC<CompositionRuleDiagramProps> = ({
       </div>
 
       <p className="e-note">
-        稼働日ごとに、上記の条件をすべて満たしているかを判定します。
+        稼働日ごとに、実人数{rule.totalMin}人以上かつ上記の条件をすべて満たしているかを判定します。
         不足している条件があれば違反として表示されます。
       </p>
     </Wrap>
@@ -310,6 +314,14 @@ const Wrap = styled.div<HTMLAttributes<HTMLDivElement>>`
     border: 1px solid #c5cae9;
     font-weight: 700;
     white-space: nowrap;
+  }
+  .e-total {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: #e3f2fd;
+    color: #1565c0;
+    font-weight: 700;
+    font-size: 0.92em;
   }
 
   /* ── ベン図 ── */

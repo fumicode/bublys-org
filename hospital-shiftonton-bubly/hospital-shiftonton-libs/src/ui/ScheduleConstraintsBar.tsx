@@ -243,15 +243,16 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
     );
   };
 
-  // 勤務帯構成ルールのアイコン1つ（ベン図風: 役割を重なる円で表示）。
+  // 勤務帯構成ルールのアイコン1つ（ベン図風: 役割を重なる円＋頭文字で表示）。
   const renderComposition = (rule: ShiftCompositionRule): ReactNode => {
-    const reqText = rule.roles.map((r) => {
+    const parts: string[] = [`実人数${rule.totalMin}人以上`];
+    for (const r of rule.roles) {
       const min = r.minCount ?? 1;
-      return min <= 1 ? `${r.role}が1人以上` : `${r.role}が最低${min}人`;
-    }).join("・");
-    const title = `${rule.label}に${reqText}${bubbleUrlOf ? "（ダブルクリックで詳細）" : ""}`;
+      if (r.exact) parts.push(`${r.role}がちょうど${min}人`);
+      else parts.push(min <= 1 ? `${r.role}が1人以上` : `${r.role}が最低${min}人`);
+    }
+    const title = `${rule.label}に${parts.join("・")}${bubbleUrlOf ? "（ダブルクリックで詳細）" : ""}`;
 
-    // ベン図と同じ並び順（ブリッジを中央に）・同じ色
     const circleColors = [
       { stroke: "#64b5f6", text: "#0d47a1" },
       { stroke: "#81c784", text: "#1b5e20" },
@@ -279,10 +280,9 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
       }
     }
 
-    // 重なる円を横に並べる（ベン図のミニチュア）
     const n = ordered.length;
     const svgW = 80, svgH = 80;
-    const cy = 36;
+    const cy = 30;
     const circleR = n <= 1 ? 20 : n === 2 ? 18 : 16;
     const overlap = circleR * 0.55;
     const totalW = n <= 1 ? circleR * 2 : circleR * 2 + (n - 1) * (circleR * 2 - overlap);
@@ -322,6 +322,18 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
               </Fragment>
             );
           })}
+          {/* 最低人数バッジ */}
+          <text
+            x={svgW / 2}
+            y={svgH - 12}
+            fontSize="13"
+            fontWeight="700"
+            fill="#37474f"
+            textAnchor="middle"
+            dominantBaseline="central"
+          >
+            ≧{rule.totalMin}
+          </text>
         </svg>
         <IconCaption>{rule.label}</IconCaption>
       </IconFrame>

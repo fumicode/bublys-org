@@ -2821,6 +2821,11 @@ export const MODEL_GRAPH: ModelGraph = {
           "optional": false
         },
         {
+          "name": "totalMin",
+          "type": "number",
+          "optional": true
+        },
+        {
           "name": "roles",
           "type": "RoleRequirement[]",
           "optional": false
@@ -2836,6 +2841,7 @@ export const MODEL_GRAPH: ModelGraph = {
         "label",
         "roles",
         "placements",
+        "totalMin",
         "placedDutyTypeIds"
       ],
       "methods": [
@@ -2859,12 +2865,12 @@ export const MODEL_GRAPH: ModelGraph = {
           "returnsSelf": false
         },
         {
-          "name": "countsByRoleOnDay",
+          "name": "countOnDay",
           "params": [
             "schedule",
             "day"
           ],
-          "returns": "Map<string, number>",
+          "returns": "{ roleCounts: Map<string, number>; headcount: number; }",
           "isStatic": false,
           "returnsSelf": false
         },
@@ -2874,7 +2880,7 @@ export const MODEL_GRAPH: ModelGraph = {
             "schedule",
             "day"
           ],
-          "returns": "RoleRequirementResult[]",
+          "returns": "CompositionCheckResult",
           "isStatic": false,
           "returnsSelf": false
         },
@@ -2889,7 +2895,7 @@ export const MODEL_GRAPH: ModelGraph = {
           "returnsSelf": false
         },
         {
-          "name": "unsatisfiedOn",
+          "name": "unsatisfiedRolesOn",
           "params": [
             "schedule",
             "day"
@@ -2902,6 +2908,15 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "withLabel",
           "params": [
             "label"
+          ],
+          "returns": "ShiftCompositionRule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "withTotalMin",
+          "params": [
+            "totalMin"
           ],
           "returns": "ShiftCompositionRule",
           "isStatic": false,
@@ -2949,6 +2964,16 @@ export const MODEL_GRAPH: ModelGraph = {
           "params": [
             "role",
             "minCount"
+          ],
+          "returns": "ShiftCompositionRule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "setExact",
+          "params": [
+            "role",
+            "exact"
           ],
           "returns": "ShiftCompositionRule",
           "isStatic": false,
