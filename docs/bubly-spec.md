@@ -112,6 +112,7 @@ children を描かない）。逆順だと、永続化されたバブルがル�
 | 4004 | sekaisen-igo（Next.js。`next dev --port 4004`） |
 | 4005 | event-shift-puzzle |
 | 4006 | hotel-shift-puzzle |
+| 4007 | hospital-shiftonton |
 | 4200 | csv-importer |
 | 4201 | object-transformer |
 

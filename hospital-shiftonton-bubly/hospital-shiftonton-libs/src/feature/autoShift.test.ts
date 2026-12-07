@@ -1,0 +1,109 @@
+import {
+  ConstraintSet,
+  StaffMonthlyShiftWish,
+  WorkingDay,
+  CalendarMonthPeriod,
+} from '@bublys-org/hospital-shiftonton-model';
+import { autoShiftLimitsOf, decodeWishForStaff } from './autoShift.js';
+import { dayOffWishKey, toggleWishInput, workWishKey } from '../ui/shiftWishOptions.js';
+
+describe('decodeWishForStaff（×で候補を絞る）', () => {
+  const d1 = WorkingDay.of(2026, 6, 1);
+  const shiftIdByName = new Map([
+    ['早番', 'early'],
+    ['中番', 'middle'],
+    ['遅番', 'late'],
+  ]);
+  const empty = () =>
+    StaffMonthlyShiftWish.create({ staffId: 'staff-A', period: CalendarMonthPeriod.of(2026, 6) });
+  const WEEKLY_OFF = dayOffWishKey('週休');
+  const OPTION_KEYS = [
+    WEEKLY_OFF,
+    workWishKey('早番'),
+    workWishKey('中番'),
+    workWishKey('遅番'),
+  ];
+  const click = (w: StaffMonthlyShiftWish, key: string) =>
+    toggleWishInput(w, d1, key, OPTION_KEYS);
+  const decode = (wish: StaffMonthlyShiftWish | undefined) =>
+    decodeWishForStaff(wish, d1, shiftIdByName);
+
+  test('希望が無ければ neutral（希望の無い人として需要充足に使える）', () => {
+    expect(decode(undefined)).toEqual({ kind: 'neutral' });
+    expect(decode(empty())).toEqual({ kind: 'neutral' });
+  });
+
+  test('週休 は day-off（reason 付き）', () => {
+    expect(decode(click(empty(), WEEKLY_OFF))).toEqual({ kind: 'day-off', reason: '週休' });
+  });
+
+  test('× で残りが1帯だけなら、その帯に決まる', () => {
+    const w = click(click(empty(), workWishKey('中番')), workWishKey('遅番'));
+    expect(decode(w)).toEqual({ kind: 'work', shiftId: 'early' });
+  });
+
+  test('× が1つだけ（残り2帯）なら neutral。どの帯かは需要充足に委ねる', () => {
+    const w = click(empty(), workWishKey('早番'));
+    expect(decode(w)).toEqual({ kind: 'neutral' });
+  });
+
+  test('× で全帯が消えたら day-off（入れる帯が無い＝休みたい）', () => {
+    // 入力表は全帯×を休みへ畳むので、実際にはこの形（×のまま）は残らない。
+    // 取り込んだ古いデータなどで残っていても、同じ結論になることを確かめる。
+    const w = ['早番', '中番', '遅番'].reduce(
+      (acc, name) => acc.setPreference(d1, workWishKey(name), 'avoid'),
+      empty()
+    );
+    expect(decode(w)).toEqual({ kind: 'day-off' });
+  });
+
+  test('入力表で全帯に×を付けた日は、休みとして読まれる', () => {
+    const w = ['早番', '中番', '遅番'].reduce(
+      (acc, name) => click(acc, workWishKey(name)),
+      empty()
+    );
+    expect(decode(w)).toEqual({ kind: 'day-off' });
+  });
+
+  test('「勤務帯○」は、その帯を希望していると読む', () => {
+    const w = empty().setPreference(d1, workWishKey('遅番'), 'want');
+    expect(decode(w)).toEqual({ kind: 'work', shiftId: 'late' });
+  });
+
+  test('入力表で○を付けた日（2クリック）は、その帯に決まる', () => {
+    const w = click(click(empty(), workWishKey('遅番')), workWishKey('遅番'));
+    expect(decode(w)).toEqual({ kind: 'work', shiftId: 'late' });
+  });
+
+  test('○が2帯なら neutral（どちらかは需要充足に委ねる）', () => {
+    const twice = (acc: StaffMonthlyShiftWish, name: string) =>
+      click(click(acc, workWishKey(name)), workWishKey(name));
+    const w = twice(twice(empty(), '早番'), '中番');
+    expect(decode(w)).toEqual({ kind: 'neutral' });
+  });
+
+  test('この勤務表に無い帯の希望は決め手にならない（ambiguous）', () => {
+    const w = empty().setPreference(d1, workWishKey('夜勤'), 'want');
+    expect(decode(w)).toEqual({ kind: 'ambiguous' });
+  });
+});
+
+describe('autoShiftLimitsOf（自動シフトが置く休みの目標は制約セットから）', () => {
+  test('★ 勤務表の制約セットの値をそのまま渡す（既定の 8 / 8 に落とさない）', () => {
+    const set = ConstraintSet.empty('sched-1')
+      .withMinMonthlyDayOff(9)
+      .withMaxDayOffPerDay(2)
+      .withMaxConsecutiveWorkdays(4);
+    expect(autoShiftLimitsOf(set)).toEqual({
+      minDayOff: 9,
+      maxDayOffPerDay: 2,
+      maxConsecutiveWorkdays: 4,
+    });
+  });
+
+  test('制約セットが読めていないときは、制約セットの既定値と同じ値', () => {
+    expect(autoShiftLimitsOf(undefined)).toEqual(
+      autoShiftLimitsOf(ConstraintSet.empty('sched-1'))
+    );
+  });
+});

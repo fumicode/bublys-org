@@ -1,0 +1,94 @@
+import { BublyApp, BublyStoreProvider, BubbleRouteRegistry, BUBBLE_ARRANGEMENT_DOMAIN, makeSnapshotCodec, configureDepth } from '@bublys-org/bubbles-ui';
+
+// hospital-shiftonton-libs のslices等をimport（副作用で自動注入される）
+import { useSampleWhenEmpty } from '@bublys-org/hospital-shiftonton-libs';
+import { availableStoreFormats } from "../registration/storeFormats.js";
+
+// ルート登録（app側で管理）
+import { hospitalShiftontonBubbleRoutes, scheduleUrl, storeListUrl } from '../registration/index.js';
+import { hasSampleFor } from '@bublys-org/hospital-shiftonton-libs';
+
+/** 開けるものは**バブリが名乗る**（`bubly.ts`）── 単体でも OS の中でも同じ 1 つ */
+import { menuItems } from "../bubly";
+import { MobileNotice } from './MobileNotice';
+import { useEffect } from 'react';
+import { useAppDispatch, setLightweightMode } from '@bublys-org/state-management';
+
+BubbleRouteRegistry.registerRoutes(hospitalShiftontonBubbleRoutes);
+
+const SUBTITLE_BY_FORMAT: Record<string, string> = {
+  hospital: "病院のシフトを、試しながら作る",
+  government: "シフトを、試しながら作る",
+};
+const appSubtitle = SUBTITLE_BY_FORMAT[availableStoreFormats[0].id] ?? SUBTITLE_BY_FORMAT.hospital;
+
+/** 開いた瞬間に見せるバブル（例データの有無で変わる。下の initialBubbleUrls の註） */
+const INITIAL_BUBBLE_URLS = hasSampleFor(availableStoreFormats)
+  ? ['hospital-shiftonton/schedules', scheduleUrl("sched-2026-07")]
+  : [storeListUrl(), 'hospital-shiftonton/schedules'];
+
+/**
+ * ★ **奥へ行っても縮めない。** 勤務表は字が細かいので、縮むと読めなくなり、
+ *   読めないから中身を省く（骨だけ）── が初めての人には「消えた」に見える。
+ *   奥は重なり順だけで表す。縮めないので、骨だけにする処理もかからない（isTooSmallToRead）。
+ */
+configureDepth({ scaleDecayRate: 0 });
+
+// サイドバーのメニュー項目（ルートを追加したらここに対応エントリーを足す）
+
+/**
+ * ★ **空で開かない。** 世界に何も無いときだけ、例データを入れてから見せる
+ *   （`useSampleWhenEmpty` の註）。口を持たない部品なので、何も描かない。
+ */
+function SampleWhenEmpty() {
+  // 入れる例データはデプロイの形態で決まる（行政版は例データが無いので空で始まる）
+  useSampleWhenEmpty(availableStoreFormats);
+  return null;
+}
+
+/**
+ * ★ **バブルは不透けで開く。** ガラスの透け・影・ぼかしは重いうえ、勤務表の文字が
+ *   後ろのバブルと重なって読みにくい。軽量モード（単色・影なし）を初めから入れておく。
+ *   `environment` は永続化しないので、開くたびにここで入れ直す。右下の「精」で戻せる。
+ */
+function LightweightByDefault() {
+  const dispatch = useAppDispatch();
+  useEffect(() => {
+    dispatch(setLightweightMode(true));
+  }, [dispatch]);
+  return null;
+}
+
+export function App() {
+  return (
+    <BublyStoreProvider
+      persistKey="hospital-shiftonton-standalone"
+      /**
+       * ★ **開いた瞬間に「表」が見えている。** 一覧だけだと、初めて来た人には
+       *   「押す物が並んでいるページ」でしかない ── 何ができるアプリか、1 回押すまで分からない。
+       *   例データの勤務表を一緒に開く。
+       * ★ 例データの無い形態のデプロイでは空で始まるので、
+       *   最初にやることは店舗を作ることなので、店舗の一覧と勤務表一覧を開く。
+       */
+      initialBubbleUrls={INITIAL_BUBBLE_URLS}
+      enableWorldLine
+      domainRegistry={BUBBLE_ARRANGEMENT_DOMAIN}
+      urlBinding={makeSnapshotCodec('universe')}
+    >
+      <SampleWhenEmpty />
+      {/* スマホで初めて開いたときに、PC での作成・編集を勧める（MobileNotice の註） */}
+      <MobileNotice />
+      <LightweightByDefault />
+      <BublyApp
+        title="シフトントン"
+        subtitle={appSubtitle}
+        menuItems={menuItems}
+        backdropColor="hsl(20, 40%, 22%)"
+        // 岸はいったん切る。縁の近くで離すと思いがけず貼り付いて、初めての人が戸惑う
+        isShowreEnabled={false}
+      />
+    </BublyStoreProvider>
+  );
+}
+
+export default App;
