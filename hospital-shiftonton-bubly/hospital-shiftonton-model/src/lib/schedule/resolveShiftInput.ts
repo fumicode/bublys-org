@@ -145,6 +145,7 @@ function dutyMatchesPrefix(dt: DutyType, input: string): boolean {
     dt.id.toLowerCase().startsWith(input) ||
     dt.name.startsWith(input) ||
     dt.shortName.toLowerCase().startsWith(input) ||
+    dt.inputKey.toLowerCase().startsWith(input) ||
     dt.aliases.some((a) => a.toLowerCase().startsWith(input))
   );
 }
@@ -152,6 +153,10 @@ function dutyMatchesPrefix(dt: DutyType, input: string): boolean {
 /**
  * DutyType[] から入力候補を組み立てる（行政版）。
  * 在席の勤務帯を先に、不在（休暇・研修等）をその後に並べ、末尾に「未定」。
+ *
+ * 入力キー（DutyType.inputKey。"<" で準夜、"<<" で準夜リーダー）も前方一致で当たる。
+ * **打った綴りが入力キーにぴったり一致する勤務区分は、先頭に出す**（打って確定＝先頭の候補なので、
+ * "<" を打って確定すれば準夜、"<<" なら準夜リーダーが入る。勤務区分の並び順に左右されない）。
  */
 export function suggestDutyInputs(
   raw: string,
@@ -171,7 +176,16 @@ export function suggestDutyInputs(
     }
   }
 
-  const out: ShiftSuggestion[] = [...present, ...absent];
+  const exactFirst = (list: ShiftSuggestion[]) => {
+    const isExact = (s: ShiftSuggestion) =>
+      s.kind === "duty" && s.dutyType.inputKey.toLowerCase() === input;
+    return [...list.filter(isExact), ...list.filter((s) => !isExact(s))];
+  };
+  // 在席→不在の並び（区切り線）は崩さない。不在の勤務区分だけが一致したときは、それが先頭になる
+  const out: ShiftSuggestion[] =
+    input === ""
+      ? [...present, ...absent]
+      : [...exactFirst(present), ...exactFirst(absent)];
   if (input === "") out.push({ kind: "undecided" });
   return out;
 }

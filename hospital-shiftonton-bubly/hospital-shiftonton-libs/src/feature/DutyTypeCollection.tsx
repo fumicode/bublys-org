@@ -63,6 +63,7 @@ export const DutyTypeCollection: FC<DutyTypeCollectionProps> = ({
       endMin: number | undefined;
       tallyContributions: TallyContribution[];
       aliases: string[];
+      inputKey: string;
     },
   ) => {
     const start =
@@ -85,6 +86,8 @@ export const DutyTypeCollection: FC<DutyTypeCollectionProps> = ({
           end,
           tallyContributions: draft.tallyContributions,
           aliases: draft.aliases.length > 0 ? draft.aliases : undefined,
+          // 空でも空文字で残す（「無しと決めた」。既定の入力キーを補わせない）
+          inputKey: draft.inputKey.trim(),
         },
       );
       update((s) => s.addType(dt));
@@ -100,6 +103,8 @@ export const DutyTypeCollection: FC<DutyTypeCollectionProps> = ({
             end,
             tallyContributions: draft.tallyContributions,
             aliases: draft.aliases.length > 0 ? draft.aliases : undefined,
+            // 空でも空文字で残す（「無しと決めた」。既定の入力キーを補わせない）
+            inputKey: draft.inputKey.trim(),
           },
         );
         const idx = s.types.findIndex((t) => t.id === id);

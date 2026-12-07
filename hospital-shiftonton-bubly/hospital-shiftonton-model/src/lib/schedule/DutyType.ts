@@ -41,6 +41,13 @@ export type DutyTypeState = {
   /** 入力用の別名（ローマ字読みなど） */
   aliases?: string[];
   /**
+   * 入力キー。勤務表のセルでこれを打つと、この勤務区分が候補に挙がる（"<" で準夜、"<<" で準夜リーダー）。
+   * 記号（"←" など）がキーボードで打てないときの打ち方で、別名と違って取り込み・貼り付けの
+   * 解釈には使わない（打つときだけ）。
+   * undefined＝まだ決めていない（保存済みデータ。既定の入力キーを補う）／ ""＝無しと決めた。
+   */
+  inputKey?: string;
+  /**
    * @deprecated 構成ルールの配置（placements）に移行済み。
    * 旧データとの互換のため型定義は残すが、新規では使わない。
    */
@@ -61,6 +68,7 @@ export class DutyType {
       present: boolean;
       tallyContributions?: TallyContribution[];
       aliases?: string[];
+      inputKey?: string;
       tags?: string[];
     },
   ): DutyType {
@@ -80,6 +88,7 @@ export class DutyType {
       present: opts.present,
       tallyContributions: opts.tallyContributions ?? [],
       aliases: opts.aliases,
+      inputKey: opts.inputKey,
       tags: opts.tags,
     });
   }
@@ -185,6 +194,11 @@ export class DutyType {
     return this.state.aliases ?? [];
   }
 
+  /** 入力キー（勤務表のセルで打つ綴り）。無ければ空文字 */
+  get inputKey(): string {
+    return this.state.inputKey ?? "";
+  }
+
   /**
    * @deprecated 構成ルールの配置（placements）に移行済み。
    * 旧データとの互換のため残すが、新規では使わない。
@@ -206,6 +220,11 @@ export class DutyType {
 
   changeShortName(shortName: string): DutyType {
     return new DutyType({ ...this.state, shortName });
+  }
+
+  /** 入力キーを変える。空文字は「無し」（既定の入力キーも補わない） */
+  changeInputKey(inputKey: string): DutyType {
+    return new DutyType({ ...this.state, inputKey: inputKey.trim() });
   }
 
   changeStart(start: { hour: number; minute?: number } | undefined): DutyType {

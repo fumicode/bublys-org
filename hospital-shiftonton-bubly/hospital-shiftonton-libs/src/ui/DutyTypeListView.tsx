@@ -30,6 +30,8 @@ type DutyTypeDraft = {
   endMin: number | undefined;
   tallyContributions: TallyContribution[];
   aliases: string[];
+  /** 入力キー（勤務表のセルで打つ綴り）。空なら無し */
+  inputKey: string;
 };
 
 function draftFromType(dt: DutyType): DutyTypeDraft {
@@ -44,6 +46,7 @@ function draftFromType(dt: DutyType): DutyTypeDraft {
     endMin: dt.endMinuteOfHour,
     tallyContributions: [...dt.tallyContributions],
     aliases: [...dt.aliases],
+    inputKey: dt.inputKey,
   };
 }
 
@@ -59,6 +62,7 @@ function emptyDraft(): DutyTypeDraft {
     endMin: 15,
     tallyContributions: [],
     aliases: [],
+    inputKey: "",
   };
 }
 
@@ -225,6 +229,16 @@ export const DutyTypeListView: FC<DutyTypeListViewProps> = ({
           placeholder="略"
           onChange={(e) => setDraft({ ...d, shortName: e.target.value })}
         />
+        <TextField
+          className="e-input-key"
+          variant="standard"
+          size="small"
+          value={d.inputKey}
+          placeholder="入力キー"
+          title="勤務表のセルでこれを打つと、この勤務区分が入る（例: <）"
+          inputProps={{ "aria-label": "入力キー" }}
+          onChange={(e) => setDraft({ ...d, inputKey: e.target.value })}
+        />
         <FormControlLabel
           control={
             <Checkbox
@@ -358,6 +372,9 @@ export const DutyTypeListView: FC<DutyTypeListViewProps> = ({
       <li key={dt.id} className="e-item">
         <span className="e-short">{dt.shortName}</span>
         <span className="e-name-text">{dt.name}</span>
+        {dt.inputKey && (
+          <kbd className="e-input-key-text" title="入力キー">{dt.inputKey}</kbd>
+        )}
         {dt.timeRangeLabel && (
           <span className="e-time-text">{dt.timeRangeLabel}</span>
         )}
@@ -542,6 +559,20 @@ const StyledContainer = styled.div`
 
   .e-short-name {
     width: 48px;
+  }
+
+  .e-input-key {
+    width: 64px;
+  }
+
+  .e-input-key-text {
+    padding: 0 4px;
+    border: 1px solid #cfcfcf;
+    border-radius: 3px;
+    background: #fafafa;
+    color: #616161;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 0.8em;
   }
 
   .e-time {

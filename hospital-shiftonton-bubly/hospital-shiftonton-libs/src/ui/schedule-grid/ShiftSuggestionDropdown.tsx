@@ -163,6 +163,9 @@ const ShiftOptionRow: FC<ShiftOptionRowProps> = ({ suggestion: s, face, active, 
         {s.kind === "duty" && s.dutyType.timeRangeLabel && (
           <span className="e-sub">{s.dutyType.timeRangeLabel}</span>
         )}
+        {s.kind === "duty" && s.dutyType.inputKey && (
+          <kbd className="e-input-key" title="入力キー">{s.dutyType.inputKey}</kbd>
+        )}
         {face.proposed && <span className="e-proposed-label">提案</span>}
         {face.labels.length > 0 && (
           <span className="e-violation">{face.labels.join("・")}</span>
@@ -288,6 +291,17 @@ const StyledList = styled.div`
     flex: none;
     color: #9e9e9e;
     font-size: 11px;
+  }
+  .e-input-key {
+    flex: none;
+    padding: 0 4px;
+    border: 1px solid #cfcfcf;
+    border-radius: 3px;
+    background: #fafafa;
+    color: #616161;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 10px;
+    line-height: 14px;
   }
   .e-sub-arrow {
     flex: none;

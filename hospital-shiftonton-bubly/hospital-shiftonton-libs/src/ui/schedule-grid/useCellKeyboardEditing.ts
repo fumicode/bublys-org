@@ -177,8 +177,11 @@ const directionOf = (e: KeyboardEvent<HTMLDivElement>): [number, number] | null 
   }
 };
 
-const isTypedChar = (e: KeyboardEvent<HTMLDivElement>) =>
-  e.key.length === 1 && /^[0-9a-zA-Z]$/.test(e.key);
+/**
+ * 打ち込みとして受ける1文字。英数字に加えて、記号も受ける（空白は除く）。
+ * 勤務区分の入力キー（"<" で準夜、"<<" で準夜リーダー）を打てるようにするため
+ */
+const isTypedChar = (e: KeyboardEvent<HTMLDivElement>) => /^[!-~]$/.test(e.key);
 
 const isDigit = (e: KeyboardEvent<HTMLDivElement>) => /^[0-9]$/.test(e.key);
 
