@@ -52,11 +52,14 @@ VS Code の端末から起動すると、`ELECTRON_RUN_AS_NODE=1` が引き継�
 
 ## Windows のインストーラーを作る
 
-GitHub Actions の Windows ランナーで作る（`.github/workflows/shiftonton-desktop.yml`）。
+GitHub Actions で作る（`.github/workflows/shiftonton-desktop.yml`。ホテル版・病院版で共通）。
 
-1. GitHub の Actions →「シフトントン デスクトップ版（Windows）」→ Run workflow
-2. 終わったら、実行結果のページの Artifacts から `shiftonton-windows` をダウンロードする
+1. GitHub の Actions →「シフトントン デスクトップ版」→ Run workflow
+2. 終わったら、実行結果のページの Artifacts から `hotel-shift-puzzle-windows` をダウンロードする
+   （1回の実行でホテル版・病院版の両方ができる。ホテル版は `hotel-shift-puzzle-` で始まるもの）
 3. 中の `shiftonton-setup-<版>.exe` がインストーラー
+
+同じ実行で Mac 版（`hotel-shift-puzzle-mac` の `.dmg`）と Linux 版（`hotel-shift-puzzle-linux` の `.AppImage`）もできる。
 
 ## 配り方・更新のしかた（現場向け）
 

@@ -18,7 +18,7 @@ hospital-shiftonton-bubly/
   hospital-shiftonton-electron/# デスクトップ版（EXE）。app の dist/ をネットにつながない窓で開くだけ（README 参照）
 ```
 
-> デスクトップ版はオリジン（`app://shiftonton`）とデータのフォルダが Web 版と違う。
+> デスクトップ版はオリジン（`app://hospital-shiftonton`）とデータのフォルダが Web 版と違う。
 > **その識別子は一度配ったら変えない**（変えると勤務表が見えなくなる）。
 
 ### 依存方向
