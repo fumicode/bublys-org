@@ -63,19 +63,32 @@ type ShiftSuggestionDropdownProps = {
  *   - 破線の枠＝唯一の提案（候補集合がその値1つに絞られた）。勤務表のセルの破線と同じ意味で、
  *     候補が2つ以上残っているときや確定済みのセルでは使わない
  * 違反が出る選択肢も消さず・押せなくもしない（入れたら違反として出る、がルール。#216）。
- * 並び順もハイライトの初期位置（先頭）も変えない。
+ * 何も打っていないリストでは、制約に引っかからない選択肢を上に並べる（並べるのは
+ * useCellKeyboardEditing。optionFace.ts の clearOptionsFirst）。ハイライトの初期位置は先頭のまま。
  */
-/** duty suggestions の在席→不在の区切り位置を返す（-1 = 区切り不要） */
-function dutySeparatorIndex(suggestions: ShiftSuggestion[]): number {
-  let lastPresent = -1;
-  for (let i = 0; i < suggestions.length; i++) {
+/**
+ * 区切り線を引く位置（その行の下に線）。まとまりが変わる所に引く。
+ *   - 制約に引っかからない選択肢 → 引っかかる選択肢
+ *   - 在席の勤務帯 → 不在（休暇・研修など）
+ * 「未定に戻す」は自分で上に線を持つ（.is-clear）ので数えない。
+ */
+function separatorIndexes(
+  suggestions: ShiftSuggestion[],
+  faces: ShiftOptionFace[]
+): Set<number> {
+  const groupOf = (i: number): string | null => {
     const s = suggestions[i];
-    if (s.kind === "duty" && s.dutyType.present) lastPresent = i;
+    if (s.kind === "undecided") return null;
+    const absent = s.kind === "day-off" || (s.kind === "duty" && !s.dutyType.present);
+    return `${faces[i].labels.length > 0 ? "violating" : "clear"}:${absent ? "absent" : "present"}`;
+  };
+  const out = new Set<number>();
+  for (let i = 0; i + 1 < suggestions.length; i++) {
+    const here = groupOf(i);
+    const next = groupOf(i + 1);
+    if (here !== null && next !== null && here !== next) out.add(i);
   }
-  if (lastPresent < 0) return -1;
-  const next = suggestions[lastPresent + 1];
-  if (next && next.kind === "duty" && !next.dutyType.present) return lastPresent;
-  return -1;
+  return out;
 }
 
 export const ShiftSuggestionDropdown: FC<ShiftSuggestionDropdownProps> = ({
@@ -87,7 +100,8 @@ export const ShiftSuggestionDropdown: FC<ShiftSuggestionDropdownProps> = ({
   faceOf,
   dayOffSymbolOf,
 }) => {
-  const sepIdx = dutySeparatorIndex(suggestions);
+  const faces = suggestions.map(faceOf);
+  const separators = separatorIndexes(suggestions, faces);
   return (
     <Popper
       open={open && !!anchorEl && suggestions.length > 0}
@@ -100,10 +114,10 @@ export const ShiftSuggestionDropdown: FC<ShiftSuggestionDropdownProps> = ({
           <ShiftOptionRow
             key={s.kind === "work" ? s.shift.id : s.kind === "duty" ? s.dutyType.id : s.kind}
             suggestion={s}
-            face={faceOf(s)}
+            face={faces[i]}
             active={i === activeIndex}
             onPick={() => onPick(s)}
-            separator={i === sepIdx}
+            separator={separators.has(i)}
             dayOffSymbolOf={dayOffSymbolOf}
           />
         ))}
@@ -162,6 +176,9 @@ const ShiftOptionRow: FC<ShiftOptionRowProps> = ({ suggestion: s, face, active, 
         {s.kind === "work" && <span className="e-sub">{s.shift.startTimeLabel}</span>}
         {s.kind === "duty" && s.dutyType.timeRangeLabel && (
           <span className="e-sub">{s.dutyType.timeRangeLabel}</span>
+        )}
+        {s.kind === "duty" && s.dutyType.inputKey && (
+          <kbd className="e-input-key" title="入力キー">{s.dutyType.inputKey}</kbd>
         )}
         {face.proposed && <span className="e-proposed-label">提案</span>}
         {face.labels.length > 0 && (
@@ -288,6 +305,17 @@ const StyledList = styled.div`
     flex: none;
     color: #9e9e9e;
     font-size: 11px;
+  }
+  .e-input-key {
+    flex: none;
+    padding: 0 4px;
+    border: 1px solid #cfcfcf;
+    border-radius: 3px;
+    background: #fafafa;
+    color: #616161;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 10px;
+    line-height: 14px;
   }
   .e-sub-arrow {
     flex: none;

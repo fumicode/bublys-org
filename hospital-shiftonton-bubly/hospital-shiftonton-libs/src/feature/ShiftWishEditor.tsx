@@ -13,6 +13,7 @@ import {
 } from "@bublys-org/hospital-shiftonton-model";
 import { ShiftWishGridView } from "../ui/ShiftWishGridView.js";
 import { buildWishOptions, toggleWishInput } from "../ui/shiftWishOptions.js";
+import { shiftSymbolLookup } from "../ui/schedule-grid/shiftSymbol.js";
 import { useObject, useObjectRepo } from "../objects/repository.js";
 import {
   STAFF_TYPE,
@@ -49,10 +50,12 @@ export const ShiftWishEditor: FC<Props> = ({ staffId, period, formatId = "hospit
 
   // 無ければ空の希望をその場で用意（保存は最初の編集時）
   const wish = stored ?? StaffMonthlyShiftWish.create({ staffId, period });
+  // 列の見出しと休暇の希望を、勤務表のセルと同じ記号で出すために勤務区分を添える（名前で引く）
+  const symbolOf = shiftSymbolLookup(dutyTypeSet?.types ?? []);
   const options = buildWishOptions(
     presentTypes.map((dt) => dt.name),
     absentTypes.map((dt) => dt.name),
-  );
+  ).map((o) => ({ ...o, symbol: symbolOf(o.label) }));
 
   const handleToggle = (day: WorkingDay, optionKey: string) => {
     repo.save(toggleWishInput(wish, day, optionKey, options.map((o) => o.key)));
@@ -77,8 +80,8 @@ export const ShiftWishEditor: FC<Props> = ({ staffId, period, formatId = "hospit
           </p>
         ) : (
           <p className="e-note">
-            本人から聞き取った希望を入力します。<b>休</b>＝その日にこの休暇を取りたい／<b>×</b>＝この勤務帯には入れない／<b>○</b>
-            ＝この勤務帯に入りたい。休暇区分列は押すたびに 空欄→休→空欄、勤務帯列は 空欄→×→○→空欄
+            本人から聞き取った希望を入力します。<b>休暇の記号</b>（年休なら「{absentTypes[0]?.shortName ?? "休"}」など）＝その日にこの休暇を取りたい／<b>×</b>＝この勤務帯には入れない／<b>○</b>
+            ＝この勤務帯に入りたい。休暇区分列は押すたびに 空欄→記号→空欄、勤務帯列は 空欄→×→○→空欄
             と変わります。 1日に出せるのは休暇区分か勤務帯の希望かどちらか一方で、休暇の日の勤務帯は
             斜線になります（斜線を押すと休暇が外れます）。
           </p>

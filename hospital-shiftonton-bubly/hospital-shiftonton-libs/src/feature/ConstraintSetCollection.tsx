@@ -40,7 +40,7 @@ type ConstraintSetCollectionProps = {
 export const ConstraintSetCollection: FC<ConstraintSetCollectionProps> = ({
   bubbleUrlOf,
 }) => {
-  const { constraintSet, shiftNames, shiftColorOf, commit } =
+  const { constraintSet, shiftNames, shiftColorOf, shiftSymbolOf, commit } =
     useConstraintSetEditor(GLOBAL_CONSTRAINT_SET_ID);
   const repo = useObjectRepo<ConstraintSet>(CONSTRAINT_SET_TYPE);
 
@@ -75,6 +75,7 @@ export const ConstraintSetCollection: FC<ConstraintSetCollectionProps> = ({
       <ScheduleConstraintsBar
         constraintSet={constraintSet}
         shiftColorOf={shiftColorOf}
+        shiftSymbolOf={shiftSymbolOf}
         bubbleUrlOf={bubbleUrlOf}
         onAddRule={handleAddRule}
       />

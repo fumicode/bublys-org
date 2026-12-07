@@ -10,9 +10,48 @@ import type { ShiftOptionFace } from "./ShiftSuggestionDropdown.js";
 import { cellFaceMarksOf } from "./violationMarkPlacement.js";
 import type { WishEntry } from "./wishSummary.js";
 
-/** 選択肢（セルの値）を引くキー */
+/**
+ * 選択肢（セルの値）を引くキー。**値が違えばキーも違う**（休みは区分＝reason まで含める）。
+ * 休みを kind だけで引くと、週休・年休・研修…が全部同じキーになり、最後の1つのプレビュー
+ * （希望と違う、など）が休みの選択肢すべてに出る。
+ */
 export const optionKeyOf = (cell: ShiftCell): string =>
-  cell.kind === "work" ? `work:${cell.shiftId}` : cell.kind;
+  cell.kind === "work"
+    ? `work:${cell.shiftId}`
+    : cell.kind === "day-off"
+      ? `day-off:${cell.reason ?? ""}`
+      : cell.kind;
+
+/**
+ * その値を入れると制約に引っかかるか。選択肢に違反の要約が出る条件と同じ
+ * （このセルにかかる違反がある、または、セルに印の出ない日単位の違反が新しく出る）。
+ */
+export const previewViolates = (
+  preview: CellValuePreview | undefined,
+  staffId: string,
+  day: WorkingDay
+): boolean =>
+  !!preview &&
+  (preview.after.some((v) => v.coversCell(staffId, day)) ||
+    preview.introduced.some((v) => !v.coversCell(staffId, day)));
+
+/**
+ * ルール: **リストでは、制約に引っかからない選択肢を上に並べる。**
+ * 引っかかる選択肢は消さずに下へ回すだけ（入れたら違反として出る、は変えない。#216）。
+ * それぞれの中の並び（在席→不在）は元のまま。「未定に戻す」は違反と関係なく末尾に置く。
+ */
+export function clearOptionsFirst<T>(
+  options: readonly T[],
+  violates: (option: T) => boolean,
+  isClear: (option: T) => boolean
+): T[] {
+  const rest = options.filter((o) => !isClear(o));
+  return [
+    ...rest.filter((o) => !violates(o)),
+    ...rest.filter((o) => violates(o)),
+    ...options.filter(isClear),
+  ];
+}
 
 const sameCell = (a: ShiftCell, b: ShiftCell): boolean => optionKeyOf(a) === optionKeyOf(b);
 

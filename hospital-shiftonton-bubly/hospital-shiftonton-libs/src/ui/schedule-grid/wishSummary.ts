@@ -1,5 +1,7 @@
 import type { WorkingDay, StaffMonthlyShiftWish, WorkShift, DutyType } from "../../domain/index.js";
+import { dutyWishKey } from "../../domain/index.js";
 import {
+  dayOffWishKey,
   dayOffWishReason,
   isWorkWish,
   workWishName,
@@ -31,6 +33,24 @@ export type WishEntry = {
 /** 休み希望の色（勤務帯色に無いのでここで決める） */
 const DAY_OFF_WISH_COLOR = "#78909c";
 const FALLBACK_COLOR = "#607d8b";
+
+/**
+ * 希望キー → 勤務区分 の引き方を作る。希望キーには2つの形があり、どちらでも引けるようにする。
+ *   - duty:<id>        … 取り込み（Excel）が書く形
+ *   - day-off:<名前>   … シフト希望の表で入れた休暇の希望
+ * 片方しか引けないと、表で入れた休暇の希望だけ記号（「／」など）ではなく名前の頭文字（「週」）で出る。
+ */
+export const dutyTypeByWishKey = (
+  dutyTypes: readonly DutyType[] | undefined
+): ((key: string) => DutyType | undefined) | undefined => {
+  if (!dutyTypes || dutyTypes.length === 0) return undefined;
+  const m = new Map<string, DutyType>();
+  for (const t of dutyTypes) {
+    m.set(dutyWishKey(t.id), t);
+    if (!t.present && !m.has(dayOffWishKey(t.name))) m.set(dayOffWishKey(t.name), t);
+  }
+  return (key) => m.get(key);
+};
 
 /**
  * そのセルのシフト希望を WishEntry[] に要約する。

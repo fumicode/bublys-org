@@ -13,7 +13,8 @@ import { FC } from "react";
 import type { HTMLAttributes } from "react";
 import styled from "styled-components";
 import type { ShiftPairingRule, WorkShift } from "../domain/index.js";
-import { SHIFT_BG, SHIFT_FG } from "./schedule-grid/constants.js";
+import { ShiftSymbol } from "./ShiftSymbol.js";
+import { shiftSymbolOf } from "./schedule-grid/shiftSymbol.js";
 
 type ShiftPairingRuleDiagramProps = {
   rule: ShiftPairingRule;
@@ -24,13 +25,9 @@ const ROW_H = 36;
 const ROW_GAP = 10;
 const ARROW_W = 80;
 
-const NEUTRAL = { bg: "#eceff1", fg: "#607d8b" };
 const LINK = "#1565c0";
-
-const colorOf = (shiftId?: string) => ({
-  bg: (shiftId && SHIFT_BG[shiftId]) || NEUTRAL.bg,
-  fg: (shiftId && SHIFT_FG[shiftId]) || NEUTRAL.fg,
-});
+/** カードの中の記号の大きさ */
+const SYMBOL_SIZE = 24;
 
 export const ShiftPairingRuleDiagram: FC<ShiftPairingRuleDiagramProps> = ({
   rule,
@@ -56,13 +53,14 @@ export const ShiftPairingRuleDiagram: FC<ShiftPairingRuleDiagramProps> = ({
           <ul className="e-list" style={{ gap: ROW_GAP }}>
             {pairs.map((p) => {
               const shift = findShift(p.from);
-              const c = colorOf(shift?.id);
               return (
                 <li
                   key={p.from}
                   className="e-card"
-                  style={{ background: c.bg, color: c.fg, borderColor: `${c.fg}59` }}
+                  style={{ borderColor: `${shiftSymbolOf(shift, p.from).fg}59` }}
                 >
+                  {/* 勤務表のセルと同じ記号。名前は横に添える */}
+                  <ShiftSymbol of={shift} fallbackId={p.from.slice(0, 1)} size={SYMBOL_SIZE} />
                   <span className="e-card-label">{p.from}</span>
                   {shift && <span className="e-card-sub">{shift.startTimeLabel}</span>}
                 </li>
@@ -119,13 +117,14 @@ export const ShiftPairingRuleDiagram: FC<ShiftPairingRuleDiagramProps> = ({
           <ul className="e-list" style={{ gap: ROW_GAP }}>
             {pairs.map((p) => {
               const shift = findShift(p.to);
-              const c = colorOf(shift?.id);
               return (
                 <li
                   key={p.to}
                   className="e-card"
-                  style={{ background: c.bg, color: c.fg, borderColor: `${c.fg}59` }}
+                  style={{ borderColor: `${shiftSymbolOf(shift, p.to).fg}59` }}
                 >
+                  {/* 勤務表のセルと同じ記号。名前は横に添える */}
+                  <ShiftSymbol of={shift} fallbackId={p.to.slice(0, 1)} size={SYMBOL_SIZE} />
                   <span className="e-card-label">{p.to}</span>
                   {shift && <span className="e-card-sub">{shift.startTimeLabel}</span>}
                 </li>
@@ -204,10 +203,11 @@ const StyledDiagram = styled.div<HTMLAttributes<HTMLDivElement>>`
     height: ${ROW_H}px;
     display: flex;
     align-items: center;
-    gap: 5px;
-    padding: 0 9px;
+    gap: 6px;
+    padding: 0 9px 0 5px;
     border: 1px solid;
     border-radius: 6px;
+    background: #fff;
     white-space: nowrap;
   }
   .e-card-label {

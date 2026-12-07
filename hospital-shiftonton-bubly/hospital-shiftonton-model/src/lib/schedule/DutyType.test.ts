@@ -3,6 +3,7 @@ import { DutyType } from "./DutyType.js";
 import {
   DutyTypeSet,
   createGovernmentDutyTypeSet,
+  createHospitalDutyTypeSet,
   GOV_TALLY,
 } from "./DutyTypeSet.js";
 
@@ -174,5 +175,54 @@ describe("createGovernmentDutyTypeSet", () => {
     expect(gov.findByShortName("週")?.name).toBe("週休");
     expect(gov.findByShortName("研")?.name).toBe("研修");
     expect(gov.findByShortName("AM年")?.name).toBe("AM年休");
+  });
+});
+
+describe("入力キー", () => {
+  it("病院版プリセットは準夜・深夜系に入力キーを持つ", () => {
+    const set = createHospitalDutyTypeSet("test");
+    expect(set.findById("p-night")?.inputKey).toBe("<");
+    expect(set.findById("p-night-leader")?.inputKey).toBe("<<");
+    expect(set.findById("d-night")?.inputKey).toBe(">");
+    expect(set.findById("d-night-leader")?.inputKey).toBe(">>");
+  });
+
+  it("病院版プリセットは全部の勤務区分に入力キーを持つ（数字だけのものは無い）", () => {
+    for (const t of createHospitalDutyTypeSet("test").types) {
+      expect(t.inputKey, t.name).not.toBe("");
+      // 数字だけの打ち込みは開始時刻として読むので、入力キーにできない
+      expect(t.inputKey, t.name).not.toMatch(/^\d+$/);
+      expect(t.inputKey, t.name).toMatch(/^[!-~]+$/); // キーで打てる文字だけ
+    }
+  });
+
+  it("入力キーは勤務区分ごとに重ならない", () => {
+    const keys = createHospitalDutyTypeSet("test")
+      .types.map((t) => t.inputKey.toLowerCase())
+      .filter((k) => k !== "");
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it("入力キーができる前に保存されたデータには、読み込むときに既定を補う", () => {
+    const plain = createHospitalDutyTypeSet("test").toPlain();
+    const legacy = {
+      ...plain,
+      types: plain.types.map((t) => ({ ...t, inputKey: undefined })),
+    };
+    const loaded = DutyTypeSet.fromPlain(legacy);
+    expect(loaded.findById("p-night")?.inputKey).toBe("<");
+    expect(loaded.findById("p-night-leader")?.inputKey).toBe("<<");
+  });
+
+  it("無しと決めた入力キー（空文字）は、保存して読み直しても無しのまま", () => {
+    const cleared = createHospitalDutyTypeSet("test").changeInputKey("p-night", "");
+    const loaded = DutyTypeSet.fromPlain(cleared.toPlain());
+    expect(loaded.findById("p-night")?.inputKey).toBe("");
+  });
+
+  it("変えた入力キーは、保存して読み直しても残る", () => {
+    const changed = createHospitalDutyTypeSet("test").changeInputKey("p-night", " [ ");
+    const loaded = DutyTypeSet.fromPlain(changed.toPlain());
+    expect(loaded.findById("p-night")?.inputKey).toBe("[");
   });
 });

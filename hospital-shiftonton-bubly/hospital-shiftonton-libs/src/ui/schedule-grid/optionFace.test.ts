@@ -6,7 +6,7 @@ import {
   type ShiftCell,
 } from "@bublys-org/hospital-shiftonton-model";
 import { SHIFT_WISH_MISMATCH } from "../shiftWishOptions.js";
-import { optionFaceOf } from "./optionFace.js";
+import { clearOptionsFirst, optionFaceOf, optionKeyOf } from "./optionFace.js";
 
 describe("optionFaceOf — 選択肢の「入れたときのセルの姿」", () => {
   const day = WorkingDay.fromKey("2026-06-03");
@@ -66,5 +66,41 @@ describe("optionFaceOf — 選択肢の「入れたときのセルの姿」", ()
       optionFaceOf(early, undefined, { ...ctx, forced: { kind: "day-off" } }).proposed
     ).toBe(false);
     expect(optionFaceOf(early, undefined, ctx).proposed).toBe(false);
+  });
+
+  it("休みの選択肢は区分ごとに別のキーで引く（週休のプレビューが年休のものにならない）", () => {
+    const weekly: ShiftCell = { kind: "day-off", reason: "週休" };
+    const annual: ShiftCell = { kind: "day-off", reason: "年休" };
+    expect(optionKeyOf(weekly)).not.toBe(optionKeyOf(annual));
+    expect(optionKeyOf(weekly)).toBe(optionKeyOf({ kind: "day-off", reason: "週休" }));
+    expect(optionKeyOf({ kind: "day-off" })).not.toBe(optionKeyOf(weekly));
+  });
+});
+
+describe("clearOptionsFirst — リストでは、制約に引っかからない選択肢を上に並べる", () => {
+  const order = (options: string[], violating: string[]) =>
+    clearOptionsFirst(
+      options,
+      (o) => violating.includes(o),
+      (o) => o === "未定"
+    );
+
+  it("引っかかる選択肢は消さずに下へ回す。それぞれの中の並びは元のまま", () => {
+    expect(order(["日勤", "準夜", "深夜", "週休", "年休", "未定"], ["日勤", "週休"])).toEqual([
+      "準夜",
+      "深夜",
+      "年休",
+      "日勤",
+      "週休",
+      "未定",
+    ]);
+  });
+
+  it("「未定に戻す」は、違反と関係なく末尾に置く", () => {
+    expect(order(["日勤", "未定"], ["未定"])).toEqual(["日勤", "未定"]);
+  });
+
+  it("どれも引っかからなければ並びは変わらない", () => {
+    expect(order(["日勤", "準夜", "未定"], [])).toEqual(["日勤", "準夜", "未定"]);
   });
 });

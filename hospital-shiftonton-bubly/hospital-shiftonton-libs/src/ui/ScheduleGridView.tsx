@@ -12,7 +12,6 @@ import {
   ConstraintViolation,
   StaffMonthlyShiftWish,
   type DutyType,
-  dutyWishKey,
   type ShiftCell,
   type ShiftSuggestion,
   type ScheduleConstraint,
@@ -38,7 +37,7 @@ import {
 } from "./schedule-grid/constants.js";
 import { DAY_NOTE_COLOR, type DayNote } from "./schedule-grid/cellSymbols.js";
 import { StyledWrap } from "./schedule-grid/styles.js";
-import { wishEntriesFor } from "./schedule-grid/wishSummary.js";
+import { dutyTypeByWishKey, wishEntriesFor } from "./schedule-grid/wishSummary.js";
 import { buildSummaryRows } from "./schedule-grid/summaryModel.js";
 import { StaffScheduleRow } from "./schedule-grid/StaffScheduleRow.js";
 import {
@@ -53,7 +52,7 @@ import {
   ShiftSuggestionDropdown,
   type ShiftOptionFace,
 } from "./schedule-grid/ShiftSuggestionDropdown.js";
-import { optionFaceOf, optionKeyOf } from "./schedule-grid/optionFace.js";
+import { optionFaceOf, optionKeyOf, previewViolates } from "./schedule-grid/optionFace.js";
 import {
   useCellKeyboardEditing,
   suggestionToCell,
@@ -443,11 +442,8 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     return m;
   }, [workShifts]);
 
-  const dutyTypeMap = useMemo(() => {
-    if (!dutyTypes || dutyTypes.length === 0) return undefined;
-    const m = new Map(dutyTypes.map((t) => [dutyWishKey(t.id), t]));
-    return (key: string) => m.get(key);
-  }, [dutyTypes]);
+  // 希望キー → 勤務区分。希望の円を勤務表のセルと同じ記号で出すために渡す
+  const dutyTypeMap = useMemo(() => dutyTypeByWishKey(dutyTypes), [dutyTypes]);
 
   const getWishEntries = (staffId: string, day: WorkingDay) =>
     wishEntriesFor(wishByStaff, staffId, day, (name) => shiftByName.get(name), dutyTypeMap);
@@ -472,6 +468,45 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     if (perDay.length > 0) onChangeRequired?.(perDay);
   };
 
+  // ドロップダウンの選択肢は「それを入れたときのセルの姿」で描く（CellFace＝勤務表のセルと同じ部品）。
+  // 判定はセルに反映している制約リストそのもの（可能勤務帯を名指ししない）。
+  // セル1つぶん（勤務帯＋休み＋未定）を、最初に訊かれたときに計算して覚えておく（打ち込みで絞っても
+  // 計算し直さない）。盤面か制約が変わったら覚えを捨てる。リストの並び（引っかからないものを上）と
+  // 選択肢の姿が同じプレビューを見るので、並びと印が食い違わない。
+  const previewCache = useMemo(
+    () => new Map<string, Map<string, CellValuePreview>>(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 盤面・制約・選択肢が変わったら作り直す
+    [constraints, schedule, shiftOptions, dutyTypes]
+  );
+  const previewsFor = (staffId: string, day: WorkingDay): Map<string, CellValuePreview> => {
+    if (!constraints) return new Map();
+    const key = `${staffId}:${day.key}`;
+    const cached = previewCache.get(key);
+    if (cached) return cached;
+    const cells: ShiftCell[] = dutyTypes && dutyTypes.length > 0
+      ? [
+          ...dutyTypes.map((dt): ShiftCell =>
+            dt.present
+              ? { kind: "work", shiftId: dt.id }
+              : { kind: "day-off", reason: dt.name }
+          ),
+          { kind: "undecided" },
+        ]
+      : [
+          ...shiftOptions.map((w): ShiftCell => ({ kind: "work", shiftId: w.id })),
+          { kind: "day-off" },
+          { kind: "undecided" },
+        ];
+    const previews = new Map(
+      previewCellValues(schedule, constraints, staffId, day, cells).map((p) => [
+        optionKeyOf(p.cell),
+        p,
+      ])
+    );
+    previewCache.set(key, previews);
+    return previews;
+  };
+
   // キーボード操作（セル選択・矢印移動・打ち込みでの確定）はフックに委譲
   const kb = useCellKeyboardEditing({
     staffList,
@@ -482,6 +517,8 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     selection,
     onSelectionChange,
     forcedCellOf,
+    violatesOf: (staffId, day, cell) =>
+      previewViolates(previewsFor(staffId, day).get(optionKeyOf(cell)), staffId, day),
     onApproveForced,
     requiredShiftNames,
     maxRequired,
@@ -504,36 +541,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     },
   });
 
-  // ドロップダウンの選択肢は「それを入れたときのセルの姿」で描く（CellFace＝勤務表のセルと同じ部品）。
-  // 判定はセルに反映している制約リストそのもの（可能勤務帯を名指ししない）。
-  // 開いているセル1つぶん（勤務帯＋休み＋未定）だけ、開いたときに計算する。打ち込みで絞っても計算し直さない。
   const editingCell = kb.editing && kb.selection?.kind === "staff" ? kb.selection : null;
-  const previewByOption = useMemo(() => {
-    if (!editingCell || !constraints) return new Map<string, CellValuePreview>();
-    const cells: ShiftCell[] = dutyTypes && dutyTypes.length > 0
-      ? [
-          ...dutyTypes.map((dt): ShiftCell =>
-            dt.present
-              ? { kind: "work", shiftId: dt.id }
-              : { kind: "day-off", reason: dt.name }
-          ),
-          { kind: "undecided" },
-        ]
-      : [
-          ...shiftOptions.map((w): ShiftCell => ({ kind: "work", shiftId: w.id })),
-          { kind: "day-off" },
-          { kind: "undecided" },
-        ];
-    const previews = previewCellValues(
-      schedule,
-      constraints,
-      editingCell.staffId,
-      editingCell.day,
-      cells
-    );
-    return new Map(previews.map((p) => [optionKeyOf(p.cell), p]));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- セルは staffId と日で同定する
-  }, [editingCell?.staffId, editingCell?.day.key, constraints, schedule, shiftOptions, dutyTypes]);
   const optionFaceFor = (s: ShiftSuggestion): ShiftOptionFace => {
     const cell = suggestionToCell(s);
     if (!editingCell) {
@@ -544,7 +552,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
         wishEntries: [],
       });
     }
-    return optionFaceOf(cell, previewByOption.get(optionKeyOf(cell)), {
+    return optionFaceOf(cell, previewsFor(editingCell.staffId, editingCell.day).get(optionKeyOf(cell)), {
       staffId: editingCell.staffId,
       day: editingCell.day,
       shiftMap,

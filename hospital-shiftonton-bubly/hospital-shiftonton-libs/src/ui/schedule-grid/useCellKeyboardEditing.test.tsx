@@ -4,6 +4,8 @@ import {
   Staff,
   WorkingDay,
   createDefaultWorkShifts,
+  createHospitalDutyTypeSet,
+  type DutyType,
   type ShiftCell,
 } from "@bublys-org/hospital-shiftonton-model";
 import type { CellClipboardHandlers, CellSelection } from "./types.js";
@@ -36,6 +38,7 @@ describe("useCellKeyboardEditing（Excel 準拠のカーソル移動）", () => 
     onChangeRequiredCell?: (shiftName: string, day: WorkingDay | null, count: number) => void;
     onOpenRequiredList?: (shiftName: string, day: WorkingDay | null) => void;
     clipboard?: CellClipboardHandlers;
+    dutyTypes?: DutyType[];
   } = {}) => {
     const { onChangeRequiredCell, ...rest } = opts;
     // 1回の操作で渡る変更（範囲なら全セルぶん）。1セルずつ見る既存のテストは onChangeCell で読む
@@ -145,6 +148,63 @@ describe("useCellKeyboardEditing（Excel 準拠のカーソル移動）", () => 
 
       expect(onChangeCell).not.toHaveBeenCalled();
       expect(at()).toBe("s2:2");
+      expect(hook.result.current.editing).toBe(false);
+    });
+  });
+
+  describe("入力キー（記号で打つ）", () => {
+    const dutyTypes = [...createHospitalDutyTypeSet("test").types];
+    const work = (shiftId: string): ShiftCell => ({ kind: "work", shiftId });
+
+    it("「<」→ Enter で準夜に確定して下へ", () => {
+      const { hook, onChangeCell, press, at } = setUp({ dutyTypes });
+      const preventDefault = press("<", { shiftKey: true });
+      expect(preventDefault).toHaveBeenCalled();
+      expect(hook.result.current.editMode).toBe("type");
+      expect(hook.result.current.inputBuffer).toBe("<");
+
+      press("Enter");
+
+      expect(onChangeCell).toHaveBeenCalledWith("s2", days[1], work("p-night"));
+      expect(at()).toBe("s3:2");
+    });
+
+    it("「<<」→ → で準夜リーダーに確定して右へ（確定は1回）", () => {
+      const { onChangeCell, press, at } = setUp({ dutyTypes });
+      press("<", { shiftKey: true });
+      press("<", { shiftKey: true });
+      expect(onChangeCell).not.toHaveBeenCalled(); // 打っている間は入れない
+
+      press("ArrowRight");
+
+      expect(onChangeCell).toHaveBeenCalledTimes(1);
+      expect(onChangeCell).toHaveBeenCalledWith("s2", days[1], work("p-night-leader"));
+      expect(at()).toBe("s2:3");
+    });
+
+    it("「>>3」で深夜変則3リーダー", () => {
+      const { onChangeCell, press } = setUp({ dutyTypes });
+      for (const key of [">", ">", "3"]) press(key);
+      press("Enter");
+      expect(onChangeCell).toHaveBeenCalledWith(
+        "s2",
+        days[1],
+        work("d-night-irregular-leader")
+      );
+    });
+
+    it("「<<」から Backspace で「<」に戻せば準夜", () => {
+      const { onChangeCell, press } = setUp({ dutyTypes });
+      press("<");
+      press("<");
+      press("Backspace");
+      press("Enter");
+      expect(onChangeCell).toHaveBeenCalledWith("s2", days[1], work("p-night"));
+    });
+
+    it("空白は打ち込みにしない", () => {
+      const { hook, press } = setUp({ dutyTypes });
+      press(" ");
       expect(hook.result.current.editing).toBe(false);
     });
   });

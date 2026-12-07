@@ -90,6 +90,10 @@ export class DutyTypeSet {
     return this.mapType(typeId, (t) => t.changeShortName(shortName));
   }
 
+  changeInputKey(typeId: string, inputKey: string): DutyTypeSet {
+    return this.mapType(typeId, (t) => t.changeInputKey(inputKey));
+  }
+
   changeStart(typeId: string, start: { hour: number; minute?: number } | undefined): DutyTypeSet {
     return this.mapType(typeId, (t) => t.changeStart(start));
   }
@@ -118,9 +122,30 @@ export class DutyTypeSet {
   static fromPlain(plain: DutyTypeSetPlain): DutyTypeSet {
     return new DutyTypeSet({
       id: plain.id,
-      types: plain.types.map((t) => new DutyType(t)),
+      types: plain.types.map((t) => new DutyType(withDefaultInputKey(t))),
     });
   }
+}
+
+/**
+ * 入力キーをまだ決めていない勤務区分（入力キーができる前に保存されたデータ）に、既定の入力キーを補う。
+ * 既定は病院版プリセットの同じ id の勤務区分のもの（出所はプリセット1箇所）。
+ * 無しと決めたもの（空文字）や、プリセットに無い勤務区分はそのまま。
+ */
+function withDefaultInputKey(state: DutyTypeState): DutyTypeState {
+  if (state.inputKey !== undefined) return state;
+  const inputKey = defaultInputKeys().get(state.id);
+  return inputKey ? { ...state, inputKey } : state;
+}
+
+let defaultInputKeysCache: Map<string, string> | undefined;
+function defaultInputKeys(): Map<string, string> {
+  defaultInputKeysCache ??= new Map(
+    createHospitalDutyTypeSet("")
+      .types.filter((t) => t.inputKey !== "")
+      .map((t) => [t.id, t.inputKey]),
+  );
+  return defaultInputKeysCache;
 }
 
 // ========== 行政版プリセット ==========
@@ -278,23 +303,34 @@ export const HOSPITAL_TALLY = {
  * 出所: tmp/基本勤務時間構造_時間帯バー表.xlsx
  * start/end は全体スパン（開始1〜終了2）、breakMinutes は休憩。
  * 実働 = (end - start) - break。
+ *
+ * **入力キーは全部の勤務区分に付ける**（キーだけで勤務表を埋められるように）。付け方:
+ *   1. 記号がそのまま打てるなら、その記号（"//" / "AM"）。形の似た半角記号があればそれ
+ *      （← は "<"、▲ は "^"、／ は "/"）。リーダーは重ねる（"<<"）、変則3は末尾に 3（"<3"）
+ *   2. 打てない記号（漢字など）は、読みのローマ字を短く（早＝"ha"、当＝"to"、年休＝"nen"）。
+ *      午前・午後の半日は、記号と同じ側に "/" を付ける（/半＝"/han"、半/＝"han/"）
+ *   3. 数字だけにはしない（数字だけの打ち込みは開始時刻として読むため。育短1＝"i1"）
+ * 大文字小文字は区別しない。
  */
 export function createHospitalDutyTypeSet(id: string): DutyTypeSet {
   return DutyTypeSet.of(id, [
     // ════════ 日勤系 ════════
     DutyType.of("day", "日勤", "", {
+      inputKey: "n",
       present: true,
       start: { hour: 8, minute: 30 }, end: { hour: 17, minute: 0 },
       breakMinutes: 45,
       tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT)],
     }),
     DutyType.of("leader", "リーダー", "L", {
+      inputKey: "l",
       present: true,
       start: { hour: 8, minute: 30 }, end: { hour: 17, minute: 0 },
       breakMinutes: 45,
       tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT)],
     }),
     DutyType.of("deputy", "代理", "ダ", {
+      inputKey: "da",
       present: true,
       start: { hour: 8, minute: 30 }, end: { hour: 17, minute: 0 },
       breakMinutes: 45,
@@ -303,17 +339,20 @@ export function createHospitalDutyTypeSet(id: string): DutyTypeSet {
 
     // ════════ 早出系 ════════
     DutyType.of("early", "早出", "早", {
+      inputKey: "ha",
       present: true,
       start: { hour: 7, minute: 40 }, end: { hour: 16, minute: 10 },
       breakMinutes: 45,
       tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT)],
     }),
     DutyType.of("early-half-leave", "早出半休", "早休", {
+      inputKey: "hak",
       present: true,
       start: { hour: 7, minute: 40 }, end: { hour: 11, minute: 40 },
       tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT, 0.5)],
     }),
     DutyType.of("early-half", "早出半日", "▲", {
+      inputKey: "^",
       present: true,
       start: { hour: 7, minute: 30 }, end: { hour: 11, minute: 30 },
       tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT, 0.5)],
@@ -322,6 +361,7 @@ export function createHospitalDutyTypeSet(id: string): DutyTypeSet {
 
     // ════════ 中勤（遅出） ════════
     DutyType.of("mid", "中間勤務", "中", {
+      inputKey: "chu",
       present: true,
       start: { hour: 12, minute: 0 }, end: { hour: 20, minute: 30 },
       breakMinutes: 45,
@@ -330,6 +370,7 @@ export function createHospitalDutyTypeSet(id: string): DutyTypeSet {
 
     // ════════ 三交代夜勤 ════════
     DutyType.of("p-night", "準夜", "←", {
+      inputKey: "<",
       present: true,
       start: { hour: 16, minute: 0 }, end: { hour: 24, minute: 30 },
       breakMinutes: 45,
@@ -337,6 +378,7 @@ export function createHospitalDutyTypeSet(id: string): DutyTypeSet {
       tags: ["三交代"],
     }),
     DutyType.of("p-night-leader", "準夜リーダー", "⬅", {
+      inputKey: "<<",
       present: true,
       start: { hour: 16, minute: 0 }, end: { hour: 24, minute: 30 },
       breakMinutes: 45,
@@ -344,6 +386,7 @@ export function createHospitalDutyTypeSet(id: string): DutyTypeSet {
       tags: ["三交代", "リーダー"],
     }),
     DutyType.of("d-night", "深夜", "→", {
+      inputKey: ">",
       present: true,
       start: { hour: 0, minute: 20 }, end: { hour: 8, minute: 50 },
       breakMinutes: 45,
@@ -351,6 +394,7 @@ export function createHospitalDutyTypeSet(id: string): DutyTypeSet {
       tags: ["三交代"],
     }),
     DutyType.of("d-night-leader", "深夜リーダー", "➡", {
+      inputKey: ">>",
       present: true,
       start: { hour: 0, minute: 20 }, end: { hour: 8, minute: 50 },
       breakMinutes: 45,
@@ -360,18 +404,21 @@ export function createHospitalDutyTypeSet(id: string): DutyTypeSet {
 
     // ════════ 変則二交代夜勤 ════════
     DutyType.of("p-night-irregular", "準夜変則3", "＜", {
+      inputKey: "<3",
       present: true,
       start: { hour: 20, minute: 30 }, end: { hour: 24, minute: 20 },
       tallyContributions: [tally(HOSPITAL_TALLY.P_NIGHT)],
       tags: ["変則"],
     }),
     DutyType.of("p-night-irregular-leader", "準夜変則3リーダー", "≪", {
+      inputKey: "<<3",
       present: true,
       start: { hour: 20, minute: 30 }, end: { hour: 24, minute: 20 },
       tallyContributions: [tally(HOSPITAL_TALLY.P_NIGHT)],
       tags: ["変則", "リーダー"],
     }),
     DutyType.of("d-night-irregular", "深夜変則3", "＞", {
+      inputKey: ">3",
       present: true,
       start: { hour: 0, minute: 20 }, end: { hour: 8, minute: 50 },
       breakMinutes: 45,
@@ -379,6 +426,7 @@ export function createHospitalDutyTypeSet(id: string): DutyTypeSet {
       tags: ["変則"],
     }),
     DutyType.of("d-night-irregular-leader", "深夜変則3リーダー", "≫", {
+      inputKey: ">>3",
       present: true,
       start: { hour: 0, minute: 20 }, end: { hour: 8, minute: 50 },
       breakMinutes: 45,
@@ -388,12 +436,14 @@ export function createHospitalDutyTypeSet(id: string): DutyTypeSet {
 
     // ════════ 当直系 ════════
     DutyType.of("on-call", "当直", "当", {
+      inputKey: "to",
       present: true,
       start: { hour: 8, minute: 30 }, end: { hour: 17, minute: 0 },
       breakMinutes: 45,
       tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT)],
     }),
     DutyType.of("post-on-call", "当直明", "明", {
+      inputKey: "ake",
       present: true,
       start: { hour: 8, minute: 30 }, end: { hour: 12, minute: 30 },
       tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT, 0.5)],
@@ -401,12 +451,14 @@ export function createHospitalDutyTypeSet(id: string): DutyTypeSet {
 
     // ════════ 半日（午前/午後） ════════
     DutyType.of("am-half", "AM", "AM", {
+      inputKey: "am",
       present: true,
       start: { hour: 8, minute: 30 }, end: { hour: 12, minute: 30 },
       tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT, 0.5)],
       aliases: ["半代"],
     }),
     DutyType.of("pm-half", "PM", "PM", {
+      inputKey: "pm",
       present: true,
       start: { hour: 13, minute: 0 }, end: { hour: 17, minute: 0 },
       tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT, 0.5)],
@@ -415,6 +467,7 @@ export function createHospitalDutyTypeSet(id: string): DutyTypeSet {
 
     // ════════ 部分休業 ════════
     DutyType.of("partial-leave-1", "部分休業1", "部1", {
+      inputKey: "bu1",
       present: true,
       start: { hour: 8, minute: 30 }, end: { hour: 16, minute: 30 },
       breakMinutes: 45,
@@ -424,93 +477,112 @@ export function createHospitalDutyTypeSet(id: string): DutyTypeSet {
 
     // ════════ 育児短時間 ════════
     DutyType.of("childcare-1", "育短1", "1", {
+      inputKey: "i1",
       present: true,
       start: { hour: 8, minute: 30 }, end: { hour: 12, minute: 30 },
       tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT, 0.5)],
     }),
     DutyType.of("childcare-2", "育短2", "2", {
+      inputKey: "i2",
       present: true,
       start: { hour: 12, minute: 0 }, end: { hour: 16, minute: 0 },
       tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT, 0.5)],
     }),
     DutyType.of("childcare-4", "育短4", "4", {
+      inputKey: "i4",
       present: true,
       start: { hour: 8, minute: 30 }, end: { hour: 13, minute: 30 },
       tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT, 0.5)],
     }),
     DutyType.of("childcare-5", "育短5", "5", {
+      inputKey: "i5",
       present: true,
       start: { hour: 12, minute: 0 }, end: { hour: 17, minute: 0 },
       tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT, 0.5)],
     }),
 
     // ════════ 不在勤務系（業務だが職場にいない） ════════
-    DutyType.of("training", "研修", "研", { present: false }),
+    DutyType.of("training", "研修", "研", { inputKey: "ken", present: false }),
 
     // ════════ 休暇系（全日） ════════
     DutyType.of("weekly", "週休", "／", {
+      inputKey: "/",
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.WEEKLY_REST, 1.0, false)],
       aliases: ["週"],
     }),
     DutyType.of("non-working", "非勤務日", "//", {
+      inputKey: "//",
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.WEEKLY_REST, 1.0, false)],
     }),
     DutyType.of("holiday", "祝日", "祝", {
+      inputKey: "shu",
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.HOLIDAY, 1.0, false)],
       aliases: ["祝日"],
     }),
     DutyType.of("annual-leave", "年休", "Φ", {
+      inputKey: "nen",
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 1.0, false)],
       aliases: ["年"],
     }),
     DutyType.of("substitute", "代休指定", "代", {
+      inputKey: "dai",
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.WEEKLY_REST, 1.0, false)],
       aliases: ["代指"],
     }),
     DutyType.of("substitute-2", "代休指Ⅱ", "代Ⅱ", {
+      inputKey: "dai2",
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.WEEKLY_REST, 1.0, false)],
     }),
     DutyType.of("special-leave", "特別休暇", "特", {
+      inputKey: "toku",
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 1.0, false)],
     }),
 
     // ════════ 休暇系（半日） ════════
     DutyType.of("am-annual-leave", "AM年休", "AM年", {
+      inputKey: "amnen",
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 0.5, false)],
     }),
     DutyType.of("pm-annual-leave", "PM年休", "PM年", {
+      inputKey: "pmnen",
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 0.5, false)],
     }),
     DutyType.of("am-substitute", "半日代休", "/半", {
+      inputKey: "/han",
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.WEEKLY_REST, 0.5, false)],
     }),
     DutyType.of("pm-substitute", "半日代休", "半/", {
+      inputKey: "han/",
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.WEEKLY_REST, 0.5, false)],
     }),
     DutyType.of("am-half-leave", "半日休暇", "/休", {
+      inputKey: "/kyu",
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 0.5, false)],
     }),
     DutyType.of("pm-half-leave", "半日休暇", "休/", {
+      inputKey: "kyu/",
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 0.5, false)],
     }),
     DutyType.of("am-special-leave", "午前特休", "特/", {
+      inputKey: "toku/",
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 0.5, false)],
     }),
     DutyType.of("pm-special-leave", "午後特休", "/特", {
+      inputKey: "/toku",
       present: false,
       tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 0.5, false)],
     }),

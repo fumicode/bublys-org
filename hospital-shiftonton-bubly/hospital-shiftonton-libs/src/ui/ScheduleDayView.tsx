@@ -15,10 +15,16 @@ import {
   type ShiftCell,
   type StaffProfile,
 } from "../domain/index.js";
-import { SHIFT_BG, SHIFT_FG, WEEKDAY_LABELS } from "./schedule-grid/constants.js";
+import { WEEKDAY_LABELS } from "./schedule-grid/constants.js";
+import { shiftSymbolOf } from "./schedule-grid/shiftSymbol.js";
 import { leaderRoleStyle } from "./leaderRoleColors.js";
 import { ProfileMarkGroups, profileMarkStyles } from "./ProfileMarks.js";
-import { wishEntriesFor, wishText, type WishEntry } from "./schedule-grid/wishSummary.js";
+import {
+  dutyTypeByWishKey,
+  wishEntriesFor,
+  wishText,
+  type WishEntry,
+} from "./schedule-grid/wishSummary.js";
 import { isDayOffWish } from "./shiftWishOptions.js";
 
 type ScheduleDayViewProps = {
@@ -91,6 +97,9 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
   // 希望を「実際の割当と同じ1文字」で出すために、勤務帯名から勤務帯を引けるようにする
   const shiftOf = (shiftName: string) => workShifts.find((w) => w.name === shiftName);
 
+  // 希望キー → 勤務区分。休暇の希望を勤務表と同じ記号で出す
+  const dutyTypeOf = dutyTypeByWishKey(dutyTypes);
+
   const toggle = (staffId: string, selected: boolean, to: ShiftCell) =>
     onChangeCell(staffId, selected ? { kind: "undecided" } : to);
 
@@ -113,16 +122,19 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
       <thead>
         <tr>
           <th className="e-corner">スタッフ</th>
-          {workShifts.map((w) => (
-            <th
-              key={w.id}
-              className="e-shift"
-              style={{ background: SHIFT_BG[w.id] ?? "#fafafa", color: SHIFT_FG[w.id] ?? "#455a64" }}
-            >
-              {w.name}
-              <span className="e-time">{w.startTimeLabel}</span>
-            </th>
-          ))}
+          {workShifts.map((w) => {
+            const face = shiftSymbolOf(w);
+            return (
+              <th
+                key={w.id}
+                className="e-shift"
+                style={{ background: face.bg, color: face.fg }}
+              >
+                {w.name}
+                <span className="e-time">{w.startTimeLabel}</span>
+              </th>
+            );
+          })}
           <th className="e-shift e-off-col">休</th>
         </tr>
       </thead>
@@ -131,7 +143,7 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
         {staffList.map((staff) => {
           const status = schedule.statusOf(staff.id, day);
           const isOff = status.kind === "day-off";
-          const wishes = wishEntriesFor(wishByStaff, staff.id, day, shiftOf);
+          const wishes = wishEntriesFor(wishByStaff, staff.id, day, shiftOf, dutyTypeOf);
           // 候補が1つに絞られた未定セルの、その値（確定提案）。候補が複数・0件のときは
           // 出さない（まだ人の判断に委ねる／どうやっても埋まらない、を提案として描かない）。
           const cellCandidates = candidates?.candidatesOf(staff.id, day);
@@ -149,6 +161,8 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
 
               {workShifts.map((w) => {
                 const selected = status.kind === "work" && status.shiftId === w.id;
+                // 勤務表のセルと同じ記号（文字・色）
+                const face = shiftSymbolOf(w);
                 const forced =
                   forcedCell?.kind === "work" && forcedCell.shiftId === w.id;
                 const wish = wishes.find((e) => e.shiftId === w.id);
@@ -163,15 +177,15 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
                   <td
                     key={w.id}
                     className={`e-cell${selected ? " is-on" : ""}`}
-                    style={selected ? { background: SHIFT_BG[w.id], color: SHIFT_FG[w.id] } : undefined}
+                    style={selected ? { background: face.bg, color: face.fg } : undefined}
                     role="button"
                     title={title}
                     onClick={() => toggle(staff.id, selected, { kind: "work", shiftId: w.id })}
                   >
                     {selected ? (
-                      <span className="e-shift-hour">{w.startHour}</span>
+                      <span className="e-shift-hour">{face.text}</span>
                     ) : forced ? (
-                      <span className="e-forced-value">{w.startHour}</span>
+                      <span className="e-forced-value">{face.text}</span>
                     ) : null}
                     {wish && wishMark(wish)}
                   </td>

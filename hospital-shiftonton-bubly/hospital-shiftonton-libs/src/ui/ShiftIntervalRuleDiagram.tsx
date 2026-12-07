@@ -13,7 +13,8 @@ import { FC } from "react";
 import type { HTMLAttributes } from "react";
 import styled from "styled-components";
 import { ShiftIntervalRule, WorkShift } from "../domain/index.js";
-import { SHIFT_BG, SHIFT_FG } from "./schedule-grid/constants.js";
+import { ShiftSymbol } from "./ShiftSymbol.js";
+import { DAY_OFF_SYMBOL, shiftSymbolOf } from "./schedule-grid/shiftSymbol.js";
 
 type ShiftIntervalRuleDiagramProps = {
   /** 描画する宣言的ルール */
@@ -29,6 +30,8 @@ const SVG_W = 96; // 分岐部分の幅
 const SPLIT_X = 26; // 幹から腕が分かれる点の x
 
 const NEUTRAL = { bg: "#eceff1", fg: "#607d8b" };
+/** カードの中の記号の大きさ */
+const SYMBOL_SIZE = 24;
 
 /** 翌日に選べるもの1つぶん。休みは勤務帯ではないので shiftId を持たない。 */
 type NextOption = {
@@ -37,13 +40,13 @@ type NextOption = {
   /** 開始時刻など、ラベルの下に小さく出す補足 */
   sub?: string;
   shiftId?: string;
+  /** カードに出す記号の出どころ（勤務帯、または休み） */
+  symbol: WorkShift | typeof DAY_OFF_SYMBOL;
   allowed: boolean;
 };
 
-const colorOf = (shiftId?: string) => ({
-  bg: (shiftId && SHIFT_BG[shiftId]) || NEUTRAL.bg,
-  fg: (shiftId && SHIFT_FG[shiftId]) || NEUTRAL.fg,
-});
+/** 線・枠の色。勤務帯なら勤務表のセルと同じ色、休みや引けない勤務帯は中立のグレー */
+const colorOf = (shift?: WorkShift) => (shift ? shiftSymbolOf(shift) : NEUTRAL);
 
 export const ShiftIntervalRuleDiagram: FC<ShiftIntervalRuleDiagramProps> = ({
   rule,
@@ -54,7 +57,7 @@ export const ShiftIntervalRuleDiagram: FC<ShiftIntervalRuleDiagramProps> = ({
   const fromShifts = fromNames
     .map((name) => workShifts.find((w) => w.name === name))
     .filter((w): w is WorkShift => w !== undefined);
-  const primaryFrom = colorOf(fromShifts[0]?.id);
+  const primaryFrom = colorOf(fromShifts[0]);
 
   // 翌日に入れるもの＝ルールが許可した勤務帯 ＋ 休み だけを並べる。
   // 「入れる／入れない」は必ずルールに訊く（表示側で判定を書き直さない）。
@@ -67,10 +70,11 @@ export const ShiftIntervalRuleDiagram: FC<ShiftIntervalRuleDiagramProps> = ({
         label: shift.name,
         sub: shift.startTimeLabel,
         shiftId: shift.id,
+        symbol: shift,
         allowed: true,
       })),
     ...(fromNames.some((f) => rule.allowsNextDay(f, undefined))
-      ? [{ key: "day-off", label: "休み", allowed: true }]
+      ? [{ key: "day-off", label: "休み", symbol: DAY_OFF_SYMBOL, allowed: true }]
       : []),
   ];
 
@@ -106,17 +110,15 @@ export const ShiftIntervalRuleDiagram: FC<ShiftIntervalRuleDiagramProps> = ({
           <ul className="e-from-list" style={{ gap: ROW_GAP }}>
             {fromNames.map((name) => {
               const shift = workShifts.find((w) => w.name === name);
-              const c = colorOf(shift?.id);
+              const c = colorOf(shift);
               return (
                 <li
                   key={name}
                   className="e-card e-prev"
-                  style={{
-                    background: c.bg,
-                    color: c.fg,
-                    borderColor: `${c.fg}59`,
-                  }}
+                  style={{ borderColor: `${c.fg}59` }}
                 >
+                  {/* 勤務表のセルと同じ記号。名前は横に添える */}
+                  <ShiftSymbol of={shift} fallbackId={name.slice(0, 1)} size={SYMBOL_SIZE} />
                   <span className="e-card-label">{name}</span>
                   {shift && <span className="e-card-sub">{shift.startTimeLabel}</span>}
                 </li>
@@ -160,7 +162,7 @@ export const ShiftIntervalRuleDiagram: FC<ShiftIntervalRuleDiagramProps> = ({
           ) : (
             fromNames.map((name, i) => {
               const shift = workShifts.find((w) => w.name === name);
-              const c = colorOf(shift?.id);
+              const c = colorOf(shift);
               const y = fromCenterY(i);
               const cx = SPLIT_X / 2;
               return (
@@ -179,7 +181,7 @@ export const ShiftIntervalRuleDiagram: FC<ShiftIntervalRuleDiagramProps> = ({
 
           {options.map((option, i) => {
             const y = rowCenterY(i);
-            const color = colorOf(option.shiftId);
+            const color = colorOf(workShifts.find((w) => w.id === option.shiftId));
             const cx = (SPLIT_X + SVG_W) / 2;
             return (
               <path
@@ -200,18 +202,15 @@ export const ShiftIntervalRuleDiagram: FC<ShiftIntervalRuleDiagramProps> = ({
           <span className="e-side-label">翌日</span>
           <ul className="e-next" style={{ gap: ROW_GAP }}>
             {options.map((option) => {
-              const color = colorOf(option.shiftId);
+              const color = colorOf(workShifts.find((w) => w.id === option.shiftId));
               return (
                 <li
                   key={option.key}
                   className="e-card e-next-card"
-                  style={{
-                    background: color.bg,
-                    color: color.fg,
-                    borderColor: `${color.fg}59`,
-                  }}
+                  style={{ borderColor: `${color.fg}59` }}
                   title={`${fromNames.join("・")}の翌日に${option.label}は入れる`}
                 >
+                  <ShiftSymbol of={option.symbol} size={SYMBOL_SIZE} title={option.label} />
                   <span className="e-card-label">{option.label}</span>
                   {option.sub && <span className="e-card-sub">{option.sub}</span>}
                   <span className="e-mark">○</span>
@@ -290,10 +289,11 @@ const StyledDiagram = styled.div<HTMLAttributes<HTMLDivElement>>`
     height: ${ROW_H}px;
     display: flex;
     align-items: center;
-    gap: 5px;
-    padding: 0 9px;
+    gap: 6px;
+    padding: 0 9px 0 5px;
     border: 1px solid;
     border-radius: 6px;
+    background: #fff;
     white-space: nowrap;
   }
   .e-card-label {
@@ -320,10 +320,11 @@ const StyledDiagram = styled.div<HTMLAttributes<HTMLDivElement>>`
     flex-direction: column;
   }
   .e-next-card {
-    justify-content: space-between;
     min-width: 104px;
   }
   .e-mark {
+    /* ○ はカードの右端へ寄せる */
+    margin-left: auto;
     font-weight: 700;
     color: #43a047;
   }

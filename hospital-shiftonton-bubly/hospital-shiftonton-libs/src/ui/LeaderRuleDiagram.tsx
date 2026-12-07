@@ -8,7 +8,8 @@ import { parseDragPayload } from "@bublys-org/bubbles-ui";
 import { ObjectView } from "@bublys-org/bubbles-ui";
 import { ShiftLeaderRule, Staff } from "../domain/index.js";
 import { leaderRoleStyle } from "./leaderRoleColors.js";
-import { SHIFT_BG, SHIFT_FG } from "./schedule-grid/constants.js";
+import { ShiftSymbol } from "./ShiftSymbol.js";
+import { shiftSymbolOf, type ShiftSymbolSource } from "./schedule-grid/shiftSymbol.js";
 
 type LeaderRuleDiagramProps = {
   /** 描画する宣言的ルール（解決済み。leaderStaffIds が候補者集合） */
@@ -20,10 +21,11 @@ type LeaderRuleDiagramProps = {
    */
   staffOf: (staffId: string) => Staff | undefined;
   /**
-   * 担当勤務帯の id（例: "early"）。流れ（名前ハイライト・腕・合流点・ターゲット）は
-   * 制約の色ではなく「入るべき勤務帯の色」で塗るため、勤務帯 id を受けて SHIFT_BG/FG で色付ける。
+   * 担当勤務帯（名前から引けたもの）。流れ（名前ハイライト・腕・合流点・ターゲット）は
+   * 制約の色ではなく「入るべき勤務帯の色」で塗り、ターゲットには勤務表のセルと同じ記号を出す。
+   * 引けなかったら渡さない（中立のグレーで描く）。
    */
-  shiftId?: string;
+  shift?: ShiftSymbolSource;
   /**
    * 人（Staff）の URL をドロップしたとき呼ぶ。渡すと図が drop を受け付け、その人を候補に加えられる。
    * dropAcceptTypes と併せて指定する。
@@ -87,7 +89,7 @@ const nameBlink = (onPct: number) => keyframes`
 export const LeaderRuleDiagram: FC<LeaderRuleDiagramProps> = ({
   rule,
   staffOf,
-  shiftId,
+  shift,
   onDropUrl,
   dropAcceptTypes,
   shiftNames,
@@ -140,8 +142,9 @@ export const LeaderRuleDiagram: FC<LeaderRuleDiagramProps> = ({
   };
 
   // 流れの色 = 入るべき勤務帯の色（早番＝青 …）。制約（早責/予責/夜責）の色ではない。
-  const shiftBg = (shiftId && SHIFT_BG[shiftId]) || "#eceff1";
-  const shiftFg = (shiftId && SHIFT_FG[shiftId]) || "#455a64";
+  const shiftFace = shift ? shiftSymbolOf(shift) : { bg: "#eceff1", fg: "#455a64" };
+  const shiftBg = shiftFace.bg;
+  const shiftFg = shiftFace.fg;
   const shiftBorder = `${shiftFg}59`; // 勤務帯色の半透明ボーダー
   const shiftBadgeStyle = {
     background: shiftBg,
@@ -288,6 +291,8 @@ export const LeaderRuleDiagram: FC<LeaderRuleDiagramProps> = ({
         </svg>
 
         <div className="e-target">
+          {/* 入るべき勤務帯は、勤務表のセルと同じ記号で出す（名前は横に添える） */}
+          {shift && <ShiftSymbol of={shift} size={28} />}
           {onChangeShift ? (
             <select
               className="e-shift-select"
@@ -504,6 +509,7 @@ const StyledDiagram = styled.div<HTMLAttributes<HTMLDivElement>>`
   .e-target {
     display: flex;
     align-items: center;
+    gap: 6px;
   }
   .e-leader-badge {
     font-weight: bold;

@@ -1015,6 +1015,11 @@ export const MODEL_GRAPH: ModelGraph = {
           "optional": true
         },
         {
+          "name": "inputKey",
+          "type": "string",
+          "optional": true
+        },
+        {
           "name": "tags",
           "type": "string[]",
           "optional": true
@@ -1039,6 +1044,7 @@ export const MODEL_GRAPH: ModelGraph = {
         "tallyContributions",
         "isFullDay",
         "aliases",
+        "inputKey",
         "tags"
       ],
       "methods": [
@@ -1076,6 +1082,15 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "changeShortName",
           "params": [
             "shortName"
+          ],
+          "returns": "DutyType",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeInputKey",
+          "params": [
+            "inputKey"
           ],
           "returns": "DutyType",
           "isStatic": false,
@@ -1242,6 +1257,16 @@ export const MODEL_GRAPH: ModelGraph = {
           "params": [
             "typeId",
             "shortName"
+          ],
+          "returns": "DutyTypeSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeInputKey",
+          "params": [
+            "typeId",
+            "inputKey"
           ],
           "returns": "DutyTypeSet",
           "isStatic": false,

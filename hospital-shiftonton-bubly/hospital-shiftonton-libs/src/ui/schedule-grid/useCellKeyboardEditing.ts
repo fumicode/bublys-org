@@ -35,6 +35,7 @@ import {
   sameCell,
   singleArea,
 } from "./gridSelection.js";
+import { clearOptionsFirst } from "./optionFace.js";
 
 type UseCellKeyboardEditingParams = {
   /** 行の並び（上下移動の順序）。 */
@@ -55,6 +56,13 @@ type UseCellKeyboardEditingParams = {
   onSelectionChange?: (selection: CellSelection | null) => void;
   /** そのセルが制約から一意に決まるなら、その値（確定提案）。無ければ undefined。 */
   forcedCellOf?: (staffId: string, day: WorkingDay) => ShiftCell | undefined;
+  /**
+   * そのセルにその値を入れると制約に引っかかるか。渡すと、**何も打っていないリスト**では
+   * 引っかからない候補を上に並べる（clearOptionsFirst）。
+   * 打って絞っているあいだは並べ替えない——打って確定＝先頭の候補なので、同じ綴りで入る値が
+   * 盤面しだいで変わってはいけない。
+   */
+  violatesOf?: (staffId: string, day: WorkingDay, cell: ShiftCell) => boolean;
   /**
    * 確定提案を承認する（何も打っていないときの Enter＝"down" / Tab＝"right"）。
    * その向きの次の提案セルへ選択を移したら true を返す。false なら、その向きへ1マス動く。
@@ -177,8 +185,11 @@ const directionOf = (e: KeyboardEvent<HTMLDivElement>): [number, number] | null 
   }
 };
 
-const isTypedChar = (e: KeyboardEvent<HTMLDivElement>) =>
-  e.key.length === 1 && /^[0-9a-zA-Z]$/.test(e.key);
+/**
+ * 打ち込みとして受ける1文字。英数字に加えて、記号も受ける（空白は除く）。
+ * 勤務区分の入力キー（"<" で準夜、"<<" で準夜リーダー）を打てるようにするため
+ */
+const isTypedChar = (e: KeyboardEvent<HTMLDivElement>) => /^[!-~]$/.test(e.key);
 
 const isDigit = (e: KeyboardEvent<HTMLDivElement>) => /^[0-9]$/.test(e.key);
 
@@ -225,6 +236,7 @@ export function useCellKeyboardEditing({
   selection: controlledSelection,
   onSelectionChange,
   forcedCellOf,
+  violatesOf,
   onApproveForced,
   requiredShiftNames = [],
   maxRequired,
@@ -283,12 +295,21 @@ export function useCellKeyboardEditing({
   const staffSelection = selection?.kind === "staff" ? selection : null;
 
   // 入力候補（前方一致）。スタッフ行のセルを編集しているときだけ出す
-  const suggestions: ShiftSuggestion[] =
+  const matched: ShiftSuggestion[] =
     staffSelection && inputBuffer !== null
       ? (dutyTypes && dutyTypes.length > 0
           ? suggestDutyInputs(inputBuffer, dutyTypes.filter((t) => t.isFullDay))
           : suggestShiftInputs(inputBuffer, shiftOptions))
       : [];
+  // 何も打っていないリストでは、制約に引っかからない候補を上に並べる（打って絞ったら並べ替えない）
+  const suggestions: ShiftSuggestion[] =
+    staffSelection && violatesOf && inputBuffer !== null && inputBuffer.trim() === ""
+      ? clearOptionsFirst(
+          matched,
+          (s) => violatesOf(staffSelection.staffId, staffSelection.day, suggestionToCell(s)),
+          (s) => s.kind === "undecided"
+        )
+      : matched;
   // 候補が減ったときに範囲外を指さないようクランプ
   const activeClamped = Math.min(activeIndex, Math.max(suggestions.length - 1, 0));
 

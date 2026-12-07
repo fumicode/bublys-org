@@ -22,13 +22,21 @@ type Props = {
   restHours: number;
   /** 勤務帯名 → 色。省略時はグレー */
   colorOf?: (shiftName: string) => IconColor;
+  /**
+   * 勤務帯名 → セルに描く文字（勤務表のセルと同じ記号）。省略時は名前の頭文字。
+   * 色と同じく、引き方は使う側（ScheduleConstraintsBar）が渡す。
+   */
+  textOf?: (shiftName: string) => string;
 };
 
 const NEUTRAL: IconColor = { bg: "#eceff1", fg: "#607d8b" };
 const ALERT = "#e53935";
 
-/** セルに描く1文字（勤務帯名の頭文字。表のセルと違い数字は使わない＝図として読ませる） */
+/** 記号が引けないときにセルに描く1文字（勤務帯名の頭文字） */
 const initial = (name: string) => name.slice(0, 1);
+
+/** 18px のセルに収まる文字の大きさ（記号が2文字以上なら縮める） */
+const fontSizeFor = (text: string) => (text.length <= 1 ? 12 : text.length === 2 ? 9 : 7);
 
 /** 翌日側に並べるセルは2つまで（3つ目以降は「…」で省く） */
 const MAX_NEXT = 2;
@@ -38,6 +46,7 @@ export const ShiftIntervalIcon: FC<Props> = ({
   forbiddenShiftNames,
   restHours,
   colorOf = () => NEUTRAL,
+  textOf = initial,
 }) => {
   const from = colorOf(fromShiftName);
   const nextNames = forbiddenShiftNames.slice(0, MAX_NEXT);
@@ -68,12 +77,12 @@ export const ShiftIntervalIcon: FC<Props> = ({
       <text
         x={prevX + cellW / 2}
         y={y + cellH / 2 + 4}
-        fontSize={12}
+        fontSize={fontSizeFor(textOf(fromShiftName))}
         fontWeight={700}
         fill={from.fg}
         textAnchor="middle"
       >
-        {initial(fromShiftName)}
+        {textOf(fromShiftName)}
       </text>
 
       {/* 2日の境目（ここが足りていない＝インターバル）。表の違反マーカーと同じ赤。 */}
@@ -108,13 +117,13 @@ export const ShiftIntervalIcon: FC<Props> = ({
             <text
               x={x + cellW / 2}
               y={y + cellH / 2 + 4}
-              fontSize={12}
+              fontSize={fontSizeFor(textOf(name))}
               fontWeight={700}
               fill={color.fg}
               textAnchor="middle"
               opacity={0.55}
             >
-              {initial(name)}
+              {textOf(name)}
             </text>
             <line
               x1={x + 2}
