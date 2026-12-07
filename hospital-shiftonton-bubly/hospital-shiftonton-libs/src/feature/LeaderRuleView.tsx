@@ -50,9 +50,9 @@ const LeaderRuleViewBody: FC<LeaderRuleViewProps> = ({
     [constraints, ruleKey]
   );
 
-  // 担当勤務帯の id（名前→id）。図の「流れ」を勤務帯の色で塗るために渡す。
-  const shiftId = useMemo(
-    () => (rule ? workShifts.find((w) => w.name === rule.shiftName)?.id : undefined),
+  // 担当勤務帯（名前から引く）。図の「流れ」を勤務帯の色で塗り、記号を出すために渡す。
+  const shift = useMemo(
+    () => (rule ? workShifts.find((w) => w.name === rule.shiftName) : undefined),
     [workShifts, rule]
   );
 
@@ -131,7 +131,7 @@ const LeaderRuleViewBody: FC<LeaderRuleViewProps> = ({
     <LeaderRuleDiagram
       rule={rule}
       staffOf={staffOf}
-      shiftId={shiftId}
+      shift={shift}
       onDropUrl={handleDropStaffUrl}
       dropAcceptTypes={[getDragType(STAFF_TYPE)]}
       shiftNames={shiftNames}

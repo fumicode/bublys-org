@@ -36,6 +36,7 @@ import {
 } from "../objects/hospitalObjects.js";
 import { recordConstraintEdit } from "./recordScheduleEdit.js";
 import { shiftColorOfNames } from "../ui/ScheduleConstraintsBar.js";
+import { shiftSymbolLookup, type ShiftSymbolSource } from "../ui/schedule-grid/shiftSymbol.js";
 import type { IconColor } from "../ui/constraint-icons/common.js";
 
 export type ConstraintSetEditor = {
@@ -47,6 +48,8 @@ export type ConstraintSetEditor = {
   shiftNames: string[];
   /** 担当勤務帯名 → 色 */
   shiftColorOf: (shiftName: string) => IconColor;
+  /** 勤務帯の名前または id → 記号の出どころ（制約バーのアイコンが勤務表のセルと同じ記号で描く） */
+  shiftSymbolOf: (nameOrId: string) => ShiftSymbolSource | undefined;
   /** いま編集してよいか（読めないだけのものを既定で上書きしないための番人） */
   canEdit: boolean;
   /**
@@ -106,6 +109,8 @@ export function useConstraintSetEditor(
     () => shiftColorOfNames(workShifts),
     [workShifts]
   );
+  // アイコンの中のセルを勤務表のセルと同じ記号で描くための解決関数（名前または id → 記号）
+  const shiftSymbolOf = useMemo(() => shiftSymbolLookup(workShifts), [workShifts]);
 
   // 「読めないだけ」と「本当に無い」を分ける。読めないだけのものを空で作り直すと、
   // 中身のある制約セットを上書きしてしまう（見ているだけでデータが壊れる）。
@@ -132,5 +137,5 @@ export function useConstraintSetEditor(
     [store, constraintSetId, constraintSet, absent, isGlobal, repo, schedule]
   );
 
-  return { constraintSet, isGlobal, shiftNames, shiftColorOf, canEdit, commit };
+  return { constraintSet, isGlobal, shiftNames, shiftColorOf, shiftSymbolOf, canEdit, commit };
 }

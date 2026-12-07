@@ -15,7 +15,7 @@ import type {
   WorkingDay,
   WorkShift,
 } from "@bublys-org/hospital-shiftonton-model";
-import { SHIFT_BG, SHIFT_FG } from "./constants.js";
+import { shiftSymbolOf } from "./shiftSymbol.js";
 import { RunMarks } from "./RunMarks.js";
 import type { RunMark } from "./runMarkPlacement.js";
 
@@ -69,18 +69,16 @@ export const PrecedingStaffCells: FC<{
         const lines = <RunMarks marks={runMarks.filter((m) => m.anchorDay.equals(day))} />;
         if (cell?.shiftName !== undefined) {
           const shift = shiftByName.get(cell.shiftName);
+          // 今月のセルと同じ記号（文字・色）で出す。勤務帯が引けないときは名前の頭1文字だけ
+          const face = shift ? shiftSymbolOf(shift) : undefined;
           return (
             <div
               key={`prev:${staffId}:${day.key}`}
               className={`e-prev-cell e-work${last}${extra}`}
-              style={
-                shift
-                  ? { background: SHIFT_BG[shift.id] ?? "#eee", color: SHIFT_FG[shift.id] ?? "#333" }
-                  : undefined
-              }
+              style={face ? { background: face.bg, color: face.fg } : undefined}
               title={`${base}: ${cell.shiftName}`}
             >
-              {shift ? shift.startHour : cell.shiftName.slice(0, 1)}
+              {face ? face.text : cell.shiftName.slice(0, 1)}
               {lines}
             </div>
           );

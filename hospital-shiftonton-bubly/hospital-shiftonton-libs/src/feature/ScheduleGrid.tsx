@@ -34,6 +34,7 @@ import { ScheduleGridView } from "../ui/ScheduleGridView.js";
 import { staffProfileResolver, useGlobalStaffById } from "./staffProfile.js";
 import { useIsNarrow } from "../ui/useIsNarrow.js";
 import type { CellChange, CellSelection } from "../ui/schedule-grid/types.js";
+import { shiftSymbolLookup } from "../ui/schedule-grid/shiftSymbol.js";
 import {
   ScheduleConstraintsBar,
   shiftColorOfNames,
@@ -565,6 +566,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
 
   // 責任者アイコンの流れを「担当勤務帯の色」で塗るための解決関数（勤務帯名 → id → 色）。
   const shiftColorOf = useMemo(() => shiftColorOfNames(workShifts), [workShifts]);
+  // アイコンの中のセルを勤務表のセルと同じ記号で描くための解決関数（勤務帯の名前または id → 記号）。
+  const shiftSymbolOf = useMemo(() => shiftSymbolLookup(workShifts), [workShifts]);
 
   // セルのコピー・カット・貼り付け（#166）。貼れなかった分はメッセージ欄で知らせる
   const clipboard = useCellClipboard({
@@ -1013,6 +1016,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           constraintSet={barConstraintSet}
           nameOf={nameOf}
           shiftColorOf={shiftColorOf}
+          shiftSymbolOf={shiftSymbolOf}
           onSelectRule={selectRuleStaff}
           selectedStaffIds={selectedStaffIds}
           bubbleUrlOf={bubbleUrlOf}

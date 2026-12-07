@@ -16,7 +16,7 @@ import type {
   RoleRequirement,
   DutyTypePlacement,
 } from "../domain/index.js";
-import { SHIFT_BG, SHIFT_FG } from "./schedule-grid/constants.js";
+import { ShiftSymbol } from "./ShiftSymbol.js";
 
 type CompositionRuleDiagramProps = {
   rule: ShiftCompositionRule;
@@ -160,8 +160,6 @@ function zonePosition(
 
 // ── Component ──
 
-const NEUTRAL_BG = "#eceff1";
-const NEUTRAL_FG = "#607d8b";
 
 export const CompositionRuleDiagram: FC<CompositionRuleDiagramProps> = ({
   rule,
@@ -260,18 +258,15 @@ export const CompositionRuleDiagram: FC<CompositionRuleDiagramProps> = ({
             >
               {zone.placements.map((p) => {
                 const dt = dtById.get(p.dutyTypeId);
-                const symbol = dt?.shortName ?? dt?.name?.slice(0, 2) ?? p.dutyTypeId.slice(0, 2);
-                const bg = (dt && SHIFT_BG[dt.id]) || NEUTRAL_BG;
-                const fg = (dt && SHIFT_FG[dt.id]) || NEUTRAL_FG;
                 return (
-                  <span
+                  <ShiftSymbol
                     key={p.dutyTypeId}
                     className="e-cell"
-                    style={{ background: bg, color: fg }}
+                    of={dt}
+                    fallbackId={p.dutyTypeId.slice(0, 2)}
+                    size={34}
                     title={`${dt?.name ?? p.dutyTypeId}（${p.roles.join("・")}）`}
-                  >
-                    {symbol}
-                  </span>
+                  />
                 );
               })}
             </div>
@@ -401,18 +396,9 @@ const Wrap = styled.div<HTMLAttributes<HTMLDivElement>>`
   }
 
   /* ── 勤務表セルと同じ記号 ── */
+  /* 形・文字・色は ShiftSymbol が決める。ここは図の上に浮かせる影だけ足す */
   .e-cell {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 5px;
-    font-weight: 700;
-    font-size: 0.92em;
-    line-height: 1;
     cursor: default;
-    flex-shrink: 0;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
   }
 

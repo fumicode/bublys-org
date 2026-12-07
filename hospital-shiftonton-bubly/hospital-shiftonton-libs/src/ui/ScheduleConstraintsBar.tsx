@@ -25,6 +25,10 @@ import {
 import { ShiftIntervalRule, ShiftLeaderRule, ShiftPairingRule, ShiftCompositionRule, ConstraintSet } from "../domain/index.js";
 import { leaderRoleColor } from "./leaderRoleColors.js";
 import { SHIFT_BG, SHIFT_FG } from "./schedule-grid/constants.js";
+import {
+  shiftSymbolOf as symbolFaceOf,
+  type ShiftSymbolSource,
+} from "./schedule-grid/shiftSymbol.js";
 import { IconColor, IconFrame, IconCaption } from "./constraint-icons/common.js";
 import { LeaderConstraintIcon } from "./constraint-icons/LeaderConstraintIcon.js";
 import {
@@ -51,6 +55,12 @@ type ScheduleConstraintsBarProps = {
   nameOf?: (staffId: string) => string;
   /** 担当勤務帯名 → 色（アイコンの流れを勤務帯色で塗る）。未解決は既定グレー。 */
   shiftColorOf?: (shiftName: string) => IconColor;
+  /**
+   * 勤務帯の名前または id → 記号の出どころ（shiftSymbolLookup で作る）。
+   * 渡すと、アイコンの中のセルが勤務表のセルと同じ記号（文字）になり、構成ルールのアイコンに
+   * 対象の勤務帯が記号で並ぶ。渡さなければ名前の頭文字で描く。
+   */
+  shiftSymbolOf?: (nameOrId: string) => ShiftSymbolSource | undefined;
   /** 責任者アイコンの単クリック: その関係者を選択（フォーカス/解決モード）。 */
   onSelectRule?: (staffIds: string[]) => void;
   /** 現在フォーカス中（選択中）のスタッフID。ルールの関係者が全員含まれればそのアイコンを強調する。 */
@@ -98,11 +108,18 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
   constraintSet,
   nameOf,
   shiftColorOf,
+  shiftSymbolOf,
   onSelectRule,
   selectedStaffIds,
   bubbleUrlOf,
   onAddRule,
 }) => {
+  // アイコンの中のセルに描く文字。記号が引ければ勤務表のセルと同じ文字、無ければ名前の頭文字。
+  const symbolTextOf = (shiftName: string): string => {
+    const source = shiftSymbolOf?.(shiftName);
+    return source ? symbolFaceOf(source).text : shiftName.slice(0, 1);
+  };
+
   /**
    * アイコンを「開けるもの」にする。URL を作れないときは素の図のまま返す。
    * 包み方を3種で分けないのが要点（開くものと開かないものの非対称を作らない）。
@@ -205,6 +222,7 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
           forbiddenShiftNames={rule.forbiddenNextShiftNames}
           restHours={rule.minRestHours}
           colorOf={(name) => shiftColorOf?.(name) ?? DEFAULT_SHIFT_COLOR}
+          textOf={symbolTextOf}
         />
         <IconCaption>{rule.label}</IconCaption>
       </IconFrame>
@@ -229,6 +247,7 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
         <ShiftPairingIcon
           pairs={rule.pairs}
           colorOf={(name) => shiftColorOf?.(name) ?? DEFAULT_SHIFT_COLOR}
+          textOf={symbolTextOf}
         />
         <IconCaption>{rule.label}</IconCaption>
       </IconFrame>
@@ -282,7 +301,24 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
     // 重なる円を横に並べる（ベン図のミニチュア）
     const n = ordered.length;
     const svgW = 80, svgH = 80;
-    const cy = 36;
+
+    // 対象の勤務帯（配置の順）の記号。引けるものだけ並べる。あるときは円を少し上へ寄せて下に1行あける
+    const allSymbolFaces = shiftSymbolOf
+      ? rule.placements
+          .map((p) => shiftSymbolOf(p.dutyTypeId))
+          .filter((src): src is ShiftSymbolSource => src !== undefined)
+          .map((src) => symbolFaceOf(src))
+      : [];
+    const SYMBOL_W = 14, SYMBOL_H = 14, SYMBOL_GAP = 2, SYMBOL_Y = 60, MAX_SYMBOLS = 4;
+    const symbolOverflow = allSymbolFaces.length > MAX_SYMBOLS;
+    const symbolFaces = allSymbolFaces.slice(0, MAX_SYMBOLS);
+    const symbolsW =
+      symbolFaces.length * SYMBOL_W +
+      Math.max(0, symbolFaces.length - 1) * SYMBOL_GAP +
+      (symbolOverflow ? 10 : 0);
+    const symbolsX0 = (svgW - symbolsW) / 2;
+
+    const cy = symbolFaces.length > 0 ? 30 : 36;
     const circleR = n <= 1 ? 20 : n === 2 ? 18 : 16;
     const overlap = circleR * 0.55;
     const totalW = n <= 1 ? circleR * 2 : circleR * 2 + (n - 1) * (circleR * 2 - overlap);
@@ -322,6 +358,46 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
               </Fragment>
             );
           })}
+          {/* 対象の勤務帯を、勤務表のセルと同じ記号で円の下に並べる（入りきらない分は「…」） */}
+          {symbolFaces.map((face, i) => {
+            const x = symbolsX0 + i * (SYMBOL_W + SYMBOL_GAP);
+            return (
+              <Fragment key={`symbol:${i}`}>
+                <rect
+                  x={x}
+                  y={SYMBOL_Y}
+                  width={SYMBOL_W}
+                  height={SYMBOL_H}
+                  rx={2.5}
+                  fill={face.bg}
+                  stroke={face.fg}
+                  strokeWidth={1}
+                />
+                <text
+                  x={x + SYMBOL_W / 2}
+                  y={SYMBOL_Y + SYMBOL_H / 2}
+                  fontSize={face.text.length <= 1 ? 10 : face.text.length === 2 ? 7.5 : 6}
+                  fontWeight="700"
+                  fill={face.fg}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                >
+                  {face.text}
+                </text>
+              </Fragment>
+            );
+          })}
+          {symbolOverflow && (
+            <text
+              x={symbolsX0 + symbolFaces.length * (SYMBOL_W + SYMBOL_GAP) + 1}
+              y={SYMBOL_Y + SYMBOL_H / 2}
+              fontSize="10"
+              fill="#90a4ae"
+              dominantBaseline="central"
+            >
+              …
+            </text>
+          )}
         </svg>
         <IconCaption>{rule.label}</IconCaption>
       </IconFrame>

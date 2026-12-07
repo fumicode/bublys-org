@@ -17,6 +17,7 @@ import DoneIcon from "@mui/icons-material/Done";
 import CloseIcon from "@mui/icons-material/Close";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import type { DutyType, TallyContribution } from "../domain/index.js";
+import { ShiftSymbol } from "./ShiftSymbol.js";
 
 /** 編集中フォームのドラフト */
 type DutyTypeDraft = {
@@ -370,7 +371,8 @@ export const DutyTypeListView: FC<DutyTypeListViewProps> = ({
       renderForm(draft)
     ) : (
       <li key={dt.id} className="e-item">
-        <span className="e-short">{dt.shortName}</span>
+        {/* 勤務表のセルと同じ記号（文字・色）で出す */}
+        <ShiftSymbol className="e-short" of={dt} />
         <span className="e-name-text">{dt.name}</span>
         {dt.inputKey && (
           <kbd className="e-input-key-text" title="入力キー">{dt.inputKey}</kbd>
@@ -479,16 +481,7 @@ const StyledContainer = styled.div`
       border-bottom: none;
     }
 
-    .e-short {
-      font-weight: 700;
-      font-size: 0.9em;
-      color: #333;
-      min-width: 2em;
-      text-align: center;
-      background: #f5f5f5;
-      border-radius: 3px;
-      padding: 2px 4px;
-    }
+
 
     .e-name-text {
       flex: 1;

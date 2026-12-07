@@ -5,7 +5,7 @@ import {
   CurrentBubbleContext,
 } from "@bublys-org/bubbles-ui";
 import type { WorkShift, ConstraintViolation, ShiftCell } from "../../domain/index.js";
-import { SHIFT_BG, SHIFT_FG } from "./constants.js";
+import { shiftSymbolOf } from "./shiftSymbol.js";
 import { wishText, type WishEntry } from "./wishSummary.js";
 import { dayOffWishKey, workWishKey } from "../shiftWishOptions.js";
 import { ViolationMarks } from "./ViolationMarks.js";
@@ -120,8 +120,10 @@ export const CellFace: FC<CellFaceProps> = ({
   if (cell.kind === "work") {
     const id = cell.shiftId;
     className += " e-work";
-    style = { background: SHIFT_BG[id] ?? "#eee", color: SHIFT_FG[id] ?? "#333" };
-    content = <span className="e-shift-hour">{shift ? (shift.shortName ?? shift.startHour) : id}</span>;
+    // 文字と色は勤務帯の記号（shiftSymbol.ts）。セルの外に出す ShiftSymbol と同じ所から引く
+    const face = shiftSymbolOf(shift, id);
+    style = { background: face.bg, color: face.fg };
+    content = <span className="e-shift-hour">{face.text}</span>;
     if (shift) title = `${shift.name}（${shift.startTimeLabel}）`;
   } else if (cell.kind === "day-off") {
     className += " e-off";
@@ -136,19 +138,19 @@ export const CellFace: FC<CellFaceProps> = ({
     // 薄く破線で描く。承認すればこうなる、が一目で分かり、確定済みとは見間違えない。
     // 希望ヒントより強い情報なのでこちらを優先し、希望は title に残す。
     className += " e-undecided e-forced";
-    const forcedLabel =
+    const forcedFace =
       forcedCandidate.kind === "work"
-        ? (forcedShift?.shortName ?? forcedShift?.startHour ?? forcedCandidate.shiftId)
+        ? shiftSymbolOf(forcedShift, forcedCandidate.shiftId)
+        : undefined;
+    const forcedLabel =
+      forcedFace
+        ? forcedFace.text
         : forcedCandidate.kind === "day-off"
           ? (forcedCandidate.reason ? (dayOffSymbolOf ? dayOffSymbolOf(forcedCandidate.reason) : forcedCandidate.reason) : "休")
           : "休";
-    const forcedStyle =
-      forcedCandidate.kind === "work"
-        ? {
-            background: SHIFT_BG[forcedCandidate.shiftId] ?? "#eee",
-            color: SHIFT_FG[forcedCandidate.shiftId] ?? "#333",
-          }
-        : undefined;
+    const forcedStyle = forcedFace
+      ? { background: forcedFace.bg, color: forcedFace.fg }
+      : undefined;
     content = (
       <span className="e-forced-value" style={forcedStyle}>
         {forcedLabel}

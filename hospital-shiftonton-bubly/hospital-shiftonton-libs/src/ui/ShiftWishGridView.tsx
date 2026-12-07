@@ -9,13 +9,23 @@ import {
   wishMarkOf,
   wishMeaningOf,
 } from "./shiftWishOptions.js";
+import { ShiftSymbol } from "./ShiftSymbol.js";
+import { shiftSymbolText, type ShiftSymbolSource } from "./schedule-grid/shiftSymbol.js";
 import {
   StaffMonthlyShiftWish,
   WorkingDay,
   type ShiftWishPreference,
 } from "../domain/index.js";
 
-type WishOption = { key: string; label: string };
+type WishOption = {
+  key: string;
+  label: string;
+  /**
+   * その列の勤務区分（勤務帯または休暇区分）。渡すと、見出しと休暇の希望が勤務表のセルと同じ
+   * 記号になる。渡さなければ名前だけの見出しと「休」。
+   */
+  symbol?: ShiftSymbolSource;
+};
 
 type ShiftWishGridViewProps = {
   wish: StaffMonthlyShiftWish;
@@ -80,7 +90,9 @@ export const ShiftWishGridView: FC<ShiftWishGridViewProps> = ({
           <th className="e-corner"></th>
           {options.map((o) => (
             <th key={o.key} className="e-opt">
-              {o.label}
+              {/* 勤務表のセルと同じ記号を上に、名前を下に */}
+              {o.symbol && <ShiftSymbol className="e-opt-symbol" of={o.symbol} size={22} />}
+              <span className="e-opt-label">{o.label}</span>
             </th>
           ))}
         </tr>
@@ -114,7 +126,12 @@ export const ShiftWishGridView: FC<ShiftWishGridViewProps> = ({
                     title={cellTitle(day.label, o, pref, blocked, readOnly)}
                     onClick={readOnly ? undefined : () => onToggle(day, o.key)}
                   >
-                    {pref ? wishMarkOf(o.key, pref) : ""}
+                    {/* 休暇の希望は、その休暇区分の記号で出す（勤務表のセルに入る文字と同じ） */}
+                    {pref
+                      ? pref === "want" && o.symbol && isDayOffWish(o.key)
+                        ? shiftSymbolText(o.symbol)
+                        : wishMarkOf(o.key, pref)
+                      : ""}
                   </td>
                 );
               })}
@@ -142,6 +159,15 @@ const StyledTable = styled.table`
     top: 0;
     background: #fafafa;
     z-index: 1;
+  }
+
+  .e-opt-symbol {
+    display: flex;
+    width: fit-content;
+    margin: 0 auto 2px;
+  }
+  .e-opt-label {
+    display: block;
   }
 
   .e-corner {

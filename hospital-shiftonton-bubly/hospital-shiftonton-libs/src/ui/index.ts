@@ -22,6 +22,8 @@ export * from "./ShiftIntervalRuleDiagram.js";
 export * from "./CompositionRuleDiagram.js";
 export * from "./leaderRoleColors.js";
 export * from "./ProfileMarks.js";
+export * from "./ShiftSymbol.js";
+export * from "./schedule-grid/shiftSymbol.js";
 export * from "./ConstraintViolationView.js";
 export * from "./DeadCellDiagnosisView.js";
 export * from "./ShiftWishGridView.js";

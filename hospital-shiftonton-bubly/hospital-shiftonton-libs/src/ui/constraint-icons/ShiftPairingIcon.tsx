@@ -13,6 +13,11 @@ import type { ShiftPairEntry } from "@bublys-org/hospital-shiftonton-model";
 type Props = {
   pairs: readonly ShiftPairEntry[];
   colorOf?: (shiftName: string) => IconColor;
+  /**
+   * 勤務帯名 → セルに描く文字（勤務表のセルと同じ記号）。省略時は名前の頭文字。
+   * 色と同じく、引き方は使う側（ScheduleConstraintsBar）が渡す。
+   */
+  textOf?: (shiftName: string) => string;
 };
 
 const NEUTRAL: IconColor = { bg: "#eceff1", fg: "#607d8b" };
@@ -20,14 +25,20 @@ const LINK = "#1565c0";
 
 const initial = (name: string) => name.slice(0, 1);
 
+/** 18px のセルに収まる文字の大きさ（記号が2文字以上なら縮める） */
+const fontSizeFor = (text: string) => (text.length <= 1 ? 12 : text.length === 2 ? 9 : 7);
+
 export const ShiftPairingIcon: FC<Props> = ({
   pairs,
   colorOf = () => NEUTRAL,
+  textOf = initial,
 }) => {
   if (pairs.length === 0) return null;
   const first = pairs[0];
   const fromColor = colorOf(first.from);
   const toColor = colorOf(first.to);
+  const fromText = textOf(first.from);
+  const toText = textOf(first.to);
 
   const cellW = 18;
   const cellH = 22;
@@ -52,12 +63,12 @@ export const ShiftPairingIcon: FC<Props> = ({
       <text
         x={prevX + cellW / 2}
         y={y + cellH / 2 + 4}
-        fontSize={12}
+        fontSize={fontSizeFor(fromText)}
         fontWeight={700}
         fill={fromColor.fg}
         textAnchor="middle"
       >
-        {initial(first.from)}
+        {fromText}
       </text>
 
       {/* 矢印（つなぎ） */}
@@ -98,12 +109,12 @@ export const ShiftPairingIcon: FC<Props> = ({
       <text
         x={nextX + cellW / 2}
         y={y + cellH / 2 + 4}
-        fontSize={12}
+        fontSize={fontSizeFor(toText)}
         fontWeight={700}
         fill={toColor.fg}
         textAnchor="middle"
       >
-        {initial(first.to)}
+        {toText}
       </text>
 
       {/* ペア数の表示 */}
