@@ -1,6 +1,7 @@
 'use client';
 
 import { FC } from "react";
+import { BubbleHeader } from "@bublys-org/bubbles-ui";
 import styled from "styled-components";
 import {
   MonthlyStaffSchedule,
@@ -61,12 +62,16 @@ export const ScheduleReservationInfoDetail: FC<ScheduleReservationInfoDetailProp
   return (
     <StyledContainer>
       <div className="e-header">
-        <h3>
-          予約状況{" "}
-          <span className="e-sub">
-            {schedule.period.label} / {storeName}
-          </span>
-        </h3>
+        <BubbleHeader
+          title={
+            <>
+              予約状況{" "}
+              <span style={{ fontWeight: "normal", fontSize: "0.8em", color: "#777" }}>
+                {schedule.period.label} / {storeName}
+              </span>
+            </>
+          }
+        />
         <p className="e-note">
           稼働日ごとの中・夕・泊（人数・部屋数）・備考・婚礼を入力します。
         </p>
@@ -77,17 +82,12 @@ export const ScheduleReservationInfoDetail: FC<ScheduleReservationInfoDetailProp
 };
 
 const StyledContainer = styled.div`
-  padding: 8px;
+  /* 余白は器（バブル）が持つ（曼荼羅UI 決まり35）。中身は余白を持たない */
 
   .e-header {
     margin-bottom: 8px;
     h3 {
       margin: 0;
-    }
-    .e-sub {
-      font-weight: normal;
-      font-size: 0.8em;
-      color: #777;
     }
     .e-note {
       margin: 4px 0 0;
