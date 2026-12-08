@@ -3,10 +3,10 @@ import { BublyApp, BublyStoreProvider, BubbleRouteRegistry, BUBBLE_ARRANGEMENT_D
 // hotel-shift-puzzle-libs のslices等をimport（副作用で自動注入される）
 import { useSampleWhenEmpty } from '@bublys-org/hotel-shift-puzzle-libs';
 import { availableStoreFormats } from "../registration/storeFormats.js";
-import { USE_MANDARA, seaMode } from "../registration/uiMode.js";
+import { USE_MANDARA } from "../registration/uiMode.js";
 
 // ルート登録（app側で管理）
-import { hotelShiftPuzzleBubbleRoutes, scheduleUrl, scheduleConstraintsUrl, scheduleCommandsUrl, storeListUrl } from '../registration/index.js';
+import { hotelShiftPuzzleBubbleRoutes, scheduleUrl, scheduleGridUrl, scheduleConstraintsUrl, scheduleCommandsUrl, storeListUrl } from '../registration/index.js';
 import { MID_MONTH_SCHEDULE_ID, hasSampleFor } from '@bublys-org/hotel-shift-puzzle-libs';
 
 /** 開けるものは**バブリが名乗る**（`bubly.ts`）── 単体でも OS の中でも同じ 1 つ */
@@ -18,8 +18,6 @@ import { MANDARA_ARRANGEMENT_DOMAIN, MandaraSea, type MandaraSeaHandle, type Man
 import { useAppDispatch, setLightweightMode } from '@bublys-org/state-management';
 
 BubbleRouteRegistry.registerRoutes(hotelShiftPuzzleBubbleRoutes);
-// 曼荼羅を敷くのはここだけ。勤務表の泡は、曼荼羅の上では制約・シフトコマンドをまわりの泡に出す
-seaMode.mandara = USE_MANDARA;
 
 const SUBTITLE_BY_FORMAT: Record<string, string> = {
   hotel: "旅館のシフトを、試しながら作る",
@@ -76,12 +74,7 @@ const SCHEDULE_LIST_URL = 'hotel-shift-puzzle/schedules';
  */
 const SAMPLE = hasSampleFor(availableStoreFormats);
 const MANDARA_SEEDS: MandaraSeed[] = SAMPLE
-  ? [
-      { url: scheduleUrl(MID_MONTH_SCHEDULE_ID), cell: 6 },
-      // 勤務表は泡で組む：中身はシフト表だけ。制約は左上、シフトコマンドは右上（ここが前例になる）
-      { url: scheduleConstraintsUrl(MID_MONTH_SCHEDULE_ID), cell: 7, from: scheduleUrl(MID_MONTH_SCHEDULE_ID) },
-      { url: scheduleCommandsUrl(MID_MONTH_SCHEDULE_ID), cell: 9, from: scheduleUrl(MID_MONTH_SCHEDULE_ID) },
-    ]
+  ? [{ url: scheduleUrl(MID_MONTH_SCHEDULE_ID), cell: 6 }]
   : [{ url: storeListUrl(), cell: 4 }];
 
 /** 泡の札に出す名前。脇の帯と同じ呼び方にそろえ、あとは種類ごとに言う */
@@ -94,8 +87,23 @@ const TITLE_BY_TYPE: Record<string, string> = {
   'schedule-violation': '違反', 'schedule-extract': '抜き出し', 'schedule-world-line': '世界線',
   'schedule-tree': '世界線の木', 'shift-excel': 'Excel', 'world-file': 'ファイル',
   'schedule-reservation-info': '予約情報',
-  'schedule-constraints': '制約', 'schedule-commands': 'シフトコマンド',
+  'schedule-constraints': '制約', 'schedule-commands': 'シフトコマンド', 'schedule-grid': 'シフト表',
 };
+/**
+ * 組み：**勤務表は泡を組んで作る。** 中心がシフト表、左上が制約、右上がシフトコマンド
+ * （これまでの勤務表の画面の並び）。勤務表の泡は自分の中身を持たず、部品のまとまりを 1 つの泡として囲う。
+ * 並びは最初の前例で、並べ替えればそちらを覚える
+ */
+const partsOf = (url: string) => {
+  if (BubbleRouteRegistry.matchRoute(url)?.type !== 'schedule') return undefined;
+  const scheduleId = url.split('/').pop() ?? '';
+  return [
+    { url: scheduleGridUrl(scheduleId), cell: 5 as const },
+    { url: scheduleConstraintsUrl(scheduleId), cell: 7 as const },
+    { url: scheduleCommandsUrl(scheduleId), cell: 9 as const },
+  ];
+};
+
 const titleOf = (url: string): string | undefined => {
   const route = BubbleRouteRegistry.matchRoute(url);
   return (route && TITLE_BY_TYPE[route.type]) ?? menuItems.find((m) => m.url === url)?.label;
@@ -112,6 +120,7 @@ export function App() {
         seeds={MANDARA_SEEDS}
         startIn={SAMPLE ? scheduleUrl(MID_MONTH_SCHEDULE_ID) : undefined}
         titleOf={titleOf}
+        partsOf={partsOf}
         // アドレスは旧い海と同じ形（/universe@<節>）。戻る・進むで並びが戻る
         worldLine={{ scopeId: 'hotel-mandara' }}
         onReady={setSea}

@@ -6,7 +6,7 @@
  * ★ 毎フレーム書くのは泡 1 つにつき transform 1 行。React は木が変わったときだけ描き直す。
  * ★ 動きは列幅・行幅の比（Tracks）を補間する。落ち着いたら rAF は止まる。
  */
-import { type FC, type ReactNode, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type FC, type ReactNode, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   type Cell, type Mandara, type NaturalSize, type Placement, type Rect, type Tracks, type Viewpoint, type WindTarget,
   type ObjectAt, applyWind, aroundCellRect, bandPath, cellAtPoint, cellOf, cellRect, colOf, directionOfDigit, easeTracks, layOut, rowOf,
@@ -71,7 +71,9 @@ const Body = memo(function Body({ id, render, slots }: { id: string; url: string
  */
 const BubbleChrome: FC<{
   id: string; url: string; title: string; hasHeader: boolean; resizable: boolean; render: RenderBubble;
-}> = ({ id, url, title, hasHeader, resizable, render }) => {
+  /** 中身がヘッダーに差し込んだ題名を知らせる（道筋・テンキー・組んだ泡の題名に使う） */
+  onTitle?: (id: string, title: string) => void;
+}> = ({ id, url, title, hasHeader, resizable, render, onTitle }) => {
   const [header, setHeader] = useState<HTMLElement | null>(null);
   const [footer, setFooter] = useState<HTMLElement | null>(null);
   const slots = useMemo(() => ({ header, footer }), [header, footer]);
@@ -82,12 +84,16 @@ const BubbleChrome: FC<{
   const [slotTitle, setSlotTitle] = useState('');
   useEffect(() => {
     if (!header) return;
-    const read = () => setSlotTitle(header.textContent?.trim() ?? '');
+    const read = () => {
+      const text = header.textContent?.trim() ?? '';
+      setSlotTitle(text);
+      onTitle?.(id, text);
+    };
     read();
     const watch = new MutationObserver(read);
     watch.observe(header, { childList: true, subtree: true, characterData: true });
     return () => watch.disconnect();
-  }, [header]);
+  }, [header, id, onTitle]);
   return (
     <>
       <div className="bl-mn-body">
@@ -329,6 +335,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
         el.style.transform = `translate(${x}px,${y}px) scale(${shown})`;
         el.style.setProperty('--bl-mn-inv', Math.min(1 / shown, 7).toFixed(2));
         el.classList.toggle('lite', p.lite);
+        // 組んだ泡の中心の部品：ヘッダーは組んだ泡の枠が受け持つ（題名は枠に出る）
+        el.classList.toggle('is-core', !!b.parentId && b.cell === 5 && m.get(b.parentId).isComposite);
         el.classList.toggle('small', p.box.scale < 0.6);
         el.classList.toggle('is-open', openIds.has(b.id));
         const floating = m.isFloating(b.id);
@@ -508,11 +516,13 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       const gid = (target as HTMLElement).dataset?.group;
       if (gid && m.has(gid)) { P.current.onViewpoint(v.into(gid).pointAt(m.childrenOf(gid)[0]?.cell ?? 5)); return; }
       const id = idOf(target), at = local(e);
+      // 組んだ泡の枠の × は、枠が言う泡を閉じる
+      const closeId = target.closest('[data-close]')?.getAttribute('data-close') ?? null;
       const box = id ? s.placements.get(id)?.box : null;
       if (target.closest('.bl-mn-size') && id && box) {
         press = { kind: 'size', id, sx: at.x, sy: at.y, w: box.cw, h: box.ch, scale: box.scale };
         e.preventDefault();
-      } else if (target.closest('.bl-mn-x') && id) press = { kind: 'x', id, sx: at.x, sy: at.y };
+      } else if (target.closest('.bl-mn-x') && (closeId ?? id)) press = { kind: 'x', id: (closeId ?? id) as string, sx: at.x, sy: at.y };
       else if (md === 'needle') { press = { kind: 'needle', fromX: false, popped: new Set() }; prick(press, e.clientX, e.clientY); }
       // 膜とヘッダーは同じもの：押せば膜を押した、引けば風
       else if ((target.closest('.bl-mn-film') || target.closest('.bl-mn-header')) && id) {
@@ -726,10 +736,27 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
 
   const bubbles = useMemo(() => mandara.all(), [mandara]);
   const current = mandara.get(viewpoint.currentId);
+  /** 中身がヘッダーに差し込んだ題名（泡ごと） */
+  const [contentTitles, setContentTitles] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const onTitle = useCallback((id: string, title: string) => {
+    setContentTitles((prev) => (prev.get(id) === title ? prev : new Map(prev).set(id, title)));
+  }, []);
+  /**
+   * 人に見せる名前：中身が差し込んだ題名 → 既定の題名（titleOf）。
+   * 組んだ泡は自分の中身を持たないので、中心の部品の題名を名乗る（勤務表＝中心の表の題名）
+   */
+  const nameOf = useCallback((id: string): string => {
+    const b = mandara.find(id);
+    const core = b?.isComposite ? mandara.at(id, 5) : undefined;
+    if (core) return contentTitles.get(core.id) || titleOf(id);
+    // 中心の部品は、題名を組んだ泡に譲ったので、自分は種類の名前（勤務表 › シフト表）
+    if (b?.parentId && b.cell === 5 && mandara.get(b.parentId).isComposite) return titleOf(id);
+    return contentTitles.get(id) || titleOf(id);
+  }, [mandara, contentTitles, titleOf]);
   // 名前の無い泡（並び）は道筋に出さない
   const crumbs = useMemo(
-    () => mandara.ancestorsOf(viewpoint.currentId).reverse().filter((b) => b.id === viewpoint.currentId || titleOf(b.id) !== ''),
-    [mandara, viewpoint.currentId, titleOf],
+    () => mandara.ancestorsOf(viewpoint.currentId).reverse().filter((b) => b.id === viewpoint.currentId || nameOf(b.id) !== ''),
+    [mandara, viewpoint.currentId, nameOf],
   );
   const setEl = (map: Map<string, HTMLDivElement>, id: string) => (el: HTMLDivElement | null) => {
     if (el) map.set(id, el); else map.delete(id);
@@ -746,8 +773,10 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       <svg className="bl-mn-bands"><path ref={bandRef} /><path ref={bandOnRef} className="on" /></svg>
       <svg className="bl-mn-debug" ref={debugRef} />
       {bubbles.map((b) => b.isGroup ? b.id === mandara.rootId ? null : (
-        <div key={b.id} className="bl-mn-g" ref={setEl(groupEls.current, b.id)}>
-          <span data-group={b.id}>{titleOf(b.id)}</span>
+        <div key={b.id} className={`bl-mn-g${b.isComposite ? ' composite' : ''}`} ref={setEl(groupEls.current, b.id)}>
+          <span data-group={b.id}>{nameOf(b.id)}</span>
+          {/* 組んだ泡は自分の題名と × を持つ（部品ごと閉じる） */}
+          {b.isComposite && <button className="bl-mn-x" data-close={b.id} title="閉じる（部品も一緒に閉じる）">×</button>}
         </div>
       ) : (
         <div
@@ -758,7 +787,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
           style={{ display: 'none' }}
         >
           <BubbleChrome id={b.id} url={b.url} title={titleOf(b.id)} hasHeader={b.id !== mandara.rootId}
-            render={renderBubble} resizable={!!props.onResize} />
+            render={renderBubble} resizable={!!props.onResize} onTitle={onTitle} />
         </div>
       ))}
       {OUTER.map((c) => (
@@ -771,8 +800,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
         <>
           <div className="bl-mn-hud bl-mn-crumb">
             {crumbs.map((b, i) => b.id === viewpoint.currentId
-              ? <b key={b.id}>{titleOf(b.id)}</b>
-              : <span key={b.id}><button onClick={() => props.onViewpoint(viewpoint.into(b.id))}>{titleOf(b.id)}</button>{i < crumbs.length - 1 ? '›' : ''}</span>)}
+              ? <b key={b.id}>{nameOf(b.id)}</b>
+              : <span key={b.id}><button onClick={() => props.onViewpoint(viewpoint.into(b.id))}>{nameOf(b.id)}</button>{i < crumbs.length - 1 ? '›' : ''}</span>)}
           </div>
           <div className="bl-mn-hud bl-mn-tools">
             <span className="bl-mn-mode">{modeLabel}</span>
@@ -790,7 +819,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
               return (
                 <button key={c} className={`${c === viewpoint.cursor ? 'cur' : ''} ${b ? '' : 'empty'}`}
                   onClick={() => props.onViewpoint(c === viewpoint.cursor ? viewpoint.enter(mandara) : viewpoint.pointAt(c))}>
-                  <i>{c}</i><span>{b ? titleOf(b.id) : ''}</span>
+                  <i>{c}</i><span>{b ? nameOf(b.id) : ''}</span>
                 </button>
               );
             })}

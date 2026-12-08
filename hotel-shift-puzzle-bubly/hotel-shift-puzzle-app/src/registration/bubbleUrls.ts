@@ -137,11 +137,18 @@ export const scheduleViolationUrl = (
 export const shiftExcelUrl = (scheduleId: string): string =>
   `hotel-shift-puzzle/schedules/${scheduleId}/excel`;
 
-/** 勤務表に効く制約の泡（曼荼羅UIで勤務表のまわりに座る） */
+/**
+ * 勤務表のシフト表だけの泡。曼荼羅UIでは勤務表（`scheduleUrl`）は組んだ泡で、
+ * その中心の部品がこれ。まわりに制約・シフトコマンドの部品が組まれる
+ */
+export const scheduleGridUrl = (scheduleId: string): string =>
+  `hotel-shift-puzzle/schedules/${scheduleId}/grid`;
+
+/** 勤務表に効く制約の泡（曼荼羅UIでは勤務表を組む部品の 1 つ） */
 export const scheduleConstraintsUrl = (scheduleId: string): string =>
   `hotel-shift-puzzle/schedules/${scheduleId}/constraints`;
 
-/** 勤務表に打つシフトコマンドの泡（曼荼羅UIで勤務表のまわりに座る） */
+/** 勤務表に打つシフトコマンドの泡（曼荼羅UIでは勤務表を組む部品の 1 つ） */
 export const scheduleCommandsUrl = (scheduleId: string): string =>
   `hotel-shift-puzzle/schedules/${scheduleId}/commands`;
 

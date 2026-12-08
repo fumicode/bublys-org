@@ -9,7 +9,7 @@
  *   - `BubbleBoxContext` → 中身を描ける箱の大きさ
  */
 import { type CSSProperties, type FC, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { type Cell, type OpenOptions, ROW_PREFIX, type ResolveUrl } from '@bublys-org/bubble-mandara';
+import { type Cell, type OpenOptions, type Part, ROW_PREFIX, type ResolveUrl } from '@bublys-org/bubble-mandara';
 import { type BubbleSlots, MandaraField, type MandaraSkin } from '@bublys-org/bubble-mandara-ui';
 import {
   BubbleChromeContext, Bubble, BubbleBoxContext, type BubbleRoute, BubblesContext, CurrentBubbleContext, KeyboardFocusContext,
@@ -34,6 +34,12 @@ export type MandaraSeaProps = {
   seeds?: readonly MandaraSeed[];
   /** 泡の札に出す名前。無ければ道筋の type */
   titleOf?: (url: string) => string | undefined;
+  /**
+   * 組み：その url の泡を、ほかの泡（部品）を組んで作るなら、どの部品をどのマスに置くか。
+   * 組んだ泡は自分の中身を持たず（道筋の中身は描かない）、部品のまとまりを 1 つの泡として囲う。
+   * 組みは開いたときの最初の前例で、並べ替えればそちらを覚える
+   */
+  partsOf?: (url: string) => readonly Part[] | undefined;
   skin?: MandaraSkin;
   style?: CSSProperties;
   /**
@@ -175,18 +181,21 @@ const LegacyBody: FC<{
 };
 
 export const MandaraSea: FC<MandaraSeaProps> = ({
-  routes, rootUrl, seeds = [], titleOf, skin: skin0 = 'bubble', style, worldLine, startIn, onReady,
+  routes, rootUrl, seeds = [], titleOf, partsOf, skin: skin0 = 'bubble', style, worldLine, startIn, onReady,
 }) => {
   const match = useCallback((url: string) => matchBubbleRoute(routes as BubbleRoute[], url), [routes]);
   const resolve = useCallback<ResolveUrl>((url) => {
     const route = match(url);
-    return route ? { pattern: String(route.pattern) } : null;
-  }, [match]);
+    if (!route) return null;
+    const parts = partsOf?.(url);
+    return parts ? { pattern: String(route.pattern), parts } : { pattern: String(route.pattern) };
+  }, [match, partsOf]);
 
   const { mandara, viewpoint, world, mode, api } = useMandara(() => {
     const seeded = seedMandara(resolve, rootUrl, seeds);
     const start = startIn ? seeded.mandara.findByUrl(startIn) : undefined;
-    return start ? { mandara: seeded.mandara, viewpoint: seeded.viewpoint.into(start.id, true) } : seeded;
+    // 中身を持たない泡（組んだ泡）には膜が無いので、入るだけ
+    return start ? { mandara: seeded.mandara, viewpoint: seeded.viewpoint.into(start.id, start.hasSelf) } : seeded;
   }, resolve);
 
   useEffect(() => {
@@ -237,7 +246,7 @@ export const MandaraSea: FC<MandaraSeaProps> = ({
   const title = useCallback((id: string) => {
     const b = mandara.find(id);
     if (!b) return '';
-    if (b.isGroup) return b.id === mandara.rootId ? '海' : b.pattern.startsWith(ROW_PREFIX) ? '' : 'その他';
+    if (b.isGroup && !b.isComposite) return b.id === mandara.rootId ? '海' : b.pattern.startsWith(ROW_PREFIX) ? '' : 'その他';
     return titleOf?.(b.url) ?? shortTitle(b.url);
   }, [mandara, match, titleOf]);
 

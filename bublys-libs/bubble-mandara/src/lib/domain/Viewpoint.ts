@@ -80,7 +80,12 @@ export class Viewpoint {
       const recent = m.childrenOf(this.currentId).filter((b) => b.isAroundObject).sort((a, b) => b.touched - a.touched)[0];
       return recent ? this.to(this.currentId, recent.cell, true, recent.center) : this;
     }
-    if (this.cursor === 5) return m.get(this.currentId).hasSelf ? this.to(this.currentId, 5, true) : this;
+    if (this.cursor === 5) {
+      if (m.get(this.currentId).hasSelf) return this.to(this.currentId, 5, true);
+      // 中身を持たない泡（組んだ泡・並び）の中心のマスに座っている泡へ入る
+      const core = m.at(this.currentId, 5);
+      return core ? this.to(core.id, 5) : this;
+    }
     const child = m.at(this.currentId, this.cursor);
     return child ? this.to(child.id, 5) : this;
   }

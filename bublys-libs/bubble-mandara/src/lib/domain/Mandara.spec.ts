@@ -485,3 +485,68 @@ describe('配置：列幅・行幅の比', () => {
     expect(windTarget(m, p, a, uncle.x + 2, uncle.y + 2)!.kind).toBe('nest');
   });
 });
+
+describe('Mandara：組んだ泡', () => {
+  /** 勤務表 s/:id は組んだ泡：中心に表、左上に制約、右上にコマンド */
+  const PARTS = ['grid', 'rules', 'commands'] as const;
+  const cResolve: ResolveUrl = (url) => {
+    const p = url.split('/');
+    if (url === 'home' || url === 'memo') return { pattern: url };
+    if (p[0] === 's' && p.length === 2) {
+      return { pattern: 's/:id', parts: [{ url: `${url}/grid`, cell: 5 }, { url: `${url}/rules`, cell: 7 }, { url: `${url}/commands`, cell: 9 }] };
+    }
+    if (p[0] === 's' && p.length === 3 && (PARTS as readonly string[]).includes(p[2])) return { pattern: `s/:id/${p[2]}` };
+    return null;
+  };
+  const cOpen = (m: Mandara, url: string, opener: string, opt = {}) => {
+    const r = m.open(url, opener, cResolve, opt);
+    if (!r) throw new Error('open failed: ' + url);
+    return r;
+  };
+
+  it('開くと、組みのマスに部品が並ぶ（中心のマスも使う）。組んだ泡は自分の中身を持たない', () => {
+    let m = Mandara.create('home', cResolve);
+    const s = cOpen(m, 's/1', m.rootId); m = s.mandara;
+    expect(m.get(s.id).isComposite).toBe(true);
+    expect(m.get(s.id).hasSelf).toBe(false);
+    expect(urlsAt(m, s.id)).toEqual({ 5: 's/1/grid', 7: 's/1/rules', 9: 's/1/commands' });
+  });
+
+  it('部品を閉じても組んだ泡は解けない。組みの部品を開き直すと、組みの席に戻る', () => {
+    let m = Mandara.create('home', cResolve);
+    const s = cOpen(m, 's/1', m.rootId); m = s.mandara;
+    const grid = m.findByUrl('s/1/grid')!.id;
+    m = m.remove(m.findByUrl('s/1/rules')!.id);
+    m = m.remove(m.findByUrl('s/1/commands')!.id);
+    expect(m.has(s.id)).toBe(true);
+    // 表（中心）から開き直しても、表のまわりではなく組んだ泡の左上へ
+    m = cOpen(m, 's/1/rules', grid, { near: 8 }).mandara;
+    expect(m.findByUrl('s/1/rules')!.parentId).toBe(s.id);
+    expect(m.findByUrl('s/1/rules')!.cell).toBe(7);
+  });
+
+  it('組んだ泡を閉じると、部品も一緒に閉じる', () => {
+    let m = Mandara.create('home', cResolve);
+    const s = cOpen(m, 's/1', m.rootId); m = s.mandara;
+    m = m.remove(s.id);
+    expect(m.size).toBe(1);
+  });
+
+  it('別の勤務表を開いても、組んだ泡の中に並べない（並びになるのは組んだ泡どうし）', () => {
+    let m = Mandara.create('home', cResolve);
+    m = cOpen(m, 's/1', m.rootId).mandara;
+    const t = cOpen(m, 's/2', m.rootId); m = t.mandara;
+    expect(m.findByUrl('s/2/grid')!.parentId).toBe(t.id);
+    expect(m.get(t.id).isComposite).toBe(true);
+    const row = m.get(t.id).parentId!;
+    expect(m.get(row).isComposite).toBe(false);
+    expect(urlsAt(m, row)).toEqual({ 4: 's/1', 5: 's/2' });
+  });
+
+  it('差し替えると、部品も一緒にたどり直す', () => {
+    let m = Mandara.create('home', cResolve);
+    const s = cOpen(m, 's/1', m.rootId); m = s.mandara;
+    m = m.retarget(s.id, 's/2', cResolve);
+    expect(urlsAt(m, s.id)).toEqual({ 5: 's/2/grid', 7: 's/2/rules', 9: 's/2/commands' });
+  });
+});

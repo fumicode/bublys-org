@@ -121,6 +121,11 @@ export const MANDARA_STRUCT_CSS = `
   border-radius:calc(var(--bl-mn-radius) + 6px);pointer-events:none}
 .bl-mn-g span{position:absolute;left:10px;top:-10px;padding:0 8px;border-radius:999px;background:var(--bl-mn-chip);
   font-size:11px;font-weight:600;pointer-events:auto;cursor:pointer}
+/* 組んだ泡：部品のまとまりを 1 つの泡として囲う。題名と × は枠の上端（中心の部品のヘッダーの代わり） */
+.bl-mn-g.composite{border:1.5px solid var(--bl-mn-film-edge);background:var(--bl-mn-panel);z-index:0}
+.bl-mn-g.composite>span{top:-13px;font-size:13px;font-weight:700;padding:2px 10px;background:var(--bl-mn-panel);border:1.5px solid var(--bl-mn-film-edge)}
+.bl-mn-g.composite>.bl-mn-x{position:absolute;right:6px;top:-12px;pointer-events:auto;background:var(--bl-mn-chip);opacity:.8}
+.bl-mn-b.is-core>.bl-mn-header{visibility:hidden}
 .bl-mn-slot{position:absolute;left:0;top:0;border:1.5px dashed var(--bl-mn-slot);border-radius:var(--bl-mn-radius);
   display:flex;align-items:center;justify-content:center;color:var(--bl-mn-slot);font-size:18px;font-weight:700;
   pointer-events:none}

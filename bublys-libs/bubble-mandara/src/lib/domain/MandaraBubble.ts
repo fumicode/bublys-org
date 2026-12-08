@@ -56,6 +56,11 @@ export class MandaraBubble {
   get pattern() { return this.state.pattern; }
   get isGroup() { return this.state.group; }
   get hasSelf() { return !this.state.group; }
+  /**
+   * 組んだ泡：道筋が「組み」を言う泡。自分の中身は持たず、部品の泡を組んで中身にする（勤務表＝表＋制約＋コマンド）。
+   * 並び・その他（名前が '(' で始まる）と同じ「中身を持たない泡」だが、自分の url と題名を持ち、部品が減っても解けない
+   */
+  get isComposite() { return this.state.group && !this.state.pattern.startsWith('('); }
   get parentId() { return this.state.parentId; }
   get center() { return this.state.center; }
   /** 親の中身の中の物を中心に座っているか（＝親の中身の上に浮いている） */

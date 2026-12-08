@@ -1,11 +1,16 @@
 import { type Cell, OUTER_CELLS, cellDistance } from './cells.js';
 import { type Lean, MandaraBubble, type MandaraBubblePlain, NO_LEAN, type Seat } from './MandaraBubble.js';
 
+/** 組みの 1 つ：どの部品（url）を、組んだ泡のどのマスに置くか */
+export type Part = { readonly url: string; readonly cell: Cell };
+
 /**
  * url を「関係の名前」に解く。解けない url は null。
  * 置き場所には口を出さない（どこに置くかは場の前例が決める）。
+ * ただし `parts`（組み）を言えば、その泡は**組んだ泡**になる：自分の中身を持たず、部品を組んで中身にする。
+ * 組みは、開いたときの最初の前例（並べ替えれば、そちらを覚える）。
  */
-export type ResolveUrl = (url: string) => { readonly pattern: string } | null;
+export type ResolveUrl = (url: string) => { readonly pattern: string; readonly parts?: readonly Part[] } | null;
 
 export const GROUP_PATTERN = '(group)';
 /**
@@ -96,10 +101,10 @@ class Draft {
     const used = new Set(this.around(rowId, null).map((b) => b.cell));
     return ROW_CELLS.find((c) => !used.has(c)) ?? null;
   }
-  /** 子が 1 つだけになった並び・その他は解く（残った子が席を継ぐ）。空なら消す */
+  /** 子が 1 つだけになった並び・その他は解く（残った子が席を継ぐ）。空なら消す。組んだ泡は解かない */
   tidy(id: string | null): void {
     const g = id ? this.bubbles.get(id) : undefined;
-    if (!g || !g.isGroup || !g.parentId) return;
+    if (!g || !g.isGroup || g.isComposite || !g.parentId) return;
     const kids = this.children(g.id);
     if (kids.length > 1) return;
     if (kids.length === 1) this.put(kids[0].placedAt(g.parentId, g.cell, g.center).leaning(g.lean));
@@ -152,6 +157,21 @@ class Draft {
   remove(id: string) {
     for (const c of this.children(id)) this.remove(c.id);
     this.bubbles.delete(id);
+  }
+  /**
+   * 組んだ泡の部品を、組みのマスに開く（中心のマスも使える）。部品の席がそのまま組んだ泡の前例になる。
+   * すでにほかの所に開いている部品は、組みのほうへ移す
+   */
+  fill(id: string, parts: readonly Part[], resolve: ResolveUrl): void {
+    for (const part of parts) {
+      const r = resolve(part.url);
+      if (!r || this.at(id, part.cell)) continue;
+      const was = [...this.bubbles.values()].find((b) => b.url === part.url);
+      const b = was ?? this.create(part.url, r.pattern, !!r.parts, id);
+      this.put(b.placedAt(id, part.cell, null).leaning(NO_LEAN));
+      this.put(this.get(id).remembering(r.pattern, { cell: part.cell, aroundObject: false }));
+      if (!was && r.parts) this.fill(b.id, r.parts, resolve);
+    }
   }
 }
 
@@ -247,6 +267,21 @@ export class Mandara {
     return null;
   }
 
+  /**
+   * その url が、開いた元から根へたどった組んだ泡の部品なら、その組んだ泡と組みのマス。
+   * 組みのマスがほかの泡で埋まっていれば null（ふつうに開く）
+   */
+  partHomeOf(openerId: string, url: string, resolve: ResolveUrl): { hostId: string; cell: Cell } | null {
+    for (const b of this.ancestorsOf(openerId)) {
+      if (!b.isComposite) continue;
+      const part = resolve(b.url)?.parts?.find((p) => p.url === url);
+      if (!part) continue;
+      const sitting = this.at(b.id, part.cell);
+      return !sitting || sitting.url === url ? { hostId: b.id, cell: part.cell } : null;
+    }
+    return null;
+  }
+
   // ───── 書く（新しい Mandara を返す） ─────
   private draft(): Draft { return new Draft(this.rootId, this.state); }
   private commit(d: Draft): Mandara {
@@ -268,6 +303,13 @@ export class Mandara {
     const existing = this.findByUrl(url);
     if (existing && !opt.cell) return { mandara: this.touch(existing.id), id: existing.id, how: 'existing' };
 
+    /**
+     * 部品は組みの席に開く：組んだ泡の中から、その組みに載っている部品を開いたら、
+     * 開いた元のまわりではなく組んだ泡の、組みのマスへ（閉じた部品を開き直したとき）
+     */
+    const home = this.partHomeOf(openerId, url, resolve);
+    if (home && !opt.cell) return this.open(url, home.hostId, resolve, { ...opt, cell: home.cell, keep: true });
+
     const floatRoot = this.floatRootOf(openerId);
     const viaFloat = !!floatRoot?.parentId;
     const hostId = viaFloat ? (floatRoot?.parentId as string) : openerId;
@@ -287,25 +329,28 @@ export class Mandara {
     const mate = !opt.keep && !existing && !opt.cell
       ? d.children(hostId).find((c) => c.pattern === r.pattern || c.pattern === ROW_PREFIX + r.pattern)
       : undefined;
+    // 先客が並び（中身を持たない、名前の頭が '(' の泡）か。組んだ泡は中身を持たないが、並びではない
+    const mateIsRow = !!mate?.isGroup && !mate.isComposite;
 
     let id: string;
     let seat: Seat;
     let how: OpenResult['how'];
-    if (mate && opt.replace && !mate.isGroup) {
+    if (mate && opt.replace && !mateIsRow) {
       retargetIn(d, mate.id, url, resolve);
       d.put(d.get(mate.id).openedBy(openerId));
       id = mate.id; seat = mate.seat; how = 'retargeted';
     } else if (mate) {
       // 並ぶ：先客が 1 つだけなら、その席を並びにして先客を先頭に座らせる。並びは先客の中心を受け継ぐ
       let rowId = mate.id;
-      if (!mate.isGroup) {
+      if (!mateIsRow) {
         const row = d.create(`row:${d.seq + 1}`, ROW_PREFIX + r.pattern, true, null);
         rowId = row.id;
         d.put(row.placedAt(hostId, mate.cell, mate.center).leaning(mate.lean));
         d.put(d.get(mate.id).placedAt(rowId, ROW_CELLS[0], null).leaning(NO_LEAN));
       }
-      const b = d.create(url, r.pattern, false, openerId);
+      const b = d.create(url, r.pattern, !!r.parts, openerId);
       d.put(b.placedAt(rowId, d.rowCell(rowId) ?? d.makeRoom(rowId), null));
+      if (r.parts) d.fill(b.id, r.parts, resolve);
       id = b.id; seat = d.get(rowId).seat; how = 'created';
     } else {
       const occupant = cell ? d.at(hostId, cell, center) : undefined;
@@ -322,8 +367,9 @@ export class Mandara {
         d.put(d.get(existing.id).placedAt(hostId, cell, center).leaning(NO_LEAN));
         id = existing.id; how = 'existing';
       } else {
-        const b = d.create(url, r.pattern, false, openerId);
+        const b = d.create(url, r.pattern, !!r.parts, openerId);
         d.put(b.placedAt(hostId, cell, center));
+        if (r.parts) d.fill(b.id, r.parts, resolve);
         id = b.id; how = 'created';
       }
       seat = { cell, aroundObject: center !== null };
@@ -352,7 +398,8 @@ export class Mandara {
     if (!me || !me.parentId) return this;
     const d = this.draft();
     const parentId = me.parentId;
-    const heirs = opt.withChildren ? [] : d.children(id).sort((a, b) => b.touched - a.touched);
+    // 組んだ泡の部品は、組んだ泡の中身。閉じれば一緒に閉じる
+    const heirs = opt.withChildren || me.isComposite ? [] : d.children(id).sort((a, b) => b.touched - a.touched);
     for (const h of heirs) d.put(h.placedAt(null, h.cell));        // 先に席を立たせる（一緒に消さない）
     d.remove(id);
     heirs.forEach((h, i) => {
