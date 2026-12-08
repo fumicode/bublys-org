@@ -8,7 +8,7 @@
  */
 import { FC } from "react";
 import styled from "styled-components";
-import { rokuyoOf, type RokuyoId } from "@bublys-org/koyomi-model";
+import { rokuyoOf, type RokuyoId, type Holiday, type DayMemo } from "@bublys-org/koyomi-model";
 
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 
@@ -19,17 +19,35 @@ export const ROKUYO_COLOR: Partial<Record<RokuyoId, string>> = {
   butsumetsu: "#455a64",
 };
 
+/** 1日分のこよみ情報（外から渡す） */
+export type DayInfo = {
+  holiday?: Holiday;
+  memos?: readonly DayMemo[];
+};
+
 type Props = {
   year: number;
   /** 1-12 */
   month: number;
   /** 今日（印を付ける）。省略すると付けない */
   today?: { year: number; month: number; day: number };
+  /** 日ごとのこよみ情報。キーは日（1〜31） */
+  dayInfoMap?: ReadonlyMap<number, DayInfo>;
+  /** 日セルがクリックされた */
+  onDayClick?: (day: number) => void;
   onPrev: () => void;
   onNext: () => void;
 };
 
-export const RokuyoCalendarView: FC<Props> = ({ year, month, today, onPrev, onNext }) => {
+export const RokuyoCalendarView: FC<Props> = ({
+  year,
+  month,
+  today,
+  dayInfoMap,
+  onDayClick,
+  onPrev,
+  onNext,
+}) => {
   const first = new Date(year, month - 1, 1);
   const days = new Date(year, month, 0).getDate();
   const blanks = first.getDay();
@@ -63,12 +81,16 @@ export const RokuyoCalendarView: FC<Props> = ({ year, month, today, onPrev, onNe
           const d = i + 1;
           const wd = (blanks + i) % 7;
           const r = rokuyoOf({ year, month, day: d });
+          const info = dayInfoMap?.get(d);
+          const hasHoliday = info?.holiday !== undefined;
+          const hasMemos = (info?.memos?.length ?? 0) > 0;
           return (
             <div
               key={d}
               className={`e-day${wd === 0 ? " is-sun" : wd === 6 ? " is-sat" : ""}${
                 isToday(d) ? " is-today" : ""
-              }`}
+              }${hasHoliday ? " is-holiday" : ""}${onDayClick ? " is-clickable" : ""}`}
+              onClick={onDayClick ? () => onDayClick(d) : undefined}
             >
               <span className="e-num">{d}</span>
               {r && (
@@ -76,6 +98,12 @@ export const RokuyoCalendarView: FC<Props> = ({ year, month, today, onPrev, onNe
                   {r.label}
                 </span>
               )}
+              {hasHoliday && (
+                <span className="e-holiday" title={info!.holiday!.name}>
+                  {info!.holiday!.name}
+                </span>
+              )}
+              {hasMemos && <span className="e-memo-dot" title={info!.memos![0].text}>📝</span>}
             </div>
           );
         })}
@@ -147,6 +175,40 @@ const StyledCalendar = styled.div`
   .e-rokuyo {
     font-size: 0.75em;
     color: #888;
+  }
+
+  .e-day.is-holiday {
+    background: #fff3e0;
+  }
+
+  .e-day.is-holiday .e-num {
+    color: #e65100;
+  }
+
+  .e-holiday {
+    font-size: 0.6em;
+    color: #e65100;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+
+  .e-memo-dot {
+    font-size: 0.7em;
+    line-height: 1;
+  }
+
+  .e-day.is-clickable {
+    cursor: pointer;
+  }
+
+  .e-day.is-clickable:hover {
+    background: #e3f2fd;
+  }
+
+  .e-day.is-holiday.is-clickable:hover {
+    background: #ffe0b2;
   }
 
   .e-note {
