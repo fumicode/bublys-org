@@ -23,6 +23,8 @@ import {
   type WorkingStaffGroupPlain,
   WorkShiftSet,
   type WorkShiftSetPlain,
+  DutyTypeSet,
+  type DutyTypeSetPlain,
   MonthlyStaffSchedule,
   DailyReservationInfo,
   StaffMonthlyShiftWish,
@@ -62,6 +64,18 @@ export const globalWorkShiftSetId = (formatId: string): string =>
 /** そのIDがグローバル勤務帯セット（テンプレート）のものか。旧 "global" も含む */
 export const isGlobalWorkShiftSetId = (id: string): boolean =>
   id.startsWith("global-") || id === "global";
+
+/** 勤務区分セット（行政版の統一モデル。勤務帯も休暇も不在勤務もすべて DutyType で表す） */
+export const DUTY_TYPE_SET_TYPE = "DutyTypeSet";
+
+/** 形態ごとのグローバル勤務区分セットID（WorkShiftSet と同じ命名規則） */
+export const globalDutyTypeSetId = (formatId: string): string =>
+  `global-dutytype-${formatId}`;
+
+/** そのIDがグローバル勤務区分セット（テンプレート）のものか */
+export const isGlobalDutyTypeSetId = (id: string): boolean =>
+  id.startsWith("global-dutytype-");
+
 export const SCHEDULE_TYPE = "Schedule";
 /** 稼働日ごとの予約状況（宿泊人数・部屋数）。勤務表ごとに1つ（id=scheduleId）。 */
 export const SCHEDULE_RESERVATION_INFO_TYPE = "ScheduleReservationInfo";
@@ -156,6 +170,23 @@ export const HOTEL_OBJECTS = defineObjects({
       kind: "live",
       homeScope: (id: string) =>
         isGlobalWorkShiftSetId(id) ? undefined : localScopeId(SCHEDULE_TYPE, id),
+    },
+  },
+  DutyTypeSet: {
+    class: DutyTypeSet,
+    getId: (s: DutyTypeSet) => s.id,
+    // 行政版の勤務区分セット。WorkShiftSet と同じ2通りの使われ方:
+    //   - グローバルのテンプレート（id="global-dutytype-government"）… ローカル世界線を持たない
+    //   - 勤務表ごとの独自セット（id=scheduleId）… 親 Schedule の世界線に束ねる（case B）
+    // 入れ子にインスタンス（DutyType）を持つので codec を明示。
+    serialize: {
+      toJSON: (s: DutyTypeSet) => s.toPlain(),
+      fromJSON: (j) => DutyTypeSet.fromPlain(j as DutyTypeSetPlain),
+    },
+    membership: {
+      kind: "live",
+      homeScope: (id: string) =>
+        isGlobalDutyTypeSetId(id) ? undefined : localScopeId(SCHEDULE_TYPE, id),
     },
   },
   Schedule: {

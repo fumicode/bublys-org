@@ -11,9 +11,10 @@
  * セル入力と同じ）。可能勤務帯の外の値も同じで、貼ったうえで違反として出る（#216）。
  */
 import type { ShiftCell } from "./MonthlyStaffSchedule.js";
+import type { DutyType } from "./DutyType.js";
 import type { WorkShift } from "./WorkShift.js";
 import type { WorkingDay } from "./WorkingDay.js";
-import { resolveShiftInput } from "./resolveShiftInput.js";
+import { resolveShiftInput, resolveDutyInput } from "./resolveShiftInput.js";
 
 /** コピーしたセル1つ（中身）。勤務帯は ID と名前の両方を持つ（ID で合わせ、無ければ名前） */
 export type CopiedCell = {
@@ -64,17 +65,35 @@ export function copyCell(
   return { staffId, dayKey: day.key, cell, ...(shiftName ? { shiftName } : {}) };
 }
 
-/** セル1つの見えている文字。出勤＝開始時刻の「時」（セルの表示と同じ）、休み＝「休」、未定＝空 */
-export function cellText(cell: ShiftCell, shifts: readonly WorkShift[]): string {
-  if (cell.kind === "day-off") return DAY_OFF_TEXT;
+/**
+ * セル1つの見えている文字。
+ * ホテル版: 出勤＝開始時刻の「時」、休み＝「休」、未定＝空
+ * 行政版（dutyTypes あり）: 出勤＝DutyType.shortName、休み＝reason（なければ「休」）
+ */
+export function cellText(
+  cell: ShiftCell,
+  shifts: readonly WorkShift[],
+  dutyTypes?: readonly DutyType[],
+): string {
   if (cell.kind === "undecided") return "";
+  if (cell.kind === "day-off") {
+    return cell.reason ?? DAY_OFF_TEXT;
+  }
+  if (dutyTypes && dutyTypes.length > 0) {
+    const dt = dutyTypes.find((t) => t.id === cell.shiftId);
+    if (dt) return dt.shortName;
+  }
   const shift = shifts.find((w) => w.id === cell.shiftId);
   return shift ? String(shift.startHour) : cell.shiftId;
 }
 
 /** 行×列のセルを TSV にする（Excel に貼れる形） */
-export function cellsToText(rows: ShiftCell[][], shifts: readonly WorkShift[]): string {
-  return rows.map((row) => row.map((cell) => cellText(cell, shifts)).join("\t")).join("\n");
+export function cellsToText(
+  rows: ShiftCell[][],
+  shifts: readonly WorkShift[],
+  dutyTypes?: readonly DutyType[],
+): string {
+  return rows.map((row) => row.map((cell) => cellText(cell, shifts, dutyTypes)).join("\t")).join("\n");
 }
 
 /** クリップボードの文字（TSV）を行×列に分ける。改行は \r\n / \n、末尾の空行は捨てる */
@@ -91,6 +110,8 @@ type PasteLayout = {
   days: readonly WorkingDay[];
   /** 貼り付け先の勤務表で使える勤務帯 */
   shifts: readonly WorkShift[];
+  /** 行政版: DutyType[] が渡されたらそちらで文字を解決する */
+  dutyTypes?: readonly DutyType[];
 };
 
 /**
@@ -106,13 +127,18 @@ export function planValuePaste(
     targets: readonly { staffId: string; day: WorkingDay }[];
   }
 ): PastePlan {
-  const { grid, targets, staffIds, days, shifts } = args;
+  const { grid, targets, staffIds, days, shifts, dutyTypes } = args;
   const skipped = emptySkipped();
   const changes: CellPaste[] = [];
 
+  const resolve = (text: string): ShiftCell | undefined =>
+    dutyTypes && dutyTypes.length > 0
+      ? resolveDutyInput(text, dutyTypes)
+      : resolveShiftInput(text, [...shifts]);
+
   const put = (staffId: string, day: WorkingDay, text: string) => {
     const to: ShiftCell | undefined =
-      text.trim() === "" ? { kind: "undecided" } : resolveShiftInput(text, [...shifts]);
+      text.trim() === "" ? { kind: "undecided" } : resolve(text);
     if (!to) {
       skipped.unreadable++;
       return;

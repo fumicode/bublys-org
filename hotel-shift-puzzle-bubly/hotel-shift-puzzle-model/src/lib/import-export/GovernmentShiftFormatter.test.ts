@@ -8,7 +8,9 @@ import {
 import { parseGovernmentShift } from "./GovernmentShiftParser.js";
 import {
   GOVERNMENT_SYMBOL_MAPPING,
+  dutyWishKey,
 } from "./SymbolMapping.js";
+import { createGovernmentDutyTypeSet } from "../schedule/DutyTypeSet.js";
 import { WorkingDay } from "../schedule/WorkingDay.js";
 import { FourWeekPeriod } from "../schedule/SchedulePeriod.js";
 import { DAY_OFF, type ShiftValue } from "../schedule/ShiftAssignment.js";
@@ -281,7 +283,7 @@ describe("ラウンドトリップ（パース → フォーマット → 再パ
     // 元のExcelのセル値を「確定した割当」として渡す
     const shiftMap = new Map<string, Map<string, ShiftValue>>();
     const reasonMap = new Map<string, Map<string, string>>();
-    const shiftNameMap = new Map<string, string>([["shift-B", "B勤務"]]);
+    const dutyTypeSet = createGovernmentDutyTypeSet("_test");
 
     for (const entry of parsed.staffEntries) {
       const staffId = `staff-${parsed.staffEntries.indexOf(entry)}`;
@@ -293,14 +295,17 @@ describe("ラウンドトリップ（パース → フォーマット → 再パ
         if (!interp || interp.kind === "empty") continue;
         if (interp.kind === "wish" && interp.options.length === 1) {
           const opt = interp.options[0].optionKey;
-          if (opt.startsWith("day-off:")) {
+          const m = opt.match(/^duty:(.+)$/);
+          if (!m) continue;
+          const dutyId = m[1];
+          const duty = dutyTypeSet.findById(dutyId);
+          if (duty && !duty.present) {
+            // 不在の勤務区分 → DAY_OFF + 理由（shortName）
             shifts.set(dayKey, DAY_OFF);
-            reasons.set(dayKey, opt.slice("day-off:".length));
-          } else if (opt.startsWith("work:")) {
-            const name = opt.slice("work:".length);
-            const shiftId = `shift-${symbol}`;
-            shiftNameMap.set(shiftId, name);
-            shifts.set(dayKey, shiftId);
+            reasons.set(dayKey, duty.shortName);
+          } else {
+            // 在席の勤務区分 → 勤務帯IDそのまま
+            shifts.set(dayKey, dutyId);
           }
         }
       }
@@ -322,7 +327,6 @@ describe("ラウンドトリップ（パース → フォーマット → 再パ
         shiftMap.get(staffId)?.get(dayKey) ?? null,
       dayOffReasonOf: (staffId, dayKey) =>
         reasonMap.get(staffId)?.get(dayKey),
-      shiftNameOf: (id: string) => shiftNameMap.get(id),
     };
 
     // ステップ3: フォーマット

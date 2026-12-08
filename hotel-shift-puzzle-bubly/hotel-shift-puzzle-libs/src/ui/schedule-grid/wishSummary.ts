@@ -1,4 +1,4 @@
-import type { WorkingDay, StaffMonthlyShiftWish, WorkShift, DayOffType } from "../../domain/index.js";
+import type { WorkingDay, StaffMonthlyShiftWish, WorkShift, DutyType } from "../../domain/index.js";
 import {
   DAY_OFF_WISH,
   dayOffWishReason,
@@ -39,15 +39,16 @@ const FALLBACK_COLOR = "#607d8b";
  * shiftOf（勤務帯名 → 勤務帯）を渡すと、勤務帯の希望を「開始時刻の時」1文字で出せる
  * （＝実際に入力した勤務帯セルと同じ見た目の粒度になる）。省略時は名前の頭1文字。
  *
- * dayOffTypeOf を渡すと、"day-off" 以外の休暇希望キーがあった場合に
- * DayOffType の shortName で表示できる（将来の拡張用）。
+ * dutyTypeOf を渡すと、duty:<id> 形式の希望キーを DutyType の shortName で
+ * 表示できる。在席の勤務帯は勤務帯色、不在（休暇）はグレーで描く。
+ * 旧形式（day-off:<reason>）にも対応する。
  */
 export function wishEntriesFor(
   wishByStaff: Map<string, StaffMonthlyShiftWish> | undefined,
   staffId: string,
   day: WorkingDay,
   shiftOf?: (shiftName: string) => WorkShift | undefined,
-  dayOffTypeOf?: (key: string) => DayOffType | undefined,
+  dutyTypeOf?: (key: string) => DutyType | undefined,
 ): WishEntry[] {
   const wishes = wishByStaff?.get(staffId)?.wishesOn(day);
   if (!wishes) return [];
@@ -62,27 +63,28 @@ export function wishEntriesFor(
         color: DAY_OFF_WISH_COLOR,
       };
     }
-    // 種別つき休み希望キー（"day-off:年" など）
+    // 種別つき休み希望キー（"day-off:年" など。旧形式）
     const reason = dayOffWishReason(key);
     if (reason) {
-      const dayOffType = dayOffTypeOf?.(key);
+      const dt = dutyTypeOf?.(key);
       return {
         key,
-        label: dayOffType?.name ?? reason,
-        char: dayOffType?.shortName ?? reason.slice(0, 1),
+        label: dt?.name ?? reason,
+        char: dt?.shortName ?? reason.slice(0, 1),
         pref,
         color: DAY_OFF_WISH_COLOR,
       };
     }
-    // レガシーの休暇希望キー（DayOffType で解決を試みる）
-    const dayOffType = dayOffTypeOf?.(key);
-    if (dayOffType) {
+    // duty:<id> 形式の希望キー（DutyType で解決）
+    const dt = dutyTypeOf?.(key);
+    if (dt) {
       return {
         key,
-        label: dayOffType.name,
-        char: dayOffType.shortName,
+        label: dt.name,
+        char: dt.shortName,
         pref,
-        color: DAY_OFF_WISH_COLOR,
+        shiftId: dt.present ? dt.id : undefined,
+        color: dt.present ? (SHIFT_FG[dt.id] || FALLBACK_COLOR) : DAY_OFF_WISH_COLOR,
       };
     }
     const name = isWorkWish(key) ? workWishName(key) : key;
