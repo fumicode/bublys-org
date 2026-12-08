@@ -6,7 +6,7 @@
  * ★ 毎フレーム書くのは泡 1 つにつき transform 1 行。React は木が変わったときだけ描き直す。
  * ★ 動きは列幅・行幅の比（Tracks）を補間する。落ち着いたら rAF は止まる。
  */
-import { type FC, type ReactNode, memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { type FC, type ReactNode, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   type Cell, type Mandara, type NaturalSize, type Placement, type Rect, type Tracks, type Viewpoint, type WindTarget,
   type ObjectAt, applyWind, aroundCellRect, bandPath, cellAtPoint, cellOf, cellRect, colOf, directionOfDigit, easeTracks, layOut, rowOf,
@@ -22,7 +22,7 @@ export type MandaraFieldProps = {
   mode: MandaraMode;
   skin?: MandaraSkin;
   /** 泡の中身。id と url が同じ間は描き直さない */
-  renderBubble: (id: string) => ReactNode;
+  renderBubble: (id: string, slots: BubbleSlots) => ReactNode;
   titleOf: (id: string) => string;
   /** 中身の自前の大きさ（グループは null）。`grow` は広い所で箱ごと広がる中身 */
   sizeOf: (id: string) => NaturalSize | null;
@@ -55,9 +55,45 @@ const rectOfEl = (el: Element): DOMRect | null => {
   return new DOMRect(l, t, Math.max(...rs.map((r) => r.right)) - l, Math.max(...rs.map((r) => r.bottom)) - t);
 };
 
-const Body = memo(function Body({ id, render }: { id: string; url: string; render: (id: string) => ReactNode }) {
-  return <>{render(id)}</>;
-}, (a, b) => a.id === b.id && a.url === b.url);
+/** 中身がヘッダー・フッターへ部品を差し込む先。器が用意しない所は null（中身はその場に描く） */
+export type BubbleSlots = { header: HTMLElement | null; footer: HTMLElement | null };
+
+type RenderBubble = (id: string, slots: BubbleSlots) => ReactNode;
+
+const Body = memo(function Body({ id, render, slots }: { id: string; url: string; render: RenderBubble; slots: BubbleSlots }) {
+  return <>{render(id, slots)}</>;
+}, (a, b) => a.id === b.id && a.url === b.url && a.slots === b.slots);
+
+/**
+ * 泡 1 つの器。
+ * - ヘッダー：箱のすぐ上の外。`[掴む印][題名][×]`。題名は中身が差し替えられる。掴めば動かせる
+ * - フッター：箱の下端。中身が差し込んだときだけ出る（中身と一緒に送られない）
+ */
+const BubbleChrome: FC<{
+  id: string; url: string; title: string; hasHeader: boolean; resizable: boolean; render: RenderBubble;
+}> = ({ id, url, title, hasHeader, resizable, render }) => {
+  const [header, setHeader] = useState<HTMLElement | null>(null);
+  const [footer, setFooter] = useState<HTMLElement | null>(null);
+  const slots = useMemo(() => ({ header, footer }), [header, footer]);
+  return (
+    <>
+      <div className="bl-mn-body">
+        <div className="bl-mn-content"><Body id={id} url={url} render={render} slots={slots} /></div>
+        <div className="bl-mn-footer" ref={setFooter} />
+      </div>
+      <div className="bl-mn-film" />
+      <div className="bl-mn-tag">{title}</div>
+      {hasHeader && (
+        <div className="bl-mn-header" title="掴んで動かす">
+          <span className="bl-mn-header-name">{title}</span>
+          <div className="bl-mn-header-slot" ref={setHeader} />
+          <button className="bl-mn-x" title="閉じる（子は残る。Shift で中身ごと。押したまま引くと針）">×</button>
+        </div>
+      )}
+      {resizable && <div className="bl-mn-size" title="引いて大きさを変える" />}
+    </>
+  );
+};
 
 type Press =
   | { kind: 'film'; id: string; sx: number; sy: number; gx: number; gy: number; moved: boolean }
@@ -79,6 +115,11 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
   const dropRef = useRef<HTMLDivElement | null>(null);
   const bandRef = useRef<SVGPathElement | null>(null);
   const bandOnRef = useRef<SVGPathElement | null>(null);
+  /** デバッグ用：親子の関係を重ねて見せる */
+  const debugRef = useRef<SVGSVGElement | null>(null);
+  const [debug, setDebug] = useState(false);
+  const debugOn = useRef(false);
+  debugOn.current = debug;
 
   /** 描画ループが持つ、React の外の状態 */
   const S = useRef({
@@ -132,6 +173,84 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       }
       return objectSeen.get(key) ?? null;
     };
+    /**
+     * デバッグ：木の形を絵で見せる（字は最小限）。
+     * - 包含：子を持つ泡は、その 9 マスの範囲を枠で囲み、中に 3×3 の線を薄く引く（枠が入れ子になる。色は深さ）
+     * - 親→子：親の箱の、子のいる側の辺から、子の箱へ曲線の矢印
+     * - マス：子の箱の左上に、座っているマスの番号を丸で。物のまわりに浮く泡は ◎、中心の物を点線で囲み、物から点線の矢印
+     */
+    const drawDebug = (m: Mandara, placements: ReadonlyMap<string, Placement>) => {
+      const svg = debugRef.current;
+      if (!svg) return;
+      if (!debugOn.current) { if (svg.innerHTML) svg.innerHTML = ''; return; }
+      const depth = (id: string) => m.ancestorsOf(id).length - 1;
+      const col = (id: string, a = 1) => `hsl(${(depth(id) * 72 + 200) % 360} 80% 45% / ${a})`;
+      /** 泡の箱（中身を持たない泡は、中の泡のまとまり） */
+      const boxOf = (id: string): Rect | null => {
+        const p = placements.get(id);
+        if (!p?.visible) return null;
+        const at = s.screen.get(id);
+        if (p.box) return { x: at?.x ?? p.box.x, y: at?.y ?? p.box.y, w: p.box.w, h: p.box.h };
+        return { x: p.xs[0], y: p.ys[0], w: p.xs[3] - p.xs[0], h: p.ys[3] - p.ys[0] };
+      };
+      /** 箱の辺の真ん中（向き：-1 左・上／0 真ん中／1 右・下） */
+      const side = (r: Rect, dx: number, dy: number) => ({
+        x: r.x + r.w / 2 + (dx * r.w) / 2, y: r.y + r.h / 2 + (dy * r.h) / 2,
+      });
+      let frames = '', arrows = '', marks = '';
+      // 包含：深い順に重ねると浅い枠が下になる。浅い順に描く
+      const parents = m.all().filter((b) => m.childrenOf(b.id).length > 0).sort((a, b) => depth(a.id) - depth(b.id));
+      for (const b of parents) {
+        const p = placements.get(b.id);
+        if (!p?.visible) continue;
+        const x0 = p.xs[0], x3 = p.xs[3], y0 = p.ys[0], y3 = p.ys[3];
+        if (x3 - x0 < 8 || y3 - y0 < 8) continue;
+        frames += `<rect x="${x0}" y="${y0}" width="${x3 - x0}" height="${y3 - y0}" rx="14" fill="${col(b.id, 0.05)}" stroke="${col(b.id, 0.9)}" stroke-width="2.5"/>`
+          + `<path d="M${p.xs[1]} ${y0}V${y3}M${p.xs[2]} ${y0}V${y3}M${x0} ${p.ys[1]}H${x3}M${x0} ${p.ys[2]}H${x3}" stroke="${col(b.id, 0.35)}" stroke-width="1" stroke-dasharray="3 5"/>`;
+      }
+      for (const b of m.all()) {
+        if (!b.parentId) continue;
+        const me = boxOf(b.id), parent = boxOf(b.parentId);
+        if (!me || !parent) continue;
+        const c = col(b.id);
+        const obj = b.center ? placements.get(b.parentId)?.objects?.get(b.center) : undefined;
+        if (obj) {
+          // 物のまわり：物を点線で囲み、物から泡へ点線の矢印
+          marks += `<rect x="${obj.x - 3}" y="${obj.y - 3}" width="${obj.w + 6}" height="${obj.h + 6}" rx="6" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="5 4"/>`;
+          // 物の真ん中から、泡の内側（物に向いた辺から少し入った所）へ。隣り合っていても短くならない
+          const a = { x: obj.x + obj.w / 2, y: obj.y + obj.h / 2 };
+          const z = { x: me.x + me.w * 0.3, y: me.y + Math.min(me.h * 0.3, 60) };
+          const d = `M${a.x} ${a.y}Q${a.x} ${z.y} ${z.x} ${z.y}`;
+          arrows += `<path d="${d}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".9"/>`
+            + `<path d="${d}" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="8 5" marker-end="url(#bl-mn-dbg-arrow)"/>`;
+        } else if (m.get(b.parentId).hasSelf) {
+          /**
+           * 泡のまわり：親の箱の内側（子のいる側へ寄った所）から、子の箱の内側へ（中身を持たない親は、枠だけで包含が見える）。
+           * 端を辺ではなく箱の内側に置くので、泡が隣り合っていても矢印は短くならない。
+           */
+          const dx = colOf(b.cell) - 1, dy = rowOf(b.cell) - 1;
+          const inset = 0.45;   // 箱の真ん中から辺までの、この割合の所に端を置く
+          const a = side(parent, dx * inset, dy * inset), z = side(me, -dx * inset, -dy * inset);
+          const len = Math.hypot(z.x - a.x, z.y - a.y) || 1;
+          const off = Math.max(28, len * 0.18);   // 少し弧を描かせる（重なった直線にならないよう）
+          const mx = (a.x + z.x) / 2 - ((z.y - a.y) / len) * off, my = (a.y + z.y) / 2 + ((z.x - a.x) / len) * off;
+          const d = `M${a.x} ${a.y}Q${mx} ${my} ${z.x} ${z.y}`;
+          arrows += `<path d="${d}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".9"/>`
+            + `<path d="${d}" fill="none" stroke="${c}" stroke-width="3" marker-end="url(#bl-mn-dbg-arrow)"/>`
+            + `<circle cx="${a.x}" cy="${a.y}" r="5" fill="${c}" stroke="#fff" stroke-width="2"/>`;
+        }
+        // マスの番号（物のまわりは ◎）
+        const label = obj ? '◎' : String(b.cell);
+        marks += `<circle cx="${me.x + 2}" cy="${me.y + 2}" r="11" fill="${c}"/>`
+          + `<text x="${me.x + 2}" y="${me.y + 6}" text-anchor="middle" fill="#fff">${label}</text>`;
+      }
+      const legend = `<g transform="translate(${s.rect.x + s.rect.w - 250},${s.rect.y + s.rect.h - 82})">`
+        + `<rect width="244" height="78" rx="8" fill="#fff" fill-opacity=".92" stroke="#999"/>`
+        + `<rect x="10" y="10" width="22" height="14" rx="4" fill="none" stroke="#555" stroke-width="2"/><text x="40" y="22" class="lg">枠＝含む（中に 3×3）</text>`
+        + `<path d="M10 42Q21 34 32 42" fill="none" stroke="#555" stroke-width="2" marker-end="url(#bl-mn-dbg-arrow)"/><text x="40" y="46" class="lg">矢印＝親 → 子</text>`
+        + `<circle cx="21" cy="64" r="8" fill="#555"/><text x="21" y="68" text-anchor="middle" fill="#fff">6</text><text x="40" y="69" class="lg">マス番号・◎＝物のそば（点線）</text></g>`;
+      svg.innerHTML = `<defs><marker id="bl-mn-dbg-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>${frames}${arrows}${marks}${legend}`;
+    };
     /** 描く。席替えの滑りを新しく始めたら true（もう 1 コマ要る） */
     const draw = (): boolean => {
       let started = false, resizing = false;
@@ -154,7 +273,9 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
         const p = placements.get(b.id);
         const g = groupEls.current.get(b.id);
         if (g) {
-          if (p?.visible && Math.min(p.region.w, p.region.h) > 30) { g.style.display = ''; put(g, p.region, 3); }
+          // 枠は中の泡のまとまりにぴったり（マス全体ではない）
+          const hugged = p ? { x: p.xs[0], y: p.ys[0], w: p.xs[3] - p.xs[0], h: p.ys[3] - p.ys[0] } : null;
+          if (p?.visible && hugged && Math.min(hugged.w, hugged.h) > 30) { g.style.display = ''; put(g, hugged, 3); }
           else g.style.display = 'none';
         }
         const el = els.current.get(b.id);
@@ -225,6 +346,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       }
       bandRef.current?.setAttribute('d', d);
       bandOnRef.current?.setAttribute('d', dOn);
+      drawDebug(m, placements);
       const cur = placements.get(v.currentId);
       const ring = ringRef.current;
       if (ring) {
@@ -247,7 +369,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       return started || (resizing && !s.still);
     };
     const tick = (t: number) => {
-      const k = still ? 1 : 1 - Math.exp(-Math.min(50, t - s.last) / 95);
+      // 落ち着くまでの時定数 190ms（速すぎると「ギュッと一瞬で動く」になって目が追えない）
+      const k = still ? 1 : 1 - Math.exp(-Math.min(50, t - s.last) / 190);
       s.last = t;
       let moving = false;
       const next = new Map<string, Tracks>();
@@ -279,6 +402,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
     S.current.targets = targetTracks(mandara, viewpoint, S.current.pan);
     kick.current();
   }, [mandara, viewpoint]);
+  // デバッグ表示を切り替えたら描き直す
+  useEffect(() => { kick.current(); }, [debug]);
   // 引いて決めた大きさが届いたら、引いている最中の覚えを外す
   useLayoutEffect(() => { S.current.sizing = null; kick.current(); }, [props.sizeOf]);
 
@@ -374,9 +499,10 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       if (target.closest('.bl-mn-size') && id && box) {
         press = { kind: 'size', id, sx: at.x, sy: at.y, w: box.cw, h: box.ch, scale: box.scale };
         e.preventDefault();
-      } else if ((target.closest('.bl-mn-x') || target.closest('.bl-mn-close')) && id) press = { kind: 'x', id, sx: at.x, sy: at.y };
+      } else if (target.closest('.bl-mn-x') && id) press = { kind: 'x', id, sx: at.x, sy: at.y };
       else if (md === 'needle') { press = { kind: 'needle', fromX: false, popped: new Set() }; prick(press, e.clientX, e.clientY); }
-      else if (target.closest('.bl-mn-film') && id) {
+      // 膜とヘッダーは同じもの：押せば膜を押した、引けば風
+      else if ((target.closest('.bl-mn-film') || target.closest('.bl-mn-header')) && id) {
         const sc = s.screen.get(id) ?? { x: at.x, y: at.y };
         press = { kind: 'film', id, sx: at.x, sy: at.y, gx: at.x - sc.x, gy: at.y - sc.y, moved: false };
       } else if (!id) press = { kind: 'bg' };
@@ -527,6 +653,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
         else { const { dx, dy } = directionOfDigit(d as Cell); P.current.onViewpoint(v.move(dx, dy)); }
         return;
       }
+      if (e.key === 'D' || e.key === 'd') { setDebug((d) => !d); e.preventDefault(); return; }
       if (e.key === 'Delete') {
         const c = m.at(v.currentId, v.cursor, v.center);
         if (c) { close(c.id, e.shiftKey); e.preventDefault(); }
@@ -604,6 +731,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
     >
       <style>{CSS}</style>
       <svg className="bl-mn-bands"><path ref={bandRef} /><path ref={bandOnRef} className="on" /></svg>
+      <svg className="bl-mn-debug" ref={debugRef} />
       {bubbles.map((b) => b.isGroup ? b.id === mandara.rootId ? null : (
         <div key={b.id} className="bl-mn-g" ref={setEl(groupEls.current, b.id)}>
           <span data-group={b.id}>{titleOf(b.id)}</span>
@@ -611,18 +739,13 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       ) : (
         <div
           key={b.id}
-          className="bl-mn-b"
+          className={`bl-mn-b${b.id !== mandara.rootId ? ' has-header' : ''}`}
           data-id={b.id}
           ref={setEl(els.current, b.id)}
           style={{ display: 'none' }}
         >
-          <div className="bl-mn-body"><Body id={b.id} url={b.url} render={renderBubble} /></div>
-          <div className="bl-mn-film">
-            {b.id !== mandara.rootId && <button className="bl-mn-x" title="閉じる（子は残る。Shift で中身ごと。押したまま引くと針）">×</button>}
-          </div>
-          <div className="bl-mn-tag">{titleOf(b.id)}</div>
-          {mandara.isFloating(b.id) && <button className="bl-mn-close" title="閉じる（子は残る。Shift で中身ごと）">×</button>}
-          {props.onResize && <div className="bl-mn-size" title="引いて大きさを変える" />}
+          <BubbleChrome id={b.id} url={b.url} title={titleOf(b.id)} hasHeader={b.id !== mandara.rootId}
+            render={renderBubble} resizable={!!props.onResize} />
         </div>
       ))}
       {OUTER.map((c) => (
@@ -642,6 +765,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
             <span className="bl-mn-mode">{modeLabel}</span>
             <button onClick={() => props.onMode(mode === 'wind' ? 'use' : 'wind')}>風</button>
             <button onClick={() => props.onMode(mode === 'needle' ? 'use' : 'needle')}>針</button>
+            <button className={debug ? 'on' : ''} title="親子の関係を見せる（D）" onClick={() => setDebug((d) => !d)}>構</button>
             {props.onSkin && <button onClick={() => props.onSkin?.(skin === 'bubble' ? 'mono' : 'bubble')}>皮</button>}
           </div>
           {/* 膜が開いている間はテンキーが効かないので、小窓も畳む（使っている中身に重ねない） */}

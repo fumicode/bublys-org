@@ -355,54 +355,65 @@ describe('配置：列幅・行幅の比', () => {
     return { m, list: list.id, map: map.id, a: a.id };
   };
 
-  it('マスは重ならず、領域をちょうど埋める。泡の箱は自分の中心のマスに収まる', () => {
+  const sizeOfAt = (m: Mandara) => (id: string) => (m.get(id).hasSelf ? { w: 300, h: 200 } : null);
+
+  it('入りきる間は、マスは中身が要る分だけ。余りはまとまりの外側に回り、まとまりは真ん中に寄る', () => {
     const { m } = setup();
-    const p = layOut(m, targetTracks(m, Viewpoint.at(m.rootId)), screen, sizeOf);
+    const small = (id: string) => (m.get(id).hasSelf ? { w: 200, h: 150 } : null);
+    const p = layOut(m, targetTracks(m, Viewpoint.at(m.rootId)), screen, small);
     const root = p.get(m.rootId)!;
-    expect(root.xs[0]).toBe(0); expect(root.xs[3]).toBe(1200);
-    expect(root.ys[0]).toBe(0); expect(root.ys[3]).toBe(800);
+    const used = root.xs[3] - root.xs[0];
+    expect(used).toBeLessThan(1200);
+    expect(root.xs[0] - 0).toBeCloseTo(1200 - root.xs[3]);      // 左右の余白が同じ
     for (const b of m.all()) {
       const q = p.get(b.id)!;
       if (!q.box) continue;
       const c = cellRect(q, 5);
+      expect(q.box.scale).toBe(1);                              // 原寸
       expect(q.box.x).toBeGreaterThanOrEqual(c.x - 1e-6);
       expect(q.box.x + q.box.w).toBeLessThanOrEqual(c.x + c.w + 1e-6);
-      expect(q.box.scale).toBeLessThanOrEqual(1.25);
     }
+    // 泡と泡は隣り合う：一覧（4）とホーム（5）のあいだは、余白 2 つぶんだけ
+    const list = p.get([...m.all()].find((b) => b.url === 'staff')!.id)!.box!;
+    expect(root.box!.x - (list.x + list.w)).toBeLessThanOrEqual(2 * 8 + 1e-6 + 216);   // 一覧の右には一覧の子（staff/a）のマス
   });
 
-  it('カーソルのマスが広がる。入った泡がいちばん広く、親と兄弟は消えずに縁に残る', () => {
+  it('入りきる間は、カーソルを動かしても開いても、ほかの泡の大きさは変わらない', () => {
     const { m, list, map } = setup();
-    const width = (v: Viewpoint, id: string) => layOut(m, targetTracks(m, v), screen, sizeOf).get(id)!.region.w;
+    const small = (mm: Mandara) => (id: string) => (mm.get(id).hasSelf ? { w: 200, h: 150 } : null);
+    const boxOf = (mm: Mandara, v: Viewpoint, id: string) => layOut(mm, targetTracks(mm, v), screen, small(mm)).get(id)!.box!;
+    const home = Viewpoint.at(m.rootId);
+    expect(boxOf(m, home.pointAt(4), map).w).toBeCloseTo(boxOf(m, home, map).w);
+    const opened = open(m, 'memo', m.rootId, { cell: 2 }).mandara;
+    expect(boxOf(opened, home, map).w).toBeCloseTo(boxOf(m, home, map).w);
+    expect(boxOf(opened, home, list).w).toBeCloseTo(boxOf(m, home, list).w);
+  });
+
+  it('入りきらないときだけ縮め合う：カーソルのマス・入った泡が広く、親と兄弟は消えずに縁に残る', () => {
+    const { m, list, map } = setup();
+    const big = sizeOfAt(m);
+    const narrow = { x: 0, y: 0, w: 700, h: 500 };
+    const width = (v: Viewpoint, id: string) => layOut(m, targetTracks(m, v), narrow, big).get(id)!.region.w;
     const home = Viewpoint.at(m.rootId);
     expect(width(home.pointAt(4), list)).toBeGreaterThan(width(home, list));
     const inside = Viewpoint.at(list);
     expect(width(inside, list)).toBeGreaterThan(width(home.pointAt(4), list));
-    const p = layOut(m, targetTracks(m, inside), screen, sizeOf);
+    const p = layOut(m, targetTracks(m, inside), narrow, big);
     expect(p.get(map)!.visible).toBe(true);
     expect(p.get(m.rootId)!.box).not.toBeNull();
   });
 
-  it('自分の中身のマスは中身が要る分より広がらず、余りは周りへ回る', () => {
-    const { m, list } = setup();
-    const p = layOut(m, targetTracks(m, Viewpoint.at(m.rootId)), screen, sizeOf);
-    const center = cellRect(p.get(m.rootId)!, 5);
-    expect(center.w).toBeLessThanOrEqual((300 * 1.25) / 0.92 + 24 + 1e-6);
-    expect(p.get(list)!.region.w).toBeGreaterThan(300);
-  });
-
-  it('余りは泡のいる列にだけ回る。空きマスは広がらない', () => {
+  it('空きマスは広がらない。今いる泡の空きマスは、落とし先として少しだけ取る', () => {
     const m = Mandara.create('home', resolve);
-    const p = layOut(m, targetTracks(m, Viewpoint.at(m.rootId)), screen, sizeOf);
+    const p = layOut(m, targetTracks(m, Viewpoint.at(m.rootId)), screen, sizeOfAt(m));
     const root = p.get(m.rootId)!;
-    expect(cellRect(root, 4).w).toBeLessThan(cellRect(root, 5).w / 4);
-    const box = root.box!;
-    expect(box.x + box.w / 2).toBeCloseTo(600);
+    expect(cellRect(root, 4).w).toBeLessThanOrEqual(40 + 1e-6);
+    expect(root.box!.x + root.box!.w / 2).toBeCloseTo(600);
   });
 
-  it('今いる泡は縮めない：入らなければ箱を切り、広がる中身は箱ごと広がる', () => {
-    const { m, list } = setup();
-    const big = (id: string) => (id === list ? { w: 2000, h: 1500 } : { w: 300, h: 300 });
+  it('今いる泡は縮めない：入らなければ箱を切り、広がる中身は余りを受け取って箱ごと広がる', () => {
+    const { m, list, map } = setup();
+    const big = (id: string) => (id === list ? { w: 2000, h: 1500 } : m.get(id).hasSelf ? { w: 300, h: 300 } : null);
     const v = Viewpoint.at(list);
     const shrunk = layOut(m, targetTracks(m, v), screen, big).get(list)!.box!;
     expect(shrunk.scale).toBeLessThan(1);                       // 誰が今いる泡か言わなければ、縮めて収める
@@ -410,17 +421,21 @@ describe('配置：列幅・行幅の比', () => {
     expect(kept.scale).toBe(1);
     expect(kept.cw).toBeLessThan(2000);
     expect(kept.w).toBeCloseTo(kept.cw);
-    const grow = (id: string) => (id === list ? { w: 300, h: 300, grow: true } : { w: 300, h: 300 });
-    const grown = layOut(m, targetTracks(m, v), screen, grow, list).get(list)!.box!;
+    const grow = (id: string) => (id === list ? { w: 300, h: 300, grow: true } : m.get(id).hasSelf ? { w: 200, h: 150 } : null);
+    const p = layOut(m, targetTracks(m, v), screen, grow, list);
+    const grown = p.get(list)!.box!;
     expect(grown.scale).toBe(1);
-    expect(grown.cw).toBeGreaterThan(600);
+    expect(grown.cw).toBeGreaterThan(300);                      // 余りを受け取った
+    expect(p.get(map)!.box!.w).toBeCloseTo(200);                // ほかの泡は原寸のまま
   });
 
-  it('寄りはマスの余りの中で箱を動かす', () => {
-    const { m, map } = setup();
-    const boxX = (mm: Mandara) => layOut(mm, targetTracks(mm, Viewpoint.at(mm.rootId)), screen, sizeOf).get(map)!.box!.x;
+  it('マスが中身より広いとき、泡はふだん親の側に寄り、寄りを決めればその余りの中で動く', () => {
+    const { m: m0, map } = setup();
+    const m = open(m0, 'memo', m0.rootId, { cell: 9 }).mandara;   // 地図（6）と同じ列に、幅の広いメモ
+    const wide = (id: string) => (m.get(id).url === 'memo' ? { w: 500, h: 150 } : m.get(id).hasSelf ? { w: 200, h: 150 } : null);
+    const boxX = (mm: Mandara) => layOut(mm, targetTracks(mm, Viewpoint.at(mm.rootId)), screen, wide).get(map)!.box!.x;
+    expect(boxX(m.lean(map, { x: -1, y: 0 }))).toBeCloseTo(boxX(m));   // 親（右の列の左側）へ寄っている
     expect(boxX(m.lean(map, { x: 1, y: 0 }))).toBeGreaterThan(boxX(m));
-    expect(boxX(m.lean(map, { x: -1, y: 0 }))).toBeLessThan(boxX(m));
   });
 
   it('動きは比の補間：途中の値は前後の間にあり、いずれ目標に着く', () => {

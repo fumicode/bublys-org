@@ -3,8 +3,13 @@ import type { Mandara } from './Mandara.js';
 import type { Viewpoint } from './Viewpoint.js';
 
 /**
- * 配置。魚眼は「列幅・行幅の比」だけで決まる。
- *   幅の比 = 土台の重み × (1 + (gain − 1) × 焦点からの近さ)
+ * 配置。
+ *
+ * > **マスは中身が要る分だけ取る。余りはマスに配らず、まとまりの外側に回す（まとまりは真ん中に寄る）。
+ * > 入りきらないときだけ、カーソルの比で縮め合う（魚眼）。**
+ *
+ * 入りきる間は、開いても閉じても他の泡の大きさは変わらず、泡と泡は隣り合う。
+ *   縮め合うときの比 = 土台の重み × (1 + (gain − 1) × 焦点からの近さ)
  * 動きはこの Tracks を補間する（画面上の矩形を直線で結ばない）。
  */
 export type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
@@ -25,10 +30,10 @@ export type Tracks = {
 };
 
 export const LAYOUT = {
-  /** 今いる泡：カーソルのマスの広がり */
-  currentGain: 2.2,
+  /** 今いる泡：カーソルのマスの広がり（入りきらないときだけ効く） */
+  currentGain: 1.6,
   /** 膜が開いているとき */
-  openGain: 5,
+  openGain: 2.5,
   /** 入った泡の先祖（近い順）。兄弟は縁に細く残る */
   ancestorGains: [14, 40, 200] as readonly number[],
   /** 膜が開いている間は、先祖をさらに細くする（使っている中身に場所を譲る） */
@@ -39,14 +44,20 @@ export const LAYOUT = {
   emptyWeight: 0.14,
   /** 自分の中身のマス */
   selfWeight: 1.5,
-  /** 中身の最大の縮尺 */
-  maxScale: 1.25,
-  /** マスに対して中身が占める割合の上限（残りが寄りの余地になる） */
-  fit: 0.92,
+  /** 中身の最大の縮尺（原寸より大きくはしない） */
+  maxScale: 1,
+  /** マスに対して中身が占める割合の上限 */
+  fit: 1,
+  /** 泡と泡のあいだ（マスの内側の余白。画面の px） */
+  gap: 8,
+  /** 今いる泡の空きマス（落とし先）の幅 */
+  slot: 40,
   /** これより小さい泡は描かない（px） */
   minDraw: 5,
   /** これより小さい縮尺の泡は、中身を描かず札だけ出す */
   liteScale: 0.22,
+  /** 泡のヘッダーの高さ（画面の px）。ヘッダーは箱のすぐ上の外にあり、泡の一部として場所を取る */
+  header: 28,
 } as const;
 
 /** 焦点からの近さ（0〜1）。滑らかに落ちる */
@@ -116,22 +127,34 @@ export function easeTracks(from: Tracks | undefined, to: Tracks, k: number): { t
 
 /**
  * 1 本の軸を 3 つに割る。
- * cap：自分の中身のマスは、中身が要る分より広げない。余りは周りのマスへ回す（周りが読めるようになる）。
+ * - 要る分の合計が入るなら、各マスは要る分だけ。余りは外側の余白（`greedy` のマスがあれば、そのマスが受け取る）。
+ *   まとまりは真ん中に寄る。`lean`（-1〜1）があれば、余白の中でそちらへ寄る（＝泡の寄り）
+ * - 入らなければ、重みの比で配る。要る分より多く配られたマスは要る分で止め、残りを配り直す
+ *   （重みは「要る分 × カーソルへの近さ」── 縮むときは皆が同じ割合で縮み、並び方が崩れない）
  */
-export function splitAxis(
-  origin: number, length: number, base: Triple, gain: number, focus: number, cap?: number | null,
+export function fitTracks(
+  origin: number, length: number, needs: Triple, weights: Triple, greedy: number | null = null, lean = 0,
 ): readonly [number, number, number, number] {
-  const w = [0, 1, 2].map((j) => base[j] * (1 + (gain - 1) * bump(j - focus)));
-  const sum = w[0] + w[1] + w[2] || 1;
-  const z = w.map((x) => (length * x) / sum);
-  // 余りを受け取れるのは、泡のいる列だけ（空きマスに回すと、空が広がるだけになる）
-  const takes = [base[0] >= 0.5 ? w[0] : 0, 0, base[2] >= 0.5 ? w[2] : 0];
-  const rest = takes[0] + takes[2];
-  if (cap && z[1] > cap && rest > 0) {
-    const extra = z[1] - cap;
-    z[1] = cap; z[0] += (extra * takes[0]) / rest; z[2] += (extra * takes[2]) / rest;
+  const total = needs[0] + needs[1] + needs[2];
+  const z = [0, 0, 0];
+  let start = origin;
+  if (total <= length) {
+    z[0] = needs[0]; z[1] = needs[1]; z[2] = needs[2];
+    if (greedy !== null) z[greedy] += length - total;
+    else start = origin + ((length - total) * (1 + lean)) / 2;
+  } else {
+    let free = [0, 1, 2].filter((j) => needs[j] > 0);
+    let rest = length;
+    for (;;) {
+      const sw = free.reduce((a, j) => a + weights[j], 0);
+      if (!free.length || sw <= 0) break;
+      const fixed = free.filter((j) => (rest * weights[j]) / sw >= needs[j]);
+      if (!fixed.length) { for (const j of free) z[j] = (rest * weights[j]) / sw; break; }
+      for (const j of fixed) { z[j] = needs[j]; rest -= needs[j]; }
+      free = free.filter((j) => !fixed.includes(j));
+    }
   }
-  return [origin, origin + z[0], origin + z[0] + z[1], origin + length];
+  return [start, start + z[0], start + z[0] + z[1], start + z[0] + z[1] + z[2]];
 }
 
 export type Placement = {
@@ -184,7 +207,6 @@ export const aroundCellAtPoint = (box: Rect, obj: Rect, x: number, y: number): C
   return cellOf(x < xs[1] ? 0 : x < xs[2] ? 1 : 2, y < ys[1] ? 0 : y < ys[2] ? 1 : 2);
 };
 
-const neededSpan = (natural: number) => (natural * LAYOUT.maxScale) / LAYOUT.fit + 24;
 
 /**
  * 木を根から割っていき、各泡の領域と箱を出す。sizeOf は中身の自前の大きさ。
@@ -214,19 +236,74 @@ export function layOut(
     out.set(id, hidden(region));
     for (const c of m.childrenOf(id)) hide(c.id, region);
   }
+  /**
+   * その泡が 3 本のマスそれぞれに要る分（原寸で並べたときの px）。自分の中身は真ん中のマス、
+   * 泡のまわりの子は、その子のまとまりが要る分。物のまわりに浮く泡は場所を取らない。
+   */
+  const needMemo = new Map<string, [number, number, number]>();
+  const trackNeeds = (id: string, axis: 'x' | 'y'): [number, number, number] => {
+    const key = `${axis}${id}`;
+    const hit = needMemo.get(key);
+    if (hit) return hit;
+    const b = m.get(id), n: [number, number, number] = [0, 0, 0];
+    const size = b.hasSelf ? sizeOf(id) : null;
+    if (size) {
+      n[1] = (axis === 'x' ? size.w : size.h + (b.parentId ? LAYOUT.header : 0)) + 2 * LAYOUT.gap;
+    }
+    for (const c of m.around(id, null)) {
+      const j = axis === 'x' ? colOf(c.cell) : rowOf(c.cell);
+      const cn = trackNeeds(c.id, axis);
+      n[j] = Math.max(n[j], cn[0] + cn[1] + cn[2]);
+    }
+    needMemo.set(key, n);
+    return n;
+  };
+  /** 舞台が「広がる中身」なら、舞台へ向かうマスが余りを受け取る（舞台のマスは自分の中身のマス） */
+  const stageGrows = !!stageId && !!sizeOf(stageId)?.grow;
+  const towardStage = new Map<string, { col: number; row: number }>();
+  if (stageId) {
+    towardStage.set(stageId, { col: 1, row: 1 });
+    const path = m.ancestorsOf(stageId);
+    for (let d = 1; d < path.length; d++) towardStage.set(path[d].id, { col: colOf(path[d - 1].cell), row: rowOf(path[d - 1].cell) });
+  }
+
   const lay = (id: string, region: Rect) => {
     const b = m.get(id), t = tracks.get(id);
     if (!t || region.w < LAYOUT.minDraw || region.h < LAYOUT.minDraw) { hide(id, region); return; }
     const size = b.hasSelf ? sizeOf(id) : null;
     const here = id === stageId;
-    const wide = here && !!size?.grow;                         // 広がる中身に「要る分」の上限は無い
-    const xs = splitAxis(region.x, region.w, t.cols, t.gain, t.fx, size && !wide ? neededSpan(size.w) : null);
-    const ys = splitAxis(region.y, region.h, t.rows, t.gain, t.fy, size && !wide ? neededSpan(size.h) : null);
+    /**
+     * 要る分は、土台の重みに合わせて伸び縮みさせる（土台は補間されるので、開いた子のマスは 0 から滑らかに要る分まで育つ）。
+     * 空きマスは落とし先として少しだけ取る（今いる泡だけ。土台がそこにだけ重みを置く）。
+     */
+    const eff = (needs: [number, number, number], base: Triple): Triple => {
+      const e = needs.map((n, j) => (n > 0 ? n * Math.min(1, base[j]) : Math.min(LAYOUT.slot, base[j] * 285)));
+      return [e[0], e[1], e[2]];
+    };
+    const weights = (needs: Triple, focus: number): Triple => {
+      const w = [0, 1, 2].map((j) => needs[j] * (1 + (t.gain - 1) * bump(j - focus)));
+      return [w[0], w[1], w[2]];
+    };
+    /**
+     * マスに余りがあれば、泡は親の側に寄る（親の右のマスなら左寄せ、上のマスなら下寄せ）── 泡同士を離さない。
+     * 人が寄りを決めていれば、それが勝つ。
+     */
+    const hug = (axis: 'x' | 'y'): number => {
+      const own = axis === 'x' ? b.lean.x : b.lean.y;
+      if (own !== 0 || !b.parentId || b.center !== null) return own;
+      const k = axis === 'x' ? colOf(b.cell) : rowOf(b.cell);
+      return k === 0 ? 1 : k === 2 ? -1 : 0;
+    };
+    const toward = stageGrows ? towardStage.get(id) : undefined;
+    const nx = eff(trackNeeds(id, 'x'), t.cols), ny = eff(trackNeeds(id, 'y'), t.rows);
+    const xs = fitTracks(region.x, region.w, nx, weights(nx, t.fx), toward ? toward.col : null, hug('x'));
+    const ys = fitTracks(region.y, region.h, ny, weights(ny, t.fy), toward ? toward.row : null, hug('y'));
     let box: Placement['box'] = null;
     if (size) {
-      // 自分の中身は中心のマスへ。寄りはマスの余りの中で効く
+      // 自分の中身は中心のマスへ。上端はヘッダーのぶん空ける。寄りはマスの余りの中で効く
       const cx = xs[1], cy = ys[1], cw = xs[2] - xs[1], ch = ys[2] - ys[1];
-      const pad = Math.min(10, 0.06 * Math.min(cw, ch)), aw = cw - 2 * pad, ah = ch - 2 * pad;
+      const head = b.parentId ? LAYOUT.header : 0;
+      const pad = Math.min(LAYOUT.gap, 0.06 * Math.min(cw, ch)), aw = cw - 2 * pad, ah = ch - 2 * pad - head;
       const fit = here ? LAYOUT.fitHere : LAYOUT.fit;
       const roomW = fit * aw, roomH = fit * ah;
       let scale = Math.max(0, Math.min(LAYOUT.maxScale, roomW / size.w, roomH / size.h));
@@ -239,7 +316,7 @@ export function layOut(
       if (Math.min(w, h) >= LAYOUT.minDraw) {
         box = {
           x: cx + cw / 2 - w / 2 + (b.lean.x * (aw - w)) / 2,
-          y: cy + ch / 2 - h / 2 + (b.lean.y * (ah - h)) / 2,
+          y: cy + pad + head + ah / 2 - h / 2 + (b.lean.y * (ah - h)) / 2,
           w, h, scale, cw: bw, ch: bh,
         };
       }
@@ -274,8 +351,10 @@ export function layOut(
       let r = out.get(c.id);
       if (!r?.visible) continue;
       const gap = 6 * box.scale;
+      /** 泡が取る場所（ヘッダーのぶん上へ伸ばす） */
+      const extent = (q: Rect) => ({ ...q, y: q.y - LAYOUT.header, h: q.h + LAYOUT.header });
       for (let tries = 0; tries < 8; tries++) {
-        const cur = r.region;
+        const cur = extent(r.region);
         const hit = seated.find((q) => cur.x < q.x + q.w && q.x < cur.x + cur.w && cur.y < q.y + q.h && q.y < cur.y + cur.h);
         if (!hit) break;
         const dy = hit.y + hit.h + gap - cur.y, dx = hit.x + hit.w + gap - cur.x;
@@ -284,7 +363,7 @@ export function layOut(
         else break;
         r = out.get(c.id) as Placement;
       }
-      seated.push(r.region);
+      seated.push(extent(r.region));
     }
   };
   /** 置いたあとの泡を、中身ごとずらす */
@@ -313,7 +392,8 @@ export function layOut(
     const anchor = (w: number, h: number) => {
       const col = colOf(b.cell), row = rowOf(b.cell);
       const x = col === 0 ? obj.x - gap - w : col === 1 ? obj.x : obj.x + obj.w + gap;
-      const y = row === 0 ? obj.y - gap - h : row === 1 ? obj.y : obj.y + obj.h + gap;
+      // ヘッダー（箱のすぐ上）も泡の一部なので、物の上下に座るときはヘッダーのぶんも空ける
+      const y = row === 0 ? obj.y - gap - h : row === 1 ? obj.y : obj.y + obj.h + gap + LAYOUT.header;
       return {
         x: Math.max(host.x + edge, Math.min(x, host.x + host.w - w - edge)),
         y: Math.max(host.y + edge, Math.min(y, host.y + host.h - h - edge)),

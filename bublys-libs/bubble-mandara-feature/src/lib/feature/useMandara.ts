@@ -40,8 +40,13 @@ export function useMandara(init: () => MandaraWorld, resolve: ResolveUrl) {
       const { mandara, viewpoint } = ref.current;
       const r = mandara.open(url, mandara.has(openerId) ? openerId : viewpoint.currentId, resolveRef.current, opt);
       if (!r) return null;
-      // 周りに開いた泡にはカーソルが載る。内に開いた泡はすぐ使える（入って膜が開く。親も開いたまま）
-      commit({ mandara: r.mandara, viewpoint: viewpoint.lookAt(r.mandara, r.id) });
+      /**
+       * 開いても、視点は動かない（膜も開いたまま）── 開いたものは、そばに出るだけ。
+       * 物のそばに浮く泡だけは、開いてすぐ使える（入って膜が開く。浮かせている泡も開いたまま）。
+       * 今いる泡が消えた（落として移した）ときは立て直す。
+       */
+      const next = r.mandara.isFloating(r.id) ? viewpoint.lookAt(r.mandara, r.id) : viewpoint.reconcile(mandara, r.mandara);
+      commit({ mandara: r.mandara, viewpoint: next });
       return r.id;
     },
     close: (id, withChildren) => {

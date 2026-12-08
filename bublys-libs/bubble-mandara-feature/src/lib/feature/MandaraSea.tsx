@@ -10,9 +10,9 @@
  */
 import { type CSSProperties, type FC, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type Cell, type OpenOptions, ROW_PREFIX, type ResolveUrl } from '@bublys-org/bubble-mandara';
-import { MandaraField, type MandaraSkin } from '@bublys-org/bubble-mandara-ui';
+import { type BubbleSlots, MandaraField, type MandaraSkin } from '@bublys-org/bubble-mandara-ui';
 import {
-  Bubble, BubbleBoxContext, type BubbleRoute, BubblesContext, CurrentBubbleContext, KeyboardFocusContext,
+  BubbleChromeContext, Bubble, BubbleBoxContext, type BubbleRoute, BubblesContext, CurrentBubbleContext, KeyboardFocusContext,
   createBubble, getDragDataTypeList, matchBubbleRoute, parseDragPayload,
 } from '@bublys-org/bubbles-ui';
 import { type BubbleSpaceApi, BubbleSpaceContext, LayoutRoutesProvider, useBubbleSpace } from '@bublys-org/bubble-layout-feature';
@@ -74,7 +74,9 @@ const LegacyBody: FC<{
   pressed: RefObject<Element | null>;
   /** v2 の海の口の既定値（曼荼羅が答えない問いは、これがそのまま答える） */
   space0: BubbleSpaceApi;
-}> = ({ id, url, route, api, fixed, onMeasured, shift, pressed, space0 }) => {
+  /** ヘッダー・フッターの差し込み先（中身の `BubbleHeader` / `BubbleFooter` がここへ描かれる） */
+  slots: BubbleSlots;
+}> = ({ id, url, route, api, fixed, onMeasured, shift, pressed, space0, slots }) => {
   const outerRef = useRef<HTMLDivElement | null>(null);
   /**
    * v2（bubble-layout）の口。一覧（`ListSpace`）と v2 の `ObjectView` はこれを見る。
@@ -131,22 +133,29 @@ const LegacyBody: FC<{
       const width = outer.offsetWidth, height = outer.offsetHeight;
       if (width > 0 && height > 0) setBox((p) => (p && p.width === width && p.height === height ? p : { width, height }));
       if (!fixed && inner.offsetWidth > 0 && inner.offsetHeight > 0) {
+        // 泡の大きさ ＝ 中身 ＋ 器の余白 ＋ フッター（余白は器が持つ。開け閉めで太さの変わる枠線は数えない）
+        const frame = outer.closest<HTMLElement>('.bl-mn-body');
+        const cs = frame ? getComputedStyle(frame) : null;
+        const padX = cs ? parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) : 0;
+        const padY = (cs ? parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) : 0) + (slots.footer?.offsetHeight ?? 0);
         onMeasured(id, {
-          w: Math.max(MEASURED_MIN.w, Math.min(MEASURED_MAX.w, Math.ceil(inner.offsetWidth))),
-          h: Math.max(MEASURED_MIN.h, Math.min(MEASURED_MAX.h, Math.ceil(inner.offsetHeight))),
+          w: Math.max(MEASURED_MIN.w, Math.min(MEASURED_MAX.w, Math.ceil(inner.offsetWidth + padX))),
+          h: Math.max(MEASURED_MIN.h, Math.min(MEASURED_MAX.h, Math.ceil(inner.offsetHeight + padY))),
         });
       }
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(outer); ro.observe(inner);
+    if (slots.footer) ro.observe(slots.footer);
     return () => ro.disconnect();
-  }, [id, fixed, onMeasured]);
+  }, [id, fixed, onMeasured, slots.footer]);
   const Legacy = route.Component as FC<{ bubble: never }>;
   return (
     <div ref={outerRef} style={{ width: '100%', height: '100%', overflow: 'auto' }}>
      <div ref={innerRef} style={fixed ? { width: '100%', height: '100%' } : { display: 'inline-block', minWidth: MEASURED_MIN.w, verticalAlign: 'top' }}>
       <BubbleSpaceContext.Provider value={space}>
+       <BubbleChromeContext.Provider value={slots}>
         <BubblesContext.Provider value={context as never}>
           <CurrentBubbleContext.Provider value={id}>
             <BubbleBoxContext.Provider value={fixed ? box : null}>
@@ -154,6 +163,7 @@ const LegacyBody: FC<{
             </BubbleBoxContext.Provider>
           </CurrentBubbleContext.Provider>
         </BubblesContext.Provider>
+       </BubbleChromeContext.Provider>
       </BubbleSpaceContext.Provider>
      </div>
     </div>
@@ -227,12 +237,12 @@ export const MandaraSea: FC<MandaraSeaProps> = ({
     return titleOf?.(b.url) ?? shortTitle(b.url);
   }, [mandara, match, titleOf]);
 
-  const renderBubble = useCallback((id: string) => {
+  const renderBubble = useCallback((id: string, slots: BubbleSlots) => {
     const b = mandara.find(id);
     const route = b && match(b.url);
     if (!b || !route) return null;
     const size = route.bubbleOptions?.defaultSize;
-    return <LegacyBody id={id} url={b.url} route={route} api={api} shift={shift} pressed={pressed} space0={space0} onMeasured={onMeasured} fixed={size ? { w: size.width, h: size.height } : null} />;
+    return <LegacyBody id={id} url={b.url} route={route} api={api} shift={shift} pressed={pressed} space0={space0} onMeasured={onMeasured} slots={slots} fixed={size ? { w: size.width, h: size.height } : null} />;
     // 中身は id と url が同じ間は描き直さない（MandaraField の Body）。木が変わっても作り直さなくてよい
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [match, api, mandara, space0, onMeasured]);

@@ -1,9 +1,11 @@
 'use client';
 
 import { FC, HTMLAttributes, Ref, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 import {
   ObjectView,
+  BubbleHeader,
+  BubbleFooter,
   useKeyBindings,
   BubblesContext,
   isSmallScreen,
@@ -921,10 +923,15 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   return (
     <StyledContainer ref={containerRef} className={foldPanels ? "is-narrow" : undefined}>
       <div className="e-header">
-        <h3>
-          {schedule.period.label}の勤務表{" "}
-          <span className="e-sub">{storeName}</span>
-        </h3>
+        {/* 題名はバブルのヘッダーへ（器がヘッダーを持たなければ、ここに描かれる）。操作は中身に置く */}
+        <BubbleHeader
+          title={
+            <>
+              {schedule.period.label}の勤務表{" "}
+              <span style={{ fontWeight: "normal", fontSize: "0.8em", color: "#777" }}>{storeName}</span>
+            </>
+          }
+        />
 
         {foldPanels && (
           <button
@@ -1136,9 +1143,9 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
         </div>
       )}
 
-      {/* 左下：世界線ビュー。ボタンから link bubble が伸びる（bubble-side で開く）。
-          表が長くても開いた瞬間に見えるよう、バブルの下端に貼り付ける（.e-footer の sticky） */}
-      <div className="e-footer">
+      {/* 世界線ビュー・キセキの木はバブルのフッターへ。表をどこまで送っても見えている */}
+      <BubbleFooter>
+        <StyledChrome className="e-footer">
           {worldLineUrl && (
               <ObjectView
                 type={SCHEDULE_WORLD_LINE_VIEW_TYPE}
@@ -1167,11 +1174,115 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
                 </span>
               </ObjectView>
           )}
-      </div>
+      </StyledChrome>
+      </BubbleFooter>
 
     </StyledContainer>
   );
 };
+
+/**
+ * ヘッダー・フッターに出す部品の見た目。バブルのヘッダー・フッターへ portal で描かれると
+ * StyledContainer の外に出るので、部品は StyledChrome で包んで同じ見た目を持ち込む。
+ */
+const chromeCss = css`
+  .e-sub {
+    font-weight: normal;
+    font-size: 0.85em;
+    color: #777;
+  }
+
+  /* 見出しの右の操作（シフト希望・Excel） */
+  .e-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* 右上：確定する＋振り返り展開口 */
+  .e-confirm-area {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto; /* ヘッダの右端へ寄せる */
+  }
+
+  .e-review-opener {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #2e7d32;
+    border-radius: 6px;
+    background: #e8f5e9;
+    color: #2e7d32;
+    font-size: 0.8em;
+    font-weight: 600;
+    padding: 4px 10px;
+    cursor: pointer;
+    transition: background 0.1s, border-color 0.1s;
+
+    &:hover {
+      background: #c8e6c9;
+      border-color: #388e3c;
+    }
+  }
+
+  /* 確定する（いま見ている版をこの月の確定版にする） */
+  .e-confirm {
+    border: 1px solid #2e7d32;
+    border-radius: 6px;
+    background: #fff;
+    color: #2e7d32;
+    font-size: 0.8em;
+    font-weight: 600;
+    padding: 4px 10px;
+    cursor: pointer;
+    transition: background 0.1s, border-color 0.1s;
+
+    &:hover {
+      background: #e8f5e9;
+      border-color: #388e3c;
+    }
+  }
+
+  /* ヘッダ・フッタ共通のリンク風ボタン */
+  .e-link {
+    /* 「すでに在るものを開く」ボタンは ObjectView の中の <span> になった。
+       <button> と同じ見え方にするため、行揃えを明示する */
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #cfd8dc;
+    border-radius: 6px;
+    background: #fff;
+    color: #37474f;
+    font-size: 0.8em;
+    padding: 4px 10px;
+    cursor: pointer;
+    transition: background 0.1s, border-color 0.1s;
+
+    &:hover {
+      background: #eceff1;
+      border-color: #90a4ae;
+    }
+
+    &.is-active {
+      background: #e8eaf6;
+      border-color: #3949ab;
+      color: #3949ab;
+      font-weight: bold;
+    }
+  }
+`;
+
+const StyledChrome = styled.span<HTMLAttributes<HTMLSpanElement>>`
+  display: contents;
+  ${chromeCss}
+
+  &.e-footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+`;
 
 const StyledContainer = styled.div<HTMLAttributes<HTMLDivElement> & { ref?: Ref<HTMLDivElement> }>`
   /* 狭い表示で、表の上の段を開け閉めするボタン */
@@ -1201,11 +1312,6 @@ const StyledContainer = styled.div<HTMLAttributes<HTMLDivElement> & { ref?: Ref<
 
     h3 {
       margin: 0;
-    }
-    .e-sub {
-      font-weight: normal;
-      font-size: 0.8em;
-      color: #777;
     }
     /* 見出しの右の操作（引き継ぎ欄など）。見出しと1行に収めて縦を抑える */
     .e-actions {
@@ -1431,78 +1537,7 @@ const StyledContainer = styled.div<HTMLAttributes<HTMLDivElement> & { ref?: Ref<
     box-shadow: 0 -6px 8px -6px rgba(0, 0, 0, 0.15);
   }
 
-  /* 右上：確定する＋振り返り展開口 */
-  .e-confirm-area {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-left: auto; /* ヘッダの右端へ寄せる */
-  }
-
-  .e-review-opener {
-    display: inline-flex;
-    align-items: center;
-    border: 1px solid #2e7d32;
-    border-radius: 6px;
-    background: #e8f5e9;
-    color: #2e7d32;
-    font-size: 0.8em;
-    font-weight: 600;
-    padding: 4px 10px;
-    cursor: pointer;
-    transition: background 0.1s, border-color 0.1s;
-
-    &:hover {
-      background: #c8e6c9;
-      border-color: #388e3c;
-    }
-  }
-
-  /* 確定する（いま見ている版をこの月の確定版にする） */
-  .e-confirm {
-    border: 1px solid #2e7d32;
-    border-radius: 6px;
-    background: #fff;
-    color: #2e7d32;
-    font-size: 0.8em;
-    font-weight: 600;
-    padding: 4px 10px;
-    cursor: pointer;
-    transition: background 0.1s, border-color 0.1s;
-
-    &:hover {
-      background: #e8f5e9;
-      border-color: #388e3c;
-    }
-  }
-
-  /* ヘッダ・フッタ共通のリンク風ボタン */
-  .e-link {
-    /* 「すでに在るものを開く」ボタンは ObjectView の中の <span> になった。
-       <button> と同じ見え方にするため、行揃えを明示する */
-    display: inline-flex;
-    align-items: center;
-    border: 1px solid #cfd8dc;
-    border-radius: 6px;
-    background: #fff;
-    color: #37474f;
-    font-size: 0.8em;
-    padding: 4px 10px;
-    cursor: pointer;
-    transition: background 0.1s, border-color 0.1s;
-
-    &:hover {
-      background: #eceff1;
-      border-color: #90a4ae;
-    }
-
-    &.is-active {
-      background: #e8eaf6;
-      border-color: #3949ab;
-      color: #3949ab;
-      font-weight: bold;
-    }
-  }
+  ${chromeCss}
 `;
 
 /**
