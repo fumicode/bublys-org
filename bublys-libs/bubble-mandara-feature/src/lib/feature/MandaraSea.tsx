@@ -20,7 +20,11 @@ import { bridgeRoutes } from '@bublys-org/bubble-space-shell';
 import { type MandaraApi, seedMandara, useMandara } from './useMandara.js';
 import { MandaraWorldLine, type MandaraWorldLineOptions } from './MandaraWorldLine.js';
 
-export type MandaraSeed = string | { url: string; cell: Cell };
+/**
+ * はじめから開いておく泡。マスを指せば、そこが前例になる。
+ * `from` に開いた元の url を言えば、その泡のまわりのマスに開く（先に並べた種の中から探す）
+ */
+export type MandaraSeed = string | { url: string; cell: Cell; from?: string };
 
 export type MandaraSeaProps = {
   routes: readonly BubbleRoute[];

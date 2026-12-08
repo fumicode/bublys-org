@@ -51,7 +51,7 @@ type ScheduleConstraintsBarProps = {
   /** 責任者アイコンの単クリック: その関係者を選択（フォーカス/解決モード）。 */
   onSelectRule?: (staffIds: string[]) => void;
   /** 現在フォーカス中（選択中）のスタッフID。ルールの関係者が全員含まれればそのアイコンを強調する。 */
-  selectedStaffIds?: Set<string>;
+  selectedStaffIds?: ReadonlySet<string>;
   /**
    * 制約1つぶんのバブル URL を作る。渡すとどのアイコンもダブルクリックで開く。
    *

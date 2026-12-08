@@ -20,6 +20,8 @@ export * from "./WorkingStaffPanel.js";
 export * from "./createSchedule.js";
 export * from "./ScheduleCollection.js";
 export * from "./ScheduleGrid.js";
+export * from "./SchedulePanels.js";
+export * from "./scheduleWorkbench.js";
 export * from "./ScheduleDayDetail.js";
 export * from "./ScheduleReservationInfoDetail.js";
 export * from "./ExtractedSchedule.js";

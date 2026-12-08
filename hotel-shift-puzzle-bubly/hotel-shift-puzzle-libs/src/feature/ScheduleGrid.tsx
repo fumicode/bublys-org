@@ -21,15 +21,9 @@ import {
   ConfirmedSchedule,
   DutyTypeSet,
   type SchedulePeriod,
-  fulfillWishesStep,
-  makeSatisfyLeaderRulesStep,
-  makeResolveAmbiguousLeaderSlotsStep,
-  makeMinDayOffStep,
   WorkingDay,
   dayOffReasonOf as readDayOffReason,
   dayOffReasonText,
-  AUTO_SHIFT_STEPS,
-  type AutoShiftStep,
   type ScheduleRepair,
   type ShiftCell,
 } from "@bublys-org/hotel-shift-puzzle-model";
@@ -40,7 +34,6 @@ import { useIsNarrow } from "../ui/useIsNarrow.js";
 import type { CellChange, CellSelection } from "../ui/schedule-grid/types.js";
 import {
   ScheduleConstraintsBar,
-  shiftColorOfNames,
 } from "../ui/ScheduleConstraintsBar.js";
 import { ShiftCommandsBar } from "../ui/ShiftCommandsBar.js";
 import { InheritanceView } from "../ui/InheritanceView.js";
@@ -49,14 +42,11 @@ import {
   useObjects,
   useObject,
   useObjectRepo,
-  useIsAbsent,
 } from "../objects/repository.js";
-import { runCandidateBranches, growScope, localScopeId } from "../objects/commit.js";
 import {
   autoShiftLimitsOf,
   dayOffStyleResolver,
   decodeWishForStaff,
-  runAutoShiftStep,
 } from "./autoShift.js";
 import { suggestNextUndecided } from "./shiftSuggestion/index.js";
 import {
@@ -64,8 +54,7 @@ import {
   orderForcedCells,
   nextForcedCellAfter,
 } from "./candidates/index.js";
-import { scheduleConstraintsOf, DAY_OFF_CANDIDATE_COUNT } from "./scheduleConstraints.js";
-import { prioritizeStaffByStars } from "./starPriority.js";
+import { scheduleConstraintsOf } from "./scheduleConstraints.js";
 import { buildReview } from "./buildReview.js";
 import { useStore } from "./useStore.js";
 import { wishesOfPeriod } from "./shiftWishMonths.js";
@@ -83,11 +72,12 @@ import { useScheduleHistory } from "./useScheduleHistory.js";
 import { scheduleUndoBindings } from "./scheduleWorldLineKeys.js";
 import { useCellClipboard } from "./cellClipboard/useCellClipboard.js";
 import { useWorkingStaff } from "./workingStaff.js";
+import { useScheduleMessage, useScheduleSelection } from "./scheduleWorkbench.js";
+import { useSchedulePanels } from "./useSchedulePanels.js";
 import {
   recordSetCell,
   recordSetCells,
   recordScheduleMutation,
-  recordConstraintEdit,
 } from "./recordScheduleEdit.js";
 import {
   WORKSHIFT_SET_TYPE,
@@ -104,6 +94,8 @@ import {
   SCHEDULE_WORLD_LINE_VIEW_TYPE,
   SCHEDULE_WORLD_LINE_TREE_VIEW_TYPE,
   SHIFT_EXCEL_VIEW_TYPE,
+  SCHEDULE_CONSTRAINTS_VIEW_TYPE,
+  SHIFT_COMMANDS_VIEW_TYPE,
 } from "../ui/viewObjectTypes.js";
 import { ScheduleWorld } from "./ScheduleWorld.js";
 
@@ -143,6 +135,13 @@ type ScheduleGridProps = {
   /** Excel入出力バブルの URL。渡すとフッターに Excel ボタンを出す。 */
   shiftExcelUrl?: string;
   /**
+   * 制約・シフトコマンドの泡の URL。両方渡すと、2 枚は表の上の段に置かず、勤務表のまわりの
+   * 別の泡として開く（曼荼羅UI。勤務表の泡の中身はシフト表だけにする）。上の段には開く口だけ出す。
+   * 渡さなければ、これまでどおり表の上の段に並べる（旧UI）
+   */
+  constraintsUrl?: string;
+  commandsUrl?: string;
+  /**
    * 制約1つぶんのバブル URL を作る。上部ルール行の全アイコンがこれで開く。
    * URL スキームは app 層の関心事なので、種類とキーだけ渡して作ってもらう。
    */
@@ -173,10 +172,6 @@ type ScheduleGridProps = {
   precedingReviewUrl?: (scheduleId: string) => string;
 };
 
-/** 新しい責任者ルールの一意キーを生成する。 */
-const newLeaderRuleKey = (): string =>
-  globalThis.crypto?.randomUUID?.() ?? `leader-${Date.now()}`;
-
 /**
  * 勤務表グリッド。セル編集・自動ステップ等は recordScheduleEdit 経由で
  * この勤務表の世界線に記録する。
@@ -194,6 +189,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   staffBubbleUrl,
   reservationInfoUrl,
   shiftExcelUrl,
+  constraintsUrl,
+  commandsUrl,
   onOpenRule,
   createCandidatesWorker,
   reviewUrl,
@@ -206,7 +203,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   // セルを打っている途中はグリッドが data-text-editing を付けるので奪わない（打ち込みの取り消しになる）
   useKeyBindings(scheduleUndoBindings(scope));
   const apex = scope.graph.getApex();
-  const [autoMessage, setAutoMessage] = useState<string | null>(null);
+  // メッセージ欄はシフトコマンドと分け合う（勤務表の作業台）
+  const [, setAutoMessage] = useScheduleMessage(scheduleId);
 
   // ★ 狭い表示（スマホなど）では表が主役。
   //   - 表の上の段（シフト希望・参照レポート・制約・シフトコマンド）は1行に畳み、押したときだけ
@@ -218,6 +216,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   const foldPanels = narrow || (!!pageSize && isSmallScreen(pageSize));
   const [panelsOpen, setPanelsOpen] = useState(false);
   const showPanels = !foldPanels || panelsOpen;
+  // 制約・シフトコマンドを別の泡に出すか（出すなら上の段には開く口だけ）
+  const panelsApart = !!constraintsUrl && !!commandsUrl;
   // キーボードのカーソル（スタッフ行のセル or 必要人数のセル。カーソルは1つ）
   const [cellSelection, setCellSelection] = useState<CellSelection | null>(null);
   // 勤務表の行＝この勤務表で働く人たち（勤務スタッフ群）。世界に居るスタッフ全員ではない。
@@ -248,7 +248,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   const [deptFilter, setDeptFilter] = useState<string>(""); // "" = 全部署
 
   // ----- 抽出のためのスタッフ選択状態 -----
-  const [selectedStaffIds, setSelectedStaffIds] = useState<Set<string>>(new Set());
+  // ----- 選んだスタッフ（制約・シフトコマンドの泡と分け合う。勤務表の作業台） -----
+  const { selectedStaffIds, setSelectedStaffIds } = useScheduleSelection(scheduleId);
   const toggleStaffSelected = (staffId: string) =>
     setSelectedStaffIds((prev) => {
       const next = new Set(prev);
@@ -256,11 +257,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
       else next.add(staffId);
       return next;
     });
-  // 選択中スタッフID（勤務表の並び順を保つ。URL/抽出の引数を安定させる）
-  const selectedIds = useMemo(
-    () => staffList.filter((s) => selectedStaffIds.has(s.id)).map((s) => s.id),
-    [staffList, selectedStaffIds]
-  );
+  // 制約とシフトコマンドの 2 枚。表の上の段に置くときも、別の泡に置くときも同じものを動かす
+  const panels = useSchedulePanels({ scheduleId, bubbleUrlOf, onOpenRule, onOpenWorldLine });
 
   // 重複なしの部署一覧（未設定を除く）
   const departments = useMemo(() => {
@@ -319,42 +317,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   // 自動シフトを呼ぶところは必ずこれを丸ごと渡す（個別に書くと渡し忘れる）。
   // 守る制約（連勤・遅番明け…）は allConstraints で渡す。
   const limits = useMemo(() => autoShiftLimitsOf(constraints), [constraints]);
-  const { minDayOff, maxDayOffPerDay: maxPerDay } = limits;
-
-  // 責任者バッジのクリック: そのルールの担当者を選択に足す（全員入っていれば外す＝トグル）。
-  const selectRuleStaff = (ids: string[]) =>
-    setSelectedStaffIds((prev) => {
-      const next = new Set(prev);
-      const allIn = ids.length > 0 && ids.every((id) => next.has(id));
-      if (allIn) ids.forEach((id) => next.delete(id));
-      else ids.forEach((id) => next.add(id));
-      return next;
-    });
-
-  // 自動シフトの操作対象（subset）: 選択があればその人たち、無ければ全員。並び順は勤務表順を保つ。
-  const subsetStaff = useMemo(
-    () =>
-      selectedStaffIds.size > 0
-        ? staffList.filter((s) => selectedStaffIds.has(s.id))
-        : staffList,
-    [staffList, selectedStaffIds]
-  );
-
-  // 操作対象に関係する責任者ルール（メンバー全員が subset に含まれるものだけ）。
-  // 選択が空＝全員のときは、担当者のいるルールすべてが対象になる。＝解決案生成が解く制約。
-  const relevantRules = useMemo(() => {
-    const idSet = new Set(subsetStaff.map((s) => s.id));
-    return leaderRules.filter(
-      (r) => r.leaderStaffIds.length > 0 && r.leaderStaffIds.every((id) => idSet.has(id))
-    );
-  }, [leaderRules, subsetStaff]);
-
-  // 解決案ボタンのラベルには「いま解こうとしている制約の名前」を入れる（例:「早責」解決案生成）。
-  // 何案つくるか・世界線に書くことは説明（tooltip）に回し、ボタンは目的だけを短く言う。
-  const candidateLabel = useMemo(() => {
-    const names = relevantRules.map((r) => r.label);
-    return names.length > 0 ? `「${names.join("・")}」解決案生成` : "解決案生成";
-  }, [relevantRules]);
+  const { minDayOff } = limits;
 
   // 責任者ルールを人が読める形で描く用。名前は絞り込み前の全スタッフから引く
   // （部署フィルタで責任者が消えても名前を解決できるように）。
@@ -385,31 +348,6 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     [workShifts, constraints, wishByStaff, staffGroup, dutyTypes]
   );
 
-  /**
-   * 「制約が本当に無い」か。**読んだのと同じスコープ**を見る。
-   * ここで別のスコープ（グローバル台帳）を見ると、過去のノードへ時間移動したときに
-   * 「読み込み中です」が永久に解けず、そのノードからは二度と編集できなくなる。
-   */
-  const constraintsAbsent = useIsAbsent(CONSTRAINT_SET_TYPE, scheduleId);
-
-  /**
-   * 制約を編集するときの起点を返す。まだ作られていないときだけ空の制約から始める。
-   *
-   * `constraints ?? new ConstraintSet(...)` と書いてはいけない。値が読めないのには
-   * 「本当に無い」と「メモリ上の CAS から追い出された」の2つの理由があり、後者で空から
-   * 始めると責任者ルールや上限を丸ごと消して保存してしまう。
-   * 存在の判定は参照で行い、読み込み待ちのあいだは編集させない。
-   */
-  const constraintsBase = (): ConstraintSet | undefined => {
-    if (constraints) return constraints;
-    if (!scheduleId) return undefined;
-    if (!constraintsAbsent) {
-      setAutoMessage("制約を読み込み中です。少し待ってからもう一度お試しください。");
-      return undefined;
-    }
-    return ConstraintSet.empty(scheduleId);
-  };
-
   // 前月の確定版を取り込む：確定版から引き継ぐもの（月末の勤務と★）を写し取り、勤務表に焼き付ける。
   // 確定版が読めなければ取り込まない（いまの引き継ぎのまま）。
   const handleImportInheritance = async () => {
@@ -437,24 +375,6 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
       setImportingInheritance(false);
     }
   };
-  // 責任者ルールを後から追加する。新しいルール（担当勤務帯は先頭の勤務帯・候補者は空）を
-  // 制約集約に足して保存し、その場で編集バブルを開く。人の集合と時間帯はそこで編集する。
-  const handleAddRule = () => {
-    if (!scheduleId) return;
-    const key = newLeaderRuleKey();
-    const base = constraintsBase();
-    if (!base) return;
-    const next = base.addRule({
-      key,
-      label: "新責任者",
-      shiftName: workShifts[0]?.name ?? "",
-      leaderStaffIds: [],
-      minCount: 1,
-    });
-    recordConstraintEdit(store, { schedule, nextConstraints: next });
-    onOpenRule?.(key);
-  };
-
   const violations = useMemo(
     () => (schedule ? schedule.checkConstraints(allConstraints) : []),
     [schedule, allConstraints]
@@ -593,9 +513,6 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     }
   }, [schedule, cellSelection, staffList]);
 
-  // 責任者アイコンの流れを「担当勤務帯の色」で塗るための解決関数（勤務帯名 → id → 色）。
-  const shiftColorOf = useMemo(() => shiftColorOfNames(workShifts), [workShifts]);
-
   // セルのコピー・カット・貼り付け（#166）。貼れなかった分はメッセージ欄で知らせる
   const clipboard = useCellClipboard({
     store,
@@ -642,109 +559,6 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   // 詰みの解消案を勤務表に書き込む。人が選んで押した手なので、通常のセル編集と同じ扱い。
   const handleApplyRepair = (repair: ScheduleRepair) => {
     handleChangeCell(repair.staffId, repair.day, repair.to);
-  };
-
-  // 自動シフト：操作対象（subset＝選択 or 全員）だけを staffList として渡す → ステップが subset 限定になる。
-  // 前月の確定版から引き継いだ★が高い人を先に処理する（休みの取得優先権に効く。詳しくは starPriority.ts）。
-  // 並び順が効くステップ（grantsDayOffInStaffOrder）を実行したときだけ、優先したことを伝える。
-  const handleRunStep = (step: AutoShiftStep) => {
-    const { staffList: prioritizedStaff, note: priorityNote } = prioritizeStaffByStars(
-      subsetStaff,
-      priorityStars
-    );
-    const result = runAutoShiftStep(step, {
-      schedule,
-      staffList: prioritizedStaff,
-      workShifts,
-      wishByStaff,
-      staffGroup,
-      // 置くたびに勤務表の制約（連勤・遅番明け・希望…）に新しい違反が出ないかを見る
-      constraints: allConstraints,
-      // 「必要人数を埋める」は先に各自の休み（月◯日／1日◯人まで）を確保してから埋める
-      ...limits,
-    });
-    recordScheduleMutation(store, { schedule, transform: () => result.schedule });
-    const note = step.grantsDayOffInStaffOrder ? priorityNote : null;
-    setAutoMessage([`${step.label}: ${result.message}`, note].filter(Boolean).join("\n"));
-  };
-
-  // 完成案の複数生成：世界線比較ツール。生成後は世界線ビューへ誘導する。
-  const handleGenerateCandidates = () => {
-    if (!scheduleId) return;
-    // 前月の確定版から引き継いだ★が高い人を先に処理する（handleRunStep と同じ優先度づけ）。
-    const { staffList: prioritizedStaff, note: priorityNote } = prioritizeStaffByStars(
-      subsetStaff,
-      priorityStars
-    );
-    const scopeId = localScopeId(SCHEDULE_TYPE, scheduleId);
-    const STEP_COUNT = 4;
-
-    const makeOnPlace = (commandGroupId: string, stepIndex: number, stepLabel: string) => {
-      let first = true;
-      return (sched: MonthlyStaffSchedule) => {
-        growScope(store, scopeId, { save: [{ type: SCHEDULE_TYPE, obj: sched }] }, {
-          commandGroupId,
-          commandStepIndex: stepIndex,
-          commandStepCount: STEP_COUNT,
-          ...(first ? { intentLabel: stepLabel } : {}),
-        });
-        first = false;
-      };
-    };
-
-    const commonParams = {
-      staffList: prioritizedStaff,
-      workShifts,
-      wishByStaff,
-      staffGroup,
-      constraints: allConstraints,
-      ...limits,
-    };
-
-    runCandidateBranches(
-      store,
-      scopeId,
-      SCHEDULE_TYPE,
-      schedule,
-      DAY_OFF_CANDIDATE_COUNT,
-      (phase, commandGroupId) => {
-        let s = schedule;
-
-        s = runAutoShiftStep(fulfillWishesStep, {
-          ...commonParams, schedule: s, onPlace: makeOnPlace(commandGroupId, 0, fulfillWishesStep.label),
-        }).schedule;
-
-        const satisfyStep = makeSatisfyLeaderRulesStep(relevantRules, leaderRules);
-        const leaderFill = runAutoShiftStep(satisfyStep, {
-          ...commonParams, schedule: s, onPlace: makeOnPlace(commandGroupId, 1, satisfyStep.label),
-        });
-        s = leaderFill.schedule;
-
-        const dayOffStep = makeMinDayOffStep(minDayOff, { maxPerDay, phase });
-        s = runAutoShiftStep(dayOffStep, {
-          ...commonParams, schedule: s, onPlace: makeOnPlace(commandGroupId, 2, dayOffStep.label),
-        }).schedule;
-
-        const resolveStep = makeResolveAmbiguousLeaderSlotsStep(
-          leaderFill.ambiguousLeaderSlots ?? [], { phase }
-        );
-        s = runAutoShiftStep(resolveStep, {
-          ...commonParams, schedule: s, onPlace: makeOnPlace(commandGroupId, 3, resolveStep.label),
-        }).schedule;
-
-        return `案${phase + 1}`;
-      }
-    );
-    // 完成案は「月◯日休む」まで入れるので、並び順が休みの優先に効いている
-    setAutoMessage(
-      [
-        `世界線に比較用の完成案を${DAY_OFF_CANDIDATE_COUNT}つ置きました。世界線ビューで枝を切り替えて見比べてください。`,
-        priorityNote,
-      ]
-        .filter(Boolean)
-        .join("\n")
-    );
-    onOpenWorldLine?.();
   };
 
   // 必要スタッフ数の編集（その日・全日）。範囲選択でまとめて入れた分も1ノードに（#157）
@@ -955,6 +769,32 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
         {/* 見出し行には、スタッフ列の見え方ではなく勤務表（この月）そのものに紐づくものを置く */}
         {showPanels && (
         <div className="e-actions e-actions-left">
+          {/* 制約・シフトコマンドは勤務表のまわりの泡。ダブルクリックで開く（開いていればそこへ） */}
+          {panelsApart && (
+            <>
+              <ObjectView
+                type={SCHEDULE_CONSTRAINTS_VIEW_TYPE}
+                url={constraintsUrl}
+                label={`${schedule.period.label}の制約`}
+                openingPosition="bubble-side-top"
+              >
+                <span className="e-link" title="ダブルクリックで制約を開く">
+                  制約
+                </span>
+              </ObjectView>
+              <ObjectView
+                type={SHIFT_COMMANDS_VIEW_TYPE}
+                url={commandsUrl}
+                label={`${schedule.period.label}のシフトコマンド`}
+                openingPosition="bubble-side-top"
+              >
+                <span className="e-link" title="ダブルクリックでシフトコマンドを開く">
+                  シフトコマンド
+                </span>
+              </ObjectView>
+            </>
+          )}
+
           {/* この期のシフト希望（回収状況）。押す前から在るものなのでダブルクリックで開く。 */}
           {shiftWishesUrl && (
             <ObjectView
@@ -1027,31 +867,10 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
 
       {/* 左: 適用中の制約を動的アイコンで描く（稼働日ごと↕ / 人ごと↔ / 全体）
           右: それを満たすためのシフトコマンド（制約を見ながら打てるように隣へ置く） */}
-      {showPanels && (
+      {showPanels && !panelsApart && (
       <div className="e-rules-strip">
-        <ScheduleConstraintsBar
-          constraintSet={barConstraintSet}
-          nameOf={nameOf}
-          shiftColorOf={shiftColorOf}
-          onSelectRule={selectRuleStaff}
-          selectedStaffIds={selectedStaffIds}
-          bubbleUrlOf={bubbleUrlOf}
-          onAddRule={scheduleId && onOpenRule ? handleAddRule : undefined}
-        />
-        <ShiftCommandsBar
-          targetCount={subsetStaff.length}
-          selectedCount={selectedIds.length}
-          onClearSelection={
-            selectedIds.length > 0 ? () => setSelectedStaffIds(new Set()) : undefined
-          }
-          steps={AUTO_SHIFT_STEPS}
-          onRunStep={handleRunStep}
-          onGenerateCandidates={handleGenerateCandidates}
-          candidateLabel={candidateLabel}
-          candidateTitle={`この ${subsetStaff.length} 名について「毎日 責任者が入る＋全員 月${minDayOff}日休む（1日${maxPerDay}人まで）」完成案を ${DAY_OFF_CANDIDATE_COUNT} つくり、それぞれ別の世界線に書いて見比べます。`}
-          message={autoMessage}
-          onCloseMessage={() => setAutoMessage(null)}
-        />
+        <ScheduleConstraintsBar {...panels.constraintsBar} />
+        <ShiftCommandsBar {...panels.commandsBar} />
       </div>
       )}
 
@@ -1077,7 +896,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           staffUrlOf={staffBubbleUrl}
           selectedStaffIds={selectedStaffIds}
           onToggleStaffSelected={toggleStaffSelected}
-          onSelectRule={selectRuleStaff}
+          onSelectRule={panels.selectRuleStaff}
           minDayOff={constraints?.minMonthlyDayOff}
           maxConsecutiveWorkdays={barConstraintSet.maxConsecutiveWorkdays}
           dayOffTarget={minDayOff}

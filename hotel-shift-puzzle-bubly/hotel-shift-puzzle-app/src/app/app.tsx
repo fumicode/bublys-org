@@ -3,9 +3,10 @@ import { BublyApp, BublyStoreProvider, BubbleRouteRegistry, BUBBLE_ARRANGEMENT_D
 // hotel-shift-puzzle-libs のslices等をimport（副作用で自動注入される）
 import { useSampleWhenEmpty } from '@bublys-org/hotel-shift-puzzle-libs';
 import { availableStoreFormats } from "../registration/storeFormats.js";
+import { USE_MANDARA, seaMode } from "../registration/uiMode.js";
 
 // ルート登録（app側で管理）
-import { hotelShiftPuzzleBubbleRoutes, scheduleUrl, storeListUrl } from '../registration/index.js';
+import { hotelShiftPuzzleBubbleRoutes, scheduleUrl, scheduleConstraintsUrl, scheduleCommandsUrl, storeListUrl } from '../registration/index.js';
 import { MID_MONTH_SCHEDULE_ID, hasSampleFor } from '@bublys-org/hotel-shift-puzzle-libs';
 
 /** 開けるものは**バブリが名乗る**（`bubly.ts`）── 単体でも OS の中でも同じ 1 つ */
@@ -17,6 +18,8 @@ import { MANDARA_ARRANGEMENT_DOMAIN, MandaraSea, type MandaraSeaHandle, type Man
 import { useAppDispatch, setLightweightMode } from '@bublys-org/state-management';
 
 BubbleRouteRegistry.registerRoutes(hotelShiftPuzzleBubbleRoutes);
+// 曼荼羅を敷くのはここだけ。勤務表の泡は、曼荼羅の上では制約・シフトコマンドをまわりの泡に出す
+seaMode.mandara = USE_MANDARA;
 
 const SUBTITLE_BY_FORMAT: Record<string, string> = {
   hotel: "旅館のシフトを、試しながら作る",
@@ -61,11 +64,6 @@ function LightweightByDefault() {
   return null;
 }
 
-/**
- * ★ **海は曼荼羅**（`bubble-mandara`）。どの泡も 3×3 の 9 マスを持ち、中心が自分の中身、周りが開いたもの。
- *   旧い層の海は `?ui=layers` を付ければ今も開ける（見比べ・切り戻し用）。
- */
-const USE_MANDARA = typeof window === 'undefined' || new URLSearchParams(window.location.search).get('ui') !== 'layers';
 
 /** 世界線に記録する型。曼荼羅の並び（`MandaraWorldLine`）を足す */
 const DOMAIN: DomainRegistry = { ...BUBBLE_ARRANGEMENT_DOMAIN, ...MANDARA_ARRANGEMENT_DOMAIN };
@@ -78,7 +76,12 @@ const SCHEDULE_LIST_URL = 'hotel-shift-puzzle/schedules';
  */
 const SAMPLE = hasSampleFor(availableStoreFormats);
 const MANDARA_SEEDS: MandaraSeed[] = SAMPLE
-  ? [{ url: scheduleUrl(MID_MONTH_SCHEDULE_ID), cell: 6 }]
+  ? [
+      { url: scheduleUrl(MID_MONTH_SCHEDULE_ID), cell: 6 },
+      // 勤務表は泡で組む：中身はシフト表だけ。制約は左上、シフトコマンドは右上（ここが前例になる）
+      { url: scheduleConstraintsUrl(MID_MONTH_SCHEDULE_ID), cell: 7, from: scheduleUrl(MID_MONTH_SCHEDULE_ID) },
+      { url: scheduleCommandsUrl(MID_MONTH_SCHEDULE_ID), cell: 9, from: scheduleUrl(MID_MONTH_SCHEDULE_ID) },
+    ]
   : [{ url: storeListUrl(), cell: 4 }];
 
 /** 泡の札に出す名前。脇の帯と同じ呼び方にそろえ、あとは種類ごとに言う */
@@ -91,6 +94,7 @@ const TITLE_BY_TYPE: Record<string, string> = {
   'schedule-violation': '違反', 'schedule-extract': '抜き出し', 'schedule-world-line': '世界線',
   'schedule-tree': '世界線の木', 'shift-excel': 'Excel', 'world-file': 'ファイル',
   'schedule-reservation-info': '予約情報',
+  'schedule-constraints': '制約', 'schedule-commands': 'シフトコマンド',
 };
 const titleOf = (url: string): string | undefined => {
   const route = BubbleRouteRegistry.matchRoute(url);

@@ -75,6 +75,19 @@ const BubbleChrome: FC<{
   const [header, setHeader] = useState<HTMLElement | null>(null);
   const [footer, setFooter] = useState<HTMLElement | null>(null);
   const slots = useMemo(() => ({ header, footer }), [header, footer]);
+  /**
+   * 中身がヘッダーに差し込んだ題名（の文字）。読めないほど小さい泡（lite）でも中身は描かれていて
+   * 差し込みも生きているので、名札にはこれを出す。差し込みが無ければ既定の題名（titleOf）
+   */
+  const [slotTitle, setSlotTitle] = useState('');
+  useEffect(() => {
+    if (!header) return;
+    const read = () => setSlotTitle(header.textContent?.trim() ?? '');
+    read();
+    const watch = new MutationObserver(read);
+    watch.observe(header, { childList: true, subtree: true, characterData: true });
+    return () => watch.disconnect();
+  }, [header]);
   return (
     <>
       <div className="bl-mn-body">
@@ -82,7 +95,7 @@ const BubbleChrome: FC<{
         <div className="bl-mn-footer" ref={setFooter} />
       </div>
       <div className="bl-mn-film" />
-      <div className="bl-mn-tag">{title}</div>
+      <div className="bl-mn-tag">{slotTitle || title}</div>
       {hasHeader && (
         <div className="bl-mn-header" title="掴んで動かす">
           <span className="bl-mn-header-name">{title}</span>
