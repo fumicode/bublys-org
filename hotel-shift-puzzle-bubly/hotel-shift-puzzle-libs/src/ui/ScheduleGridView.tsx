@@ -144,7 +144,7 @@ type ScheduleGridViewProps = {
   /** 違反バブルの URL。違反マーカーの ObjectView に渡す（同上・app 層から注入）。 */
   violationUrl?: (violation: ConstraintViolation) => string;
   /** 抽出対象として選択中のスタッフID。onToggleStaffSelected があるとき名前左にチェックを出す */
-  selectedStaffIds?: Set<string>;
+  selectedStaffIds?: ReadonlySet<string>;
   /** スタッフの抽出選択をトグルする */
   onToggleStaffSelected?: (staffId: string) => void;
   /** 責任者バッジのクリックで、そのルールの関係者を選択させるコールバック */

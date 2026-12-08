@@ -1,6 +1,7 @@
 'use client';
 
 import { FC, useRef } from "react";
+import { BubbleHeader } from "@bublys-org/bubbles-ui";
 import styled from "styled-components";
 import { Alert, Button } from "@mui/material";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
@@ -60,7 +61,7 @@ export const ShiftExcelView: FC<ShiftExcelViewProps> = ({
 
   return (
     <StyledContainer>
-      <h3 className="e-title">Excel 入出力</h3>
+      <BubbleHeader title="Excel 入出力" />
 
       <div className="e-section">
         <h4 className="e-section-title">インポート（取り込み）</h4>
@@ -150,12 +151,12 @@ export const ShiftExcelView: FC<ShiftExcelViewProps> = ({
 };
 
 const StyledContainer = styled.div`
-  padding: 16px;
+  /* 余白は器（バブル）が持つ（曼荼羅UI 決まり35）。中身は余白を持たない */
   display: flex;
   flex-direction: column;
   gap: 12px;
 
-  .e-title {
+  [data-bubble-title] {
     margin: 0;
     font-size: 15px;
     font-weight: 600;

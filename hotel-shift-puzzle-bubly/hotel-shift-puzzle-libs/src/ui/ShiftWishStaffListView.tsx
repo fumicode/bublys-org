@@ -4,7 +4,7 @@ import { FC } from "react";
 import type { SchedulePeriod } from "../domain/index.js";
 import styled from "styled-components";
 import PersonIcon from "@mui/icons-material/Person";
-import { ObjectView } from "@bublys-org/bubbles-ui";
+import { BubbleHeader, ObjectView } from "@bublys-org/bubbles-ui";
 import { ShiftWishStatusIcon } from "./ShiftWishStatusIcon.js";
 import {
   collectedAtLabel,
@@ -43,12 +43,16 @@ export const ShiftWishStaffListView: FC<ShiftWishStaffListViewProps> = ({
   return (
     <StyledContainer>
       <div className="e-header">
-        <h3>
-          シフト希望{" "}
-          <span className="e-sub">
-            {period.label}
-          </span>
-        </h3>
+        <BubbleHeader
+          title={
+            <>
+              シフト希望{" "}
+              <span style={{ fontWeight: "normal", fontSize: "0.8em", color: "#777" }}>
+                {period.label}
+              </span>
+            </>
+          }
+        />
         <p className="e-progress">
           回収済み {collected}/{rows.length}人
           {started > collected && `・入力中 ${started - collected}人`}
@@ -122,18 +126,13 @@ export const ShiftWishStaffListView: FC<ShiftWishStaffListViewProps> = ({
 };
 
 const StyledContainer = styled.div`
-  padding: 8px;
+  /* 余白は器（バブル）が持つ（曼荼羅UI 決まり35）。中身は余白を持たない */
   min-width: 300px;
 
   .e-header {
     margin-bottom: 8px;
     h3 {
       margin: 0;
-    }
-    .e-sub {
-      font-weight: normal;
-      font-size: 0.8em;
-      color: #777;
     }
     .e-progress {
       margin: 2px 0 0;

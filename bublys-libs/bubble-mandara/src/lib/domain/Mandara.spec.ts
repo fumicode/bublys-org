@@ -1,0 +1,552 @@
+import { describe, expect, it } from 'vitest';
+import { Mandara, type ResolveUrl } from './Mandara.js';
+import { Viewpoint } from './Viewpoint.js';
+import { cellRect, easeTracks, layOut, targetTracks } from './layout.js';
+import { applyWind, windTarget } from './wind.js';
+
+const STAFF = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
+const resolve: ResolveUrl = (url) => {
+  const p = url.split('/');
+  if (['home', 'staff', 'map', 'memo', 'schedule'].includes(url)) return { pattern: url };
+  if (p[0] === 'staff' && STAFF.includes(p[1])) {
+    if (p.length === 2) return { pattern: 'staff/:id' };
+    if (p[2] === 'wishes') return { pattern: 'staff/:id/wishes' };
+    if (p[2] === 'history' && p[1] !== 'b') return { pattern: 'staff/:id/history' };   // b には履歴が無い
+  }
+  return null;
+};
+const open = (m: Mandara, url: string, opener: string, opt = {}) => {
+  const r = m.open(url, opener, resolve, opt);
+  if (!r) throw new Error('open failed: ' + url);
+  return r;
+};
+const urlsAt = (m: Mandara, id: string) =>
+  Object.fromEntries(m.childrenOf(id).map((b) => [b.cell, b.url]));
+
+describe('Mandara：開く', () => {
+  it('前例が無ければ、右から順に近い空きマスへ出る', () => {
+    let m = Mandara.create('home', resolve);
+    m = open(m, 'staff', m.rootId).mandara;
+    m = open(m, 'map', m.rootId).mandara;
+    expect(urlsAt(m, m.rootId)).toEqual({ 6: 'staff', 3: 'map' });
+  });
+
+  it('差し替え（replace）：中心を差し替え、周りは url をたどり直す。解けないマスだけ空く', () => {
+    let m = Mandara.create('home', resolve);
+    const list = open(m, 'staff', m.rootId); m = list.mandara;
+    const a = open(m, 'staff/a', list.id); m = a.mandara;
+    m = open(m, 'staff/a/wishes', a.id).mandara;
+    m = open(m, 'staff/a/history', a.id, { near: 2 }).mandara;
+    m = open(m, 'memo', a.id, { near: 4 }).mandara;             // 中心と関係のない泡
+
+    const b = open(m, 'staff/b', list.id, { replace: true }); m = b.mandara;
+    expect(b.how).toBe('retargeted');
+    expect(b.id).toBe(a.id);
+    const around = Object.values(urlsAt(m, a.id)).sort();
+    expect(around).toEqual(['memo', 'staff/b/wishes']);         // 履歴は消え、メモは動かない
+  });
+
+  it('同じ関係の泡が開かれたら、同じ席に並ぶ：席は並びになり、開いた順に左から。1 つに戻れば並びは解ける', () => {
+    let m = Mandara.create('home', resolve);
+    const list = open(m, 'staff', m.rootId); m = list.mandara;
+    const a = open(m, 'staff/a', list.id, { near: 2 }); m = a.mandara;
+    const seat = [m.get(a.id).center, m.get(a.id).cell];
+    const b = open(m, 'staff/b', list.id); m = b.mandara;
+    expect(b.how).toBe('created');
+    const row = m.get(m.get(a.id).parentId as string);
+    expect(row.isGroup).toBe(true);
+    expect([row.parentId, row.center, row.cell]).toEqual([list.id, ...seat]);   // 並びが、元の席に座る
+    expect([m.get(a.id).cell, m.get(b.id).cell]).toEqual([4, 5]);
+    const c = open(m, 'staff/c', list.id); m = c.mandara;
+    expect([m.get(c.id).parentId, m.get(c.id).cell]).toEqual([row.id, 6]);
+    expect(m.childrenOf(list.id)).toHaveLength(1);              // 周りのマスは 1 つしか使わない
+    m = m.remove(b.id).remove(c.id);
+    expect(m.has(row.id)).toBe(false);
+    expect([m.get(a.id).parentId, m.get(a.id).center, m.get(a.id).cell]).toEqual([list.id, ...seat]);
+  });
+
+  it('keep なら並びに加えず、別のマスに置く。すでに開いていれば増やさない', () => {
+    let m = Mandara.create('home', resolve);
+    const list = open(m, 'staff', m.rootId); m = list.mandara;
+    m = open(m, 'staff/a', list.id).mandara;
+    const b = open(m, 'staff/b', list.id, { keep: true }); m = b.mandara;
+    expect(b.how).toBe('created');
+    expect(m.childrenOf(list.id)).toHaveLength(2);
+    expect(open(m, 'staff/b', list.id).how).toBe('existing');
+  });
+
+  it('並べ替えが新しい前例になり、次に開く泡はそこへ出る', () => {
+    let m = Mandara.create('home', resolve);
+    const list = open(m, 'staff', m.rootId); m = list.mandara;
+    const a = open(m, 'staff/a', list.id); m = a.mandara;
+    m = m.place(a.id, 8);
+    m = m.remove(a.id);
+    const c = open(m, 'staff/c', list.id); m = c.mandara;
+    expect(m.get(c.id).cell).toBe(8);
+  });
+
+  it('場に前例が無ければ親の場の前例を見る', () => {
+    let m = Mandara.create('home', resolve);
+    const a = open(m, 'staff/a', m.rootId, { cell: 7 }); m = a.mandara;   // ホームで「人は 7」と決めた
+    const list = open(m, 'staff', m.rootId); m = list.mandara;
+    const c = open(m, 'staff/c', list.id); m = c.mandara;
+    expect(m.get(c.id).cell).toBe(7);
+  });
+
+  it('9つ目からは、古く触った泡が「その他」へ畳まれる', () => {
+    let m = Mandara.create('home', resolve);
+    for (const s of STAFF.slice(0, 8)) m = open(m, `staff/${s}`, m.rootId, { keep: true }).mandara;
+    expect(m.childrenOf(m.rootId)).toHaveLength(8);
+    m = open(m, 'staff/i', m.rootId, { keep: true }).mandara;
+    const kids = m.childrenOf(m.rootId);
+    expect(kids).toHaveLength(8);
+    const group = kids.find((b) => b.isGroup);
+    expect(group).toBeDefined();
+    expect(m.childrenOf(group!.id).map((b) => b.url).sort()).toEqual(['staff/a', 'staff/b']);
+    m = open(m, 'staff/j', m.rootId, { keep: true }).mandara;
+    expect(m.childrenOf(group!.id)).toHaveLength(3);
+    expect(m.childrenOf(m.rootId)).toHaveLength(8);
+  });
+
+  it('落としたマスに先客がいれば、先客が近くの空きへ退く', () => {
+    let m = Mandara.create('home', resolve);
+    const map = open(m, 'map', m.rootId); m = map.mandara;      // 6
+    const memo = open(m, 'memo', m.rootId, { cell: 6 }); m = memo.mandara;
+    expect(m.get(memo.id).cell).toBe(6);
+    expect(m.get(map.id).cell).not.toBe(6);
+  });
+
+  it('すでに開いている泡をマスへ落とすと、消えずに子ごと移る', () => {
+    let m = Mandara.create('home', resolve);
+    const list = open(m, 'staff', m.rootId); m = list.mandara;
+    const a = open(m, 'staff/a', list.id); m = a.mandara;
+    const w = open(m, 'staff/a/wishes', a.id); m = w.mandara;
+    const moved = open(m, 'staff/a', m.rootId, { cell: 8, keep: true }); m = moved.mandara;
+    expect(moved.id).toBe(a.id);
+    expect([m.get(a.id).parentId, m.get(a.id).cell]).toEqual([m.rootId, 8]);
+    expect(m.get(w.id).parentId).toBe(a.id);
+    expect(open(m, 'staff/a', w.id, { cell: 4 }).mandara).toBe(m);   // 自分の子孫の中へは移せない
+  });
+
+  it('閉じても子は道連れにしない：最近触った子が席を継ぎ、残りは近くへ引き上がる。孫は付いていく', () => {
+    let m = Mandara.create('home', resolve);
+    const list = open(m, 'staff', m.rootId, { cell: 4 }); m = list.mandara;
+    const a = open(m, 'staff/a', list.id); m = a.mandara;
+    const w = open(m, 'staff/a/wishes', a.id); m = w.mandara;
+    const c = open(m, 'staff/c', list.id, { keep: true }); m = c.mandara;   // いちばん最近
+    const after = m.remove(list.id);
+    expect(after.has(list.id)).toBe(false);
+    expect([after.get(c.id).parentId, after.get(c.id).cell]).toEqual([m.rootId, 4]);
+    expect(after.get(a.id).parentId).toBe(m.rootId);
+    expect(after.get(a.id).cell).not.toBe(4);
+    expect(after.get(w.id).parentId).toBe(a.id);
+    expect(after.get(a.id).openerId).toBe(m.rootId);            // 帯の根はつなぎ直される
+    const gone = m.remove(list.id, { withChildren: true });
+    expect(gone.size).toBe(1);
+    expect(m.remove(m.rootId)).toBe(m);
+  });
+
+  it('中へ入れても開いた元は変わらない（帯が消えない）。保存形を往復できる', () => {
+    let m = Mandara.create('home', resolve);
+    const list = open(m, 'staff', m.rootId); m = list.mandara;
+    const memo = open(m, 'memo', m.rootId); m = memo.mandara;
+    m = m.nest(memo.id, list.id);
+    expect(m.get(memo.id).parentId).toBe(list.id);
+    expect(m.get(memo.id).openerId).toBe(m.rootId);
+    const back = Mandara.fromPlain(JSON.parse(JSON.stringify(m.toPlain())));
+    expect(back.toPlain()).toEqual(m.toPlain());
+    expect(m.nest(list.id, memo.id)).toBe(m);                   // 自分の子孫の中へは入れない
+  });
+});
+
+describe('物を中心にした 9 マス（泡の中身の中の ObjectView のまわり）', () => {
+  const setup = () => {
+    let m = Mandara.create('home', resolve);
+    const sch = open(m, 'schedule', m.rootId, { cell: 6 }); m = sch.mandara;
+    return { m, sch: sch.id };
+  };
+  const screen = { x: 0, y: 0, w: 1200, h: 800 };
+  const sizeOf = (sch: string) => (id: string) => (id === sch ? { w: 900, h: 600, grow: true } : { w: 200, h: 120 });
+  /** 勤務表の中の物：早責・予責・休日の札（中身の px） */
+  const OBJECTS: Record<string, { x: number; y: number; w: number; h: number }> = {
+    'staff/a': { x: 40, y: 40, w: 60, h: 30 },
+    'staff/b': { x: 110, y: 40, w: 60, h: 30 },
+    memo: { x: 400, y: 40, w: 60, h: 30 },
+  };
+  const objectRectOf = (_id: string, url: string) => OBJECTS[url] ?? null;
+  const placeOf = (m: Mandara, at: string, sch: string) =>
+    layOut(m, targetTracks(m, Viewpoint.at(at).enter(m)), screen, sizeOf(sch), at, objectRectOf);
+
+  it('押した物を中心にした 9 マスに座る。泡のまわりのマスは埋まらない', () => {
+    const { m: m0, sch } = setup();
+    const r = open(m0, 'staff/a', sch, { center: 'staff/a' });
+    const b = r.mandara.get(r.id);
+    expect([b.parentId, b.center, b.cell]).toEqual([sch, 'staff/a', 2]);   // 前例が無ければ下
+    expect(r.mandara.around(sch, null)).toHaveLength(0);
+    expect(r.mandara.isFloating(r.id)).toBe(true);
+    expect(r.mandara.stageOf(r.id)).toBe(sch);
+  });
+
+  it('物に接して、物を避ける：下のマスなら物の下辺の下、左をそろえる。物とは重ならない', () => {
+    const { m: m0, sch } = setup();
+    const r = open(m0, 'staff/a', sch, { center: 'staff/a' });
+    const p = placeOf(r.mandara, r.id, sch);
+    const obj = p.get(sch)!.objects!.get('staff/a')!, pop = p.get(r.id)!.box!;
+    expect(pop.x).toBeCloseTo(obj.x);
+    expect(pop.y).toBeGreaterThan(obj.y + obj.h);
+    expect(pop.scale).toBe(p.get(sch)!.box!.scale);
+    const right = placeOf(r.mandara.place(r.id, 6), r.id, sch).get(r.id)!.box!;   // 右のマス
+    expect(right.x).toBeGreaterThan(obj.x + obj.w);
+    expect(right.y).toBeCloseTo(obj.y);
+  });
+
+  it('同じ関係が続けて開かれたら、別の物から開いても同じ席に並ぶ（並びは先客の中心を受け継ぐ）', () => {
+    const { m: m0, sch } = setup();
+    const a = open(m0, 'staff/a', sch, { center: 'staff/a' });
+    const b = open(a.mandara, 'staff/b', sch, { center: 'staff/b' });
+    const m = b.mandara;
+    const row = m.get(m.get(b.id).parentId as string);
+    expect([row.isGroup, row.center, row.cell, row.parentId]).toEqual([true, 'staff/a', 2, sch]);
+    const p = placeOf(m, b.id, sch);
+    const ba = p.get(a.id)!.box!, bb = p.get(b.id)!.box!;
+    expect(bb.y).toBeCloseTo(ba.y);                             // 横に並ぶ
+    expect(bb.x).toBeGreaterThan(ba.x + ba.w);
+  });
+
+  it('浮いている泡から開いたものは、同じ物のまわりに出る（帯の根は開いた泡）', () => {
+    const { m: m0, sch } = setup();
+    const a = open(m0, 'staff/a', sch, { center: 'staff/a' });
+    const w = open(a.mandara, 'staff/a/wishes', a.id);
+    const b = w.mandara.get(w.id);
+    expect([b.parentId, b.center, b.openerId]).toEqual([sch, 'staff/a', a.id]);
+    expect(b.cell).not.toBe(a.mandara.get(a.id).cell);
+  });
+
+  it('別の物のまわりの泡どうしが重なりそうなら、あとから開いたほうが退く', () => {
+    const { m: m0, sch } = setup();
+    const a = open(m0, 'staff/a', sch, { center: 'staff/a' });
+    const memo = open(a.mandara, 'memo', sch, { center: 'staff/b' });   // 隣の物の下 ── そのままだと重なる
+    const p = placeOf(memo.mandara, memo.id, sch);
+    const pa = p.get(a.id)!.box!, pm = p.get(memo.id)!.box!;
+    const overlap = pa.x < pm.x + pm.w && pm.x < pa.x + pa.w && pa.y < pm.y + pm.h && pm.y < pa.y + pa.h;
+    expect(overlap).toBe(false);
+    expect(placeOf(memo.mandara, memo.id, sch).get(a.id)!.box).toEqual(placeOf(a.mandara, a.id, sch).get(a.id)!.box);
+  });
+
+  it('中心は風で替えられ、それが前例になる（物のまわりから泡のまわりへ引き出せば、次も泡のまわり）', () => {
+    const { m: m0, sch } = setup();
+    const a = open(m0, 'staff/a', sch, { center: 'staff/a' });
+    let m = a.mandara.place(a.id, 2, undefined, null);
+    expect([m.get(a.id).center, m.get(a.id).cell]).toEqual([null, 2]);
+    m = m.remove(a.id);
+    const c = open(m, 'staff/c', sch, { center: 'staff/b' });
+    expect([c.mandara.get(c.id).center, c.mandara.get(c.id).cell]).toEqual([null, 2]);
+  });
+
+  it('風：中身の上では、そばの物を中心にした 9 マスへ。物そのものの上には座れない。外へ出せば泡のまわり', () => {
+    const { m: m0, sch } = setup();
+    const a = open(m0, 'staff/a', sch, { center: 'staff/a' });
+    const m = a.mandara;
+    const p = placeOf(m, a.id, sch);
+    const objB = p.get(sch)!.objects!.get('staff/a')!;
+    const objectAt = () => ({ url: 'memo', rect: { x: objB.x + 360 * p.get(sch)!.box!.scale, y: objB.y, w: objB.w, h: objB.h } });
+    const memoRect = objectAt().rect;
+    const t1 = windTarget(m, p, a.id, memoRect.x + memoRect.w + 20, memoRect.y + 5, objectAt)!;
+    expect(t1).toMatchObject({ kind: 'move', center: 'memo', cell: 6 });
+    expect(applyWind(m, a.id, t1, 0, 0).get(a.id)).toMatchObject({ center: 'memo', cell: 6 });
+    expect(windTarget(m, p, a.id, memoRect.x + 2, memoRect.y + 2, objectAt)).toBeNull();
+    const outer = cellRect(p.get(sch)!, 2);
+    const t2 = windTarget(m, p, a.id, outer.x + outer.w / 2, outer.y + outer.h * 0.8, objectAt);
+    expect(t2).toMatchObject({ center: null });
+  });
+
+  it('浮いている泡が開いている間、浮かせている泡も開いたまま。視点も「中心＋マス」で動く', () => {
+    const { m: m0, sch } = setup();
+    const a = open(m0, 'staff/a', sch, { center: 'staff/a' });
+    const m = a.mandara;
+    let v = Viewpoint.at(sch).enter(m);                         // 膜を開く
+    v = v.enter(m);                                             // 物のまわりへ
+    expect([v.center, v.cursor, v.isOpen]).toEqual(['staff/a', 2, true]);
+    expect(v.move(0, -1).cursor).toBe(2);                       // 物そのもの（中心）へは動かない
+    v = v.enter(m);
+    expect(v.currentId).toBe(a.id);
+    expect(v.openIds(m)).toEqual([a.id, sch]);
+    v = v.exit(m);
+    expect([v.currentId, v.isOpen, v.center]).toEqual([sch, true, null]);
+    expect(Viewpoint.at(m.rootId).tap(m, a.id).openIds(m)).toEqual([a.id, sch]);
+  });
+
+  it('中心を持つ前の記録も読める（内の輪だった泡は、自分の url の物を中心にする）', () => {
+    const { m: m0, sch } = setup();
+    const m = open(m0, 'staff/a', sch, { center: 'staff/a' }).mandara;
+    const plain = JSON.parse(JSON.stringify(m.toPlain()));
+    for (const b of plain.bubbles) {
+      b.ring = b.center ? 'inner' : 'outer'; delete b.center; b.origin = { x: 0.1, y: 0.1 };
+      b.precedents = { memo: 4, 'staff/:id': { ring: 'inner', cell: 2 } };
+    }
+    const back = Mandara.fromPlain(plain);
+    expect(back.root.center).toBeNull();
+    expect(back.all().find((b) => b.url === 'staff/a')?.center).toBe('staff/a');
+    expect(back.root.precedentFor('memo')).toEqual({ cell: 4, aroundObject: false });
+    expect(back.root.precedentFor('staff/:id')).toEqual({ cell: 2, aroundObject: true });
+  });
+});
+
+describe('Viewpoint：視点だけが動く', () => {
+  const setup = () => {
+    let m = Mandara.create('home', resolve);
+    const list = open(m, 'staff', m.rootId, { cell: 4 }); m = list.mandara;
+    const a = open(m, 'staff/a', list.id); m = a.mandara;
+    return { m, list: list.id, a: a.id };
+  };
+
+  it('4 → 5 → 5 で、送る・入る・膜が開く。0 → 0 で、閉じる・出る', () => {
+    const { m, list } = setup();
+    let v = Viewpoint.at(m.rootId).move(-1, 0);
+    expect(v.cursor).toBe(4);
+    v = v.enter(m);
+    expect([v.currentId, v.cursor, v.isOpen]).toEqual([list, 5, false]);
+    v = v.enter(m);
+    expect(v.isOpen).toBe(true);
+    v = v.exit(m);
+    expect([v.currentId, v.isOpen]).toEqual([list, false]);
+    v = v.exit(m);
+    expect([v.currentId, v.cursor]).toEqual([m.rootId, 4]);
+  });
+
+  it('カーソルを中心から動かすと膜は閉じる。端では止まる。空のマスへは入れない', () => {
+    const { m } = setup();
+    let v = Viewpoint.at(m.rootId).enter(m);
+    expect(v.isOpen).toBe(true);
+    v = v.move(1, 0);
+    expect([v.cursor, v.isOpen]).toEqual([6, false]);
+    expect(v.move(1, 0).cursor).toBe(6);
+    expect(v.enter(m)).toBe(v);
+  });
+
+  it('膜を押す：今いる泡なら開く／カーソルの子なら入って開く／ほかの子ならカーソルが行く', () => {
+    const { m, list, a } = setup();
+    let v = Viewpoint.at(m.rootId);
+    v = v.tap(m, list);
+    expect([v.currentId, v.cursor, v.isOpen]).toEqual([m.rootId, 4, false]);
+    v = v.tap(m, list);
+    expect([v.currentId, v.isOpen]).toEqual([list, true]);
+    v = v.tap(m, a);
+    expect([v.currentId, v.cursor, v.isOpen]).toEqual([list, 6, false]);
+    v = v.tap(m, m.rootId);
+    expect([v.currentId, v.cursor]).toEqual([m.rootId, 5]);
+  });
+
+  it('今いる泡が消えたら、残っている先祖へ出て、消えた枝のマスを指す', () => {
+    const { m, list, a } = setup();
+    const v = Viewpoint.at(a).reconcile(m, m.remove(list, { withChildren: true }));
+    expect([v.currentId, v.cursor]).toEqual([m.rootId, 4]);
+  });
+});
+
+describe('配置：列幅・行幅の比', () => {
+  const screen = { x: 0, y: 0, w: 1200, h: 800 };
+  const sizeOf = () => ({ w: 300, h: 300 });
+  const setup = () => {
+    let m = Mandara.create('home', resolve);
+    const list = open(m, 'staff', m.rootId, { cell: 4 }); m = list.mandara;
+    const map = open(m, 'map', m.rootId, { cell: 6 }); m = map.mandara;
+    const a = open(m, 'staff/a', list.id); m = a.mandara;
+    return { m, list: list.id, map: map.id, a: a.id };
+  };
+
+  const sizeOfAt = (m: Mandara) => (id: string) => (m.get(id).hasSelf ? { w: 300, h: 200 } : null);
+
+  it('入りきる間は、マスは中身が要る分だけ。余りはまとまりの外側に回り、まとまりは真ん中に寄る', () => {
+    const { m } = setup();
+    const small = (id: string) => (m.get(id).hasSelf ? { w: 200, h: 150 } : null);
+    const p = layOut(m, targetTracks(m, Viewpoint.at(m.rootId)), screen, small);
+    const root = p.get(m.rootId)!;
+    const used = root.xs[3] - root.xs[0];
+    expect(used).toBeLessThan(1200);
+    expect(root.xs[0] - 0).toBeCloseTo(1200 - root.xs[3]);      // 左右の余白が同じ
+    for (const b of m.all()) {
+      const q = p.get(b.id)!;
+      if (!q.box) continue;
+      const c = cellRect(q, 5);
+      expect(q.box.scale).toBe(1);                              // 原寸
+      expect(q.box.x).toBeGreaterThanOrEqual(c.x - 1e-6);
+      expect(q.box.x + q.box.w).toBeLessThanOrEqual(c.x + c.w + 1e-6);
+    }
+    // 泡と泡は隣り合う：一覧（4）とホーム（5）のあいだは、余白 2 つぶんだけ
+    const list = p.get([...m.all()].find((b) => b.url === 'staff')!.id)!.box!;
+    expect(root.box!.x - (list.x + list.w)).toBeLessThanOrEqual(2 * 8 + 1e-6 + 216);   // 一覧の右には一覧の子（staff/a）のマス
+  });
+
+  it('入りきる間は、カーソルを動かしても開いても、ほかの泡の大きさは変わらない', () => {
+    const { m, list, map } = setup();
+    const small = (mm: Mandara) => (id: string) => (mm.get(id).hasSelf ? { w: 200, h: 150 } : null);
+    const boxOf = (mm: Mandara, v: Viewpoint, id: string) => layOut(mm, targetTracks(mm, v), screen, small(mm)).get(id)!.box!;
+    const home = Viewpoint.at(m.rootId);
+    expect(boxOf(m, home.pointAt(4), map).w).toBeCloseTo(boxOf(m, home, map).w);
+    const opened = open(m, 'memo', m.rootId, { cell: 2 }).mandara;
+    expect(boxOf(opened, home, map).w).toBeCloseTo(boxOf(m, home, map).w);
+    expect(boxOf(opened, home, list).w).toBeCloseTo(boxOf(m, home, list).w);
+  });
+
+  it('入りきらないときだけ縮め合う：カーソルのマス・入った泡が広く、親と兄弟は消えずに縁に残る', () => {
+    const { m, list, map } = setup();
+    const big = sizeOfAt(m);
+    const narrow = { x: 0, y: 0, w: 700, h: 500 };
+    const width = (v: Viewpoint, id: string) => layOut(m, targetTracks(m, v), narrow, big).get(id)!.region.w;
+    const home = Viewpoint.at(m.rootId);
+    expect(width(home.pointAt(4), list)).toBeGreaterThan(width(home, list));
+    const inside = Viewpoint.at(list);
+    expect(width(inside, list)).toBeGreaterThan(width(home.pointAt(4), list));
+    const p = layOut(m, targetTracks(m, inside), narrow, big);
+    expect(p.get(map)!.visible).toBe(true);
+    expect(p.get(m.rootId)!.box).not.toBeNull();
+  });
+
+  it('空きマスは広がらない。今いる泡の空きマスは、落とし先として少しだけ取る', () => {
+    const m = Mandara.create('home', resolve);
+    const p = layOut(m, targetTracks(m, Viewpoint.at(m.rootId)), screen, sizeOfAt(m));
+    const root = p.get(m.rootId)!;
+    expect(cellRect(root, 4).w).toBeLessThanOrEqual(40 + 1e-6);
+    expect(root.box!.x + root.box!.w / 2).toBeCloseTo(600);
+  });
+
+  it('今いる泡は縮めない：入らなければ箱を切り、広がる中身は余りを受け取って箱ごと広がる', () => {
+    const { m, list, map } = setup();
+    const big = (id: string) => (id === list ? { w: 2000, h: 1500 } : m.get(id).hasSelf ? { w: 300, h: 300 } : null);
+    const v = Viewpoint.at(list);
+    const shrunk = layOut(m, targetTracks(m, v), screen, big).get(list)!.box!;
+    expect(shrunk.scale).toBeLessThan(1);                       // 誰が今いる泡か言わなければ、縮めて収める
+    const kept = layOut(m, targetTracks(m, v), screen, big, list).get(list)!.box!;
+    expect(kept.scale).toBe(1);
+    expect(kept.cw).toBeLessThan(2000);
+    expect(kept.w).toBeCloseTo(kept.cw);
+    const grow = (id: string) => (id === list ? { w: 300, h: 300, grow: true } : m.get(id).hasSelf ? { w: 200, h: 150 } : null);
+    const p = layOut(m, targetTracks(m, v), screen, grow, list);
+    const grown = p.get(list)!.box!;
+    expect(grown.scale).toBe(1);
+    expect(grown.cw).toBeGreaterThan(300);                      // 余りを受け取った
+    expect(p.get(map)!.box!.w).toBeCloseTo(200);                // ほかの泡は原寸のまま
+  });
+
+  it('マスが中身より広いとき、泡はふだん親の側に寄り、寄りを決めればその余りの中で動く', () => {
+    const { m: m0, map } = setup();
+    const m = open(m0, 'memo', m0.rootId, { cell: 9 }).mandara;   // 地図（6）と同じ列に、幅の広いメモ
+    const wide = (id: string) => (m.get(id).url === 'memo' ? { w: 500, h: 150 } : m.get(id).hasSelf ? { w: 200, h: 150 } : null);
+    const boxX = (mm: Mandara) => layOut(mm, targetTracks(mm, Viewpoint.at(mm.rootId)), screen, wide).get(map)!.box!.x;
+    expect(boxX(m.lean(map, { x: -1, y: 0 }))).toBeCloseTo(boxX(m));   // 親（右の列の左側）へ寄っている
+    expect(boxX(m.lean(map, { x: 1, y: 0 }))).toBeGreaterThan(boxX(m));
+  });
+
+  it('動きは比の補間：途中の値は前後の間にあり、いずれ目標に着く', () => {
+    const { m } = setup();
+    const from = targetTracks(m, Viewpoint.at(m.rootId)).get(m.rootId)!;
+    const to = targetTracks(m, Viewpoint.at(m.rootId).pointAt(6)).get(m.rootId)!;
+    const mid = easeTracks(from, to, 0.5);
+    expect(mid.moving).toBe(true);
+    expect(mid.tracks.fx).toBeCloseTo(1.5);
+    let t = from, moving = true, n = 0;
+    while (moving && n++ < 200) ({ tracks: t, moving } = easeTracks(t, to, 0.3));
+    expect(t).toEqual(to);
+  });
+
+  it('風：同じマスなら寄り、別のマスなら入れ替え、泡の真ん中なら中へ', () => {
+    const { m, list, map } = setup();
+    const p = layOut(m, targetTracks(m, Viewpoint.at(m.rootId)), screen, sizeOf);
+    const own = cellRect(p.get(m.rootId)!, 6);
+    const t1 = windTarget(m, p, map, own.x + own.w * 0.95, own.y + own.h / 2)!;
+    expect(t1.kind).toBe('lean');
+    const leaned = applyWind(m, map, t1, own.x + own.w * 0.95, own.y + own.h / 2).get(map).lean;
+    expect(leaned.x).toBeCloseTo(0.9);
+    expect(leaned.y).toBe(0);
+
+    const other = cellRect(p.get(m.rootId)!, 4);
+    const t2 = windTarget(m, p, map, other.x + 3, other.y + 3)!;
+    expect(t2.kind).toBe('swap');
+    const swapped = applyWind(m, map, t2, other.x + 3, other.y + 3);
+    expect([swapped.get(map).cell, swapped.get(list).cell]).toEqual([4, 6]);
+
+    const box = p.get(list)!.box!;
+    const t3 = windTarget(m, p, map, box.x + box.w / 2, box.y + box.h / 2)!;
+    expect(t3.kind).toBe('nest');
+    expect(applyWind(m, map, t3, 0, 0).get(map).parentId).toBe(list);
+  });
+
+  it('風：親の外へ引くと、先祖の空きマスへ持ち出せる。自分の枝へは落とせない', () => {
+    const { m, list, map, a } = setup();
+    const p = layOut(m, targetTracks(m, Viewpoint.at(m.rootId)), screen, sizeOf);
+    const free = cellRect(p.get(m.rootId)!, 8);
+    const t = windTarget(m, p, a, free.x + free.w / 2, free.y + free.h / 2)!;
+    expect(t.kind).toBe('out');
+    const out = applyWind(m, a, t, free.x + free.w / 2, free.y + free.h / 2);
+    expect([out.get(a).parentId, out.get(a).cell]).toEqual([m.rootId, 8]);
+    expect(out.get(a).openerId).toBe(list);
+    const uncle = p.get(map)!.box!;
+    expect(windTarget(m, p, a, uncle.x + 2, uncle.y + 2)!.kind).toBe('nest');
+  });
+});
+
+describe('Mandara：組んだ泡', () => {
+  /** 勤務表 s/:id は組んだ泡：中心に表、左上に制約、右上にコマンド */
+  const PARTS = ['grid', 'rules', 'commands'] as const;
+  const cResolve: ResolveUrl = (url) => {
+    const p = url.split('/');
+    if (url === 'home' || url === 'memo') return { pattern: url };
+    if (p[0] === 's' && p.length === 2) {
+      return { pattern: 's/:id', parts: [{ url: `${url}/grid`, cell: 5 }, { url: `${url}/rules`, cell: 7 }, { url: `${url}/commands`, cell: 9 }] };
+    }
+    if (p[0] === 's' && p.length === 3 && (PARTS as readonly string[]).includes(p[2])) return { pattern: `s/:id/${p[2]}` };
+    return null;
+  };
+  const cOpen = (m: Mandara, url: string, opener: string, opt = {}) => {
+    const r = m.open(url, opener, cResolve, opt);
+    if (!r) throw new Error('open failed: ' + url);
+    return r;
+  };
+
+  it('開くと、組みのマスに部品が並ぶ（中心のマスも使う）。組んだ泡は自分の中身を持たない', () => {
+    let m = Mandara.create('home', cResolve);
+    const s = cOpen(m, 's/1', m.rootId); m = s.mandara;
+    expect(m.get(s.id).isComposite).toBe(true);
+    expect(m.get(s.id).hasSelf).toBe(false);
+    expect(urlsAt(m, s.id)).toEqual({ 5: 's/1/grid', 7: 's/1/rules', 9: 's/1/commands' });
+  });
+
+  it('部品を閉じても組んだ泡は解けない。組みの部品を開き直すと、組みの席に戻る', () => {
+    let m = Mandara.create('home', cResolve);
+    const s = cOpen(m, 's/1', m.rootId); m = s.mandara;
+    const grid = m.findByUrl('s/1/grid')!.id;
+    m = m.remove(m.findByUrl('s/1/rules')!.id);
+    m = m.remove(m.findByUrl('s/1/commands')!.id);
+    expect(m.has(s.id)).toBe(true);
+    // 表（中心）から開き直しても、表のまわりではなく組んだ泡の左上へ
+    m = cOpen(m, 's/1/rules', grid, { near: 8 }).mandara;
+    expect(m.findByUrl('s/1/rules')!.parentId).toBe(s.id);
+    expect(m.findByUrl('s/1/rules')!.cell).toBe(7);
+  });
+
+  it('組んだ泡を閉じると、部品も一緒に閉じる', () => {
+    let m = Mandara.create('home', cResolve);
+    const s = cOpen(m, 's/1', m.rootId); m = s.mandara;
+    m = m.remove(s.id);
+    expect(m.size).toBe(1);
+  });
+
+  it('別の勤務表を開いても、組んだ泡の中に並べない（並びになるのは組んだ泡どうし）', () => {
+    let m = Mandara.create('home', cResolve);
+    m = cOpen(m, 's/1', m.rootId).mandara;
+    const t = cOpen(m, 's/2', m.rootId); m = t.mandara;
+    expect(m.findByUrl('s/2/grid')!.parentId).toBe(t.id);
+    expect(m.get(t.id).isComposite).toBe(true);
+    const row = m.get(t.id).parentId!;
+    expect(m.get(row).isComposite).toBe(false);
+    expect(urlsAt(m, row)).toEqual({ 4: 's/1', 5: 's/2' });
+  });
+
+  it('差し替えると、部品も一緒にたどり直す', () => {
+    let m = Mandara.create('home', cResolve);
+    const s = cOpen(m, 's/1', m.rootId); m = s.mandara;
+    m = m.retarget(s.id, 's/2', cResolve);
+    expect(urlsAt(m, s.id)).toEqual({ 5: 's/2/grid', 7: 's/2/rules', 9: 's/2/commands' });
+  });
+});

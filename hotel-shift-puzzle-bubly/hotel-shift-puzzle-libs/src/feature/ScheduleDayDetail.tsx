@@ -1,6 +1,7 @@
 'use client';
 
-import { FC, useMemo } from "react";
+import { type CSSProperties, FC, useMemo } from "react";
+import { BubbleHeader } from "@bublys-org/bubbles-ui";
 import styled from "styled-components";
 import {
   WorkShiftSet,
@@ -115,19 +116,22 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
   return (
     <StyledContainer>
       <div className="e-header">
-        <h3>
-          {dayHeadingLabel(day)}
-          {/* 六曜（#235）。日別のバブルは開いたときに読むものなので、範囲内なら常に添える */}
-          {rokuyo && (
-            <span
-              className="e-day-note"
-              title={rokuyo.title}
-              style={rokuyo.tone ? { color: DAY_NOTE_COLOR[rokuyo.tone] } : undefined}
-            >
-              {rokuyo.label}
-            </span>
-          )}
-        </h3>
+        <BubbleHeader
+          title={
+            <>
+              {dayHeadingLabel(day)}
+              {/* 六曜（#235）。日別のバブルは開いたときに読むものなので、範囲内なら常に添える */}
+              {rokuyo && (
+                <span
+                  title={rokuyo.title}
+                  style={{ ...DAY_NOTE_STYLE, ...(rokuyo.tone && { color: DAY_NOTE_COLOR[rokuyo.tone] }) }}
+                >
+                  {rokuyo.label}
+                </span>
+              )}
+            </>
+          }
+        />
       </div>
       <ScheduleDayView
         day={day}
@@ -145,20 +149,19 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
   );
 };
 
+/**
+ * 六曜の添え字。題名ごとバブルのヘッダーへ portal で描かれ、この中身の styled-components の
+ * 外に出るので、見た目はインラインで持つ（色はシンボル辞書 DAY_NOTE_COLOR が上書きする）
+ */
+const DAY_NOTE_STYLE: CSSProperties = { marginLeft: 8, fontSize: "0.7em", fontWeight: "normal", color: "#999" };
+
 const StyledContainer = styled.div`
-  padding: 8px;
+  /* 余白は器（バブル）が持つ（曼荼羅UI 決まり35）。中身は余白を持たない */
 
   .e-header {
     margin-bottom: 8px;
     h3 {
       margin: 0;
-    }
-    /* 六曜。色はシンボル辞書（DAY_NOTE_COLOR）がインラインで付ける */
-    .e-day-note {
-      margin-left: 8px;
-      font-size: 0.7em;
-      font-weight: normal;
-      color: #999;
     }
   }
 `;

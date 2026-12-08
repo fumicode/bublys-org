@@ -21,6 +21,8 @@ import {
   GLOBAL_CONSTRAINT_SET_ID,
   ScheduleCollection,
   ScheduleGrid,
+  ScheduleConstraintsPanel,
+  ShiftCommandsPanel,
   ScheduleDayDetail,
   ScheduleReservationInfoDetail,
   ExtractedSchedule,
@@ -56,6 +58,8 @@ import {
   scheduleReviewUrl,
   scheduleUrl,
   shiftExcelUrl,
+  scheduleConstraintsUrl,
+  scheduleCommandsUrl,
 } from "./bubbleUrls.js";
 
 // 全バブルは統一リポジトリ（アプリ全体の世界線スコープ）にアクセスするため、
@@ -164,7 +168,12 @@ const createCandidatesWorker = () =>
 // --- 月間スタッフ勤務表バブル（グリッド + 可能勤務帯 / 世界線 / 自動シフトへのリンク） ---
 // 世界線ビュー・キセキの木・振り返りは、それぞれ独立したボタンから勤務表バブルを opener にして
 // 単独で開く。振り返りは ScheduleReviewBubble で独立バブルとして開く（#231）。
-const ScheduleBubble: BubbleRoute["Component"] = ({ bubble }) => {
+/**
+ * 勤務表の表。`apart` なら制約・シフトコマンドは表の上の段に置かず、別の泡（組みの部品）にして開く口だけ出す。
+ * 曼荼羅UIでは勤務表は組んだ泡で、その中心の部品（`/grid`）がこれを `apart` で描く。旧UI・OS の海では
+ * 勤務表の泡（`/schedules/:id`）が、これまでどおり全部入りで描く
+ */
+const scheduleGridBubble = (apart: boolean): BubbleRoute["Component"] => ({ bubble }) => {
   const { openBubble, isOpen, bringToFront } = useContext(BubblesContext);
   const scheduleId = bubble.params.scheduleId;
   // バブル URL のスキームは app 層（ここ）の関心事。
@@ -208,6 +217,9 @@ const ScheduleBubble: BubbleRoute["Component"] = ({ bubble }) => {
       }
       reservationInfoUrl={scheduleReservationInfoUrl(scheduleId)}
       shiftExcelUrl={availableStoreFormats.some(f => f.id === "government") ? shiftExcelUrl(scheduleId) : undefined}
+      {...(apart
+        ? { constraintsUrl: scheduleConstraintsUrl(scheduleId), commandsUrl: scheduleCommandsUrl(scheduleId) }
+        : {})}
       createCandidatesWorker={createCandidatesWorker}
       reviewUrl={rvUrl}
       onOpenReview={() => openSide(rvUrl, "bubble-side-right")}
@@ -215,6 +227,40 @@ const ScheduleBubble: BubbleRoute["Component"] = ({ bubble }) => {
     />
   );
 };
+
+// --- 勤務表を組む部品（曼荼羅UI）：制約・シフトコマンド ---
+// 勤務表の中（表の上の段）に置くときと同じ部品。選択とメッセージは勤務表と分け合う。
+// 責任者ルールを足したら、その編集バブルをこの泡のそばに開く。世界線ビューは勤務表の下に開く
+const ScheduleConstraintsBubble: BubbleRoute["Component"] = ({ bubble }) => {
+  const { openBubble } = useContext(BubblesContext);
+  const scheduleId = bubble.params.scheduleId;
+  return withObjects(
+    <ScheduleConstraintsPanel
+      scheduleId={scheduleId}
+      bubbleUrlOf={(kind, key) => constraintBubbleUrlOf(scheduleId, kind, key)}
+      onOpenRule={(ruleKey) =>
+        openBubble(constraintBubbleUrlOf(scheduleId, "leaderRule", ruleKey), bubble.id, "origin-side")
+      }
+    />
+  );
+};
+
+const ShiftCommandsBubble: BubbleRoute["Component"] = ({ bubble }) => {
+  const { openBubble, isOpen, bringToFront } = useContext(BubblesContext);
+  const scheduleId = bubble.params.scheduleId;
+  const worldLineUrl = scheduleWorldLineUrl(scheduleId);
+  const openWorldLine = () => {
+    if (isOpen?.(worldLineUrl)) {
+      bringToFront?.(worldLineUrl);
+      return;
+    }
+    openBubble(worldLineUrl, bubble.id, "bubble-side-bottom");
+  };
+  return withObjects(<ShiftCommandsPanel scheduleId={scheduleId} onOpenWorldLine={openWorldLine} />);
+};
+
+const ScheduleBubble = scheduleGridBubble(false);
+const ScheduleGridPartBubble = scheduleGridBubble(true);
 
 // --- 振り返りバブル（確定版の振り返りを独立したバブルとして開く） ---
 const ScheduleReviewBubble: BubbleRoute["Component"] = ({ bubble }) => {
@@ -394,6 +440,9 @@ export const hotelShiftPuzzleBubbleRoutes: BubbleRoute[] = [
   { pattern: "hotel-shift-puzzle/schedules/:scheduleId/review", type: "schedule-review", Component: ScheduleReviewBubble, bubbleOptions: { defaultSize: { width: 600, height: 500 } } },
   { pattern: "hotel-shift-puzzle/schedules/:scheduleId/violations/:violationKey", type: "schedule-violation", Component: ScheduleViolationBubble },
   { pattern: "hotel-shift-puzzle/schedules/:scheduleId/days/:dayKey", type: "schedule-day", Component: ScheduleDayBubble },
+  { pattern: "hotel-shift-puzzle/schedules/:scheduleId/grid", type: "schedule-grid", Component: ScheduleGridPartBubble, bubbleOptions: { defaultSize: { width: 1560, height: 1100 } } },
+  { pattern: "hotel-shift-puzzle/schedules/:scheduleId/constraints", type: "schedule-constraints", Component: ScheduleConstraintsBubble },
+  { pattern: "hotel-shift-puzzle/schedules/:scheduleId/commands", type: "schedule-commands", Component: ShiftCommandsBubble },
   { pattern: "hotel-shift-puzzle/schedules/:scheduleId/reservation-info", type: "schedule-reservation-info", Component: ScheduleReservationInfoBubble },
   // 勤務表は 1 か月ぶんの表（名前 + 31 日 + 集計 ≒ 1490px）がそのまま入る大きさで開く。
   // 画面に入らない分は、開くときに見えている範囲まで縮む（Bubble.fitInto）

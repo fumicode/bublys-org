@@ -19,7 +19,9 @@
     "react": "19.0.0",
     "react-dom": "19.0.0",
     "redux-persist": "^6.0.0",
-    "styled-components": "5.3.6"
+    "styled-components": "5.3.6",
+    "@bublys-org/bubble-mandara-feature": "*",
+    "@bublys-org/domain-registry": "*"
   },
   "nx": {
     "targets": {

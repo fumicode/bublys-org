@@ -387,7 +387,7 @@ export const StaffDetailView: FC<StaffDetailViewProps> = ({
 };
 
 const StyledStaffDetail = styled.div`
-  padding: 16px;
+  /* 余白は器（バブル）が持つ（曼荼羅UI 決まり35）。中身は余白を持たない */
 
   .e-header {
     display: flex;

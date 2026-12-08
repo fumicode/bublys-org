@@ -1,6 +1,7 @@
 'use client';
 
 import { FC, useEffect } from "react";
+import { BubbleHeader } from "@bublys-org/bubbles-ui";
 import styled from "styled-components";
 import {
   DutyType,
@@ -116,7 +117,7 @@ export const DutyTypeCollection: FC<DutyTypeCollectionProps> = ({
   return (
     <StyledContainer>
       <div className="e-header">
-        <h3>勤務区分 ({types.length})</h3>
+        <BubbleHeader title={`勤務区分 (${types.length})`} />
       </div>
       <DutyTypeListView
         dutyTypes={types}

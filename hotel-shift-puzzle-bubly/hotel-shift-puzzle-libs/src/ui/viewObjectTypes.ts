@@ -44,3 +44,9 @@ export const STAFF_SHIFT_WISH_SHEET_VIEW_TYPE = "StaffShiftWishSheet";
 
 /** Excel入出力（勤務表のインポート・エクスポート） */
 export const SHIFT_EXCEL_VIEW_TYPE = "ShiftExcel";
+
+/** 勤務表に効く制約の一覧（稼働日ごと・人ごと・全体のアイコン帯） */
+export const SCHEDULE_CONSTRAINTS_VIEW_TYPE = "ScheduleConstraints";
+
+/** 勤務表に打つシフトコマンド（希望を叶える・解決案生成・必要人数を埋める） */
+export const SHIFT_COMMANDS_VIEW_TYPE = "ShiftCommands";

@@ -1,6 +1,7 @@
 'use client';
 
 import { FC, useMemo } from "react";
+import { BubbleHeader } from "@bublys-org/bubbles-ui";
 import styled from "styled-components";
 import { Staff } from "@bublys-org/hotel-shift-puzzle-model";
 import { StaffListView } from "../ui/StaffListView.js";
@@ -37,7 +38,7 @@ export const StaffCollection: FC = () => {
   return (
     <StyledContainer>
       <div className="e-header">
-        <h3>スタッフ一覧 ({staffList.length}名)</h3>
+        <BubbleHeader title={`スタッフ一覧 (${staffList.length}名)`} />
       </div>
       <StaffListView
         staffList={staffList}

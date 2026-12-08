@@ -1,6 +1,7 @@
 'use client';
 
 import { FC, useEffect, useMemo } from "react";
+import { BubbleHeader } from "@bublys-org/bubbles-ui";
 import styled from "styled-components";
 import {
   ConstraintSet,
@@ -115,9 +116,7 @@ const WorkingStaffPanelBody: FC<Props> = ({ scheduleId }) => {
   return (
     <StyledContainer>
       <div className="e-header">
-        <h3>
-          {schedule.period.label}勤務スタッフ({staffList.length}名)
-        </h3>
+        <BubbleHeader title={`${schedule.period.label}勤務スタッフ(${staffList.length}名)`} />
       </div>
       <WorkingStaffListView
         members={staffList}
@@ -143,7 +142,7 @@ const WorkingStaffPanelBody: FC<Props> = ({ scheduleId }) => {
 };
 
 const StyledContainer = styled.div`
-  padding: 8px;
+  /* 余白は器（バブル）が持つ（曼荼羅UI 決まり35）。中身は余白を持たない */
 
   .e-header {
     margin-bottom: 8px;

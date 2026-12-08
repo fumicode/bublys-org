@@ -1,0 +1,154 @@
+import { type Cell, stepCell } from './cells.js';
+import type { Mandara } from './Mandara.js';
+
+export type ViewpointState = {
+  /** 今いる泡 */
+  readonly currentId: string;
+  /**
+   * カーソルがどの中心の 9 マスにあるか。`null` は今いる泡そのものの 9 マス。
+   * 文字列は、今いる泡の中身の中の物（その物を中心にした 9 マス）── そこを指している間、膜は開いている
+   */
+  readonly center: string | null;
+  /** カーソルのあるマス */
+  readonly cursor: Cell;
+  /** 膜が開いているか */
+  readonly open: boolean;
+};
+export type ViewpointPlain = Omit<ViewpointState, 'center'> & { readonly center?: string | null };
+
+/**
+ * 視点。動かしても泡の位置は書かない。視点も泡の席と同じく「中心＋マス」で言う。
+ *
+ * 規則：
+ * - 膜が開くのは「今いる泡」。カーソルが泡のまわりのマスへ動けば閉じる
+ * - **物のそばに浮いている泡が開いている間、それを浮かせている泡も開いたまま**（{@link openIds}）。
+ *   浮いている泡は親の一部として使うものなので、行き来で親の膜を閉じない
+ */
+export class Viewpoint {
+  constructor(readonly state: ViewpointState) {}
+
+  static at(currentId: string, cursor: Cell = 5): Viewpoint {
+    return new Viewpoint({ currentId, center: null, cursor, open: false });
+  }
+  get currentId() { return this.state.currentId; }
+  get center() { return this.state.center; }
+  get cursor() { return this.state.cursor; }
+  get isOpen() { return this.state.open; }
+  /** カーソルが、今いる泡の中身の中の物のまわりを指しているか */
+  get isAroundObject() { return this.state.center !== null; }
+
+  private to(currentId: string, cursor: Cell, open = false, center: string | null = null): Viewpoint {
+    return new Viewpoint({ currentId, center, cursor, open: center !== null ? true : open && cursor === 5 });
+  }
+
+  /** いま膜が開いている泡（今いる泡と、それが浮いている泡なら、浮かせている泡をたどった先まで） */
+  openIds(m: Mandara): string[] {
+    if (!this.isOpen) return [];
+    const ids: string[] = [];
+    let b = m.find(this.currentId);
+    while (b) {
+      ids.push(b.id);
+      const f = m.floatRootOf(b.id);
+      b = f?.parentId ? m.find(f.parentId) : undefined;
+    }
+    return ids;
+  }
+
+  /** カーソルを1マス送る（同じ中心の 9 マスの中で）。泡のまわりのマスへ動けば膜は閉じる */
+  move(dx: number, dy: number): Viewpoint {
+    const next = stepCell(this.cursor, dx, dy);
+    if (this.isAroundObject && next === 5) return this;          // 物のまわりの中心は物そのもの
+    return this.to(this.currentId, next, this.isOpen, this.center);
+  }
+  /** カーソルをそのマスへ置く */
+  pointAt(cell: Cell): Viewpoint { return this.to(this.currentId, cell, this.isOpen, this.center); }
+
+  /**
+   * 5：カーソルのマスへ入る。
+   * - 泡のまわりのマス → その泡へ入る／中心 → 膜を開く
+   * - 膜が開いていて、物のそばに浮いている泡があれば → いちばん最近触った泡の、物のまわりへ
+   * - 物のまわりのマス → そこに座っている泡へ入る（浮かせている泡は開いたまま）
+   */
+  enter(m: Mandara): Viewpoint {
+    if (this.isAroundObject) {
+      const seat = m.at(this.currentId, this.cursor, this.center);
+      if (!seat) return this;
+      const target = seat.isGroup ? m.childrenOf(seat.id).sort((a, b) => b.touched - a.touched)[0] : seat;
+      return target ? this.to(target.id, 5, true) : this;
+    }
+    if (this.isOpen) {
+      const recent = m.childrenOf(this.currentId).filter((b) => b.isAroundObject).sort((a, b) => b.touched - a.touched)[0];
+      return recent ? this.to(this.currentId, recent.cell, true, recent.center) : this;
+    }
+    if (this.cursor === 5) {
+      if (m.get(this.currentId).hasSelf) return this.to(this.currentId, 5, true);
+      // 中身を持たない泡（組んだ泡・並び）の中心のマスに座っている泡へ入る
+      const core = m.at(this.currentId, 5);
+      return core ? this.to(core.id, 5) : this;
+    }
+    const child = m.at(this.currentId, this.cursor);
+    return child ? this.to(child.id, 5) : this;
+  }
+  /**
+   * 0：1 つ外へ。
+   * 物のまわり → 中心へ／浮いている泡 → 浮かせている泡へ（開いたまま）／膜が開いている → 閉じる／閉じている → 親へ出る
+   */
+  exit(m: Mandara): Viewpoint {
+    if (this.isAroundObject) return this.to(this.currentId, 5, true);
+    const me = m.get(this.currentId);
+    const floatRoot = m.floatRootOf(this.currentId);
+    if (floatRoot?.parentId) return this.to(floatRoot.parentId, 5, true);
+    if (this.isOpen) return this.to(this.currentId, 5);
+    return me.parentId ? this.to(me.parentId, me.cell) : this.to(this.currentId, 5);
+  }
+  closed(): Viewpoint { return this.to(this.currentId, this.isAroundObject ? 5 : this.cursor); }
+
+  /** その泡を見る：泡のまわりの泡ならカーソルに載せ（親の 9 マスを見る）、浮いている泡ならそこへ入る */
+  lookAt(m: Mandara, id: string): Viewpoint {
+    const b = m.get(id);
+    if (m.isFloating(id)) return this.to(id, 5, true);
+    return b.parentId ? this.to(b.parentId, b.cell) : this.to(b.id, 5);
+  }
+  /** その泡へ入る */
+  into(id: string, open = false): Viewpoint { return this.to(id, 5, open); }
+
+  /**
+   * 膜（閉じた泡）を押した。
+   * - 浮いている泡 → 入って膜が開く（1 回で使える。浮かせている泡も開いたまま）
+   * - 今いる泡の中身 → 膜が開く
+   * - カーソルの載っている子 → 入って膜が開く／ほかの子 → カーソルがそこへ行く
+   * - 先祖 → そこへ出る／それ以外 → その泡をカーソルに載せる
+   */
+  tap(m: Mandara, id: string): Viewpoint {
+    const b = m.get(id);
+    if (m.isFloating(id)) return this.to(id, 5, true);
+    if (id === this.currentId) return b.hasSelf ? this.to(id, 5, true) : this.to(id, 5);
+    if (b.parentId === this.currentId) {
+      return b.cell === this.cursor && !this.isAroundObject ? this.to(id, 5, b.hasSelf) : this.to(this.currentId, b.cell);
+    }
+    if (m.isWithin(this.currentId, id)) return this.to(id, 5);
+    return this.lookAt(m, id);
+  }
+
+  /** 泡が消えたあとの立て直し。今いる泡が消えていたら、残っている先祖へ出る */
+  reconcile(before: Mandara, after: Mandara): Viewpoint {
+    if (after.has(this.currentId)) {
+      // 指していた物のまわりに、もう誰も居なければ中心へ戻る
+      if (this.isAroundObject && !after.childrenOf(this.currentId).some((b) => b.center === this.center)) {
+        return this.to(this.currentId, 5, true);
+      }
+      return this;
+    }
+    const path = before.ancestorsOf(this.currentId);
+    const i = path.findIndex((b) => after.has(b.id));
+    if (i <= 0) return Viewpoint.at(after.rootId);
+    const gone = path[i - 1];
+    if (!before.isFloating(gone.id)) return this.to(path[i].id, gone.cell);
+    return this.to(after.stageOf(path[i].id), 5, true);
+  }
+
+  toPlain(): ViewpointPlain { return { ...this.state }; }
+  static fromPlain(plain: ViewpointPlain): Viewpoint {
+    return new Viewpoint({ ...plain, center: plain.center ?? null });
+  }
+}
