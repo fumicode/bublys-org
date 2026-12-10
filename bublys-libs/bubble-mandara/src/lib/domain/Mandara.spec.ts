@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Mandara, type ResolveUrl } from './Mandara.js';
 import { Viewpoint } from './Viewpoint.js';
-import { cellRect, easeTracks, layOut, targetTracks } from './layout.js';
+import { LAYOUT, cellRect, easeTracks, layOut, targetTracks } from './layout.js';
 import { applyWind, windTarget } from './wind.js';
+import { STAR, starMap } from './starMap.js';
 
 const STAFF = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
 const resolve: ResolveUrl = (url) => {
@@ -246,6 +247,20 @@ describe('物を中心にした 9 マス（泡の中身の中の ObjectView の�
     expect(r.mandara.around(sch, null)).toHaveLength(0);
     expect(r.mandara.isFloating(r.id)).toBe(true);
     expect(r.mandara.stageOf(r.id)).toBe(sch);
+  });
+
+  it('手前の面に出る：親の箱より大きくても切られず、親の箱からはみ出てよい。海からは出ない', () => {
+    let m = Mandara.create('home', resolve);
+    const memo = open(m, 'memo', m.rootId, { cell: 8 }); m = memo.mandara;      // 横長で低い泡（制約の帯のような）
+    const r = open(m, 'staff/a', memo.id, { center: 'staff/a' }); m = r.mandara;
+    const size = (id: string) => (id === memo.id ? { w: 900, h: 150 } : id === r.id ? { w: 400, h: 380 } : { w: 600, h: 300 });
+    const p = layOut(m, targetTracks(m, Viewpoint.at(r.id).enter(m)), screen, size, r.id, objectRectOf);
+    const host = p.get(memo.id)!.box!, pop = p.get(r.id)!.box!;
+    expect([pop.cw, pop.ch]).toEqual([400, 380]);                              // 自前の大きさのまま
+    expect(pop.y + pop.h).toBeGreaterThan(host.y + host.h);                    // 親の箱の外へ出ている
+    expect(pop.x).toBeGreaterThanOrEqual(0);
+    expect(pop.x + pop.w).toBeLessThanOrEqual(1200);
+    expect(pop.y + pop.h).toBeLessThanOrEqual(800);
   });
 
   it('物に接して、物を避ける：下のマスなら物の下辺の下、左をそろえる。物とは重ならない', () => {
@@ -555,5 +570,57 @@ describe('配置：列幅・行幅の比', () => {
     expect(out.get(a).openerId).toBe(list);
     const uncle = p.get(map)!.box!;
     expect(windTarget(m, p, a, uncle.x + 2, uncle.y + 2)!.kind).toBe('nest');
+  });
+});
+
+describe('配置：今いる泡の空きマス', () => {
+  it('入った泡は、空きマス（落とし先）のぶんも親に場所を求める ── 中身が切れない', () => {
+    let m = Mandara.create('home', resolve);
+    const memo = open(m, 'memo', m.rootId, { cell: 8 }); m = memo.mandara;
+    const sizeOf = (id: string) => (id === memo.id ? { w: 600, h: 150 } : m.get(id).hasSelf ? { w: 1500, h: 1100, grow: true } : null);
+    const v = Viewpoint.at(memo.id).enter(m);
+    const box = layOut(m, targetTracks(m, v), { x: 0, y: 0, w: 1200, h: 800 }, sizeOf, memo.id).get(memo.id)!.box!;
+    expect(box.scale).toBe(1);
+    expect(box.ch).toBeGreaterThanOrEqual(150 * LAYOUT.fitHere - 1e-6);
+  });
+});
+
+describe('地図：8 分木を星の形で描く', () => {
+  const setup = () => {
+    let m = Mandara.create('home', resolve);
+    const list = open(m, 'staff', m.rootId, { cell: 4 }); m = list.mandara;
+    const map = open(m, 'map', m.rootId, { cell: 6 }); m = map.mandara;
+    const a = open(m, 'staff/a', list.id, { near: 2 }); m = a.mandara;
+    return { m, list: list.id, map: map.id, a: a.id };
+  };
+  const at = (s: ReturnType<typeof starMap>, id: string) => s.nodes.find((n) => n.id === id)!;
+
+  it('中心は今いる泡。子は、マスの方角へ伸びた枝の先（テンキーの数字を持つ）', () => {
+    const { m, list, map } = setup();
+    const s = starMap(m, m.rootId);
+    expect([at(s, m.rootId).x, at(s, m.rootId).y]).toEqual([0, 0]);
+    expect([at(s, list).x, at(s, list).y, at(s, list).key]).toEqual([-1, 0, 4]);
+    expect([at(s, map).x, at(s, map).y, at(s, map).key]).toEqual([1, 0, 6]);
+  });
+
+  it('孫は、子からまた同じ星が縮んで出る', () => {
+    const { m, list, a } = setup();
+    const s = starMap(m, m.rootId);
+    const cell = m.get(a).cell;
+    expect(cell).toBe(2);
+    expect(at(s, a).x).toBeCloseTo(at(s, list).x);
+    expect(at(s, a).y).toBeCloseTo(at(s, list).y + STAR.shrink);              // 下のマス ＝ 下へ
+    expect(at(s, a).key).toBeNull();
+    expect(s.branches).toContainEqual({ from: list, to: a });
+  });
+
+  it('親は、今いる泡が座っているマスの逆の方角。兄弟は親の星の枝の先', () => {
+    const { m, list, map } = setup();
+    const s = starMap(m, list);
+    expect([at(s, list).x, at(s, list).y]).toEqual([0, 0]);
+    expect(at(s, m.rootId).x).toBeCloseTo(STAR.grow);                         // 一覧は左（4）にいる → 親は右
+    expect(at(s, m.rootId).y).toBeCloseTo(0);
+    expect(at(s, map).x).toBeCloseTo(2 * STAR.grow);                          // 兄弟（右のマス）は、親のさらに右
+    expect(s.nodes.filter((n) => n.id === list)).toHaveLength(1);             // 今いる泡を 2 度描かない
   });
 });

@@ -13,6 +13,7 @@ import {
   targetTracks, windTarget,
 } from '@bublys-org/bubble-mandara';
 import { type MandaraSkin, mandaraCss } from './mandara-css.js';
+import { MandaraStarMap } from './MandaraStarMap.js';
 
 export type MandaraMode = 'use' | 'wind' | 'needle';
 
@@ -44,7 +45,6 @@ export type MandaraFieldProps = {
 
 const CSS = mandaraCss();
 const OUTER: Cell[] = [1, 2, 3, 4, 6, 7, 8, 9];
-const PAD_ORDER: Cell[] = [7, 8, 9, 4, 5, 6, 1, 2, 3];
 
 /** 要素の画面の矩形。箱を持たない要素（`display: contents` の印）は、子の矩形を合わせる */
 const rectOfEl = (el: Element): DOMRect | null => {
@@ -129,6 +129,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const els = useRef(new Map<string, HTMLDivElement>());
   const groupEls = useRef(new Map<string, HTMLDivElement>());
+  /** 子を持つ泡の「包み」（自分と子の 9 マスを、うっすら 1 つに囲む） */
+  const wrapEls = useRef(new Map<string, HTMLDivElement>());
   const slotEls = useRef(new Map<Cell, HTMLDivElement>());
   const ringRef = useRef<HTMLDivElement | null>(null);
   const dropRef = useRef<HTMLDivElement | null>(null);
@@ -297,6 +299,13 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
           if (p?.visible && hugged && Math.min(hugged.w, hugged.h) > 30) { g.style.display = ''; put(g, hugged, 3); }
           else g.style.display = 'none';
         }
+        const wrap = wrapEls.current.get(b.id);
+        if (wrap) {
+          // 包みは、自分と子が座っている 9 マスにぴったり
+          const hugged = p ? { x: p.xs[0], y: p.ys[0], w: p.xs[3] - p.xs[0], h: p.ys[3] - p.ys[0] } : null;
+          if (p?.visible && hugged && Math.min(hugged.w, hugged.h) > 30) { wrap.style.display = ''; put(wrap, hugged, 2); }
+          else wrap.style.display = 'none';
+        }
         const el = els.current.get(b.id);
         if (!el) continue;
         if (!p?.visible || !p.box) { el.style.display = 'none'; continue; }
@@ -366,6 +375,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       bandRef.current?.setAttribute('d', d);
       bandOnRef.current?.setAttribute('d', dOn);
       drawDebug(m, placements);
+      // 手前の面（物から開いた泡）に今いる間、奥の面は薄くなる
+      stageRef.current?.classList.toggle('has-front', m.isFloating(v.currentId));
       const cur = placements.get(v.currentId);
       const ring = ringRef.current;
       if (ring) {
@@ -761,6 +772,9 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       <style>{CSS}</style>
       <svg className="bl-mn-bands"><path ref={bandRef} /><path ref={bandOnRef} className="on" /></svg>
       <svg className="bl-mn-debug" ref={debugRef} />
+      {bubbles.map((b) => !b.isGroup && b.id !== mandara.rootId && mandara.around(b.id, null).length > 0 ? (
+        <div key={`wrap:${b.id}`} className="bl-mn-wrap" ref={setEl(wrapEls.current, b.id)} style={{ display: 'none' }} />
+      ) : null)}
       {bubbles.map((b) => b.isGroup ? b.id === mandara.rootId ? null : (
         <div key={b.id} className="bl-mn-g" ref={setEl(groupEls.current, b.id)}>
           <span data-group={b.id}>{nameOf(b.id)}</span>
@@ -799,17 +813,9 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
           </div>
           {/* 膜が開いている間はテンキーが効かないので、小窓も畳む（使っている中身に重ねない） */}
           <div className={`bl-mn-hud bl-mn-pad${viewpoint.isOpen && !viewpoint.isAroundObject ? ' shut' : ''}`}>
-            {(!viewpoint.isOpen || viewpoint.isAroundObject) && PAD_ORDER.map((c) => {
-              const b = viewpoint.isAroundObject
-                ? mandara.at(current.id, c, viewpoint.center)
-                : c === 5 && current.hasSelf ? current : mandara.at(current.id, c);
-              return (
-                <button key={c} className={`${c === viewpoint.cursor ? 'cur' : ''} ${b ? '' : 'empty'}`}
-                  onClick={() => props.onViewpoint(c === viewpoint.cursor ? viewpoint.enter(mandara) : viewpoint.pointAt(c))}>
-                  <i>{c}</i><span>{b ? nameOf(b.id) : ''}</span>
-                </button>
-              );
-            })}
+            {(!viewpoint.isOpen || viewpoint.isAroundObject) && (
+              <MandaraStarMap mandara={mandara} viewpoint={viewpoint} nameOf={nameOf} onViewpoint={props.onViewpoint} />
+            )}
             <button className="zero" onClick={() => props.onViewpoint(viewpoint.exit(mandara))}>
               <span>{viewpoint.isAroundObject ? '0 物のまわりを出る' : viewpoint.isOpen ? (mandara.isFloating(current.id) ? 'Esc 親へ戻る' : 'Esc 膜を閉じる') : `0 ${current.parentId ? '外へ' : ''}`}</span>
             </button>

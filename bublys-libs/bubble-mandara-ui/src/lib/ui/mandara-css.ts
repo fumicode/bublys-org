@@ -17,7 +17,7 @@ export const MANDARA_SKINS: Record<MandaraSkin, string> = {
   --bl-mn-film:linear-gradient(135deg,rgba(255,158,214,.34),rgba(190,173,255,.28) 50%,rgba(138,219,255,.32));
   --bl-mn-film-edge:rgba(170,160,235,.55); --bl-mn-film-rest:.42;
   --bl-mn-ring:hsl(200 92% 58%); --bl-mn-open:hsl(325 85% 62%);
-  --bl-mn-band:rgba(170,160,235,.22); --bl-mn-slot:rgba(150,160,220,.35);
+  --bl-mn-band:rgba(170,160,235,.22); --bl-mn-wrap:rgba(150,150,235,.09); --bl-mn-wrap-edge:rgba(170,160,235,.28); --bl-mn-slot:rgba(150,160,220,.35);
   --bl-mn-accent:hsl(200 92% 46%); --bl-mn-chip:#eef3ff;
   --bl-mn-radius:18px; --bl-mn-pad:12px; --bl-mn-shadow:0 6px 18px rgba(80,90,150,.12); --bl-mn-hud:#ffffffee;
   --bl-mn-shadow-pop:0 10px 30px rgba(60,60,120,.28); --bl-mn-open-tint:hsl(325 85% 62%/.12);`,
@@ -27,7 +27,7 @@ export const MANDARA_SKINS: Record<MandaraSkin, string> = {
   --bl-mn-film:repeating-linear-gradient(135deg,rgba(0,0,0,.07) 0 2px,transparent 2px 7px);
   --bl-mn-film-edge:#111; --bl-mn-film-rest:.7;
   --bl-mn-ring:#111; --bl-mn-open:#111;
-  --bl-mn-band:rgba(0,0,0,.09); --bl-mn-slot:rgba(0,0,0,.3);
+  --bl-mn-band:rgba(0,0,0,.09); --bl-mn-wrap:rgba(0,0,0,.035); --bl-mn-wrap-edge:rgba(0,0,0,.25); --bl-mn-slot:rgba(0,0,0,.3);
   --bl-mn-accent:#111; --bl-mn-chip:#eee;
   --bl-mn-radius:3px; --bl-mn-pad:8px; --bl-mn-shadow:none; --bl-mn-hud:#fff; --bl-mn-shadow-pop:4px 4px 0 #111; --bl-mn-open-tint:rgba(0,0,0,.06);`,
 };
@@ -47,9 +47,10 @@ export const MANDARA_STRUCT_CSS = `
 .bl-mn-b{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;
   border-radius:var(--bl-mn-radius);animation:bl-mn-born .28s ease-out}
 @keyframes bl-mn-born{from{opacity:0}to{opacity:1}}
+/* 枠線＋余白の合計は、膜の開け閉めで変えない（開くと枠が 1px 太る分、余白を 1px 引く）── 変わると中身が 2px 切れて送りの棒が出る */
 /* 余白は器が持つ（中身は余白を持たなくてよい）。中身と一緒に縮むので --bl-mn-inv は掛けない */
 .bl-mn-body{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;
-  box-sizing:border-box;padding:var(--bl-mn-pad,10px);display:flex;flex-direction:column;
+  box-sizing:border-box;padding:calc(var(--bl-mn-pad,10px) + 1px);display:flex;flex-direction:column;
   background:var(--bl-mn-panel);border:1px solid var(--bl-mn-line);box-shadow:var(--bl-mn-shadow)}
 .bl-mn-content{position:relative;flex:1 1 auto;min-height:0}
 /* フッター：箱の下端。中身が差し込んだときだけ出る（中身と一緒に送られない） */
@@ -66,7 +67,7 @@ export const MANDARA_STRUCT_CSS = `
 /* 膜が開いた泡：膜は無く、中身が受ける */
 .bl-mn-b.is-open>.bl-mn-film{display:none}
 .bl-mn-b.is-open>.bl-mn-body{pointer-events:auto;user-select:text;-webkit-user-select:text;
-  border:2px solid var(--bl-mn-open)}
+  border:2px solid var(--bl-mn-open);padding:var(--bl-mn-pad,10px)}
 /* 読めない大きさ：中身は描かず札だけ */
 .bl-mn-b.lite>.bl-mn-body{visibility:hidden}
 .bl-mn-b.lite>.bl-mn-film{opacity:1}
@@ -117,6 +118,9 @@ export const MANDARA_STRUCT_CSS = `
 .bl-mn-g span:empty{display:none}
 .bl-mn-ring.inner{border-style:dashed;z-index:46}
 
+/* 包み：子を持つ泡の 9 マスを、うっすら 1 つに囲む（入れ子になるほど色が重なる。押せない） */
+.bl-mn-wrap{position:absolute;left:0;top:0;pointer-events:none;background:var(--bl-mn-wrap);
+  border:1px solid var(--bl-mn-wrap-edge);border-radius:calc(var(--bl-mn-radius) + 14px)}
 .bl-mn-g{position:absolute;left:0;top:0;border:1.5px dashed var(--bl-mn-film-edge);
   border-radius:calc(var(--bl-mn-radius) + 6px);pointer-events:none}
 .bl-mn-g span{position:absolute;left:10px;top:-10px;padding:0 8px;border-radius:999px;background:var(--bl-mn-chip);
@@ -143,15 +147,26 @@ export const MANDARA_STRUCT_CSS = `
 .bl-mn-crumb b{color:var(--bl-mn-open);padding:2px 6px}
 .bl-mn-tools{right:12px;top:10px;display:flex;gap:6px;align-items:center}
 .bl-mn-mode{font-weight:700;padding:2px 8px;border-radius:8px;background:var(--bl-mn-chip)}
-.bl-mn-pad{left:12px;bottom:12px;display:grid;grid-template-columns:repeat(3,54px);gap:3px;padding:6px}
-.bl-mn-pad.shut{grid-template-columns:auto;padding:4px 6px}
-.bl-mn-pad button{height:32px;background:var(--bl-mn-chip);
-  border:1.5px solid transparent;border-radius:8px;overflow:hidden;padding:1px 3px}
-.bl-mn-pad button span{display:block;font-size:10px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bl-mn-pad button i{display:block;font-style:normal;font-weight:700;font-size:11px;line-height:1.2;color:var(--bl-mn-sub)}
-.bl-mn-pad button.cur{border-color:var(--bl-mn-ring)}
-.bl-mn-pad button.empty{background:none;border:1.5px dashed var(--bl-mn-line)}
-.bl-mn-pad .zero{grid-column:1/4;height:20px}
+.bl-mn-pad{left:12px;bottom:12px;display:flex;flex-direction:column;gap:3px;padding:6px}
+.bl-mn-pad.shut{padding:4px 6px}
+.bl-mn-pad .zero{height:20px;background:var(--bl-mn-chip)}
+/* 地図：8 分木を星の形で。今いる泡の 8 本の枝がテンキーを兼ねる */
+.bl-mn-star{display:block;overflow:hidden;border-radius:10px}
+.bl-mn-star .branch{stroke:var(--bl-mn-film-edge);stroke-width:1.5}
+.bl-mn-star .stub{stroke:var(--bl-mn-line);stroke-width:1.5;stroke-dasharray:2 3}
+.bl-mn-star text{font:700 11px/1 system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;fill:var(--bl-mn-sub);pointer-events:none}
+.bl-mn-star text.name{font-weight:600;font-size:9px;fill:var(--bl-mn-ink);paint-order:stroke;stroke:var(--bl-mn-panel);stroke-width:3px}
+.bl-mn-star .key,.bl-mn-star .dot{cursor:pointer}
+.bl-mn-star .key circle{fill:var(--bl-mn-chip);stroke:var(--bl-mn-film-edge);stroke-width:1.5}
+.bl-mn-star .key.here circle{fill:var(--bl-mn-panel);stroke:var(--bl-mn-open);stroke-width:2}
+.bl-mn-star .key.empty circle{fill:transparent;stroke:var(--bl-mn-line);stroke-dasharray:2 3}
+.bl-mn-star .key.hollow circle,.bl-mn-star .dot.hollow circle{fill:var(--bl-mn-panel);stroke-dasharray:3 2}
+.bl-mn-star .key.cur circle{stroke:var(--bl-mn-ring);stroke-width:2.5;stroke-dasharray:none}
+.bl-mn-star .key:hover circle,.bl-mn-star .dot:hover circle{stroke:var(--bl-mn-ring)}
+.bl-mn-star .dot circle{fill:var(--bl-mn-film-edge);stroke:var(--bl-mn-film-edge);stroke-width:1}
+/* 手前の面（物から開いた泡）に今いる間、奥の面は薄くなる */
+.bl-mn-b,.bl-mn-wrap{transition:opacity .2s}
+.bl-mn.has-front .bl-mn-b:not(.inner),.bl-mn.has-front .bl-mn-wrap{opacity:.55}
 `;
 
 /** `<style>` に入れる文字列。皮は `.bl-mn[data-skin=…]` に掛かる */

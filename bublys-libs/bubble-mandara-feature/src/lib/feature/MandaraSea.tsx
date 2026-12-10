@@ -59,9 +59,8 @@ export type MandaraSeaHandle = {
 
 /** 大きさを言わない中身が、測れるまでのあいだ使う大きさ */
 const DEFAULT_SIZE = { w: 420, h: 320 };
-/** 中身から測った大きさの限り（これより大きい中身は、箱の中で送って見る） */
+/** 中身から測った大きさの下限（札より小さな泡にしない）。上限は海の大きさ（それより大きい中身は、箱の中で送って見る） */
 const MEASURED_MIN = { w: 200, h: 90 };
-const MEASURED_MAX = { w: 980, h: 720 };
 
 /** url を札の名前に（道筋の頭＝バブリの名前は落とし、長い id は詰める） */
 const shortTitle = (url: string): string => {
@@ -131,38 +130,48 @@ const LegacyBody: FC<{
    * 箱の大きさは、ここで測る（レイアウトの px ＝ 縮尺の掛かる前）。
    * - 道筋が大きさを言う中身：外の箱を測って `BubbleBoxContext` で配る（今いる泡は箱ごと広がることがある）
    * - 言わない中身：**中身なりの大きさ**（内側の包み）を測って、海に知らせる。旧い海で「中身に合わせて伸びる」
-   *   だった泡が、決め打ちの箱で切れないように
+   *   だった泡が、決め打ちの箱で切れないように。
+   *   ★ 中身は大きさを **1 つだけ** 言う：幅は**折り返さない幅**（海の幅まで。届いたらそこで折り返す）、高さはその幅での高さ（海の高さまで）。
+   *   いまの箱の幅で測ると、仮の箱で折り返した縦長の形を中身の大きさと取り違える
    */
   const innerRef = useRef<HTMLDivElement | null>(null);
   const [box, setBox] = useState<{ width: number; height: number } | null>(null);
   useEffect(() => {
     const outer = outerRef.current, inner = innerRef.current;
     if (!outer || !inner) return;
+    const sea = outer.closest<HTMLElement>('.bl-mn');
     const measure = () => {
       const width = outer.offsetWidth, height = outer.offsetHeight;
       if (width > 0 && height > 0) setBox((p) => (p && p.width === width && p.height === height ? p : { width, height }));
-      if (!fixed && inner.offsetWidth > 0 && inner.offsetHeight > 0) {
-        // 泡の大きさ ＝ 中身 ＋ 器の余白 ＋ フッター（余白は器が持つ。開け閉めで太さの変わる枠線は数えない）
-        const frame = outer.closest<HTMLElement>('.bl-mn-body');
-        const cs = frame ? getComputedStyle(frame) : null;
-        const padX = cs ? parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) : 0;
-        const padY = (cs ? parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) : 0) + (slots.footer?.offsetHeight ?? 0);
+      if (fixed) return;
+      // 泡の大きさ ＝ 中身 ＋ 器の余白と枠線 ＋ フッター（余白は器が持つ。枠線＋余白の合計は、膜の開け閉めで変わらない）
+      const frame = outer.closest<HTMLElement>('.bl-mn-body');
+      const cs = frame ? getComputedStyle(frame) : null;
+      const px = (...v: string[]) => v.reduce((a, s) => a + (parseFloat(s) || 0), 0);
+      const padX = cs ? px(cs.paddingLeft, cs.paddingRight, cs.borderLeftWidth, cs.borderRightWidth) : 0;
+      const padY = (cs ? px(cs.paddingTop, cs.paddingBottom, cs.borderTopWidth, cs.borderBottomWidth) : 0) + (slots.footer?.offsetHeight ?? 0);
+      const maxW = Math.max(MEASURED_MIN.w, sea?.clientWidth ?? Infinity), maxH = Math.max(MEASURED_MIN.h, sea?.clientHeight ?? Infinity);
+      // 折り返すのは、海の幅に届いたときだけ（書くのは値が変わったときだけ ── 測るたびに組み直さない）
+      const cap = Number.isFinite(maxW) ? `${Math.max(0, maxW - padX)}px` : '';
+      if (inner.style.maxWidth !== cap) inner.style.maxWidth = cap;
+      if (inner.offsetWidth > 0 && inner.offsetHeight > 0) {
         onMeasured(id, {
-          w: Math.max(MEASURED_MIN.w, Math.min(MEASURED_MAX.w, Math.ceil(inner.offsetWidth + padX))),
-          h: Math.max(MEASURED_MIN.h, Math.min(MEASURED_MAX.h, Math.ceil(inner.offsetHeight + padY))),
+          w: Math.max(MEASURED_MIN.w, Math.min(maxW, Math.ceil(inner.offsetWidth + padX))),
+          h: Math.max(MEASURED_MIN.h, Math.min(maxH, Math.ceil(inner.offsetHeight + padY))),
         });
       }
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(outer); ro.observe(inner);
+    if (sea) ro.observe(sea);
     if (slots.footer) ro.observe(slots.footer);
     return () => ro.disconnect();
   }, [id, fixed, onMeasured, slots.footer]);
   const Legacy = route.Component as FC<{ bubble: never }>;
   return (
     <div ref={outerRef} style={{ width: '100%', height: '100%', overflow: 'auto' }}>
-     <div ref={innerRef} style={fixed ? { width: '100%', height: '100%' } : { display: 'inline-block', minWidth: MEASURED_MIN.w, verticalAlign: 'top' }}>
+     <div ref={innerRef} style={fixed ? { width: '100%', height: '100%' } : { display: 'inline-block', width: 'max-content', minWidth: MEASURED_MIN.w, verticalAlign: 'top' }}>
       <BubbleSpaceContext.Provider value={space}>
        <BubbleChromeContext.Provider value={slots}>
         <BubblesContext.Provider value={context as never}>

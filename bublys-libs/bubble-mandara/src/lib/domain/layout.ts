@@ -38,8 +38,11 @@ export const LAYOUT = {
   ancestorGains: [14, 40, 200] as readonly number[],
   /** 膜が開いている間は、先祖をさらに細くする（使っている中身に場所を譲る） */
   openAncestorBoost: 2.5,
-  /** 今いる泡がマスに占める割合の上限（寄りの余地より、広さを取る） */
-  fitHere: 0.98,
+  /**
+   * 今いる泡がマスに占める割合の上限。1 より小さいと、要る分ちょうどのマスをもらった今いる泡が
+   * その割合だけ切られて、中身に送りの棒が出る（0.98 だったころ、今いる泡はいつも 2% 切れていた）
+   */
+  fitHere: 1,
   /** 今いる泡の空きマス（落とし先として少しだけ見せる） */
   emptyWeight: 0.14,
   /** 自分の中身のマス */
@@ -253,7 +256,9 @@ export function layOut(
     for (const c of m.around(id, null)) {
       const j = axis === 'x' ? colOf(c.cell) : rowOf(c.cell);
       const cn = trackNeeds(c.id, axis);
-      n[j] = Math.max(n[j], cn[0] + cn[1] + cn[2]);
+      // 今いる泡の空きマス（落とし先）も、その泡の一部として場所を求める
+      const slots = c.id === stageId ? cn.filter((v) => v === 0).length * LAYOUT.slot : 0;
+      n[j] = Math.max(n[j], cn[0] + cn[1] + cn[2] + slots);
     }
     needMemo.set(key, n);
     return n;
@@ -339,7 +344,8 @@ export function layOut(
     out.set(id, p);
     for (const c of m.around(id, null)) lay(c.id, cellRect(p, c.cell));
     /**
-     * 物を中心に座る泡は、その物の 9 マスに浮く。泡どうし・物とは重ねない ──
+     * 物を中心に座る泡は、その物の 9 マスに浮く ── **手前の面**に出る（面の広さは海。親の箱には閉じ込めない）。
+     * 泡どうし・物とは重ねない ──
      * **あとから開いたほうが退く**（先に居た泡は 1px も動かさない）。退く先は下。下に入らなければ右。
      */
     const seated: Rect[] = [...objects.values()];
@@ -358,8 +364,8 @@ export function layOut(
         const hit = seated.find((q) => cur.x < q.x + q.w && q.x < cur.x + cur.w && cur.y < q.y + q.h && q.y < cur.y + cur.h);
         if (!hit) break;
         const dy = hit.y + hit.h + gap - cur.y, dx = hit.x + hit.w + gap - cur.x;
-        if (cur.y + dy + cur.h <= box.y + box.h) shift(c.id, 0, dy);
-        else if (cur.x + dx + cur.w <= box.x + box.w) shift(c.id, dx, 0);
+        if (cur.y + dy + cur.h <= plane.y + plane.h) shift(c.id, 0, dy);
+        else if (cur.x + dx + cur.w <= plane.x + plane.w) shift(c.id, dx, 0);
         else break;
         r = out.get(c.id) as Placement;
       }
@@ -382,9 +388,10 @@ export function layOut(
   }
   /**
    * 物を中心に座る泡：物の 4 辺で切った 9 マスのうち、自分のマスに置く。物に接して、物を避ける。
-   * 親と同じ縮尺で、自前の大きさのまま（親の箱より大きければ切る）。親の箱からは出さない。
-   * 泡のまわりのマスの割り方には一切関わらない。
+   * ★ **手前の面に出る。** 面の広さは海（`rootRect`）── 親の箱の中に閉じ込めない。親と同じ縮尺で、自前の大きさのまま
+   *   （切るのは海より大きいときだけ）。奥の面（泡のまわりのマスの割り方）には一切関わらない。
    */
+  const plane = rootRect;
   const float = (id: string, host: NonNullable<Placement['box']>, obj: Rect) => {
     const b = m.get(id);
     const gap = 6 * host.scale, edge = 4 * host.scale;
@@ -395,8 +402,8 @@ export function layOut(
       // ヘッダー（箱のすぐ上）も泡の一部なので、物の上下に座るときはヘッダーのぶんも空ける
       const y = row === 0 ? obj.y - gap - h : row === 1 ? obj.y : obj.y + obj.h + gap + LAYOUT.header;
       return {
-        x: Math.max(host.x + edge, Math.min(x, host.x + host.w - w - edge)),
-        y: Math.max(host.y + edge, Math.min(y, host.y + host.h - h - edge)),
+        x: Math.max(plane.x + edge, Math.min(x, plane.x + plane.w - w - edge)),
+        y: Math.max(plane.y + edge + LAYOUT.header, Math.min(y, plane.y + plane.h - h - edge)),
       };
     };
     const seat = (cid: string, box: NonNullable<Placement['box']>) => {
@@ -407,9 +414,11 @@ export function layOut(
       // 浮いている泡は自分のまわりに席を持たない（そこから開いたものは、同じ物のまわりに出る）
       for (const c of m.childrenOf(cid)) hide(c.id, box);
     };
+    /** 面に入る大きさ（中身の px）。ヘッダーのぶんは空ける */
+    const roomW = (plane.w * 0.94) / host.scale, roomH = (plane.h * 0.94 - LAYOUT.header) / host.scale;
     const natural = (cid: string) => {
       const size = sizeOf(cid);
-      return size ? { cw: Math.min(size.w, host.cw * 0.94), ch: Math.min(size.h, host.ch * 0.94) } : null;
+      return size ? { cw: Math.min(size.w, roomW), ch: Math.min(size.h, roomH) } : null;
     };
 
     if (b.isGroup) {
@@ -424,7 +433,7 @@ export function layOut(
       const g = 8, used = (a: number[]) => a.filter((v) => v > 0).length;
       const rawW = colW[0] + colW[1] + colW[2] + g * Math.max(0, used(colW) - 1);
       const rawH = rowH[0] + rowH[1] + rowH[2] + g * Math.max(0, used(rowH) - 1);
-      const scale = host.scale * Math.min(1, (host.cw * 0.96) / rawW, (host.ch * 0.96) / rawH);
+      const scale = host.scale * Math.min(1, roomW / rawW, roomH / rawH);
       const W = rawW * scale, H = rawH * scale;
       if (Math.min(W, H) < LAYOUT.minDraw) { hide(id, host); return; }
       const at = anchor(W, H);
