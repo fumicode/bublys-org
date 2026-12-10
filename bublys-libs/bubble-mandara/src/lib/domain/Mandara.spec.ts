@@ -3,7 +3,7 @@ import { Mandara, type ResolveUrl } from './Mandara.js';
 import { Viewpoint } from './Viewpoint.js';
 import { LAYOUT, cellRect, easeTracks, layOut, targetTracks } from './layout.js';
 import { applyWind, windTarget } from './wind.js';
-import { STAR, fisheye, starMap } from './starMap.js';
+import { STAR, fisheye, starFocusOf, starGrid, starMap, starTree } from './starMap.js';
 
 const STAFF = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
 const resolve: ResolveUrl = (url) => {
@@ -639,6 +639,19 @@ describe('地図：8 分木をまるごと星の形で描き、今いる泡を�
     expect(at(s, map).x).toBeGreaterThan(at(s, m.rootId).x);                  // 方角は保たれる
     for (const n of s.nodes) expect(Math.hypot(n.x, n.y)).toBeLessThan(STAR.rim);
     expect(at(s, map).distance).toBe(3);
+  });
+
+  it('9 マスの入れ子：子の 9 マスは、親の 1 マスにちょうど収まる', () => {
+    const { m, list } = setup();
+    const tree = starTree(m), root = tree.get(m.rootId)!, child = tree.get(list)!;
+    expect(3 * child.reach).toBeCloseTo(root.reach);                           // 子の 9 マスの 1 辺 ＝ 親のマスの 1 辺
+    expect(child.x).toBeCloseTo(root.x - root.reach);                          // 子は親のマスの真ん中
+    // 今いる泡の 9 マスの線：焦点のそばではほぼまっすぐで、マスの 1 辺は枝の長さ
+    const lines = starGrid(tree, starFocusOf(tree, m.rootId), m.rootId);
+    expect(lines).toHaveLength(8);
+    const xs = lines.flat().map((p) => p.x);
+    expect(Math.max(...xs)).toBeLessThan(STAR.rim);
+    expect(Math.max(...xs)).toBeGreaterThan(1);
   });
 
   it('物から開いた泡（手前の面）も地図に出る。物のまわりを見ている間は、数字はそちらへ付く', () => {

@@ -28,8 +28,11 @@ export type StarNode = {
 export type StarMap = { readonly nodes: readonly StarNode[] };
 
 export const STAR = {
-  /** 子の星は、親の星のこの比に縮む */
-  shrink: 0.45,
+  /**
+   * 子の星は、親の星のこの比に縮む。1/3 ── **子の 9 マスが、親の 1 マスにちょうど収まる**
+   * （枝の長さ＝マスの 1 辺。9 マスの 1 辺はその 3 倍）。地図は入れ子の曼荼羅そのものになる
+   */
+  shrink: 1 / 3,
   /** 物から開いた泡の枝は、ふつうの枝のこの比（物は泡の中にあるので、近くに出る） */
   front: 0.55,
   /** 魚眼の縁（今いる泡の枝の長さを 1 として）。どんなに遠い点もこの内側に入る */
@@ -86,6 +89,34 @@ export function starView(
     out.push({ id: n.id, x: vx * k, y: vy * k, size: Math.min(1, n.reach / focus.reach) * k, parentId: n.parentId, front: n.front });
   }
   return out;
+}
+
+/** 木の座標の 1 点を、焦点を中心にした魚眼で見た位置 */
+export function starProject(focus: StarFocus, x: number, y: number): { x: number; y: number } {
+  const vx = (x - focus.x) / focus.reach, vy = (y - focus.y) / focus.reach;
+  const d = Math.hypot(vx, vy);
+  const k = d > 1e-9 ? fisheye(d) / d : 1;
+  return { x: vx * k, y: vy * k };
+}
+
+/**
+ * その泡の 9 マスの線（縦 4 本・横 4 本）を、魚眼で見た折れ線にする。マスの 1 辺は枝の長さ。
+ * 子の 9 マスは親の 1 マスに収まるので、重ねて描けば入れ子がそのまま見える
+ */
+export function starGrid(tree: StarTree, focus: StarFocus, id: string, samples = 12): { x: number; y: number }[][] {
+  const n = tree.get(id);
+  if (!n) return [];
+  const half = 1.5 * n.reach, lines: { x: number; y: number }[][] = [];
+  for (let i = 0; i <= 3; i++) {
+    const at = -half + i * n.reach, h = [], v = [];
+    for (let s = 0; s <= samples; s++) {
+      const t = -half + (2 * half * s) / samples;
+      h.push(starProject(focus, n.x + t, n.y + at));
+      v.push(starProject(focus, n.x + at, n.y + t));
+    }
+    lines.push(h, v);
+  }
+  return lines;
 }
 
 /** 今いる泡から、枝を何本たどるか */

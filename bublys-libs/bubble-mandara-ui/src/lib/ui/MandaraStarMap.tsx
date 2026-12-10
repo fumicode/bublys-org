@@ -1,6 +1,6 @@
 import { type FC, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  type Mandara, type StarFocus, type Viewpoint, STAR, starFocusOf, starHops, starTree, starView,
+  type Mandara, type StarFocus, type Viewpoint, STAR, starFocusOf, starGrid, starHops, starTree, starView,
 } from '@bublys-org/bubble-mandara';
 
 /** 焦点の泡の枝の長さ（px）。地図の 1 辺は、魚眼の縁がちょうど入る大きさ */
@@ -64,8 +64,26 @@ export const MandaraStarMap: FC<{
     return rest.length > 6 ? `${rest.slice(0, 5)}…` : rest;
   };
   const half = SIZE / 2;
+  /**
+   * 背景の 9 マス：今いる泡・その先祖・子を持つ泡のぶんを、うっすら重ねる。魚眼で見るので、遠い 9 マスは縁で丸く潰れる。
+   * 子の 9 マスは親の 1 マスに収まる ── マスの縮み方で、入れ子の深さが分かる
+   */
+  const lineage = new Set<string>();
+  for (let n: string | null = hereId; n; n = tree.get(n)?.parentId ?? null) lineage.add(n);
+  const grids = view.filter((n) => lineage.has(n.id) || mandara.childrenOf(n.id).length > 0);
   return (
     <svg className={`bl-mn-star${quiet ? ' quiet' : ''}`} width={SIZE} height={SIZE} viewBox={`${-half} ${-half} ${SIZE} ${SIZE}`}>
+      {/* 魚眼の縁までの、うすい地（下の中身と線が混ざらないように。縁へ向かって消える） */}
+      <defs>
+        <radialGradient id="bl-mn-star-lens">
+          <stop offset="0.72" className="lens-in" /><stop offset="1" className="lens-out" />
+        </radialGradient>
+      </defs>
+      <circle className="lens" r={STAR.rim * REACH + 12} fill="url(#bl-mn-star-lens)" />
+      {grids.map((n) => (
+        <path key={`g${n.id}`} className={`grid${n.id === hereId ? ' here' : ''}`}
+          d={starGrid(tree, focus.current, n.id).map((l) => `M${l.map((q) => `${px(q.x).toFixed(1)} ${px(q.y).toFixed(1)}`).join('L')}`).join('')} />
+      ))}
       {view.map((n) => {
         const a = n.parentId ? at.get(n.parentId) : undefined;
         return a ? (

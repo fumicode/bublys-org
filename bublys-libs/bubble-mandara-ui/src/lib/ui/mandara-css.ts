@@ -153,6 +153,10 @@ export const MANDARA_STRUCT_CSS = `
 /* 地図：8 分木をまるごと、魚眼で。枠も地も持たず、海の上に直に描く（押せるのは点だけ） */
 .bl-mn-star{display:block;overflow:visible;pointer-events:none;transition:opacity .25s}
 .bl-mn-star.quiet{opacity:.55}
+.bl-mn-star .lens-in{stop-color:var(--bl-mn-panel);stop-opacity:.86}
+.bl-mn-star .lens-out{stop-color:var(--bl-mn-panel);stop-opacity:0}
+.bl-mn-star .grid{fill:none;stroke:var(--bl-mn-film-edge);stroke-width:.6;opacity:.45}
+.bl-mn-star .grid.here{stroke-width:.9;opacity:.8}
 .bl-mn-star .branch{stroke:var(--bl-mn-film-edge);stroke-linecap:round}
 .bl-mn-star .branch.front{stroke-dasharray:1 3}
 .bl-mn-star text.name{font:600 9px/1 system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none;
