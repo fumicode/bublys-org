@@ -290,12 +290,13 @@ export function layOut(
       return [w[0], w[1], w[2]];
     };
     /**
-     * マスに余りがあれば、泡は親の側に寄る（親の右のマスなら左寄せ、上のマスなら下寄せ）── 泡同士を離さない。
+     * マスに余りがあれば、泡は中心の側に寄る（右のマスなら左寄せ、上のマスなら下寄せ）── 泡同士を離さない。
+     * 中心が泡でも物でも同じ。
      * 人が寄りを決めていれば、それが勝つ。
      */
     const hug = (axis: 'x' | 'y'): number => {
       const own = axis === 'x' ? b.lean.x : b.lean.y;
-      if (own !== 0 || !b.parentId || b.center !== null) return own;
+      if (own !== 0 || !b.parentId) return own;
       const k = axis === 'x' ? colOf(b.cell) : rowOf(b.cell);
       return k === 0 ? 1 : k === 2 ? -1 : 0;
     };
@@ -344,32 +345,52 @@ export function layOut(
     out.set(id, p);
     for (const c of m.around(id, null)) lay(c.id, cellRect(p, c.cell));
     /**
-     * 物を中心に座る泡は、その物の 9 マスに浮く ── **手前の面**に出る（面の広さは海。親の箱には閉じ込めない）。
-     * 泡どうし・物とは重ねない ──
-     * **あとから開いたほうが退く**（先に居た泡は 1px も動かさない）。退く先は下。下に入らなければ右。
+     * 物を中心にした 9 マス。**切り方も置き方も、泡のまわりの 9 マスと同じ**：中心の列・段は中心（物）と、そこに座る泡の要る分。
+     * まわりの列・段は、そこに座る泡の要る分。座る泡は、もらったマスへ同じ `lay` で入る（自分の子も、並びも、そのまま）。
+     * 違うのは 2 つだけ ── 中心が泡の中身でなく**物の矩形**であること、場が親のマスでなく**手前の面（海）**であること
+     * （物は中身の中にあるので、まわりの泡は中身の上に出るしかない。だから奥の面の場所は取らない）。
+     * 泡どうし・物とは重ねない ── **あとから開いたほうが退く**（先に居た泡は 1px も動かさない）。退く先は下。下に入らなければ右。
      */
     const seated: Rect[] = [...objects.values()];
     const order = (b: { id: string }) => Number(b.id.replace(/\D/g, '')) || 0;
-    for (const c of m.childrenOf(id).filter((k) => k.center !== null).sort((a, b) => order(a) - order(b))) {
-      const obj = c.center ? objects.get(c.center) : undefined;
-      if (!box || !obj) { hide(c.id, region); continue; }
-      float(c.id, box, obj);
-      let r = out.get(c.id);
-      if (!r?.visible) continue;
-      const gap = 6 * box.scale;
-      /** 泡が取る場所（ヘッダーのぶん上へ伸ばす） */
-      const extent = (q: Rect) => ({ ...q, y: q.y - LAYOUT.header, h: q.h + LAYOUT.header });
-      for (let tries = 0; tries < 8; tries++) {
-        const cur = extent(r.region);
-        const hit = seated.find((q) => cur.x < q.x + q.w && q.x < cur.x + cur.w && cur.y < q.y + q.h && q.y < cur.y + cur.h);
-        if (!hit) break;
-        const dy = hit.y + hit.h + gap - cur.y, dx = hit.x + hit.w + gap - cur.x;
-        if (cur.y + dy + cur.h <= plane.y + plane.h) shift(c.id, 0, dy);
-        else if (cur.x + dx + cur.w <= plane.x + plane.w) shift(c.id, dx, 0);
-        else break;
-        r = out.get(c.id) as Placement;
+    /** 泡が取る場所（ヘッダーのぶん上へ伸ばす） */
+    const extent = (q: Rect) => ({ ...q, y: q.y - LAYOUT.header, h: q.h + LAYOUT.header });
+    for (const url of m.objectCentersOf(id)) {
+      const obj = objects.get(url), ring = m.around(id, url).sort((a, c) => order(a) - order(c));
+      if (!box || !obj) { for (const c of ring) hide(c.id, region); continue; }
+      // 要る分（画面の px）。親の中身と同じ縮尺で出る
+      const nw = [0, obj.w, 0], nh = [0, obj.h, 0];
+      for (const c of ring) {
+        const cx = trackNeeds(c.id, 'x'), cy = trackNeeds(c.id, 'y');
+        nw[colOf(c.cell)] = Math.max(nw[colOf(c.cell)], Math.min((cx[0] + cx[1] + cx[2]) * box.scale, plane.w));
+        nh[rowOf(c.cell)] = Math.max(nh[rowOf(c.cell)], Math.min((cy[0] + cy[1] + cy[2]) * box.scale, plane.h));
       }
-      seated.push(extent(r.region));
+      const rx = [obj.x - nw[0], obj.x, obj.x + nw[1], obj.x + nw[1] + nw[2]];
+      const ry = [obj.y - nh[0], obj.y, obj.y + nh[1], obj.y + nh[1] + nh[2]];
+      for (const c of ring) {
+        const col = colOf(c.cell), row = rowOf(c.cell);
+        lay(c.id, { x: rx[col], y: ry[row], w: rx[col + 1] - rx[col], h: ry[row + 1] - ry[row] });
+        let r = out.get(c.id);
+        if (!r?.visible) continue;
+        // 面（海）からは出さない
+        const e0 = extent(r.region);
+        shift(c.id,
+          Math.max(plane.x - e0.x, Math.min(0, plane.x + plane.w - (e0.x + e0.w))),
+          Math.max(plane.y - e0.y, Math.min(0, plane.y + plane.h - (e0.y + e0.h))));
+        r = out.get(c.id) as Placement;
+        const gap = 6 * box.scale;
+        for (let tries = 0; tries < 8; tries++) {
+          const cur = extent(r.region);
+          const hit = seated.find((q) => cur.x < q.x + q.w && q.x < cur.x + cur.w && cur.y < q.y + q.h && q.y < cur.y + cur.h);
+          if (!hit) break;
+          const dy = hit.y + hit.h + gap - cur.y, dx = hit.x + hit.w + gap - cur.x;
+          if (cur.y + dy + cur.h <= plane.y + plane.h) shift(c.id, 0, dy);
+          else if (cur.x + dx + cur.w <= plane.x + plane.w) shift(c.id, dx, 0);
+          else break;
+          r = out.get(c.id) as Placement;
+        }
+        seated.push(extent(r.region));
+      }
     }
   };
   /** 置いたあとの泡を、中身ごとずらす */
@@ -386,81 +407,8 @@ export function layOut(
     }
     for (const c of m.childrenOf(id)) shift(c.id, dx, dy);
   }
-  /**
-   * 物を中心に座る泡：物の 4 辺で切った 9 マスのうち、自分のマスに置く。物に接して、物を避ける。
-   * ★ **手前の面に出る。** 面の広さは海（`rootRect`）── 親の箱の中に閉じ込めない。親と同じ縮尺で、自前の大きさのまま
-   *   （切るのは海より大きいときだけ）。奥の面（泡のまわりのマスの割り方）には一切関わらない。
-   */
+  /** 手前の面：物のまわりの 9 マスが出る場。広さは海 */
   const plane = rootRect;
-  const float = (id: string, host: NonNullable<Placement['box']>, obj: Rect) => {
-    const b = m.get(id);
-    const gap = 6 * host.scale, edge = 4 * host.scale;
-    /** 物のどの辺に接するかはマスで決まる（列：左・物にそろえる・右／段：上・物にそろえる・下） */
-    const anchor = (w: number, h: number) => {
-      const col = colOf(b.cell), row = rowOf(b.cell);
-      const x = col === 0 ? obj.x - gap - w : col === 1 ? obj.x : obj.x + obj.w + gap;
-      // ヘッダー（箱のすぐ上）も泡の一部なので、物の上下に座るときはヘッダーのぶんも空ける
-      const y = row === 0 ? obj.y - gap - h : row === 1 ? obj.y : obj.y + obj.h + gap + LAYOUT.header;
-      return {
-        x: Math.max(plane.x + edge, Math.min(x, plane.x + plane.w - w - edge)),
-        y: Math.max(plane.y + edge + LAYOUT.header, Math.min(y, plane.y + plane.h - h - edge)),
-      };
-    };
-    const seat = (cid: string, box: NonNullable<Placement['box']>) => {
-      out.set(cid, {
-        region: box, xs: [box.x, box.x, box.x + box.w, box.x + box.w], ys: [box.y, box.y, box.y + box.h, box.y + box.h],
-        box, visible: true, lite: box.scale < LAYOUT.liteScale,
-      });
-      // 浮いている泡は自分のまわりに席を持たない（そこから開いたものは、同じ物のまわりに出る）
-      for (const c of m.childrenOf(cid)) hide(c.id, box);
-    };
-    /** 面に入る大きさ（中身の px）。ヘッダーのぶんは空ける */
-    const roomW = (plane.w * 0.94) / host.scale, roomH = (plane.h * 0.94 - LAYOUT.header) / host.scale;
-    const natural = (cid: string) => {
-      const size = sizeOf(cid);
-      return size ? { cw: Math.min(size.w, roomW), ch: Math.min(size.h, roomH) } : null;
-    };
-
-    if (b.isGroup) {
-      // 並び：中の泡を、席（列・段）どおりに詰めて並べ、ひとかたまりで浮かせる。親の箱に入らなければ、並びごと縮める
-      const kids = m.around(id, null).map((k) => ({ k, n: natural(k.id) })).filter((x) => x.n);
-      if (!kids.length) { hide(id, host); return; }
-      const colW = [0, 0, 0], rowH = [0, 0, 0];
-      for (const { k, n } of kids) {
-        colW[colOf(k.cell)] = Math.max(colW[colOf(k.cell)], n?.cw ?? 0);
-        rowH[rowOf(k.cell)] = Math.max(rowH[rowOf(k.cell)], n?.ch ?? 0);
-      }
-      const g = 8, used = (a: number[]) => a.filter((v) => v > 0).length;
-      const rawW = colW[0] + colW[1] + colW[2] + g * Math.max(0, used(colW) - 1);
-      const rawH = rowH[0] + rowH[1] + rowH[2] + g * Math.max(0, used(rowH) - 1);
-      const scale = host.scale * Math.min(1, roomW / rawW, roomH / rawH);
-      const W = rawW * scale, H = rawH * scale;
-      if (Math.min(W, H) < LAYOUT.minDraw) { hide(id, host); return; }
-      const at = anchor(W, H);
-      const edges = (start: number, sizes: number[]): [number, number, number, number] => {
-        const e = [start];
-        for (let j = 0; j < 3; j++) {
-          const more = sizes.slice(j + 1).some((v) => v > 0);
-          e.push(e[j] + (sizes[j] + (sizes[j] > 0 && more ? g : 0)) * scale);
-        }
-        return [e[0], e[1], e[2], e[3]];
-      };
-      const xs = edges(at.x, colW), ys = edges(at.y, rowH);
-      out.set(id, { region: { x: at.x, y: at.y, w: W, h: H }, xs, ys, box: null, visible: true, lite: false });
-      for (const { k, n } of kids) {
-        if (!n) continue;
-        seat(k.id, { x: xs[colOf(k.cell)], y: ys[rowOf(k.cell)], w: n.cw * scale, h: n.ch * scale, scale, cw: n.cw, ch: n.ch });
-      }
-      for (const c of m.childrenOf(id)) if (!out.has(c.id)) hide(c.id, host);
-      return;
-    }
-
-    const n = natural(id);
-    if (!n) { hide(id, host); return; }
-    const w = n.cw * host.scale, h = n.ch * host.scale;
-    if (Math.min(w, h) < LAYOUT.minDraw) { hide(id, host); return; }
-    seat(id, { ...anchor(w, h), w, h, scale: host.scale, cw: n.cw, ch: n.ch });
-  };
   lay(m.rootId, rootRect);
   return out;
 }

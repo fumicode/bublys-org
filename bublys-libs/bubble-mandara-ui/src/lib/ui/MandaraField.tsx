@@ -393,7 +393,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
         const innerRect = obj && cur?.box ? aroundCellRect(cur.box, obj, v.cursor) : null;
         ring.classList.toggle('inner', !!innerRect);
         if (innerRect) { ring.style.display = ''; put(ring, innerRect, 3); ring.classList.remove('open'); }
-        else if (cur?.visible && m.stageOf(v.currentId) === v.currentId) {
+        else if (cur?.visible && Math.min(cellRect(cur, cursorCell).w, cellRect(cur, cursorCell).h) > 12) {
+          // 手前の面の泡も、自分の 9 マスを持つ（輪の出し方は同じ）
           ring.style.display = ''; put(ring, cellRect(cur, cursorCell), 3); ring.classList.toggle('open', v.isOpen);
         } else ring.style.display = 'none';
       }
@@ -820,11 +821,10 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
             <button className={debug ? 'on' : ''} title="親子の関係を見せる（D）" onClick={() => setDebug((d) => !d)}>構</button>
             {props.onSkin && <button onClick={() => props.onSkin?.(skin === 'bubble' ? 'mono' : 'bubble')}>皮</button>}
           </div>
-          {/* 膜が開いている間はテンキーが効かないので、小窓も畳む（使っている中身に重ねない） */}
+          {/* 地図は枠も地も持たない。膜が開いている間はテンキーが効かないので、数字を消して薄くする（押せるのは点だけ） */}
           <div className={`bl-mn-hud bl-mn-pad${viewpoint.isOpen && !viewpoint.isAroundObject ? ' shut' : ''}`}>
-            {(!viewpoint.isOpen || viewpoint.isAroundObject) && (
-              <MandaraStarMap mandara={mandara} viewpoint={viewpoint} nameOf={nameOf} onViewpoint={props.onViewpoint} />
-            )}
+            <MandaraStarMap mandara={mandara} viewpoint={viewpoint} nameOf={nameOf} onViewpoint={props.onViewpoint}
+              quiet={viewpoint.isOpen && !viewpoint.isAroundObject} />
             <button className="zero" onClick={() => props.onViewpoint(viewpoint.exit(mandara))}>
               <span>{viewpoint.isAroundObject ? '0 物のまわりを出る' : viewpoint.isOpen ? (mandara.isFloating(current.id) ? 'Esc 親へ戻る' : 'Esc 膜を閉じる') : `0 ${current.parentId ? '外へ' : ''}`}</span>
             </button>

@@ -260,11 +260,12 @@ export class Mandara {
 
   /**
    * 開く。開いた元を中心にした 9 マスのどこかに座る。
-   * - 中心：`opt.center`（押した物）があれば物、無ければ開いた元の泡。ただし前例が「どちらを中心にしたか」を覚えていれば前例が勝つ
-   * - マス：前例 → `opt.near` に近い空き
+   * - 中心：`opt.center`（押した物）があれば物、無ければ開いた元の泡。**開き方が決める**。
+   *   前例が中心を変えるのは、人が物のまわりから泡のまわりへ引き出していたときだけ
+   * - マス：同じ種類の中心に置いた前例 → `opt.near` に近い空き
    * - **同じ関係の泡がすでにいれば、その席に並ぶ**（席は「並び」になり、開いた順に横へ）。
    *   `replace` のときだけ、並べずに中心を差し替える（周りは関係をたどり直す）
-   * - 浮いている泡から開いたものは、浮かせている泡と同じ中心のまわりに出る
+   * - 開いた元が物のまわりの泡（手前の面）でも同じ：その泡（か、その中の物）を中心にした 9 マスに出る
    */
   open(url: string, openerId: string, resolve: ResolveUrl, opt: OpenOptions = {}): OpenResult | null {
     const r = resolve(url);
@@ -273,21 +274,21 @@ export class Mandara {
     const existing = this.findByUrl(url);
     if (existing && !opt.cell) return { mandara: this.touch(existing.id), id: existing.id, how: 'existing' };
 
-    const floatRoot = this.floatRootOf(openerId);
-    const viaFloat = !!floatRoot?.parentId;
-    const hostId = viaFloat ? (floatRoot?.parentId as string) : openerId;
+    const hostId = openerId;
     // すでに開いている泡をマスへ落とした：消さずに、子ごとそこへ移す（自分の子孫の中へは移せない）
     if (existing && this.isWithin(hostId, existing.id)) return { mandara: this, id: existing.id, how: 'existing' };
 
-    const prec = this.precedentFor(hostId, r.pattern);
-    const objectCenter = viaFloat ? floatRoot?.center ?? null : opt.center ?? null;
-    const wantObject = opt.cell ? !!objectCenter : prec ? prec.aroundObject && !!objectCenter : !!objectCenter;
-    const center: string | null = wantObject ? objectCenter : null;
-    const near: Cell = (viaFloat ? floatRoot?.cell : undefined) ?? (prec && prec.aroundObject === wantObject ? prec.cell : opt.near) ?? (center ? 2 : 6);
+    // 中心（泡か物か）は開き方が決める。前例が決めるのはマスだけ ── 同じ種類の中心に置いた前例だけを使う。
+    // ただし人が物のまわりから泡のまわりへ引き出していれば（byHand）、次も泡のまわり
+    const found = this.precedentFor(hostId, r.pattern);
+    const pulledOut = !opt.cell && !!found?.byHand && !found.aroundObject;
+    const center: string | null = pulledOut ? null : opt.center ?? null;
+    const prec = found && found.aroundObject === (center !== null) ? found : null;
+    const near: Cell = prec?.cell ?? opt.near ?? (center ? 2 : 6);
 
     const d = this.draft();
     if (existing) d.put(existing.placedAt(null, existing.cell));
-    let cell: Cell | null = opt.cell ?? (prec && prec.aroundObject === wantObject && !viaFloat ? prec.cell : null);
+    let cell: Cell | null = opt.cell ?? prec?.cell ?? null;
     // 同じ関係の先客（1 つだけ居る泡か、すでにできている並び）
     const mate = !opt.keep && !existing && !opt.cell
       ? d.children(hostId).find((c) => c.pattern === r.pattern || c.pattern === ROW_PREFIX + r.pattern)
@@ -333,7 +334,7 @@ export class Mandara {
       }
       seat = { cell, aroundObject: center !== null };
     }
-    d.put(d.get(hostId).remembering(r.pattern, seat));
+    d.put(d.get(hostId).remembering(r.pattern, prec?.byHand ? { ...seat, byHand: true } : seat));
     d.put(d.get(id).touchedAt(++d.clock));
     const opened = { mandara: this.commit(d), id, how };
     return how === 'created' && r.firstChildren?.length ? opened.mandara.openFirstChildren(id, r.firstChildren, resolve, opened) : opened;
@@ -413,7 +414,7 @@ export class Mandara {
     let next = d.get(id).placedAt(me.parentId, cell, to);
     if (lean) next = next.leaning(lean);
     d.put(next);
-    d.put(d.get(me.parentId).remembering(me.pattern, { cell, aroundObject: to !== null }));
+    d.put(d.get(me.parentId).remembering(me.pattern, { cell, aroundObject: to !== null, byHand: true }));
     return this.commit(d);
   }
 
@@ -424,7 +425,7 @@ export class Mandara {
     const from = this.get(id).parentId;
     const cell = d.attach(hostId, id, at ?? this.get(id).cell, at, center);
     d.put(d.get(id).leaning(NO_LEAN));
-    d.put(d.get(hostId).remembering(this.get(id).pattern, { cell, aroundObject: center !== null }));
+    d.put(d.get(hostId).remembering(this.get(id).pattern, { cell, aroundObject: center !== null, byHand: true }));
     if (from !== hostId) d.tidy(from);                          // 抜けた先が 1 つだけの並びになったら解く
     return this.commit(d);
   }

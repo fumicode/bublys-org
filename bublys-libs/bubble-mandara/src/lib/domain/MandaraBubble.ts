@@ -9,7 +9,11 @@ export const NO_LEAN: Lean = { x: 0, y: 0 };
  * - `aroundObject: false` … 親の泡そのものを中心にした 9 マス
  * - `aroundObject: true`  … 親の中身の中の、押した ObjectView を中心にした 9 マス（次に開くときは、そのとき押した物が中心）
  */
-export type Seat = { readonly cell: Cell; readonly aroundObject: boolean };
+/**
+ * 席：マスと、中心が物かどうか。`byHand` は「人が置いた」（風で動かした・落とした）。
+ * 開いただけの前例はマスしか決めないが、人が物のまわりから泡のまわりへ引き出した前例は、次も泡のまわりに出す
+ */
+export type Seat = { readonly cell: Cell; readonly aroundObject: boolean; readonly byHand?: boolean };
 
 export type MandaraBubbleState = {
   readonly id: string;

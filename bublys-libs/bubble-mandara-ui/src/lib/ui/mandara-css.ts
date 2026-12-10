@@ -147,23 +147,23 @@ export const MANDARA_STRUCT_CSS = `
 .bl-mn-crumb b{color:var(--bl-mn-open);padding:2px 6px}
 .bl-mn-tools{right:12px;top:10px;display:flex;gap:6px;align-items:center}
 .bl-mn-mode{font-weight:700;padding:2px 8px;border-radius:8px;background:var(--bl-mn-chip)}
-.bl-mn-pad{left:12px;bottom:12px;display:flex;flex-direction:column;gap:3px;padding:6px}
-.bl-mn-pad.shut{padding:4px 6px}
-.bl-mn-pad .zero{height:20px;background:var(--bl-mn-chip)}
-/* 地図：8 分木を星の形で。今いる泡の 8 本の枝がテンキーを兼ねる */
-.bl-mn-star{display:block;overflow:hidden;border-radius:10px}
-.bl-mn-star .branch{stroke:var(--bl-mn-film-edge);stroke-width:1.5}
-.bl-mn-star .stub{stroke:var(--bl-mn-line);stroke-width:1.5;stroke-dasharray:2 3}
-.bl-mn-star text{font:700 11px/1 system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;fill:var(--bl-mn-sub);pointer-events:none}
-.bl-mn-star text.name{font-weight:600;font-size:9px;fill:var(--bl-mn-ink);paint-order:stroke;stroke:var(--bl-mn-panel);stroke-width:3px}
-.bl-mn-star .key,.bl-mn-star .dot{cursor:pointer}
-.bl-mn-star .key circle{fill:var(--bl-mn-chip);stroke:var(--bl-mn-film-edge);stroke-width:1.5}
-.bl-mn-star .key.here circle{fill:var(--bl-mn-panel);stroke:var(--bl-mn-open);stroke-width:2}
-.bl-mn-star .key.empty circle{fill:transparent;stroke:var(--bl-mn-line);stroke-dasharray:2 3}
-.bl-mn-star .key.hollow circle,.bl-mn-star .dot.hollow circle{fill:var(--bl-mn-panel);stroke-dasharray:3 2}
-.bl-mn-star .key.cur circle{stroke:var(--bl-mn-ring);stroke-width:2.5;stroke-dasharray:none}
-.bl-mn-star .key:hover circle,.bl-mn-star .dot:hover circle{stroke:var(--bl-mn-ring)}
-.bl-mn-star .dot circle{fill:var(--bl-mn-film-edge);stroke:var(--bl-mn-film-edge);stroke-width:1}
+.bl-mn-pad{left:6px;bottom:8px;display:flex;flex-direction:column;align-items:center;gap:0;padding:0;
+  background:none;border:0;box-shadow:none;pointer-events:none}
+.bl-mn-pad .zero{pointer-events:auto;height:20px;padding:0 10px;background:var(--bl-mn-hud);border:1px solid var(--bl-mn-line);border-radius:999px}
+/* 地図：8 分木をまるごと、魚眼で。枠も地も持たず、海の上に直に描く（押せるのは点だけ） */
+.bl-mn-star{display:block;overflow:visible;pointer-events:none;transition:opacity .25s}
+.bl-mn-star.quiet{opacity:.55}
+.bl-mn-star .branch{stroke:var(--bl-mn-film-edge);stroke-linecap:round}
+.bl-mn-star .branch.front{stroke-dasharray:1 3}
+.bl-mn-star text.name{font:600 9px/1 system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none;
+  fill:var(--bl-mn-ink);paint-order:stroke;stroke:var(--bl-mn-panel);stroke-width:3px}
+.bl-mn-star .dot{cursor:pointer;pointer-events:auto}
+.bl-mn-star .dot circle{fill:var(--bl-mn-panel);stroke:var(--bl-mn-film-edge);stroke-width:1.5}
+.bl-mn-star .dot.front circle{stroke-dasharray:2 2}
+.bl-mn-star .dot.hollow circle{fill:none;stroke-dasharray:3 2}
+.bl-mn-star .dot.here circle{stroke:var(--bl-mn-open);stroke-width:2.5;stroke-dasharray:none}
+.bl-mn-star .dot.cur circle{stroke:var(--bl-mn-ring);stroke-width:2.5;stroke-dasharray:none}
+.bl-mn-star .dot:hover circle{stroke:var(--bl-mn-ring)}
 /* 手前の面（物から開いた泡）に今いる間、奥の面は薄くなる */
 .bl-mn-b,.bl-mn-wrap{transition:opacity .2s}
 .bl-mn.has-front .bl-mn-b:not(.inner),.bl-mn.has-front .bl-mn-wrap{opacity:.55}

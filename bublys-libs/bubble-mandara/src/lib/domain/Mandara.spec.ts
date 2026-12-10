@@ -3,7 +3,7 @@ import { Mandara, type ResolveUrl } from './Mandara.js';
 import { Viewpoint } from './Viewpoint.js';
 import { LAYOUT, cellRect, easeTracks, layOut, targetTracks } from './layout.js';
 import { applyWind, windTarget } from './wind.js';
-import { STAR, starMap } from './starMap.js';
+import { STAR, fisheye, starMap } from './starMap.js';
 
 const STAFF = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
 const resolve: ResolveUrl = (url) => {
@@ -268,12 +268,13 @@ describe('物を中心にした 9 マス（泡の中身の中の ObjectView の�
     const r = open(m0, 'staff/a', sch, { center: 'staff/a' });
     const p = placeOf(r.mandara, r.id, sch);
     const obj = p.get(sch)!.objects!.get('staff/a')!, pop = p.get(r.id)!.box!;
-    expect(pop.x).toBeCloseTo(obj.x);
+    // 泡のまわりのマスと同じ置き方：マスの内側に余白（gap）、上にヘッダーのぶん
+    expect(pop.x).toBeCloseTo(obj.x + LAYOUT.gap);
     expect(pop.y).toBeGreaterThan(obj.y + obj.h);
     expect(pop.scale).toBe(p.get(sch)!.box!.scale);
     const right = placeOf(r.mandara.place(r.id, 6), r.id, sch).get(r.id)!.box!;   // 右のマス
     expect(right.x).toBeGreaterThan(obj.x + obj.w);
-    expect(right.y).toBeCloseTo(obj.y);
+    expect(right.y).toBeCloseTo(obj.y + LAYOUT.gap + LAYOUT.header);
   });
 
   it('同じ関係が続けて開かれたら、別の物から開いても同じ席に並ぶ（並びは先客の中心を受け継ぐ）', () => {
@@ -289,13 +290,27 @@ describe('物を中心にした 9 マス（泡の中身の中の ObjectView の�
     expect(bb.x).toBeGreaterThan(ba.x + ba.w);
   });
 
-  it('浮いている泡から開いたものは、同じ物のまわりに出る（帯の根は開いた泡）', () => {
+  it('物のまわりの泡から開いたものも、ふつうの泡と同じ：その泡を中心にした 9 マスに出て、場所をもらう', () => {
     const { m: m0, sch } = setup();
     const a = open(m0, 'staff/a', sch, { center: 'staff/a' });
     const w = open(a.mandara, 'staff/a/wishes', a.id);
     const b = w.mandara.get(w.id);
-    expect([b.parentId, b.center, b.openerId]).toEqual([sch, 'staff/a', a.id]);
-    expect(b.cell).not.toBe(a.mandara.get(a.id).cell);
+    expect([b.parentId, b.center, b.openerId]).toEqual([a.id, null, a.id]);
+    const p = placeOf(w.mandara, a.id, sch);
+    const pa = p.get(a.id)!.box!, pw = p.get(w.id)!.box!;
+    expect(pw.scale).toBe(pa.scale);
+    expect(pw.x).toBeGreaterThanOrEqual(pa.x + pa.w);                          // 右のマス（6）：重ならない
+    // その中の物を押して開けば、その物のまわり
+    const h = open(w.mandara, 'staff/a/history', a.id, { center: 'memo' });
+    expect([h.mandara.get(h.id).parentId, h.mandara.get(h.id).center]).toEqual([a.id, 'memo']);
+  });
+
+  it('物を押さずに開いた前例は、物を押して開くことを妨げない（前例が決めるのはマスだけ）', () => {
+    const { m: m0, sch } = setup();
+    const a = open(m0, 'staff/a', sch);                                         // ボタンなどから：泡のまわり
+    expect(a.mandara.get(a.id).center).toBeNull();
+    const b = open(a.mandara.remove(a.id), 'staff/b', sch, { center: 'staff/b' });
+    expect(b.mandara.get(b.id).center).toBe('staff/b');
   });
 
   it('別の物のまわりの泡どうしが重なりそうなら、あとから開いたほうが退く', () => {
@@ -585,7 +600,7 @@ describe('配置：今いる泡の空きマス', () => {
   });
 });
 
-describe('地図：8 分木を星の形で描く', () => {
+describe('地図：8 分木をまるごと星の形で描き、今いる泡を中心にした魚眼で見る', () => {
   const setup = () => {
     let m = Mandara.create('home', resolve);
     const list = open(m, 'staff', m.rootId, { cell: 4 }); m = list.mandara;
@@ -598,29 +613,43 @@ describe('地図：8 分木を星の形で描く', () => {
   it('中心は今いる泡。子は、マスの方角へ伸びた枝の先（テンキーの数字を持つ）', () => {
     const { m, list, map } = setup();
     const s = starMap(m, m.rootId);
-    expect([at(s, m.rootId).x, at(s, m.rootId).y]).toEqual([0, 0]);
-    expect([at(s, list).x, at(s, list).y, at(s, list).key]).toEqual([-1, 0, 4]);
-    expect([at(s, map).x, at(s, map).y, at(s, map).key]).toEqual([1, 0, 6]);
+    expect([at(s, m.rootId).x, at(s, m.rootId).y, at(s, m.rootId).size]).toEqual([0, 0, 1]);
+    expect(at(s, list).x).toBeCloseTo(-fisheye(1));
+    expect([at(s, list).y, at(s, list).key, at(s, list).parentId]).toEqual([0, 4, m.rootId]);
+    expect(at(s, map).x).toBeCloseTo(fisheye(1));
+    expect(at(s, map).key).toBe(6);
   });
 
-  it('孫は、子からまた同じ星が縮んで出る', () => {
+  it('孫は、子からまた同じ星が縮んで出る（下のマス ＝ 下へ）。数字は持たない', () => {
     const { m, list, a } = setup();
     const s = starMap(m, m.rootId);
-    const cell = m.get(a).cell;
-    expect(cell).toBe(2);
-    expect(at(s, a).x).toBeCloseTo(at(s, list).x);
-    expect(at(s, a).y).toBeCloseTo(at(s, list).y + STAR.shrink);              // 下のマス ＝ 下へ
-    expect(at(s, a).key).toBeNull();
-    expect(s.branches).toContainEqual({ from: list, to: a });
+    expect(m.get(a).cell).toBe(2);
+    expect(at(s, a).x).toBeLessThan(0);
+    expect(at(s, a).y).toBeGreaterThan(at(s, list).y);
+    expect(at(s, a).size).toBeLessThan(at(s, list).size);
+    expect([at(s, a).key, at(s, a).distance, at(s, a).parentId]).toEqual([null, 2, list]);
   });
 
-  it('親は、今いる泡が座っているマスの逆の方角。兄弟は親の星の枝の先', () => {
-    const { m, list, map } = setup();
-    const s = starMap(m, list);
-    expect([at(s, list).x, at(s, list).y]).toEqual([0, 0]);
-    expect(at(s, m.rootId).x).toBeCloseTo(STAR.grow);                         // 一覧は左（4）にいる → 親は右
-    expect(at(s, m.rootId).y).toBeCloseTo(0);
-    expect(at(s, map).x).toBeCloseTo(2 * STAR.grow);                          // 兄弟（右のマス）は、親のさらに右
-    expect(s.nodes.filter((n) => n.id === list)).toHaveLength(1);             // 今いる泡を 2 度描かない
+  it('どこにいても木はまるごと見える：親は逆の方角、遠い点は縁へ寄って小さくなる（縁は越えない）', () => {
+    const { m, list, map, a } = setup();
+    const s = starMap(m, a);
+    expect(s.nodes.map((n) => n.id).sort()).toEqual([m.rootId, list, map, a].sort());
+    expect([at(s, a).x, at(s, a).y]).toEqual([0, 0]);
+    expect(at(s, list).y).toBeLessThan(0);                                    // a は一覧の下（2）にいる → 一覧は上
+    expect(at(s, map).x).toBeGreaterThan(at(s, m.rootId).x);                  // 方角は保たれる
+    for (const n of s.nodes) expect(Math.hypot(n.x, n.y)).toBeLessThan(STAR.rim);
+    expect(at(s, map).distance).toBe(3);
+  });
+
+  it('物から開いた泡（手前の面）も地図に出る。物のまわりを見ている間は、数字はそちらへ付く', () => {
+    let m = Mandara.create('home', resolve);
+    const sch = open(m, 'schedule', m.rootId, { cell: 6 }); m = sch.mandara;
+    const pop = open(m, 'staff/a', sch.id, { center: 'staff/a' }); m = pop.mandara;
+    const kid = open(m, 'memo', sch.id, { cell: 8 }); m = kid.mandara;
+    const s = starMap(m, sch.id);
+    expect(at(s, pop.id).front).toBe(true);
+    expect([at(s, pop.id).key, at(s, kid.id).key]).toEqual([null, 8]);
+    const around = starMap(m, sch.id, 'staff/a');
+    expect([at(around, pop.id).key, at(around, kid.id).key]).toEqual([m.get(pop.id).cell, null]);
   });
 });

@@ -96,8 +96,8 @@ export class Viewpoint {
   exit(m: Mandara): Viewpoint {
     if (this.isAroundObject) return this.to(this.currentId, 5, true);
     const me = m.get(this.currentId);
-    const floatRoot = m.floatRootOf(this.currentId);
-    if (floatRoot?.parentId) return this.to(floatRoot.parentId, 5, true);
+    // 物のまわりに座っている泡 → その物を持つ泡へ（開いたまま）。その泡の子・並びの中の泡は、ふつうに親へ出る
+    if (me.isAroundObject && me.parentId) return this.to(me.parentId, 5, true);
     if (this.isOpen) return this.to(this.currentId, 5);
     return me.parentId ? this.to(me.parentId, me.cell) : this.to(this.currentId, 5);
   }
