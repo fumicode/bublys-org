@@ -159,6 +159,67 @@ describe('Mandara：開く', () => {
   });
 });
 
+describe('最初の子：道筋が、新しく開いた泡と一緒に開く子を言う', () => {
+  /** 人を開くと、希望が上（8）、履歴が右上（9）に一緒に開く。希望には最初の子は無い */
+  const withKids: ResolveUrl = (url) => {
+    const r = resolve(url);
+    if (r?.pattern !== 'staff/:id') return r;
+    const id = url.split('/')[1];
+    return { ...r, firstChildren: [{ url: `staff/${id}/wishes`, cell: 8 }, { url: `staff/${id}/history`, cell: 9 }] };
+  };
+  const openK = (m: Mandara, url: string, opener: string, opt = {}) => {
+    const r = m.open(url, opener, withKids, opt);
+    if (!r) throw new Error('open failed: ' + url);
+    return r;
+  };
+
+  it('新しく開くと、言うマスにふつうの子として開く。開いた結果は親で、いちばん最近触ったのも親', () => {
+    let m = Mandara.create('home', resolve);
+    const a = openK(m, 'staff/a', m.rootId); m = a.mandara;
+    expect(a.how).toBe('created');
+    expect(m.get(a.id).url).toBe('staff/a');
+    expect(urlsAt(m, a.id)).toEqual({ 8: 'staff/a/wishes', 9: 'staff/a/history' });
+    expect(m.childrenOf(a.id).every((c) => c.openerId === a.id && !c.isGroup)).toBe(true);
+    const newest = m.all().reduce((x, y) => (y.touched > x.touched ? y : x));
+    expect(newest.id).toBe(a.id);
+  });
+
+  it('解けない子は開かない（b には履歴が無い）', () => {
+    let m = Mandara.create('home', resolve);
+    const b = openK(m, 'staff/b', m.rootId); m = b.mandara;
+    expect(urlsAt(m, b.id)).toEqual({ 8: 'staff/b/wishes' });
+  });
+
+  it('すでに開いている泡をもう一度開いても、子は増えない。閉じた子は開き直さない', () => {
+    let m = Mandara.create('home', resolve);
+    const a = openK(m, 'staff/a', m.rootId); m = a.mandara;
+    const wishes = m.findByUrl('staff/a/wishes');
+    m = m.remove(wishes!.id);
+    const again = openK(m, 'staff/a', m.rootId);
+    expect(again.how).toBe('existing');
+    expect(urlsAt(again.mandara, a.id)).toEqual({ 9: 'staff/a/history' });
+  });
+
+  it('最初の子の席は前例にすぎない：並べ替えればそちらを覚え、次に開く同じ関係の泡はそこへ出る', () => {
+    let m = Mandara.create('home', resolve);
+    const a = openK(m, 'staff/a', m.rootId); m = a.mandara;
+    const wishes = m.findByUrl('staff/a/wishes')!;
+    m = m.place(wishes.id, 2);
+    m = m.remove(wishes.id);
+    m = openK(m, 'staff/a/wishes', a.id).mandara;
+    expect(m.findByUrl('staff/a/wishes')!.cell).toBe(2);
+  });
+
+  it('親を閉じても子は道連れにしない（決まり 8）。Shift なら中身ごと', () => {
+    let m = Mandara.create('home', resolve);
+    const a = openK(m, 'staff/a', m.rootId); m = a.mandara;
+    const after = m.remove(a.id);
+    expect(after.findByUrl('staff/a/wishes')?.parentId).toBe(m.rootId);
+    expect(after.findByUrl('staff/a/history')?.parentId).toBe(m.rootId);
+    expect(m.remove(a.id, { withChildren: true }).size).toBe(1);
+  });
+});
+
 describe('物を中心にした 9 マス（泡の中身の中の ObjectView のまわり）', () => {
   const setup = () => {
     let m = Mandara.create('home', resolve);
@@ -342,6 +403,17 @@ describe('Viewpoint：視点だけが動く', () => {
     const v = Viewpoint.at(a).reconcile(m, m.remove(list, { withChildren: true }));
     expect([v.currentId, v.cursor]).toEqual([m.rootId, 4]);
   });
+
+  it('中身を持たない泡（並び）の中心で 5 を押すと、中心に座っている泡へ入る', () => {
+    let m = Mandara.create('home', resolve);
+    const list = open(m, 'staff', m.rootId); m = list.mandara;
+    const a = open(m, 'staff/a', list.id); m = a.mandara;
+    const b = open(m, 'staff/b', list.id); m = b.mandara;       // 並びができ、b は中心（5）に座る
+    const rowId = m.get(b.id).parentId as string;
+    expect(m.get(b.id).cell).toBe(5);
+    const v = Viewpoint.at(rowId).enter(m);
+    expect([v.currentId, v.cursor]).toEqual([b.id, 5]);
+  });
 });
 
 describe('配置：列幅・行幅の比', () => {
@@ -483,70 +555,5 @@ describe('配置：列幅・行幅の比', () => {
     expect(out.get(a).openerId).toBe(list);
     const uncle = p.get(map)!.box!;
     expect(windTarget(m, p, a, uncle.x + 2, uncle.y + 2)!.kind).toBe('nest');
-  });
-});
-
-describe('Mandara：組んだ泡', () => {
-  /** 勤務表 s/:id は組んだ泡：中心に表、左上に制約、右上にコマンド */
-  const PARTS = ['grid', 'rules', 'commands'] as const;
-  const cResolve: ResolveUrl = (url) => {
-    const p = url.split('/');
-    if (url === 'home' || url === 'memo') return { pattern: url };
-    if (p[0] === 's' && p.length === 2) {
-      return { pattern: 's/:id', parts: [{ url: `${url}/grid`, cell: 5 }, { url: `${url}/rules`, cell: 7 }, { url: `${url}/commands`, cell: 9 }] };
-    }
-    if (p[0] === 's' && p.length === 3 && (PARTS as readonly string[]).includes(p[2])) return { pattern: `s/:id/${p[2]}` };
-    return null;
-  };
-  const cOpen = (m: Mandara, url: string, opener: string, opt = {}) => {
-    const r = m.open(url, opener, cResolve, opt);
-    if (!r) throw new Error('open failed: ' + url);
-    return r;
-  };
-
-  it('開くと、組みのマスに部品が並ぶ（中心のマスも使う）。組んだ泡は自分の中身を持たない', () => {
-    let m = Mandara.create('home', cResolve);
-    const s = cOpen(m, 's/1', m.rootId); m = s.mandara;
-    expect(m.get(s.id).isComposite).toBe(true);
-    expect(m.get(s.id).hasSelf).toBe(false);
-    expect(urlsAt(m, s.id)).toEqual({ 5: 's/1/grid', 7: 's/1/rules', 9: 's/1/commands' });
-  });
-
-  it('部品を閉じても組んだ泡は解けない。組みの部品を開き直すと、組みの席に戻る', () => {
-    let m = Mandara.create('home', cResolve);
-    const s = cOpen(m, 's/1', m.rootId); m = s.mandara;
-    const grid = m.findByUrl('s/1/grid')!.id;
-    m = m.remove(m.findByUrl('s/1/rules')!.id);
-    m = m.remove(m.findByUrl('s/1/commands')!.id);
-    expect(m.has(s.id)).toBe(true);
-    // 表（中心）から開き直しても、表のまわりではなく組んだ泡の左上へ
-    m = cOpen(m, 's/1/rules', grid, { near: 8 }).mandara;
-    expect(m.findByUrl('s/1/rules')!.parentId).toBe(s.id);
-    expect(m.findByUrl('s/1/rules')!.cell).toBe(7);
-  });
-
-  it('組んだ泡を閉じると、部品も一緒に閉じる', () => {
-    let m = Mandara.create('home', cResolve);
-    const s = cOpen(m, 's/1', m.rootId); m = s.mandara;
-    m = m.remove(s.id);
-    expect(m.size).toBe(1);
-  });
-
-  it('別の勤務表を開いても、組んだ泡の中に並べない（並びになるのは組んだ泡どうし）', () => {
-    let m = Mandara.create('home', cResolve);
-    m = cOpen(m, 's/1', m.rootId).mandara;
-    const t = cOpen(m, 's/2', m.rootId); m = t.mandara;
-    expect(m.findByUrl('s/2/grid')!.parentId).toBe(t.id);
-    expect(m.get(t.id).isComposite).toBe(true);
-    const row = m.get(t.id).parentId!;
-    expect(m.get(row).isComposite).toBe(false);
-    expect(urlsAt(m, row)).toEqual({ 4: 's/1', 5: 's/2' });
-  });
-
-  it('差し替えると、部品も一緒にたどり直す', () => {
-    let m = Mandara.create('home', cResolve);
-    const s = cOpen(m, 's/1', m.rootId); m = s.mandara;
-    m = m.retarget(s.id, 's/2', cResolve);
-    expect(urlsAt(m, s.id)).toEqual({ 5: 's/2/grid', 7: 's/2/rules', 9: 's/2/commands' });
   });
 });

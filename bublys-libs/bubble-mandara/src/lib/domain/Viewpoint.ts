@@ -82,7 +82,7 @@ export class Viewpoint {
     }
     if (this.cursor === 5) {
       if (m.get(this.currentId).hasSelf) return this.to(this.currentId, 5, true);
-      // 中身を持たない泡（組んだ泡・並び）の中心のマスに座っている泡へ入る
+      // 中身を持たない泡（並び・その他）の中心のマスに座っている泡へ入る
       const core = m.at(this.currentId, 5);
       return core ? this.to(core.id, 5) : this;
     }

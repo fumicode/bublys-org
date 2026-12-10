@@ -76,14 +76,13 @@ export function useMandara(init: () => MandaraWorld, resolve: ResolveUrl) {
 
 /** はじめの海を作る：根を決め、種の url を順に開く */
 export function seedMandara(
-  resolve: ResolveUrl, rootUrl: string | undefined, seeds: readonly (string | { url: string; cell: Cell; from?: string })[],
+  resolve: ResolveUrl, rootUrl: string | undefined, seeds: readonly (string | { url: string; cell: Cell })[],
 ): MandaraWorld {
   let mandara = rootUrl && resolve(rootUrl) ? Mandara.create(rootUrl, resolve) : Mandara.createSea();
   for (const seed of seeds) {
     const url = typeof seed === 'string' ? seed : seed.url;
-    // 開いた元（from）を言えば、その泡のまわりのマスに開く。言わなければ根のまわり
-    const from = typeof seed === 'string' || !seed.from ? undefined : mandara.findByUrl(seed.from)?.id;
-    const r = mandara.open(url, from ?? mandara.rootId, resolve, typeof seed === 'string' ? { keep: true } : { cell: seed.cell, keep: true });
+    // 種の最初の子は、道筋が言う（`firstChildren`）。開く処理がそのまま開く
+    const r = mandara.open(url, mandara.rootId, resolve, typeof seed === 'string' ? { keep: true } : { cell: seed.cell, keep: true });
     if (r) mandara = r.mandara;
   }
   return { mandara, viewpoint: Viewpoint.at(mandara.rootId) };
