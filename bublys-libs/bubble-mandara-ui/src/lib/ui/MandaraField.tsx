@@ -10,7 +10,7 @@ import { type FC, type ReactNode, memo, useCallback, useEffect, useLayoutEffect,
 import {
   type Cell, type Mandara, type NaturalSize, type Placement, type Rect, type Tracks, type Viewpoint, type WindTarget,
   type ObjectAt, applyWind, aroundCellRect, bandPath, cellAtPoint, cellOf, cellRect, colOf, directionOfDigit, easeTracks, layOut, rowOf,
-  targetTracks, windTarget,
+  type Point, type SpotBox, NEEDLE, placeSpots, targetTracks, touches, windTarget,
 } from '@bublys-org/bubble-mandara';
 import { type MandaraSkin, mandaraCss } from './mandara-css.js';
 import { MandaraStarMap } from './MandaraStarMap.js';
@@ -117,7 +117,7 @@ const BubbleChrome: FC<{
 type Press =
   | { kind: 'film'; id: string; sx: number; sy: number; gx: number; gy: number; moved: boolean }
   | { kind: 'x'; id: string; sx: number; sy: number }
-  | { kind: 'needle'; fromX: boolean; popped: Set<string> }
+  | { kind: 'needle'; fromX: boolean; popped: Set<string>; last: Point | null }
   | { kind: 'size'; id: string; sx: number; sy: number; w: number; h: number; scale: number }
   | { kind: 'bg' };
 
@@ -133,6 +133,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
   const wrapEls = useRef(new Map<string, HTMLDivElement>());
   const slotEls = useRef(new Map<Cell, HTMLDivElement>());
   const ringRef = useRef<HTMLDivElement | null>(null);
+  /** 針の急所を描く入れ物 */
+  const spotsRef = useRef<HTMLDivElement | null>(null);
   const dropRef = useRef<HTMLDivElement | null>(null);
   const bandRef = useRef<SVGPathElement | null>(null);
   const bandOnRef = useRef<SVGPathElement | null>(null);
@@ -163,6 +165,11 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
     /** 角を引いている最中の大きさ（離すまでは木に書かない） */
     sizing: null as { id: string; w: number; h: number } | null,
     hover: null as string | null,
+    /** 針の先（海の座標）。急所は、針に近い所に出る */
+    pointer: { x: 0, y: 0 } as Point,
+    /** 針の急所：泡の箱の中の比（一度出たら泡に貼り付く）と、いま画面のどこにあるか */
+    spots: new Map<string, { fx: number; fy: number }>(),
+    spotAt: new Map<string, Point>(),
     rect: { x: 0, y: 0, w: 0, h: 0 } as Rect,
     raf: 0, last: 0,
   });
@@ -406,7 +413,47 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
         el.style.display = ''; put(el, r, 5);
       }
       for (const id of s.laid.keys()) if (!m.has(id)) s.laid.delete(id);
+      drawSpots(m, placements, depthOf);
       return started || (resizing && !s.still);
+    };
+    /**
+     * 針の急所。針の間だけ、根でない見えている泡ごとに 1 つ。まだ急所を持たない泡にだけ置く（置いた急所は泡に貼り付く）。
+     * 置き方の決まりは domain の `placeSpots`（泡の中・針に近く・× のそば・ほかの急所と重ならない・手前の泡に隠れない）
+     */
+    const drawSpots = (m: Mandara, placements: Map<string, Placement>, depthOf: (id: string) => number) => {
+      const host = spotsRef.current;
+      if (!host) return;
+      if (P.current.mode !== 'needle') {
+        if (s.spots.size) { s.spots.clear(); s.spotAt.clear(); host.replaceChildren(); }
+        return;
+      }
+      const boxes: SpotBox[] = [];
+      for (const b of m.all()) {
+        const p = placements.get(b.id), at = s.screen.get(b.id);
+        if (b.id === m.rootId || !p?.visible || !p.box || !at || Math.min(p.box.w, p.box.h) < 6) continue;
+        boxes.push({ id: b.id, rect: { x: at.x, y: at.y, w: p.box.w, h: p.box.h }, layer: m.isFloating(b.id) ? 10 + depthOf(b.id) : 0 });
+      }
+      const rectOf = new Map(boxes.map((b) => [b.id, b.rect]));
+      for (const id of [...s.spots.keys()]) if (!rectOf.has(id)) s.spots.delete(id);
+      s.spotAt.clear();
+      for (const [id, f] of s.spots) {
+        const r = rectOf.get(id) as Rect;
+        s.spotAt.set(id, { x: r.x + f.fx * r.w, y: r.y + f.fy * r.h });
+      }
+      for (const [id, q] of placeSpots(boxes, s.pointer, s.spotAt)) {
+        const r = rectOf.get(id) as Rect;
+        s.spots.set(id, { fx: r.w > 0 ? (q.x - r.x) / r.w : 0.5, fy: r.h > 0 ? (q.y - r.y) / r.h : 0.5 });
+        s.spotAt.set(id, q);
+      }
+      const have = new Map(Array.from(host.children).map((c) => [(c as HTMLElement).dataset.spot ?? '', c as HTMLElement]));
+      for (const [id, q] of s.spotAt) {
+        let el = have.get(id);
+        if (!el) { el = document.createElement('div'); el.className = 'bl-mn-spot'; el.dataset.spot = id; host.appendChild(el); }
+        have.delete(id);
+        el.style.transform = `translate(${q.x - NEEDLE.radius}px,${q.y - NEEDLE.radius}px)`;
+        el.style.zIndex = String(48 + (boxes.find((b) => b.id === id)?.layer ?? 0));
+      }
+      for (const el of have.values()) el.remove();
     };
     const tick = (t: number) => {
       // 落ち着くまでの時定数 190ms（速すぎると「ギュッと一瞬で動く」になって目が追えない）
@@ -437,6 +484,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
     return () => { if (s.raf) cancelAnimationFrame(s.raf); s.raf = 0; };
   }, []);
 
+  // 針に入った・出た：急所を出す・消す
+  useLayoutEffect(() => { kick.current(); }, [mode]);
   // 木か視点が変わったら、目標の比を出し直して動かす
   useLayoutEffect(() => {
     S.current.targets = targetTracks(mandara, viewpoint, S.current.pan);
@@ -519,12 +568,16 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       setTimeout(() => b.remove(), 400);
     };
     const close = (id: string, withChildren = false) => { burst(id); P.current.onClose(id, withChildren); };
-    const prick = (press: Extract<Press, { kind: 'needle' }>, clientX: number, clientY: number) => {
+    /** 針が前の位置から今の位置まで動くあいだに触れた急所の泡を消す（泡そのものに触れても消えない） */
+    const prick = (press: Extract<Press, { kind: 'needle' }>, to: Point) => {
       const { mandara: m } = P.current;
-      const id = idOf(document.elementFromPoint(clientX, clientY));
-      if (!id || id === m.rootId || !m.has(id) || press.popped.has(id)) return;
-      press.popped.add(id);
-      close(id);
+      const from = press.last ?? to;
+      press.last = to;
+      for (const [id, q] of s.spotAt) {
+        if (press.popped.has(id) || !m.has(id) || !touches(q, from, to)) continue;
+        press.popped.add(id);
+        close(id);
+      }
     };
 
     const onDown = (e: PointerEvent) => {
@@ -540,7 +593,12 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
         press = { kind: 'size', id, sx: at.x, sy: at.y, w: box.cw, h: box.ch, scale: box.scale };
         e.preventDefault();
       } else if (target.closest('.bl-mn-x') && id) press = { kind: 'x', id, sx: at.x, sy: at.y };
-      else if (md === 'needle') { press = { kind: 'needle', fromX: false, popped: new Set() }; prick(press, e.clientX, e.clientY); }
+      else if (md === 'needle') {
+        // 針は中身に触れない：文字選びや引きずりを始めさせない（始まると pointercancel で針が途切れる）
+        e.preventDefault();
+        press = { kind: 'needle', fromX: false, popped: new Set(), last: null };
+        prick(press, at);
+      }
       // 膜とヘッダーは同じもの：押せば膜を押した、引けば風
       else if ((target.closest('.bl-mn-film') || target.closest('.bl-mn-header')) && id) {
         const sc = s.screen.get(id) ?? { x: at.x, y: at.y };
@@ -548,14 +606,17 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       } else if (!id) press = { kind: 'bg' };
     };
     const onMove = (e: PointerEvent) => {
+      s.pointer = local(e);
       if (!press) return;
       const { mandara: m, mode: md } = P.current;
       const at = local(e);
       if (press.kind === 'x' && Math.hypot(at.x - press.sx, at.y - press.sy) > 3) {
-        press = { kind: 'needle', fromX: true, popped: new Set() };
+        // × から引き出した針：急所はここから現れる（現れた瞬間には刺さらない）
+        press = { kind: 'needle', fromX: true, popped: new Set(), last: at };
         P.current.onMode('needle');
+        return;
       }
-      if (press.kind === 'needle') { prick(press, e.clientX, e.clientY); return; }
+      if (press.kind === 'needle') { prick(press, at); return; }
       if (press.kind === 'size') {
         // 画面で引いたぶんを、縮尺で割って中身の px に直す
         s.sizing = {
@@ -619,6 +680,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       }
       kick.current();
     };
+    // 針を持っている間は、何も引きずり始めない
+    const onDragStart = (e: DragEvent) => { if (press?.kind === 'needle' || press?.kind === 'x') e.preventDefault(); };
     const onCancel = () => { press = null; s.drag = null; s.sizing = null; showDrop(null); kick.current(); };
     const onOver = (e: PointerEvent) => {
       const id = idOf(e.target);
@@ -733,6 +796,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('dragstart', onDragStart, true);
     window.addEventListener('blur', onCancel);
     window.addEventListener('keydown', onKey);
     return () => {
@@ -746,6 +810,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('dragstart', onDragStart, true);
       window.removeEventListener('blur', onCancel);
       window.removeEventListener('keydown', onKey);
     };
@@ -806,6 +871,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
           ref={(el) => { if (el) slotEls.current.set(c, el); else slotEls.current.delete(c); }}>{c}</div>
       ))}
       <div className="bl-mn-ring" ref={ringRef} />
+      <div className="bl-mn-spots" ref={spotsRef} />
       <div className="bl-mn-drop" ref={dropRef} />
       {hud && (
         <>

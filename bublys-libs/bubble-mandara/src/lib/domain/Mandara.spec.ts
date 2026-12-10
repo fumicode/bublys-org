@@ -3,6 +3,7 @@ import { Mandara, type ResolveUrl } from './Mandara.js';
 import { Viewpoint } from './Viewpoint.js';
 import { LAYOUT, cellRect, easeTracks, layOut, targetTracks } from './layout.js';
 import { applyWind, windTarget } from './wind.js';
+import { NEEDLE, placeSpots, touches } from './needle.js';
 import { STAR, fisheye, starFocusOf, starGrid, starMap, starTree } from './starMap.js';
 
 const STAFF = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
@@ -664,5 +665,46 @@ describe('地図：8 分木をまるごと星の形で描き、今いる泡を�
     expect([at(s, pop.id).key, at(s, kid.id).key]).toEqual([null, 8]);
     const around = starMap(m, sch.id, 'staff/a');
     expect([at(around, pop.id).key, at(around, kid.id).key]).toEqual([m.get(pop.id).cell, null]);
+  });
+});
+
+describe('針の急所：触れた泡でなく、急所に触れた泡だけが消える', () => {
+  const box = (id: string, x: number, y: number, w = 300, h = 200, layer = 0) => ({ id, rect: { x, y, w, h }, layer });
+  const d = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  it('急所は泡の中で、針に近い所に出る。ただし針の先には出さない（現れた瞬間に刺さらない）', () => {
+    const needle = { x: 600, y: 100 };                                        // 泡の右に針
+    const s = placeSpots([box('a', 0, 0)], needle, new Map()).get('a')!;
+    expect(s.x).toBeGreaterThan(250);                                          // 針のある右側
+    expect(s.x).toBeLessThanOrEqual(300);
+    const inner = placeSpots([box('a', 0, 0)], { x: 150, y: 100 }, new Map()).get('a')!;
+    expect(d(inner, { x: 150, y: 100 })).toBeGreaterThanOrEqual(NEEDLE.radius * NEEDLE.clear);
+  });
+
+  it('同じくらい近ければ、× のそば（右上）に寄る', () => {
+    const s = placeSpots([box('a', 0, 0)], { x: 150, y: -400 }, new Map()).get('a')!;   // 真上の遠く
+    expect(s.x).toBeGreaterThan(150);
+    expect(s.y).toBeLessThanOrEqual(NEEDLE.radius + 3);                         // いちばん上の段（縁から急所 1 つぶん）
+  });
+
+  it('ほかの急所と重ならない。手前の泡に隠れた所にも出さない', () => {
+    const needle = { x: 310, y: 100 };
+    const spots = placeSpots([box('a', 0, 0), box('b', 0, 0)], needle, new Map());
+    expect(d(spots.get('a')!, spots.get('b')!)).toBeGreaterThanOrEqual(NEEDLE.radius * NEEDLE.apart);
+    const front = box('f', 200, 50, 120, 100, 1);
+    const under = placeSpots([box('a', 0, 0), front], needle, new Map()).get('a')!;
+    const r = front.rect;
+    expect(under.x >= r.x - NEEDLE.radius && under.x <= r.x + r.w + NEEDLE.radius
+      && under.y >= r.y - NEEDLE.radius && under.y <= r.y + r.h + NEEDLE.radius).toBe(false);
+  });
+
+  it('すでに急所を持つ泡には置き直さない（狙っている間に逃げない）', () => {
+    const spots = placeSpots([box('a', 0, 0)], { x: 600, y: 100 }, new Map([['a', { x: 10, y: 10 }]]));
+    expect(spots.has('a')).toBe(false);
+  });
+
+  it('速く引いても、通り過ぎた急所には刺さる', () => {
+    expect(touches({ x: 50, y: 50 }, { x: 0, y: 50 }, { x: 100, y: 50 })).toBe(true);
+    expect(touches({ x: 50, y: 80 }, { x: 0, y: 50 }, { x: 100, y: 50 })).toBe(false);
   });
 });

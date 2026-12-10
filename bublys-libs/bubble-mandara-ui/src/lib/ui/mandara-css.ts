@@ -62,6 +62,16 @@ export const MANDARA_STRUCT_CSS = `
 .bl-mn-b:hover>.bl-mn-film,.bl-mn.is-wind .bl-mn-film,.bl-mn.is-needle .bl-mn-film{opacity:1}
 .bl-mn.is-wind .bl-mn-film{cursor:grab}
 .bl-mn.is-needle .bl-mn-film{cursor:crosshair}
+/* 針の急所：針の間だけ、泡ごとに 1 つ。触れた泡だけが消える */
+.bl-mn-spots{position:absolute;inset:0;pointer-events:none}
+.bl-mn-spot{position:absolute;left:0;top:0;width:54px;height:54px;border-radius:50%;box-sizing:border-box;
+  background:radial-gradient(circle,var(--bl-mn-open) 0 8px,transparent 9px),var(--bl-mn-panel);
+  border:4px solid var(--bl-mn-open);box-shadow:0 0 0 6px var(--bl-mn-open-tint),var(--bl-mn-shadow);
+  animation:bl-mn-spot-in .18s ease-out}
+@keyframes bl-mn-spot-in{from{opacity:0;scale:.3}to{opacity:1;scale:1}}
+/* 針を持っている間は、中身に触れない（開いた中身も）。中身が引きずりや文字選びを始めて針が途切れないように */
+.bl-mn.is-needle,.bl-mn.is-needle *{cursor:crosshair}
+.bl-mn.is-needle .bl-mn-b>.bl-mn-body{pointer-events:none!important;user-select:none!important;-webkit-user-select:none!important}
 /* 名札：読めない大きさ（中身を描かない泡）でだけ、膜の上に名前を出す */
 .bl-mn-tag{display:none}
 /* 膜が開いた泡：膜は無く、中身が受ける */
