@@ -153,7 +153,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
     /** 掴んでいた泡を離した直後（席が同じでも、掴んでいた所から滑らせる） */
     released: null as string | null,
     /** 最後に DOM へ書いた箱の大きさ */
-    laid: new Map<string, { w: number; h: number }>(),
+    /** 最後に書いた箱の大きさと、そのときの中身の自前の大きさ（nw×nh） */
+    laid: new Map<string, { w: number; h: number; nw: number; nh: number }>(),
     /** 比が落ち着いているか（落ち着いたコマでだけ、箱の大きさを書く） */
     still: true,
     settle: new Map<string, { ox: number; oy: number }>(),
@@ -333,12 +334,20 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
          */
         const laid = s.laid.get(b.id);
         let shown = p.box.scale;
-        if (!laid || ((s.still || sizing?.id === b.id) && (Math.abs(laid.w - p.box.cw) > 0.5 || Math.abs(laid.h - p.box.ch) > 0.5))) {
+        /**
+         * ★ 中身の自前の大きさが変わった（測り終えた・人が大きさを決めた）ときは、動いていてもすぐ書く。
+         *   縮尺で合わせられるのは「同じ形のまま箱が伸び縮みする」間だけ ── 形が変わったのに縮尺で合わせると、
+         *   仮の箱（420×320）が測った幅（988）まで引き伸ばされて、一瞬ぶっとく出る
+         */
+        const nat = sizeOf(b.id);
+        const reshaped = !!laid && !!nat && (Math.abs(laid.nw - nat.w) > 0.5 || Math.abs(laid.nh - nat.h) > 0.5);
+        if (!laid || reshaped || ((s.still || sizing?.id === b.id) && (Math.abs(laid.w - p.box.cw) > 0.5 || Math.abs(laid.h - p.box.ch) > 0.5))) {
           el.style.width = `${p.box.cw}px`; el.style.height = `${p.box.ch}px`;
           el.style.setProperty('--bl-mn-w', `${p.box.cw}px`);
-          s.laid.set(b.id, { w: p.box.cw, h: p.box.ch });
+          s.laid.set(b.id, { w: p.box.cw, h: p.box.ch, nw: nat?.w ?? p.box.cw, nh: nat?.h ?? p.box.ch });
         } else if (Math.abs(laid.w - p.box.cw) > 0.5) {
-          shown = p.box.w / laid.w;
+          // 縮尺で合わせるのは縮む向きだけ。箱の本当の縮尺より大きくは見せない（引き伸ばすと、ぶっとく出る）
+          shown = Math.min(p.box.scale, p.box.w / laid.w);
           resizing = true;
         }
         el.style.transform = `translate(${x}px,${y}px) scale(${shown})`;
