@@ -6,6 +6,17 @@ import {
 /** 焦点の泡の枝の長さ（px）。地図の 1 辺は、魚眼の縁がちょうど入る大きさ */
 const REACH = 50;
 const SIZE = Math.ceil(2 * (STAR.rim * REACH + 16));
+/** キーの印が出ている長さ（ms）。CSS の bl-mn-keypop と揃える */
+const POP_MS = 1000;
+
+/**
+ * 押したキーで起きたこと。地図にぽわんと出て消える。
+ * - `move`：カーソルを送った（dx, dy の向きの矢印）
+ * - `in`：中へ入った（画面の奥へ向かう ⊗）
+ * - `out`：手前へ戻った（画面の手前へ向かう ⊙）
+ */
+export type KeyPop = { seq: number; kind: 'move' | 'in' | 'out'; key: string; dx: number; dy: number };
+
 /** 焦点が目標へ寄る速さ（1 コマあたり）。小さいほど、ゆっくり大きく回る */
 const GLIDE = 0.14;
 
@@ -24,7 +35,24 @@ export const MandaraStarMap: FC<{
   onViewpoint: (v: Viewpoint) => void;
   /** 膜が開いている間は薄くする（中身を使っている最中） */
   quiet?: boolean;
-}> = ({ mandara, viewpoint, nameOf, onViewpoint, quiet = false }) => {
+  /** 最後に押したキーで起きたこと（seq が変わるたびに 1 つ出す） */
+  keyPop?: KeyPop | null;
+}> = ({ mandara, viewpoint, nameOf, onViewpoint, quiet = false, keyPop = null }) => {
+  // キーの印：出たものを POP_MS のあいだ残す（続けて押せば重なって出る）
+  const [pops, setPops] = useState<KeyPop[]>([]);
+  const popTimers = useRef(new Set<number>());
+  useEffect(() => {
+    if (!keyPop) return;
+    setPops((ps) => [...ps, keyPop]);
+    // 次のキーで取り消さない（印ごとに自分の時間で消える）
+    const t = window.setTimeout(() => {
+      popTimers.current.delete(t);
+      setPops((ps) => ps.filter((p) => p.seq !== keyPop.seq));
+    }, POP_MS);
+    popTimers.current.add(t);
+  }, [keyPop]);
+  useEffect(() => () => { for (const t of popTimers.current) window.clearTimeout(t); }, []);
+
   const tree = useMemo(() => starTree(mandara), [mandara]);
   const hereId = tree.has(viewpoint.currentId) ? viewpoint.currentId : mandara.rootId;
   const goal = useMemo(() => starFocusOf(tree, hereId), [tree, hereId]);
@@ -100,6 +128,25 @@ export const MandaraStarMap: FC<{
             <title>{nameOf(n.id)}</title>
             <circle cx={px(n.x)} cy={px(n.y)} r={r} />
             {near && r > 5 && <text className="name" x={px(n.x)} y={px(n.y) + r + 8}>{label(n.id)}</text>}
+          </g>
+        );
+      })}
+      {/* キーの印は地図の 9 マスと同じ並び：真ん中が今いる泡。送ればその向きへ寄せて矢印、入る・戻るは真ん中に ⊗・⊙ */}
+      {pops.map((p) => {
+        const d = Math.hypot(p.dx, p.dy) || 1;
+        const x = (p.dx / d) * REACH * 0.62, y = (p.dy / d) * REACH * 0.62;
+        return (
+          <g key={p.seq} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
+            <g className={`keypop ${p.kind}`}>
+              <circle className="disc" r={12} />
+              {p.kind === 'move' && (
+                <path className="sym" transform={`rotate(${(Math.atan2(p.dy, p.dx) * 180) / Math.PI})`} d="M-6 0H5M1-4.5L5.5 0 1 4.5" />
+              )}
+              {p.kind !== 'move' && <circle className="sym" r={7} />}
+              {p.kind === 'in' && <path className="sym" d="M-4.9-4.9L4.9 4.9M4.9-4.9L-4.9 4.9" />}
+              {p.kind === 'out' && <circle className="dotc" r={2.2} />}
+              <text className="key" x={11} y={-11}>{p.key}</text>
+            </g>
           </g>
         );
       })}

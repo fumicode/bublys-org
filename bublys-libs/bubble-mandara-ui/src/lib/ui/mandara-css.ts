@@ -178,6 +178,14 @@ export const MANDARA_STRUCT_CSS = `
 .bl-mn-star .dot.here circle{stroke:var(--bl-mn-open);stroke-width:2.5;stroke-dasharray:none}
 .bl-mn-star .dot.cur circle{stroke:var(--bl-mn-ring);stroke-width:2.5;stroke-dasharray:none}
 .bl-mn-star .dot:hover circle{stroke:var(--bl-mn-ring)}
+/* キーの印：ぽわんと出て、1 秒で消える（POP_MS と揃える） */
+.bl-mn-star .keypop{transform-box:fill-box;transform-origin:center;animation:bl-mn-keypop 1s ease-out forwards}
+.bl-mn-star .keypop .disc{fill:var(--bl-mn-panel);stroke:var(--bl-mn-ring);stroke-width:1.5}
+.bl-mn-star .keypop .sym{fill:none;stroke:var(--bl-mn-ring);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bl-mn-star .keypop .dotc{fill:var(--bl-mn-ring)}
+.bl-mn-star .keypop .key{font:700 10px/1 system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;fill:var(--bl-mn-ring);
+  paint-order:stroke;stroke:var(--bl-mn-panel);stroke-width:3}
+@keyframes bl-mn-keypop{0%{opacity:0;transform:scale(.4)}18%{opacity:1;transform:scale(1.15)}30%{transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:scale(1.05)}}
 /* 手前の面（物から開いた泡）に今いる間、奥の面は薄くなる */
 .bl-mn-b,.bl-mn-wrap{transition:opacity .2s}
 .bl-mn.has-front .bl-mn-b:not(.inner),.bl-mn.has-front .bl-mn-wrap{opacity:.55}

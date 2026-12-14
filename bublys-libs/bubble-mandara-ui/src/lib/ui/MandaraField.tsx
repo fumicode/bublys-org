@@ -13,7 +13,7 @@ import {
   type Point, type SpotBox, NEEDLE, placeSpots, targetTracks, touches, windTarget,
 } from '@bublys-org/bubble-mandara';
 import { type MandaraSkin, mandaraCss } from './mandara-css.js';
-import { MandaraStarMap } from './MandaraStarMap.js';
+import { type KeyPop, MandaraStarMap } from './MandaraStarMap.js';
 
 export type MandaraMode = 'use' | 'wind' | 'needle';
 
@@ -141,6 +141,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
   /** デバッグ用：親子の関係を重ねて見せる */
   const debugRef = useRef<SVGSVGElement | null>(null);
   const [debug, setDebug] = useState(false);
+  /** 最後に押したキーで起きたこと（地図にぽわんと出す） */
+  const [keyPop, setKeyPop] = useState<KeyPop | null>(null);
   const debugOn = useRef(false);
   debugOn.current = debug;
 
@@ -721,39 +723,41 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       const { mandara: m, viewpoint: v, mode: md } = P.current;
       const t = e.target as HTMLElement | null;
       const typing = !!t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
+      /** 押したキーで起きたことを、地図にぽわんと出す */
+      const pop = (kind: KeyPop['kind'], key: string, dx = 0, dy = 0) =>
+        setKeyPop((q) => ({ seq: (q?.seq ?? 0) + 1, kind, key, dx, dy }));
       if (e.key === 'Escape') {
-        if (md !== 'use') P.current.onMode('use'); else P.current.onViewpoint(v.exit(m));
+        if (md !== 'use') P.current.onMode('use'); else { P.current.onViewpoint(v.exit(m)); pop('out', 'Esc'); }
         if (typing) t?.blur();
         e.preventDefault();
         return;
       }
       if (typing) return;
-      // テンキーの無いキーボード用：7 8 9 / u i o / j k l がテンキーの 9 マス、m が 0
-      const ALT: Record<string, string> = { u: '4', i: '5', o: '6', j: '1', k: '2', l: '3', m: '0' };
+      // テンキーの無いキーボード用：7 8 9 / u i o / j k l がテンキーの 9 マス、スペースが 0
+      const ALT: Record<string, string> = { u: '4', i: '5', o: '6', j: '1', k: '2', l: '3', ' ': '0' };
       const digit = /^[0-9]$/.test(e.key) ? e.key : ALT[e.key.toLowerCase()] ?? null;
       /**
        * 膜が開いている間、キーは中身のもの。こちらが受けるのは、
-       * - テンキーの 0（閉じる）
+       * - テンキーの 0 とスペース（閉じる）
        * - 中身が使わなかった（preventDefault しなかった）5：内の泡があれば、内の輪へ入る
        * - 内の輪を指している間の、送る・入る・出る
        */
       if (v.isOpen && !v.isAroundObject) {
-        if (e.code === 'Numpad0') { P.current.onViewpoint(v.exit(m)); e.preventDefault(); }
+        // スペースも 0 として閉じる（テンキー風を試すための仮。中身がスペースを使う場合はあとで考える）
+        if (e.code === 'Numpad0' || e.key === ' ') { P.current.onViewpoint(v.exit(m)); pop('out', '0'); e.preventDefault(); }
         else if (!e.defaultPrevented && (digit === '5' || e.key === 'Enter')) {
           const next = v.enter(m);
-          if (next !== v) { P.current.onViewpoint(next); e.preventDefault(); }
+          if (next !== v) { P.current.onViewpoint(next); pop('in', '5'); e.preventDefault(); }
         }
         return;
       }
-      const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-      if (arrows[e.key]) { P.current.onViewpoint(v.move(...arrows[e.key])); e.preventDefault(); return; }
-      if (e.key === 'Enter') { P.current.onViewpoint(v.enter(m)); e.preventDefault(); return; }
-      if (digit) {
-        const d = Number(digit);
+      const arrows: Record<string, Cell> = { ArrowLeft: 4, ArrowRight: 6, ArrowUp: 8, ArrowDown: 2 };
+      const d: number | null = arrows[e.key] ?? (e.key === 'Enter' ? 5 : digit === null ? null : Number(digit));
+      if (d !== null) {
         e.preventDefault();
-        if (d === 0) P.current.onViewpoint(v.exit(m));
-        else if (d === 5) P.current.onViewpoint(v.enter(m));
-        else { const { dx, dy } = directionOfDigit(d as Cell); P.current.onViewpoint(v.move(dx, dy)); }
+        if (d === 0) { P.current.onViewpoint(v.exit(m)); pop('out', '0'); }
+        else if (d === 5) { P.current.onViewpoint(v.enter(m)); pop('in', '5'); }
+        else { const { dx, dy } = directionOfDigit(d as Cell); P.current.onViewpoint(v.move(dx, dy)); pop('move', String(d), dx, dy); }
         return;
       }
       if (e.key === 'D' || e.key === 'd') { setDebug((d) => !d); e.preventDefault(); return; }
@@ -890,7 +894,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
           {/* 地図は枠も地も持たない。膜が開いている間はテンキーが効かないので、数字を消して薄くする（押せるのは点だけ） */}
           <div className={`bl-mn-hud bl-mn-pad${viewpoint.isOpen && !viewpoint.isAroundObject ? ' shut' : ''}`}>
             <MandaraStarMap mandara={mandara} viewpoint={viewpoint} nameOf={nameOf} onViewpoint={props.onViewpoint}
-              quiet={viewpoint.isOpen && !viewpoint.isAroundObject} />
+              quiet={viewpoint.isOpen && !viewpoint.isAroundObject} keyPop={keyPop} />
             <button className="zero" onClick={() => props.onViewpoint(viewpoint.exit(mandara))}>
               <span>{viewpoint.isAroundObject ? '0 物のまわりを出る' : viewpoint.isOpen ? (mandara.isFloating(current.id) ? 'Esc 親へ戻る' : 'Esc 膜を閉じる') : `0 ${current.parentId ? '外へ' : ''}`}</span>
             </button>
