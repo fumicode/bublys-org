@@ -43,6 +43,11 @@ export const LAYOUT = {
    * その割合だけ切られて、中身に送りの棒が出る（0.98 だったころ、今いる泡はいつも 2% 切れていた）
    */
   fitHere: 1,
+  /**
+   * 分かれ目（今いる泡と掴んでいる泡が別々のマスへ分かれる先祖）で、どちらへも向かわない列・行に残す重み。
+   * 使っている泡どうしに場所を譲って細くなる（先祖の兄弟が縁に細く残るのと同じ）
+   */
+  branchThin: 0.14,
   /** 今いる泡の空きマス（落とし先として少しだけ見せる） */
   emptyWeight: 0.14,
   /** 自分の中身のマス */
@@ -80,10 +85,48 @@ export function targetTracks(
   // 画面の割り方を決めるのは「舞台」。内の泡に入っていても、舞台（その親）が今いる泡として広がる
   const stage = m.stageOf(v.currentId);
   const onStage = stage === v.currentId;
-  const path = m.ancestorsOf(stage);                          // 舞台 → 根
+  /**
+   * ★ 掴んでいる泡も「使っている泡」。今いる泡と同じく、先祖はそちらへ向けて広がる。
+   * 先祖ごとに「使っている泡へ向かうマス」と、いちばん近い使っている泡までの段数を出す。
+   * 向かうマスが 2 つ以上ある先祖（分かれ目）は、どちらも入るように魚眼をやめ、ほかの列・行を細くする ── 両方入る所まで引く
+   */
+  const using = [...new Set([stage, ...v.held.filter((id) => m.has(id)).map((id) => m.stageOf(id))])];
+  const toward = new Map<string, { cells: Set<Cell>; depth: number }>();
+  for (const u of using) {
+    const up = m.ancestorsOf(u);
+    for (let d = 1; d < up.length; d++) {
+      const t = toward.get(up[d].id) ?? { cells: new Set<Cell>(), depth: d };
+      t.cells.add(up[d - 1].cell);
+      t.depth = Math.min(t.depth, d);
+      toward.set(up[d].id, t);
+    }
+  }
+  const opened = v.isOpen || v.held.length > 0;
   const out = new Map<string, Tracks>();
   for (const b of m.all()) {
-    const depth = path.findIndex((p) => p.id === b.id);       // 0 = 今いる泡, 1.. = 先祖, -1 = それ以外
+    const isUsing = using.includes(b.id), tw = toward.get(b.id);
+    if (isUsing ? !!tw : (tw?.cells.size ?? 0) > 1) {
+      // 分かれ目：使っている泡へ向かうマス（使っている泡そのものなら自分の中身も）は残し、ほかを細く
+      const cols = [0, 0, 0], rows = [0, 0, 0];
+      for (const c of m.around(b.id, null)) { cols[colOf(c.cell)] = LAYOUT.branchThin; rows[rowOf(c.cell)] = LAYOUT.branchThin; }
+      const keep = [...(tw?.cells ?? [])];
+      if (isUsing) keep.push(5);
+      for (const c of keep) { cols[colOf(c)] = 1; rows[rowOf(c)] = 1; }
+      if (b.hasSelf) { cols[1] = Math.max(cols[1], isUsing ? LAYOUT.selfWeight : LAYOUT.branchThin); rows[1] = Math.max(rows[1], isUsing ? LAYOUT.selfWeight : LAYOUT.branchThin); }
+      out.set(b.id, { gain: 1, fx: 1, fy: 1, cols: cols as unknown as Triple, rows: rows as unknown as Triple });
+      continue;
+    }
+    // 掴んでいる泡（今いる泡でない）：膜が開いた今いる泡と同じく、中身のマスを広げる
+    if (isUsing && b.id !== stage) {
+      const cols = [0, 0, 0], rows = [0, 0, 0];
+      for (const c of m.around(b.id, null)) { cols[colOf(c.cell)] = 1; rows[rowOf(c.cell)] = 1; }
+      if (b.hasSelf) { cols[1] = LAYOUT.selfWeight; rows[1] = LAYOUT.selfWeight; }
+      cols[1] = Math.max(cols[1], 1); rows[1] = Math.max(rows[1], 1);
+      out.set(b.id, { gain: LAYOUT.openGain, fx: 1, fy: 1, cols: cols as unknown as Triple, rows: rows as unknown as Triple });
+      continue;
+    }
+    // 1 方向だけへ向かう先祖：今いる泡の先祖と同じく、そちらへ広がる（兄弟は縁に細く残る）
+    const depth = b.id === stage ? 0 : tw ? tw.depth : -1;    // 0 = 今いる泡, 1.. = 先祖, -1 = それ以外
     let gain = 1, fx = 1, fy = 1;
     if (depth === 0) {
       gain = v.isOpen ? LAYOUT.openGain : LAYOUT.currentGain;
@@ -91,11 +134,12 @@ export function targetTracks(
       const cursor = onStage && !v.isAroundObject ? v.cursor : 5;
       fx = pan ? pan.x : colOf(cursor);
       fy = pan ? pan.y : rowOf(cursor);
-    } else if (depth > 0) {
+    } else if (depth > 0 && tw) {
       gain = LAYOUT.ancestorGains[Math.min(depth - 1, LAYOUT.ancestorGains.length - 1)]
-        * (v.isOpen ? LAYOUT.openAncestorBoost : 1);
-      fx = colOf(path[depth - 1].cell);
-      fy = rowOf(path[depth - 1].cell);
+        * (opened ? LAYOUT.openAncestorBoost : 1);
+      const [cell] = tw.cells;
+      fx = colOf(cell);
+      fy = rowOf(cell);
     }
     const empty = depth === 0 ? LAYOUT.emptyWeight : 0;
     const cols = [empty, empty, empty], rows = [empty, empty, empty];
@@ -229,10 +273,14 @@ export function layOut(
    * 測れなければ null（そのときは、最後に分かった所か、中身の真ん中を中心にする）
    */
   objectRectOf?: (bubbleId: string, url: string) => Rect | null,
+  /** 掴んでいる泡。今いる泡と同じく縮めない */
+  held: readonly string[] = [],
 ): Map<string, Placement> {
   const out = new Map<string, Placement>();
-  // 縮めないのは「舞台」（内の泡に入っていても、その親が今いる泡として広がっている）
+  // 縮めないのは「舞台」（内の泡に入っていても、その親が今いる泡として広がっている）と、掴んでいる泡（の舞台）
   const stageId = currentId && m.has(currentId) ? m.stageOf(currentId) : null;
+  const keep = new Set(held.filter((id) => m.has(id)).map((id) => m.stageOf(id)));
+  if (stageId) keep.add(stageId);
   const hidden = (region: Rect): Placement =>
     ({ region, xs: [0, 0, 0, 0], ys: [0, 0, 0, 0], box: null, visible: false, lite: false });
   function hide(id: string, region: Rect): void {
@@ -276,7 +324,7 @@ export function layOut(
     const b = m.get(id), t = tracks.get(id);
     if (!t || region.w < LAYOUT.minDraw || region.h < LAYOUT.minDraw) { hide(id, region); return; }
     const size = b.hasSelf ? sizeOf(id) : null;
-    const here = id === stageId;
+    const here = keep.has(id);
     /**
      * 要る分は、土台の重みに合わせて伸び縮みさせる（土台は補間されるので、開いた子のマスは 0 から滑らかに要る分まで育つ）。
      * 空きマスは落とし先として少しだけ取る（今いる泡だけ。土台がそこにだけ重みを置く）。

@@ -13,8 +13,16 @@ export type ViewpointState = {
   readonly cursor: Cell;
   /** 膜が開いているか */
   readonly open: boolean;
+  /**
+   * 掴んでいる泡（複数可）。今いる泡とは別に、膜が開いたまま・縮まないでいる泡。
+   * 泡と泡のあいだで物を運ぶとき、運び先も開いておくためのもの
+   */
+  readonly held: readonly string[];
 };
-export type ViewpointPlain = Omit<ViewpointState, 'center'> & { readonly center?: string | null };
+export type ViewpointPlain = Omit<ViewpointState, 'center' | 'held'> & {
+  readonly center?: string | null;
+  readonly held?: readonly string[];
+};
 
 /**
  * 視点。動かしても泡の位置は書かない。視点も泡の席と同じく「中心＋マス」で言う。
@@ -23,12 +31,13 @@ export type ViewpointPlain = Omit<ViewpointState, 'center'> & { readonly center?
  * - 膜が開くのは「今いる泡」。カーソルが泡のまわりのマスへ動けば閉じる
  * - **物のそばに浮いている泡が開いている間、それを浮かせている泡も開いたまま**（{@link openIds}）。
  *   浮いている泡は親の一部として使うものなので、行き来で親の膜を閉じない
+ * - **掴んでいる泡（{@link held}）は、視点がどこへ動いても膜が開いたまま**。放すまで続く
  */
 export class Viewpoint {
   constructor(readonly state: ViewpointState) {}
 
   static at(currentId: string, cursor: Cell = 5): Viewpoint {
-    return new Viewpoint({ currentId, center: null, cursor, open: false });
+    return new Viewpoint({ currentId, center: null, cursor, open: false, held: [] });
   }
   get currentId() { return this.state.currentId; }
   get center() { return this.state.center; }
@@ -36,22 +45,36 @@ export class Viewpoint {
   get isOpen() { return this.state.open; }
   /** カーソルが、今いる泡の中身の中の物のまわりを指しているか */
   get isAroundObject() { return this.state.center !== null; }
+  /** 掴んでいる泡 */
+  get held(): readonly string[] { return this.state.held; }
+  isHeld(id: string): boolean { return this.state.held.includes(id); }
 
+  /** 視点を動かす。掴んでいる泡は、視点がどこへ動いても掴んだまま */
   private to(currentId: string, cursor: Cell, open = false, center: string | null = null): Viewpoint {
-    return new Viewpoint({ currentId, center, cursor, open: center !== null ? true : open && cursor === 5 });
+    return new Viewpoint({ currentId, center, cursor, open: center !== null ? true : open && cursor === 5, held: this.state.held });
   }
 
-  /** いま膜が開いている泡（今いる泡と、それが浮いている泡なら、浮かせている泡をたどった先まで） */
+  /** 掴む／放す（掴んでいれば放す）。視点は動かさない */
+  toggleHold(id: string): Viewpoint {
+    const held = this.isHeld(id) ? this.state.held.filter((h) => h !== id) : [...this.state.held, id];
+    return new Viewpoint({ ...this.state, held });
+  }
+
+  /**
+   * いま膜が開いている泡：今いる泡（膜を開いていれば）と、掴んでいる泡。
+   * それぞれ、浮いている泡なら浮かせている泡をたどった先まで開く
+   */
   openIds(m: Mandara): string[] {
-    if (!this.isOpen) return [];
-    const ids: string[] = [];
-    let b = m.find(this.currentId);
-    while (b) {
-      ids.push(b.id);
-      const f = m.floatRootOf(b.id);
-      b = f?.parentId ? m.find(f.parentId) : undefined;
+    const ids = new Set<string>();
+    for (const id of this.isOpen ? [this.currentId, ...this.held] : this.held) {
+      let b = m.find(id);
+      while (b && !ids.has(b.id)) {
+        ids.add(b.id);
+        const f = m.floatRootOf(b.id);
+        b = f?.parentId ? m.find(f.parentId) : undefined;
+      }
     }
-    return ids;
+    return [...ids];
   }
 
   /** カーソルを1マス送る（同じ中心の 9 マスの中で）。泡のまわりのマスへ動けば膜は閉じる */
@@ -132,6 +155,10 @@ export class Viewpoint {
 
   /** 泡が消えたあとの立て直し。今いる泡が消えていたら、残っている先祖へ出る */
   reconcile(before: Mandara, after: Mandara): Viewpoint {
+    // 消えた泡は掴んでいられない
+    if (this.held.some((id) => !after.has(id))) {
+      return new Viewpoint({ ...this.state, held: this.held.filter((id) => after.has(id)) }).reconcile(before, after);
+    }
     if (after.has(this.currentId)) {
       // 指していた物のまわりに、もう誰も居なければ中心へ戻る
       if (this.isAroundObject && !after.childrenOf(this.currentId).some((b) => b.center === this.center)) {
@@ -141,7 +168,7 @@ export class Viewpoint {
     }
     const path = before.ancestorsOf(this.currentId);
     const i = path.findIndex((b) => after.has(b.id));
-    if (i <= 0) return Viewpoint.at(after.rootId);
+    if (i <= 0) return this.to(after.rootId, 5);
     const gone = path[i - 1];
     if (!before.isFloating(gone.id)) return this.to(path[i].id, gone.cell);
     return this.to(after.stageOf(path[i].id), 5, true);
@@ -149,6 +176,6 @@ export class Viewpoint {
 
   toPlain(): ViewpointPlain { return { ...this.state }; }
   static fromPlain(plain: ViewpointPlain): Viewpoint {
-    return new Viewpoint({ ...plain, center: plain.center ?? null });
+    return new Viewpoint({ ...plain, center: plain.center ?? null, held: plain.held ?? [] });
   }
 }

@@ -239,6 +239,12 @@ export class Mandara {
   isWithin(id: string, ancestorId: string): boolean {
     return this.ancestorsOf(id).some((b) => b.id === ancestorId);
   }
+  /** みなを含む、いちばん近い先祖（自分自身も含む）。無ければ根 */
+  commonAncestorOf(ids: readonly string[]): string {
+    const paths = ids.filter((id) => this.has(id)).map((id) => this.ancestorsOf(id).map((b) => b.id));
+    if (!paths.length) return this.rootId;
+    return paths[0].find((a) => paths.every((p) => p.includes(a))) ?? this.rootId;
+  }
   findByUrl(url: string): MandaraBubble | undefined { return this.all().find((b) => b.url === url); }
   freeCell(parentId: string, near: Cell = 6): Cell | null {
     return new Draft(this.rootId, this.state).freeCell(parentId, near);

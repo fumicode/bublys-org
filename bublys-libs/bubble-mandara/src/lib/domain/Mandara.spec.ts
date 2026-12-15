@@ -708,3 +708,65 @@ describe('針の急所：触れた泡でなく、急所に触れた泡だけが�
     expect(touches({ x: 50, y: 80 }, { x: 0, y: 50 }, { x: 100, y: 50 })).toBe(false);
   });
 });
+
+describe('掴んでいる泡：膜が開いたまま・縮まない（泡と泡のあいだで物を運ぶため）', () => {
+  const screen = { x: 0, y: 0, w: 1200, h: 800 };
+  const setup = () => {
+    let m = Mandara.create('home', resolve);
+    const list = open(m, 'staff', m.rootId, { cell: 4 }); m = list.mandara;
+    const map = open(m, 'map', m.rootId, { cell: 6 }); m = map.mandara;
+    const a = open(m, 'staff/a', list.id); m = a.mandara;
+    return { m, list: list.id, map: map.id, a: a.id };
+  };
+  /** どれも大きい：入りきらないので縮め合う */
+  const big = (m: Mandara) => (id: string) => (m.get(id).hasSelf ? { w: 900, h: 600 } : null);
+
+  it('掴む・放すは視点を動かさない。視点がどこへ動いても掴んだまま', () => {
+    const { m, a, map } = setup();
+    const v = Viewpoint.at(a).enter(m).toggleHold(map);
+    expect(v.currentId).toBe(a);
+    expect(v.isHeld(map)).toBe(true);
+    expect(v.exit(m).exit(m).move(1, 0).isHeld(map)).toBe(true);
+    expect(v.toggleHold(map).isHeld(map)).toBe(false);
+  });
+
+  it('掴んでいる泡は、今いる泡の膜を閉じても開いたまま', () => {
+    const { m, a, map } = setup();
+    const v = Viewpoint.at(a).enter(m).toggleHold(map);
+    expect(new Set(v.openIds(m))).toEqual(new Set([a, map]));
+    expect(v.exit(m).openIds(m)).toEqual([map]);
+  });
+
+  it('掴んでいる泡が消えたら、掴むのをやめる。記録しても残る', () => {
+    const { m, a, map } = setup();
+    const v = Viewpoint.at(a).toggleHold(map);
+    expect(v.reconcile(m, m.remove(map)).held).toEqual([]);
+    expect(Viewpoint.fromPlain(v.toPlain()).held).toEqual([map]);
+    expect(Viewpoint.fromPlain({ currentId: a, cursor: 5, open: false }).held).toEqual([]);
+  });
+
+  it('掴んでいる泡が今いる泡の 9 マスの外でも、両方入る所まで引いて、どちらも縮めない', () => {
+    const { m, a, map } = setup();
+    const v = Viewpoint.at(a).enter(m);
+    const before = layOut(m, targetTracks(m, v), screen, big(m), a, undefined, v.held);
+    const held = v.toggleHold(map);
+    const after = layOut(m, targetTracks(m, held), screen, big(m), a, undefined, held.held);
+    // 掴む前の地図は縁に細く残るだけ。掴めば縮尺 1 で、読める大きさになる
+    expect(after.get(map)!.box!.w).toBeGreaterThan(before.get(map)!.box?.w ?? 0);
+    expect(after.get(map)!.box!.scale).toBe(1);
+    expect(after.get(a)!.box!.scale).toBe(1);
+    // 両方が画面に入っていて、重ならない
+    const ra = after.get(a)!.box!, rm = after.get(map)!.box!;
+    for (const r of [ra, rm]) {
+      expect(r.x).toBeGreaterThanOrEqual(-1e-6);
+      expect(r.x + r.w).toBeLessThanOrEqual(screen.w + 1e-6);
+    }
+    expect(ra.x + ra.w <= rm.x || rm.x + rm.w <= ra.x).toBe(true);
+  });
+
+  it('掴んでいなければ、今までと同じ割り方', () => {
+    const { m, a } = setup();
+    const v = Viewpoint.at(a).enter(m);
+    expect(targetTracks(m, v)).toEqual(targetTracks(m, Viewpoint.fromPlain({ ...v.toPlain(), held: [] })));
+  });
+});

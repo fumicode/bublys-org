@@ -106,6 +106,11 @@ const BubbleChrome: FC<{
         <div className="bl-mn-header" title="掴んで動かす">
           <span className="bl-mn-header-name">{title}</span>
           <div className="bl-mn-header-slot" ref={setHeader} />
+          <button className="bl-mn-hold" title="掴む・放す（掴んだ泡は膜が開いたまま、縮まない。Shift＋押すでも）">
+            <svg viewBox="0 0 16 16" width="1em" height="1em" aria-hidden="true">
+              <path d="M6 1.5h4l-.6 4.2 2.6 2.3H4l2.6-2.3zM8 8v6.5" fill="currentColor" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" strokeLinecap="round" />
+            </svg>
+          </button>
           <button className="bl-mn-x" title="閉じる（子は残る。Shift で中身ごと。押したまま引くと針）">×</button>
         </div>
       )}
@@ -289,7 +294,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       const sizing = s.sizing;
       const placements = layOut(
         m, s.tracks, s.rect, sizing ? (id) => (id === sizing.id ? { w: sizing.w, h: sizing.h } : sizeOf(id)) : sizeOf,
-        v.currentId, objectRectOf,
+        v.currentId, objectRectOf, v.held,
       );
       s.placements = placements;
       const cursorCell: Cell = s.pan ? cellOf(s.pan.x, s.pan.y) : v.cursor;
@@ -364,6 +369,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
         el.classList.toggle('lite', p.lite);
         el.classList.toggle('small', p.box.scale < 0.6);
         el.classList.toggle('is-open', openIds.has(b.id));
+        el.classList.toggle('is-held', v.isHeld(b.id));
         const floating = m.isFloating(b.id);
         el.classList.toggle('inner', floating);
         el.classList.toggle('sizing', sizing?.id === b.id);
@@ -594,6 +600,9 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       if (target.closest('.bl-mn-size') && id && box) {
         press = { kind: 'size', id, sx: at.x, sy: at.y, w: box.cw, h: box.ch, scale: box.scale };
         e.preventDefault();
+      } else if (target.closest('.bl-mn-hold') && id) {
+        P.current.onViewpoint(v.toggleHold(id));
+        e.preventDefault();
       } else if (target.closest('.bl-mn-x') && id) press = { kind: 'x', id, sx: at.x, sy: at.y };
       else if (md === 'needle') {
         // 針は中身に触れない：文字選びや引きずりを始めさせない（始まると pointercancel で針が途切れる）
@@ -669,7 +678,9 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
         return;
       }
       if (!p.moved) {
-        if (md !== 'use') P.current.onMode('use');
+        // Shift＋押す：掴む・放す（ヘッダーの印と同じ）
+        if (e.shiftKey && md === 'use' && m.has(p.id)) P.current.onViewpoint(v.toggleHold(p.id));
+        else if (md !== 'use') P.current.onMode('use');
         else if (m.has(p.id)) P.current.onViewpoint(v.tap(m, p.id));
         return;
       }
@@ -693,7 +704,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
     const onWheel = (e: WheelEvent) => {
       const { mandara: m, viewpoint: v } = P.current;
       const target = e.target as Element;
-      if (v.isOpen && target.closest('.bl-mn-b.is-open')) return;
+      if (target.closest('.bl-mn-b.is-open')) return;   // 開いた中身（今いる泡でも、掴んでいる泡でも）
       if (target.closest('.bl-mn-hud')) return;
       e.preventDefault();
       if (e.ctrlKey) {

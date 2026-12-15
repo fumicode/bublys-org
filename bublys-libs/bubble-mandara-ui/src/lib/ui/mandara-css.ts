@@ -115,7 +115,13 @@ export const MANDARA_STRUCT_CSS = `
   zoom:var(--bl-mn-inv,1);font-size:13px}
 .bl-mn-header-slot:empty{display:none}
 .bl-mn-header-slot [data-bubble-title]{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0}
-.bl-mn-x{flex:none;margin-left:auto;width:calc(22px*var(--bl-mn-inv,1));height:calc(22px*var(--bl-mn-inv,1));
+.bl-mn-hold{flex:none;margin-left:auto;width:calc(22px*var(--bl-mn-inv,1));height:calc(22px*var(--bl-mn-inv,1));
+  font-size:calc(13px*var(--bl-mn-inv,1));line-height:1;border:0;border-radius:50%;background:none;color:var(--bl-mn-ink);
+  cursor:pointer;opacity:.35;padding:0;display:grid;place-items:center}
+.bl-mn-hold:hover{opacity:1;background:var(--bl-mn-chip)}
+/* 掴んでいる泡：印が立ち、開いた印の色になる */
+.bl-mn-b.is-held .bl-mn-hold{opacity:1;color:var(--bl-mn-open);background:var(--bl-mn-open-tint)}
+.bl-mn-x{flex:none;width:calc(22px*var(--bl-mn-inv,1));height:calc(22px*var(--bl-mn-inv,1));
   font-size:calc(15px*var(--bl-mn-inv,1));line-height:1;border:0;border-radius:50%;background:none;color:var(--bl-mn-ink);
   cursor:pointer;opacity:.55;padding:0}
 .bl-mn-x:hover{opacity:1;background:var(--bl-mn-chip)}
