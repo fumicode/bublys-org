@@ -850,6 +850,7 @@ export const MODEL_GRAPH: ModelGraph = {
       ],
       "getters": [
         "isClustered",
+        "maxRun",
         "label"
       ],
       "methods": [
@@ -862,7 +863,9 @@ export const MODEL_GRAPH: ModelGraph = {
         },
         {
           "name": "clustered",
-          "params": [],
+          "params": [
+            "maxRun"
+          ],
           "returns": "DayOffStyle",
           "isStatic": true,
           "returnsSelf": true
@@ -1425,324 +1428,6 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
-      "name": "MonthlyStaffSchedule",
-      "file": "schedule/MonthlyStaffSchedule.ts",
-      "kind": "aggregate",
-      "fields": [
-        {
-          "name": "id",
-          "type": "string",
-          "optional": false
-        },
-        {
-          "name": "storeId",
-          "type": "string",
-          "optional": false
-        },
-        {
-          "name": "period",
-          "type": "SchedulePeriod",
-          "optional": false
-        },
-        {
-          "name": "workingStaffGroupId",
-          "type": "string",
-          "optional": false
-        },
-        {
-          "name": "constraintSetId",
-          "type": "string",
-          "optional": false
-        },
-        {
-          "name": "assignments",
-          "type": "ShiftAssignment[]",
-          "optional": false
-        },
-        {
-          "name": "requiredStaffing",
-          "type": "RequiredStaffing",
-          "optional": false
-        },
-        {
-          "name": "precedingTail",
-          "type": "PrecedingMonthTail",
-          "optional": true
-        }
-      ],
-      "getters": [
-        "id",
-        "storeId",
-        "period",
-        "workingStaffGroupId",
-        "constraintSetId",
-        "precedingTail",
-        "assignments",
-        "index",
-        "requiredStaffing"
-      ],
-      "methods": [
-        {
-          "name": "create",
-          "params": [
-            "params"
-          ],
-          "returns": "MonthlyStaffSchedule",
-          "isStatic": true,
-          "returnsSelf": true
-        },
-        {
-          "name": "withPrecedingTail",
-          "params": [
-            "tail"
-          ],
-          "returns": "MonthlyStaffSchedule",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "workingDays",
-          "params": [],
-          "returns": "WorkingDay[]",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "getAssignment",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "ShiftAssignment | undefined",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "assignShift",
-          "params": [
-            "staffId",
-            "day",
-            "shiftId"
-          ],
-          "returns": "MonthlyStaffSchedule",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "assignDayOff",
-          "params": [
-            "staffId",
-            "day",
-            "reason"
-          ],
-          "returns": "MonthlyStaffSchedule",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "markUndecided",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "MonthlyStaffSchedule",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "clearAssignment",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "MonthlyStaffSchedule",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "clearStaff",
-          "params": [
-            "staffId"
-          ],
-          "returns": "MonthlyStaffSchedule",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "setCell",
-          "params": [
-            "staffId",
-            "day",
-            "to"
-          ],
-          "returns": "MonthlyStaffSchedule",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "statusOf",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "ShiftCell",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "getShiftIdFor",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "string | undefined",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "isWorking",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "boolean",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "isDayOff",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "boolean",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "isUndecided",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "boolean",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "assignmentsOn",
-          "params": [
-            "day"
-          ],
-          "returns": "ShiftAssignment[]",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "assignmentsForStaff",
-          "params": [
-            "staffId"
-          ],
-          "returns": "ShiftAssignment[]",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "countWorkingByShift",
-          "params": [
-            "day"
-          ],
-          "returns": "Map<string, number>",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "countDayOffOn",
-          "params": [
-            "day"
-          ],
-          "returns": "number",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "countDayOffForStaff",
-          "params": [
-            "staffId"
-          ],
-          "returns": "number",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "countWorkingForStaff",
-          "params": [
-            "staffId",
-            "shiftIds"
-          ],
-          "returns": "number",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "requiredFor",
-          "params": [
-            "day",
-            "shiftName"
-          ],
-          "returns": "number",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "setRequired",
-          "params": [
-            "day",
-            "shiftName",
-            "count"
-          ],
-          "returns": "MonthlyStaffSchedule",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "setRequiredForAllDays",
-          "params": [
-            "shiftName",
-            "count"
-          ],
-          "returns": "MonthlyStaffSchedule",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "checkConstraints",
-          "params": [
-            "constraints"
-          ],
-          "returns": "ConstraintViolation[]",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "toPlain",
-          "params": [],
-          "returns": "MonthlyStaffSchedulePlain",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "fromPlain",
-          "params": [
-            "plain"
-          ],
-          "returns": "MonthlyStaffSchedule",
-          "isStatic": true,
-          "returnsSelf": true
-        }
-      ]
-    },
-    {
       "name": "PeriodRule",
       "file": "store/PeriodRule.ts",
       "kind": "value",
@@ -1816,7 +1501,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "PrecedingCell",
-      "file": "schedule/PrecedingMonthTail.ts",
+      "file": "schedule/PrecedingPeriodTail.ts",
       "kind": "value",
       "fields": [
         {
@@ -1863,8 +1548,8 @@ export const MODEL_GRAPH: ModelGraph = {
       "doc": "前月末尾の1セル（スタッフ×前月の日）"
     },
     {
-      "name": "PrecedingMonthTail",
-      "file": "schedule/PrecedingMonthTail.ts",
+      "name": "PrecedingPeriodTail",
+      "file": "schedule/PrecedingPeriodTail.ts",
       "kind": "value",
       "fields": [
         {
@@ -1907,7 +1592,7 @@ export const MODEL_GRAPH: ModelGraph = {
           "params": [
             "params"
           ],
-          "returns": "PrecedingMonthTail",
+          "returns": "PrecedingPeriodTail",
           "isStatic": true,
           "returnsSelf": true
         },
@@ -1978,7 +1663,7 @@ export const MODEL_GRAPH: ModelGraph = {
         {
           "name": "toPlain",
           "params": [],
-          "returns": "PrecedingMonthTailPlain",
+          "returns": "PrecedingPeriodTailPlain",
           "isStatic": false,
           "returnsSelf": false
         },
@@ -1987,7 +1672,7 @@ export const MODEL_GRAPH: ModelGraph = {
           "params": [
             "plain"
           ],
-          "returns": "PrecedingMonthTail",
+          "returns": "PrecedingPeriodTail",
           "isStatic": true,
           "returnsSelf": true
         }
@@ -3258,6 +2943,324 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
+      "name": "StaffSchedule",
+      "file": "schedule/StaffSchedule.ts",
+      "kind": "aggregate",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "storeId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "period",
+          "type": "SchedulePeriod",
+          "optional": false
+        },
+        {
+          "name": "workingStaffGroupId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "constraintSetId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "assignments",
+          "type": "ShiftAssignment[]",
+          "optional": false
+        },
+        {
+          "name": "requiredStaffing",
+          "type": "RequiredStaffing",
+          "optional": false
+        },
+        {
+          "name": "precedingTail",
+          "type": "PrecedingPeriodTail",
+          "optional": true
+        }
+      ],
+      "getters": [
+        "id",
+        "storeId",
+        "period",
+        "workingStaffGroupId",
+        "constraintSetId",
+        "precedingTail",
+        "assignments",
+        "index",
+        "requiredStaffing"
+      ],
+      "methods": [
+        {
+          "name": "create",
+          "params": [
+            "params"
+          ],
+          "returns": "StaffSchedule",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "withPrecedingTail",
+          "params": [
+            "tail"
+          ],
+          "returns": "StaffSchedule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "workingDays",
+          "params": [],
+          "returns": "WorkingDay[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "getAssignment",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "ShiftAssignment | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "assignShift",
+          "params": [
+            "staffId",
+            "day",
+            "shiftId"
+          ],
+          "returns": "StaffSchedule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "assignDayOff",
+          "params": [
+            "staffId",
+            "day",
+            "reason"
+          ],
+          "returns": "StaffSchedule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "markUndecided",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "StaffSchedule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "clearAssignment",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "StaffSchedule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "clearStaff",
+          "params": [
+            "staffId"
+          ],
+          "returns": "StaffSchedule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "setCell",
+          "params": [
+            "staffId",
+            "day",
+            "to"
+          ],
+          "returns": "StaffSchedule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "statusOf",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "ShiftCell",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "getShiftIdFor",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "string | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "isWorking",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "isDayOff",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "isUndecided",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "assignmentsOn",
+          "params": [
+            "day"
+          ],
+          "returns": "ShiftAssignment[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "assignmentsForStaff",
+          "params": [
+            "staffId"
+          ],
+          "returns": "ShiftAssignment[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "countWorkingByShift",
+          "params": [
+            "day"
+          ],
+          "returns": "Map<string, number>",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "countDayOffOn",
+          "params": [
+            "day"
+          ],
+          "returns": "number",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "countDayOffForStaff",
+          "params": [
+            "staffId"
+          ],
+          "returns": "number",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "countWorkingForStaff",
+          "params": [
+            "staffId",
+            "shiftIds"
+          ],
+          "returns": "number",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "requiredFor",
+          "params": [
+            "day",
+            "shiftName"
+          ],
+          "returns": "number",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "setRequired",
+          "params": [
+            "day",
+            "shiftName",
+            "count"
+          ],
+          "returns": "StaffSchedule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "setRequiredForAllDays",
+          "params": [
+            "shiftName",
+            "count"
+          ],
+          "returns": "StaffSchedule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "checkConstraints",
+          "params": [
+            "constraints"
+          ],
+          "returns": "ConstraintViolation[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "StaffSchedulePlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "StaffSchedule",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
       "name": "Store",
       "file": "store/Store.ts",
       "kind": "aggregate",
@@ -4270,7 +4273,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "from": "ConfirmedSchedule",
-      "to": "MonthlyStaffSchedule",
+      "to": "StaffSchedule",
       "kind": "references",
       "via": "scheduleId",
       "many": false,
@@ -4334,7 +4337,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "from": "DailyReservationInfo",
-      "to": "MonthlyStaffSchedule",
+      "to": "StaffSchedule",
       "kind": "references",
       "via": "scheduleId",
       "many": false,
@@ -4365,62 +4368,6 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
-      "from": "MonthlyStaffSchedule",
-      "to": "ShiftAssignment",
-      "kind": "contains",
-      "via": "assignments",
-      "many": true,
-      "foundBy": "type"
-    },
-    {
-      "from": "MonthlyStaffSchedule",
-      "to": "ConstraintSet",
-      "kind": "references",
-      "via": "constraintSetId",
-      "many": false,
-      "foundBy": "id-naming"
-    },
-    {
-      "from": "MonthlyStaffSchedule",
-      "to": "SchedulePeriod",
-      "kind": "contains",
-      "via": "period",
-      "many": false,
-      "foundBy": "type"
-    },
-    {
-      "from": "MonthlyStaffSchedule",
-      "to": "PrecedingMonthTail",
-      "kind": "contains",
-      "via": "precedingTail",
-      "many": false,
-      "foundBy": "type"
-    },
-    {
-      "from": "MonthlyStaffSchedule",
-      "to": "RequiredStaffing",
-      "kind": "contains",
-      "via": "requiredStaffing",
-      "many": false,
-      "foundBy": "type"
-    },
-    {
-      "from": "MonthlyStaffSchedule",
-      "to": "Store",
-      "kind": "references",
-      "via": "storeId",
-      "many": false,
-      "foundBy": "id-naming"
-    },
-    {
-      "from": "MonthlyStaffSchedule",
-      "to": "WorkingStaffGroup",
-      "kind": "references",
-      "via": "workingStaffGroupId",
-      "many": false,
-      "foundBy": "id-naming"
-    },
-    {
       "from": "PrecedingCell",
       "to": "WorkingDay",
       "kind": "contains",
@@ -4437,7 +4384,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "id-naming"
     },
     {
-      "from": "PrecedingMonthTail",
+      "from": "PrecedingPeriodTail",
       "to": "PrecedingCell",
       "kind": "contains",
       "via": "cells",
@@ -4445,7 +4392,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
-      "from": "PrecedingMonthTail",
+      "from": "PrecedingPeriodTail",
       "to": "WorkingDay",
       "kind": "contains",
       "via": "days",
@@ -4462,7 +4409,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "from": "ScheduleCandidates",
-      "to": "MonthlyStaffSchedule",
+      "to": "StaffSchedule",
       "kind": "references",
       "via": "scheduleId",
       "many": false,
@@ -4531,6 +4478,62 @@ export const MODEL_GRAPH: ModelGraph = {
       "via": "items",
       "many": true,
       "foundBy": "type"
+    },
+    {
+      "from": "StaffSchedule",
+      "to": "ShiftAssignment",
+      "kind": "contains",
+      "via": "assignments",
+      "many": true,
+      "foundBy": "type"
+    },
+    {
+      "from": "StaffSchedule",
+      "to": "ConstraintSet",
+      "kind": "references",
+      "via": "constraintSetId",
+      "many": false,
+      "foundBy": "id-naming"
+    },
+    {
+      "from": "StaffSchedule",
+      "to": "SchedulePeriod",
+      "kind": "contains",
+      "via": "period",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "StaffSchedule",
+      "to": "PrecedingPeriodTail",
+      "kind": "contains",
+      "via": "precedingTail",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "StaffSchedule",
+      "to": "RequiredStaffing",
+      "kind": "contains",
+      "via": "requiredStaffing",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "StaffSchedule",
+      "to": "Store",
+      "kind": "references",
+      "via": "storeId",
+      "many": false,
+      "foundBy": "id-naming"
+    },
+    {
+      "from": "StaffSchedule",
+      "to": "WorkingStaffGroup",
+      "kind": "references",
+      "via": "workingStaffGroupId",
+      "many": false,
+      "foundBy": "id-naming"
     },
     {
       "from": "Store",
