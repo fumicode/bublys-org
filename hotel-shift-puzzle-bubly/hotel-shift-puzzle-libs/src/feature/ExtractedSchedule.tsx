@@ -10,6 +10,8 @@ import {
   ConstraintSet,
   ConfirmedSchedule,
   MaxConsecutiveWorkdaysConstraint,
+  ShiftWishConstraint,
+  AllowedShiftConstraint,
   fulfillWishesStep,
   makeSatisfyLeaderRulesStep,
   makeResolveAmbiguousLeaderSlotsStep,
@@ -24,7 +26,6 @@ import { useCellClipboard } from "./cellClipboard/useCellClipboard.js";
 import { useObjects, useObject } from "../objects/repository.js";
 import { commitCandidates, localScopeId } from "../objects/commit.js";
 import {
-  buildScheduleConstraints,
   scheduleConstraintsOf,
   DAY_OFF_CANDIDATE_COUNT,
 } from "./scheduleConstraints.js";
@@ -150,16 +151,16 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
   // 表示する違反の制約リスト。セルの違反の印と、ドロップダウンの選択肢に添える違反が同じものを見る。
   const displayConstraints = useMemo(() => {
     const shiftNameById = new Map(workShifts.map((w) => [w.id, w.name]));
-    return buildScheduleConstraints({
-      modelConstraints: [
-        new MaxConsecutiveWorkdaysConstraint(constraints?.maxConsecutiveWorkdays),
-      ],
-      wish: (constraints?.checkShiftWish ?? true) ? { wishByStaff, shiftNameById } : undefined,
-      allowedShift:
-        staffGroup && (constraints?.checkAllowedShift ?? true)
-          ? { staffGroup, shiftNameById }
-          : undefined,
-    });
+    const list: import("@bublys-org/hotel-shift-puzzle-model").ScheduleConstraint[] = [
+      new MaxConsecutiveWorkdaysConstraint(constraints?.maxConsecutiveWorkdays),
+    ];
+    if (constraints?.checkShiftWish ?? true) {
+      list.push(new ShiftWishConstraint({ wishByStaff, shiftNameById }));
+    }
+    if (staffGroup && (constraints?.checkAllowedShift ?? true)) {
+      list.push(new AllowedShiftConstraint(staffGroup, shiftNameById));
+    }
+    return list;
   }, [wishByStaff, workShifts, constraints, staffGroup]);
   const violations = useMemo(
     () => (schedule ? schedule.checkConstraints(displayConstraints) : []),

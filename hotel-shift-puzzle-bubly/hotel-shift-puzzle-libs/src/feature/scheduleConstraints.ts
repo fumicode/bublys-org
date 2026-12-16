@@ -59,23 +59,3 @@ export const scheduleConstraintsOf = (args: {
   });
 };
 
-// --- 後方互換 ---
-
-/** @deprecated ConstraintSet.allConstraints(sources) を直接使うこと。 */
-export type ScheduleConstraintContext = {
-  wishByStaff: Map<string, StaffPeriodShiftWish>;
-  shiftNameById: Map<string, string>;
-};
-
-/** @deprecated ConstraintSet.allConstraints(sources) を直接使うこと。 */
-export type BuildScheduleConstraintsArgs = {
-  modelConstraints?: ScheduleConstraint[];
-  wish?: ScheduleConstraintContext;
-  allowedShift?: {
-    staffGroup: WorkingStaffGroup;
-    shiftNameById: Map<string, string>;
-  };
-};
-
-/** @deprecated ConstraintSet.allConstraints(sources) を直接使うこと。 */
-export { buildScheduleConstraints } from "./scheduleConstraintsCompat.js";
