@@ -23,12 +23,17 @@ describe('makeMinDayOffStep（月◯日休む）', () => {
 
   const ctxOf = (
     staffIds: string[],
-    prefs: Record<string, DecodedWish> = {}
+    prefs: Record<string, DecodedWish> = {},
+    extra?: Partial<AutoShiftContext>
   ): AutoShiftContext => ({
+    schedule: extra?.schedule ?? emptySchedule(),
+    constraints: [],
+    workShifts,
     staffIds,
     shiftIdByName,
     shiftNameById,
     preferenceOf: (staffId, d) => prefs[`${staffId}|${d.key}`] ?? { kind: 'neutral' },
+    ...extra,
   });
 
   const step = makeMinDayOffStep(8);

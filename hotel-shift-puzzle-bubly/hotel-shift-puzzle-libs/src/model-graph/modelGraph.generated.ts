@@ -4610,7 +4610,7 @@ export const MODEL_GRAPH: ModelGraph = {
   ],
   "diagnostics": {
     "sourceRoot": "hotel-shift-puzzle-bubly/hotel-shift-puzzle-model/src/lib",
-    "fileCount": 62,
+    "fileCount": 63,
     "classesWithoutState": [
       "AllowedShiftConstraint",
       "CalendarMonthRule",

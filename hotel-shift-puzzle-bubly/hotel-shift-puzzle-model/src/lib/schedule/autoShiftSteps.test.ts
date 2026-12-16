@@ -30,6 +30,9 @@ describe('段階的な自動シフト（AutoShiftStep）', () => {
     prefs: Record<string, DecodedWish> = {},
     extra?: Partial<AutoShiftContext>
   ): AutoShiftContext => ({
+    schedule: extra?.schedule ?? emptySchedule(),
+    constraints: [],
+    workShifts,
     staffIds,
     shiftIdByName,
     shiftNameById,

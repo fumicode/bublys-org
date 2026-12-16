@@ -126,6 +126,10 @@ const isWishedShift = (
 
 export type AutoShiftParams = {
   schedule: StaffSchedule;
+  /**
+   * 対象スタッフ一覧。staffIds は staffList.map(s => s.id) で導出される。
+   * Staff[] で渡すのは、休みの形の既定値を引くために実体が要るから。
+   */
   staffList: Staff[];
   workShifts: WorkShift[];
   /** staffId → その月のシフト希望 */
@@ -139,7 +143,7 @@ export type AutoShiftParams = {
    * 勤務表の制約リスト（違反表示・候補集合と同じもの。scheduleConstraintsOf で組む）。
    * 自動シフトは置くたびに、これに新しい違反が出ないかを見る（連勤・遅番明け・希望・可能勤務帯…）。
    */
-  constraints?: ScheduleConstraint[];
+  constraints: ScheduleConstraint[];
   /**
    * 月の最低休日数。渡すと「必要人数を埋める」は先にこの日数の休みを確保してから埋める
    * （先に需要で埋め切ると空きセルが無くなって月◯日休めなくなるため）。
@@ -178,9 +182,23 @@ export const autoShiftLimitsOf = (
     constraints?.maxConsecutiveWorkdays ?? DEFAULT_MAX_CONSECUTIVE_WORKDAYS,
 });
 
+/**
+ * WorkShift[] から勤務帯名↔IDの対応表を作る。候補集合・自動シフトの両方で使う。
+ * 同名が複数あれば最初の1つが代表ID（需要は名前粒度なので代表IDで埋める）。
+ */
+export const buildShiftMaps = (workShifts: WorkShift[]) => {
+  const shiftNameById = new Map(workShifts.map((w) => [w.id, w.name]));
+  const shiftIdByName = new Map<string, string>();
+  for (const w of workShifts) {
+    if (!shiftIdByName.has(w.name)) shiftIdByName.set(w.name, w.id);
+  }
+  return { shiftNameById, shiftIdByName };
+};
+
 /** params から各ステップ共通の文脈を組む（希望のデコード・希望の×／○の述語化） */
 const buildContext = (params: AutoShiftParams): AutoShiftContext => {
   const {
+    schedule,
     staffList,
     workShifts,
     wishByStaff,
@@ -192,21 +210,20 @@ const buildContext = (params: AutoShiftParams): AutoShiftContext => {
     onPlace,
   } = params;
 
-  const shiftNameById = new Map(workShifts.map((w) => [w.id, w.name]));
-  // 勤務帯名 → 実体ID。同名が複数あれば最初の1つ（需要は名前粒度なので代表IDで埋める）
-  const shiftIdByName = new Map<string, string>();
-  for (const w of workShifts) {
-    if (!shiftIdByName.has(w.name)) shiftIdByName.set(w.name, w.id);
-  }
+  const { shiftNameById, shiftIdByName } = buildShiftMaps(workShifts);
+  const staffIds = staffList.map((s) => s.id);
 
   return {
-    staffIds: staffList.map((s) => s.id),
+    // ScheduleContext 部分
+    schedule,
+    constraints,
+    workShifts,
+    staffIds,
+    // 自動シフト固有
     shiftIdByName,
     shiftNameById,
     preferenceOf: (staffId, day) =>
       decodeWishForStaff(wishByStaff.get(staffId), day, shiftIdByName),
-    // 「入れるか」はその日の希望×／○（日ごと）で決まる。可能勤務帯（人ごと・月通し）は
-    // 制約リストに入っているので、ここで名指ししない（名指しすると判断が2箇所になる）。
     isAvailable: (staffId, shiftId, day) =>
       isWishedShift(
         wishByStaff.get(staffId),
@@ -214,7 +231,6 @@ const buildContext = (params: AutoShiftParams): AutoShiftContext => {
         shiftNameById.get(shiftId),
         shiftIdByName
       ),
-    constraints,
     minDayOff,
     maxDayOffPerDay,
     maxConsecutiveWorkdays,

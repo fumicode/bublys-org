@@ -21,12 +21,17 @@ describe('makeResolveAmbiguousLeaderSlotsStep（残った責任者枠を決め�
 
   const ctxOf = (
     staffIds: string[],
-    prefs: Record<string, DecodedWish> = {}
+    prefs: Record<string, DecodedWish> = {},
+    extra?: Partial<AutoShiftContext>
   ): AutoShiftContext => ({
+    schedule: extra?.schedule ?? emptySchedule(),
+    constraints: [],
+    workShifts,
     staffIds,
     shiftIdByName,
     shiftNameById,
     preferenceOf: (staffId, d) => prefs[`${staffId}|${d.key}`] ?? { kind: 'neutral' },
+    ...extra,
   });
 
   const slot = (over: Partial<AmbiguousLeaderSlot>): AmbiguousLeaderSlot => ({

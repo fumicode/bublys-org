@@ -23,12 +23,17 @@ describe('makeSatisfyLeaderRulesStep（責任者制約を満たす）', () => {
 
   const ctxOf = (
     staffIds: string[],
-    prefs: Record<string, DecodedWish> = {}
+    prefs: Record<string, DecodedWish> = {},
+    extra?: Partial<AutoShiftContext>
   ): AutoShiftContext => ({
+    schedule: extra?.schedule ?? emptySchedule(),
+    constraints: [],
+    workShifts,
     staffIds,
     shiftIdByName,
     shiftNameById,
     preferenceOf: (staffId, d) => prefs[`${staffId}|${d.key}`] ?? { kind: 'neutral' },
+    ...extra,
   });
 
   // 「他に選択肢が無い」ベースラインの検証用に、候補は常に1人だけの単純なルールを使う。

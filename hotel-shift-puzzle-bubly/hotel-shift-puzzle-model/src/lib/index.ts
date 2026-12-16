@@ -52,6 +52,8 @@ export * from './schedule/ShiftIntervalConstraint.js';
 // 制約セット（勤務表が満たすべき制約をひとまとめ。グローバルのテンプレートと勤務表ごとの独自セット）
 export * from './schedule/ConstraintSet.js';
 
+// 勤務表の計算文脈（候補集合と自動シフトが共有する入力型）
+export * from './schedule/ScheduleContext.js';
 // 段階的な自動シフト（ステップ＝コマンド。共通型 AutoShiftStep に揃える）
 export * from './schedule/autoShiftStep.js';
 // そのセルにその値を置くと、勤務表の制約に新しい違反が出るか（自動シフトの置き場所の判定）
