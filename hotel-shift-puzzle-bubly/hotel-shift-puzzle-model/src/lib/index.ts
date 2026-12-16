@@ -68,6 +68,9 @@ export * from './schedule/dayOffReason.js';
 export * from './schedule/restPressure.js';
 export * from './schedule/autoShiftSteps.js';
 
+// 希望キーのエンコード／デコード規約（"work:早番", "day-off:年" 等）
+export * from './schedule/wishKey.js';
+
 // 制約（シフト表が満たすべきルール）
 export * from './schedule/ConstraintViolation.js';
 export * from './schedule/ScheduleConstraint.js';
@@ -76,6 +79,8 @@ export * from './schedule/MinMonthlyDayOffConstraint.js';
 export * from './schedule/MaxDayOffPerDayConstraint.js';
 export * from './schedule/RequiredStaffingConstraint.js';
 export * from './schedule/AllowedShiftConstraint.js';
+// 希望違反の制約（希望キー規約を使ってチェックする）
+export * from './schedule/ShiftWishConstraint.js';
 
 // 候補集合（まだ決まっていないセルに入れられる値を、制約から絞り込んで持つ）
 export * from './schedule/cellCandidates.js';

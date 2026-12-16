@@ -5,7 +5,12 @@ import { ShiftIntervalConstraint } from "./ShiftIntervalConstraint.js";
 import { MaxConsecutiveWorkdaysConstraint } from "./MaxConsecutiveWorkdaysConstraint.js";
 import { MinMonthlyDayOffConstraint } from "./MinMonthlyDayOffConstraint.js";
 import { MaxDayOffPerDayConstraint } from "./MaxDayOffPerDayConstraint.js";
+import { AllowedShiftConstraint } from "./AllowedShiftConstraint.js";
+import { ShiftWishConstraint } from "./ShiftWishConstraint.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
+import type { StaffMonthlyShiftWish } from "./StaffMonthlyShiftWish.js";
+import type { WorkingStaffGroup } from "../staff/WorkingStaffGroup.js";
+import type { DutyType } from "./DutyType.js";
 
 /**
  * ConstraintSet — 勤務表が満たすべき制約をひとまとめにした集約（制約セット）
@@ -90,6 +95,23 @@ export const DEFAULT_SHIFT_INTERVAL_RULES: ShiftIntervalRuleState[] = [
     minRestHours: 8,
   },
 ];
+
+/**
+ * allConstraints に渡す外のデータ。
+ * 制約の生成に必要なものを1つにまとめ、渡し方を統一する。
+ */
+export type ConstraintSources = {
+  /** 勤務帯名 → 勤務帯ID群（担当勤務帯名の解決に使う） */
+  shiftIdsOf: (shiftName: string) => string[];
+  /** 勤務帯ID → 勤務帯名 */
+  shiftNameById: Map<string, string>;
+  /** スタッフごとの希望（希望チェックに使う。省略時は希望チェックしない） */
+  wishByStaff?: Map<string, StaffMonthlyShiftWish>;
+  /** 勤務スタッフ群（可能勤務帯チェックに使う。省略時は可能勤務帯チェックしない） */
+  staffGroup?: WorkingStaffGroup;
+  /** 勤務区分（行政版。月最低休日の集計に使う） */
+  dutyTypes?: readonly DutyType[];
+};
 
 export class ConstraintSet {
   constructor(readonly state: ConstraintSetState) {}
@@ -214,15 +236,13 @@ export class ConstraintSet {
 
   /**
    * この集約が持つ「モデル層で完結する制約」をすべて ScheduleConstraint として返す。
-   * （責任者・連勤上限・勤務間インターバル・月最低休日・1日の休み上限。希望違反と
-   *  可能勤務帯は、勤務表の外のデータ（希望・勤務スタッフ群）が要るので含まない——feature 側で足す。）
    * 必要人数は制約ではない（制約バーに出ない＝制約として明記していないので、違反にも数えない）。
    * 集計行の目標として見せ、自動シフトの「必要人数を埋める」が勤務表の必要人数を直接読む。
    * 担当勤務帯名 → 勤務帯ID群の解決は勤務表側の事情なので shiftIdsOf で受ける。
    */
   modelConstraints(
     shiftIdsOf: (shiftName: string) => string[],
-    dutyTypes?: readonly import("./DutyType.js").DutyType[],
+    dutyTypes?: readonly DutyType[],
   ): ScheduleConstraint[] {
     return [
       new MaxConsecutiveWorkdaysConstraint(this.maxConsecutiveWorkdays),
@@ -231,6 +251,33 @@ export class ConstraintSet {
       new MinMonthlyDayOffConstraint(this.minMonthlyDayOff, dutyTypes),
       new MaxDayOffPerDayConstraint(this.maxDayOffPerDay),
     ];
+  }
+
+  /**
+   * この集約が管理する**全制約**を ScheduleConstraint[] として返す。
+   *
+   * モデル層の制約（責任者・連勤上限・勤務間インターバル・月最低休日・1日の休み上限）に加え、
+   * 外のデータが要る制約（希望違反・可能勤務帯）も ON/OFF に従って含める。
+   * 消費者（赤線表示・候補計算・自動シフト）はこれだけを呼べばよい。
+   */
+  allConstraints(sources: ConstraintSources): ScheduleConstraint[] {
+    const list: ScheduleConstraint[] = [
+      ...this.modelConstraints(sources.shiftIdsOf, sources.dutyTypes),
+    ];
+    if (this.checkShiftWish && sources.wishByStaff) {
+      list.push(
+        new ShiftWishConstraint({
+          wishByStaff: sources.wishByStaff,
+          shiftNameById: sources.shiftNameById,
+        })
+      );
+    }
+    if (this.checkAllowedShift && sources.staffGroup) {
+      list.push(
+        new AllowedShiftConstraint(sources.staffGroup, sources.shiftNameById)
+      );
+    }
+    return list;
   }
 
   /** 責任者ルール（並び順のまま）。 */

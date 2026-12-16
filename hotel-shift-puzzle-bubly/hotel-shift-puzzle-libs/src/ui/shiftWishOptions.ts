@@ -1,12 +1,9 @@
 /**
- * シフト希望のオプションキー定義（編集UI・グリッド表示で共有）。
+ * シフト希望の入力操作・表示（UI 層）
  *
- * StaffMonthlyShiftWish は「日→オプションキー→希望」の統一形でモデル化されていて、
- * オプションキーの意味（休み／各勤務帯）はこの上位層が決める。ここでキーと表示ラベルを
- * 一元管理する。
- *   - 休み（種別なし）: "day-off"
- *   - 休み（種別あり）: "day-off:<reason>"  （例: "day-off:年"）
- *   - 勤務帯(名前)   : "work:<勤務帯名>"
+ * オプションキーのエンコード／デコード規約（"day-off", "work:早番" 等）はモデル層の
+ * wishKey.ts が持ち、ここから re-export する。入力の一巡・排他・表示マークなど
+ * UI 固有の操作はここに残す。
  */
 
 import type {
@@ -14,29 +11,25 @@ import type {
   StaffMonthlyShiftWish,
   WorkingDay,
 } from "../domain/index.js";
+import {
+  DAY_OFF_WISH,
+  isDayOffWish,
+  isWorkWish,
+  workWishKey,
+} from "@bublys-org/hotel-shift-puzzle-model";
 
-export const DAY_OFF_WISH = "day-off";
-
-/** 希望との食い違いの違反種別（ShiftWishConstraint の type）。グリッドが希望の円で描き分けるのに使う */
-export const SHIFT_WISH_MISMATCH = "shift-wish-mismatch";
-
-export const workWishKey = (shiftName: string): string => `work:${shiftName}`;
-export const isWorkWish = (key: string): boolean => key.startsWith("work:");
-export const workWishName = (key: string): string => key.slice("work:".length);
-
-export const dayOffWishKey = (reason: string): string => `day-off:${reason}`;
-export const isDayOffWish = (key: string): boolean =>
-  key === DAY_OFF_WISH || key.startsWith("day-off:");
-export const dayOffWishReason = (key: string): string | undefined =>
-  key.startsWith("day-off:") ? key.slice("day-off:".length) : undefined;
-
-/** オプションキー → 表示ラベル */
-export const wishOptionLabel = (key: string): string => {
-  if (key === DAY_OFF_WISH) return "休み";
-  const reason = dayOffWishReason(key);
-  if (reason) return reason;
-  return workWishName(key);
-};
+// モデル層の規約を re-export（既存の参照を壊さない）
+export {
+  DAY_OFF_WISH,
+  SHIFT_WISH_MISMATCH,
+  workWishKey,
+  isWorkWish,
+  workWishName,
+  dayOffWishKey,
+  isDayOffWish,
+  dayOffWishReason,
+  wishOptionLabel,
+} from "@bublys-org/hotel-shift-puzzle-model";
 
 /**
  * 編集UI・凡例の列順。休み + 勤務帯名（重複名は1つにまとめる＝名前が同じなら同一勤務帯）。

@@ -529,6 +529,15 @@ export const MODEL_GRAPH: ModelGraph = {
           "returnsSelf": false
         },
         {
+          "name": "allConstraints",
+          "params": [
+            "sources"
+          ],
+          "returns": "ScheduleConstraint[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
           "name": "leaderRule",
           "params": [
             "key"
@@ -2562,6 +2571,31 @@ export const MODEL_GRAPH: ModelGraph = {
           "returns": "ShiftLeaderRule",
           "isStatic": false,
           "returnsSelf": true
+        }
+      ]
+    },
+    {
+      "name": "ShiftWishConstraint",
+      "file": "schedule/ShiftWishConstraint.ts",
+      "kind": "value",
+      "fields": [],
+      "getters": [],
+      "methods": [
+        {
+          "name": "describe",
+          "params": [],
+          "returns": "string",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "check",
+          "params": [
+            "schedule"
+          ],
+          "returns": "ConstraintViolation[]",
+          "isStatic": false,
+          "returnsSelf": false
         }
       ]
     },
@@ -4610,7 +4644,7 @@ export const MODEL_GRAPH: ModelGraph = {
   ],
   "diagnostics": {
     "sourceRoot": "hotel-shift-puzzle-bubly/hotel-shift-puzzle-model/src/lib",
-    "fileCount": 63,
+    "fileCount": 65,
     "classesWithoutState": [
       "AllowedShiftConstraint",
       "CalendarMonthRule",
@@ -4622,6 +4656,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "SchedulePeriod",
       "ShiftIntervalConstraint",
       "ShiftLeaderConstraint",
+      "ShiftWishConstraint",
       "StaffProfile"
     ],
     "unresolvedTypes": [],
