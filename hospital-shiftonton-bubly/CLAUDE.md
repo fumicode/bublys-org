@@ -127,7 +127,7 @@ hospital-shiftonton-app/src/
 |---|---|---|
 | `live` | その世界で**変化する**。編集でノードが増え、時間移動で戻る | Schedule / WorkingStaffGroup / WorkShiftSet(勤務表用) / ConstraintSet(勤務表用) |
 | `pinned` | 世界の**誕生時に焼き付けられ、以後動かない**。グローバル側の変更・削除は自動では波及しない | Staff |
-| `external`（既定） | 世界に属さず、**世界の中から読んでも常にグローバル** | ScheduleReservationInfo / ConfirmedSchedule（確定版）/ StaffMonthlyShiftWish / StaffProfileDictionary |
+| `external`（既定） | 世界に属さず、**世界の中から読んでも常にグローバル** | ScheduleReservationInfo / ConfirmedSchedule（確定版）/ StaffPeriodShiftWish / StaffProfileDictionary |
 
 ```typescript
 Staff:    { membership: { kind: "pinned" } }
@@ -320,7 +320,7 @@ hotelCellRole(ref, currentScopeId)     // その世界でどういう立場か: 
   `year`/`month` で書き、それ以外の期だけが `period` を書く。だからホテルの勤務表・確定版は内容ハッシュが
   変わらず、打ち消しスナップが効き続ける（`objects/periodHash.test.ts` が見張る）
 - 振り返りの日別の帯は「期の何日目か」で並べる（`ui/review/dayStrip.ts`）。暦月の期ならそれが日付
-- **希望も期ごとに集める**（`StaffMonthlyShiftWish` は期を持つ）。ID は `staffId:期のキー` で、暦月の期は
+- **希望も期ごとに集める**（`StaffPeriodShiftWish` は期を持つ）。ID は `staffId:期のキー` で、暦月の期は
   期を入れる前と同じ ID・保存形（`year`/`month`）。希望を出す期は「勤務表がある期」（`periodsWithSchedule`）。
   勤務表は `wishesOfPeriod`（`feature/shiftWishMonths.ts`）1箇所で、自分の期と同じ期の希望を引く
 - 希望のバブルの URL は期のキーで作る（`shift-wishes/2026-06`・`shift-wishes/four-week:2026-06-07`）。
