@@ -13,6 +13,9 @@
  * worker の作り方は bundler 依存なので app 層から createWorker で渡す。渡されなければ
  * 同じ計算を main thread で同期に行う（結果は同じ・体感が変わるだけ）。
  *
+ * worker パスは plain 境界を越えるため CandidateRequest（plain DTO）を使う。
+ * 同期パスは ScheduleContext を直接組んでドメインロジックを呼ぶ（plain 迂回なし）。
+ *
  * 詰みセルの診断（解消案の探索）も同じ worker で受ける。こちらは盤面を総当たりするので
  * 候補集合の計算よりさらに重く、編集のたびには走らせない。人が求めたときだけ
  * diagnoseDeadCell() で依頼する。
@@ -25,18 +28,21 @@ import {
   ConstraintSet,
   StaffPeriodShiftWish,
   WorkShift,
+  WorkingDay,
   WorkingStaffGroup,
+  computeAllCandidates,
+  recomputeCandidates,
+  findRepairsForDeadCell,
   diffScheduleCells,
+  dayOffWishReason,
   type DeadCellDiagnosis,
-  type ScheduleCandidatesPlain,
+  type ScheduleContext,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import {
-  computeCandidatesFor,
-  diagnoseDeadCellFor,
   type CandidateCellRefPlain,
   type CandidateRequest,
 } from "./candidateRequest.js";
-import { dayOffWishReason } from "../../ui/shiftWishOptions.js";
+import { scheduleConstraintsOf } from "../scheduleConstraints.js";
 import type {
   CandidateWorkerRequest,
   CandidateWorkerResponse,
@@ -74,6 +80,74 @@ export type ScheduleCandidatesResult = {
   diagnosing: boolean;
 };
 
+/** 希望から休み種別の reason を集める（"day-off:年" → "年"） */
+function collectDayOffReasons(
+  wishByStaff: Map<string, StaffPeriodShiftWish>,
+  schedule: SchedulingTable
+): string[] | undefined {
+  const reasonSet = new Set<string>();
+  for (const wish of wishByStaff.values()) {
+    for (const day of schedule.workingDays()) {
+      const wishes = wish.wishesOn(day);
+      for (const key of Object.keys(wishes)) {
+        const reason = dayOffWishReason(key);
+        if (reason) reasonSet.add(reason);
+      }
+    }
+  }
+  return reasonSet.size > 0 ? [...reasonSet] : undefined;
+}
+
+/** 同期パス用: ドメインオブジェクトから直接 ScheduleContext を組む（plain 迂回なし） */
+function buildScheduleContext(
+  params: Required<Pick<UseScheduleCandidatesParams,
+    "schedule" | "workShifts" | "staffIds" | "wishByStaff"
+  >> & Pick<UseScheduleCandidatesParams,
+    "constraints" | "staffGroup"
+  >,
+  dayOffReasons: string[] | undefined
+): ScheduleContext {
+  return {
+    schedule: params.schedule,
+    workShifts: params.workShifts,
+    staffIds: params.staffIds,
+    dayOffReasons,
+    constraints: scheduleConstraintsOf({
+      constraintSet: params.constraints,
+      workShifts: params.workShifts,
+      wishByStaff: params.wishByStaff,
+      staffGroup: params.staffGroup,
+    }),
+  };
+}
+
+/** worker パス用: plain DTO を組み立てる */
+function buildWorkerRequest(
+  params: Required<Pick<UseScheduleCandidatesParams,
+    "schedule" | "workShifts" | "staffIds" | "wishByStaff" | "checkShiftWish"
+  >> & Pick<UseScheduleCandidatesParams,
+    "constraints" | "staffGroup"
+  >,
+  dayOffReasons: string[] | undefined,
+  reusable: { candidates: ScheduleCandidates } | null,
+  changed: { staffId: string; day: WorkingDay }[] | undefined
+): CandidateRequest {
+  return {
+    schedule: params.schedule.toPlain(),
+    staffIds: params.staffIds,
+    workShifts: params.workShifts.map((w) => w.state),
+    constraints: params.constraints?.toPlain() ?? null,
+    wishes: [...params.wishByStaff.values()].map((w) => w.toPlain()),
+    staffGroup: params.staffGroup?.toPlain() ?? null,
+    dayOffReasons,
+    previous: reusable?.candidates.toPlain(),
+    changed: changed?.map((cell) => ({
+      staffId: cell.staffId,
+      dayKey: cell.day.key,
+    })),
+  };
+}
+
 export function useScheduleCandidates({
   schedule,
   constraints,
@@ -97,8 +171,10 @@ export function useScheduleCandidates({
   } | null>(null);
   const requestIdRef = useRef(0);
   const diagnoseIdRef = useRef(0);
-  /** 直近に投げた依頼の素材。診断は同じ素材を使い回す */
+  /** 直近に投げた依頼の素材（worker 用 plain）。診断は同じ素材を使い回す */
   const lastRequestRef = useRef<CandidateRequest | null>(null);
+  /** 直近の ScheduleContext（同期パス用）。診断で使い回す */
+  const lastContextRef = useRef<ScheduleContext | null>(null);
   const requestScheduleRef = useRef(new Map<number, SchedulingTable>());
   const workerRef = useRef<Worker | null>(null);
 
@@ -127,8 +203,6 @@ export function useScheduleCandidates({
     try {
       worker = createWorker();
     } catch (error) {
-      // worker を作れない環境（bundler が対応していない等）でも動きは保つ。
-      // 計算は main thread の同期経路に落ちる（mode で見分けられる）。
       console.warn("候補集合 worker を作れませんでした。同期計算に切り替えます。", error);
       return;
     }
@@ -144,21 +218,12 @@ export function useScheduleCandidates({
   }, [createWorker]);
 
   // 制約・勤務帯・対象スタッフ・希望・可能勤務帯のいずれかが変わったら全計算に戻すための識別子。
-  // 可能勤務帯を変えても勤務表のセルは1つも変わらないので、セルの差分だけでは候補が更新されない。
   const contextVersion = useMemo(
     () => ({}),
     [constraints, workShifts, staffIds, checkShiftWish, wishByStaff, staffGroup]
   );
-  const lastContextRef = useRef<object | null>(null);
+  const lastContextVersionRef = useRef<object | null>(null);
   const lastSignatureRef = useRef<string | null>(null);
-  /**
-   * 直近の依頼を投げた先（worker、同期計算なら null）。
-   *
-   * 「同じ依頼を投げ直さない」歯止め（lastSignatureRef）は、その依頼の応答がいずれ返ってくる
-   * ことを前提にしている。worker が作り直されると前の worker は terminate 済みで応答が返って
-   * こないので、投げ先が変わったかどうかも見ないと computing のまま止まる。
-   * StrictMode は effect を setup → cleanup → setup と流すので、これは初回マウントで必ず起きる。
-   */
   const lastTargetRef = useRef<Worker | null>(null);
 
   useEffect(() => {
@@ -168,8 +233,8 @@ export function useScheduleCandidates({
       return;
     }
 
-    const contextChanged = lastContextRef.current !== contextVersion;
-    lastContextRef.current = contextVersion;
+    const contextChanged = lastContextVersionRef.current !== contextVersion;
+    lastContextVersionRef.current = contextVersion;
 
     const baseline = baselineRef.current;
     const reusable =
@@ -180,69 +245,80 @@ export function useScheduleCandidates({
       ? diffScheduleCells(reusable.schedule, schedule)
       : undefined;
 
-    // 希望から休み種別の reason を集める（"day-off:年" → "年"）
-    const reasonSet = new Set<string>();
-    for (const wish of wishByStaff.values()) {
-      for (const day of schedule.workingDays()) {
-        const wishes = wish.wishesOn(day);
-        for (const key of Object.keys(wishes)) {
-          const reason = dayOffWishReason(key);
-          if (reason) reasonSet.add(reason);
-        }
-      }
-    }
-    const dayOffReasons = reasonSet.size > 0 ? [...reasonSet] : undefined;
+    const dayOffReasons = collectDayOffReasons(wishByStaff, schedule);
 
-    const request: CandidateRequest = {
-      schedule: schedule.toPlain(),
-      staffIds,
-      workShifts: workShifts.map((w) => w.state),
-      constraints: constraints?.toPlain() ?? null,
-      checkShiftWish,
-      wishes: [...wishByStaff.values()].map((w) => w.toPlain()),
-      staffGroup: staffGroup?.toPlain() ?? null,
-      dayOffReasons,
-      previous: reusable?.candidates.toPlain(),
-      changed: changed?.map((cell) => ({
-        staffId: cell.staffId,
-        dayKey: cell.day.key,
-      })),
-    };
-
-    // 依存の識別子が（中身は同じなのに）変わっただけのときに計算し直さないための歯止め。
-    // 同じ依頼を投げ続けて再レンダーのループになるのを防ぐ。
-    const signature = JSON.stringify([
-      request.schedule,
-      request.staffIds,
-      request.workShifts,
-      request.constraints,
-      request.checkShiftWish,
-      request.wishes,
-      request.staffGroup,
-    ]);
     const target = workerRef.current;
-    if (signature === lastSignatureRef.current && target === lastTargetRef.current) {
-      return;
-    }
-    lastSignatureRef.current = signature;
-    lastTargetRef.current = target;
-
-    const requestId = ++requestIdRef.current;
-    requestScheduleRef.current.set(requestId, schedule);
-    lastRequestRef.current = request;
-    // 盤面が変わったので、前の盤面についての診断は捨てる
-    setDiagnosis(null);
-    setDiagnosing(false);
 
     if (target) {
+      // --- worker パス: plain DTO を組んで worker に送る ---
+      const request = buildWorkerRequest(
+        { schedule, workShifts, staffIds, wishByStaff, checkShiftWish, constraints, staffGroup },
+        dayOffReasons,
+        reusable,
+        changed
+      );
+
+      const signature = JSON.stringify([
+        request.schedule,
+        request.staffIds,
+        request.workShifts,
+        request.constraints,
+        request.wishes,
+        request.staffGroup,
+      ]);
+      if (signature === lastSignatureRef.current && target === lastTargetRef.current) {
+        return;
+      }
+      lastSignatureRef.current = signature;
+      lastTargetRef.current = target;
+
+      const requestId = ++requestIdRef.current;
+      requestScheduleRef.current.set(requestId, schedule);
+      lastRequestRef.current = request;
+      lastContextRef.current = null;
+      setDiagnosis(null);
+      setDiagnosing(false);
       setComputing(true);
       const message: CandidateWorkerRequest = { kind: "candidates", requestId, request };
       target.postMessage(message);
-      return;
-    }
+    } else {
+      // --- 同期パス: ScheduleContext を直接組んで計算（plain 迂回なし） ---
+      const ctx = buildScheduleContext(
+        { schedule, workShifts, staffIds, wishByStaff, constraints, staffGroup },
+        dayOffReasons
+      );
 
-    const plain: ScheduleCandidatesPlain = computeCandidatesFor(request);
-    acceptRef.current({ kind: "candidates", requestId, candidates: plain });
+      // 同期パスの重複歯止め（signature は plain にせず JSON で比較）
+      const signature = JSON.stringify([
+        schedule.toPlain(),
+        staffIds,
+        workShifts.map((w) => w.state),
+        constraints?.toPlain() ?? null,
+        [...wishByStaff.values()].map((w) => w.toPlain()),
+        staffGroup?.toPlain() ?? null,
+      ]);
+      if (signature === lastSignatureRef.current && target === lastTargetRef.current) {
+        return;
+      }
+      lastSignatureRef.current = signature;
+      lastTargetRef.current = target;
+
+      const requestId = ++requestIdRef.current;
+      requestScheduleRef.current.set(requestId, schedule);
+      lastRequestRef.current = null;
+      lastContextRef.current = ctx;
+      setDiagnosis(null);
+      setDiagnosing(false);
+
+      let next: ScheduleCandidates;
+      if (reusable && changed) {
+        next = recomputeCandidates(reusable.candidates, ctx, changed);
+      } else {
+        next = computeAllCandidates(ctx);
+      }
+      baselineRef.current = { schedule, candidates: next };
+      setCandidates(next);
+    }
   }, [
     schedule,
     contextVersion,
@@ -255,13 +331,13 @@ export function useScheduleCandidates({
   ]);
 
   const diagnoseDeadCell = useCallback((cell: CandidateCellRefPlain) => {
-    const request = lastRequestRef.current;
-    if (!request) return;
     const requestId = ++diagnoseIdRef.current;
     setDiagnosing(true);
 
     const worker = workerRef.current;
     if (worker) {
+      const request = lastRequestRef.current;
+      if (!request) return;
       const message: CandidateWorkerRequest = {
         kind: "diagnose",
         requestId,
@@ -271,12 +347,16 @@ export function useScheduleCandidates({
       worker.postMessage(message);
       return;
     }
-    // worker が無い環境では main thread で走る（数秒固まる。結果は同じ）
-    acceptRef.current({
-      kind: "diagnose",
-      requestId,
-      diagnosis: diagnoseDeadCellFor(request, cell),
+
+    // 同期パス: ScheduleContext から直接診断
+    const ctx = lastContextRef.current;
+    if (!ctx) return;
+    const result = findRepairsForDeadCell(ctx, {
+      staffId: cell.staffId,
+      day: WorkingDay.fromKey(cell.dayKey),
     });
+    setDiagnosis(result);
+    setDiagnosing(false);
   }, []);
 
   return {
