@@ -6,7 +6,7 @@ import {
   ConfirmedSchedule,
   EmojiTag,
   StaffSchedule,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   type DayOffStyle,
   type SchedulePeriod,
 } from "@bublys-org/hotel-shift-puzzle-model";
@@ -40,7 +40,7 @@ export const StaffDetail: FC<StaffDetailProps> = ({ staffId, scheduleId, shiftWi
 
   // 希望を集める月は「勤務表がある月」。この人のぶんだけ状況を並べる。
   const schedules = useObjects<StaffSchedule>(SCHEDULE_TYPE);
-  const wishes = useObjects<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
+  const wishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const shiftWishMonths = useMemo(
     () => periodSummariesOf(schedules, wishes, staffId ?? ""),
     [schedules, wishes, staffId]

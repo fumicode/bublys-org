@@ -4,7 +4,7 @@ import {
   ConstraintSet,
   MonthlyStaffSchedule,
   ShiftLeaderRule,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   WorkShift,
   WorkingDay,
   WorkingStaffGroup,
@@ -32,7 +32,7 @@ describe("useScheduleCandidates", () => {
   const day1 = WorkingDay.of(2026, 6, 1);
   const workShifts = [early, late];
   const staffIds = ["L1", "L2", "X"];
-  const wishByStaff = new Map<string, StaffMonthlyShiftWish>();
+  const wishByStaff = new Map<string, StaffPeriodShiftWish>();
 
   const constraints = new ConstraintSet({
     id: "sched-1",

@@ -1,7 +1,7 @@
 /**
  * ShiftWishConstraint — シフト希望との食い違いを制約違反として検出する
  *
- * スタッフ月別シフト希望（StaffMonthlyShiftWish）と、勤務表の割当を突き合わせ、
+ * スタッフ月別シフト希望（StaffPeriodShiftWish）と、勤務表の割当を突き合わせ、
  * 食い違っているセルを ConstraintViolation（1セル=1日）として返す。これにより
  * 連勤制約などと同じ「違反」の仕組みに乗り、グリッドの ⊿ マーカー → 違反バブルで
  * 内容を確認できる。
@@ -17,7 +17,7 @@ import type { StaffSchedule } from "./StaffSchedule.js";
 import { ConstraintViolation } from "./ConstraintViolation.js";
 import type { WorkingDay } from "./WorkingDay.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
-import type { StaffMonthlyShiftWish } from "./StaffMonthlyShiftWish.js";
+import type { StaffPeriodShiftWish } from "./StaffPeriodShiftWish.js";
 import {
   DAY_OFF_WISH,
   SHIFT_WISH_MISMATCH,
@@ -31,7 +31,7 @@ export { SHIFT_WISH_MISMATCH };
 
 type Context = {
   /** staffId → その月のシフト希望 */
-  wishByStaff: Map<string, StaffMonthlyShiftWish>;
+  wishByStaff: Map<string, StaffPeriodShiftWish>;
   /** 勤務帯ID → 勤務帯名（割当を希望オプションキーに変換するため） */
   shiftNameById: Map<string, string>;
 };
@@ -54,7 +54,7 @@ export type WishMismatch = {
  */
 export function wishMismatchFor(
   day: WorkingDay,
-  wish: StaffMonthlyShiftWish,
+  wish: StaffPeriodShiftWish,
   assignedOptionKey: string
 ): WishMismatch | null {
   const wishes = wish.wishesOn(day);

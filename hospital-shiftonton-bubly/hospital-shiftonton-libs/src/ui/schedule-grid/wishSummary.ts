@@ -1,4 +1,4 @@
-import type { WorkingDay, StaffMonthlyShiftWish, WorkShift, DutyType } from "../../domain/index.js";
+import type { WorkingDay, StaffPeriodShiftWish, WorkShift, DutyType } from "../../domain/index.js";
 import { dutyWishKey } from "../../domain/index.js";
 import {
   dayOffWishKey,
@@ -63,7 +63,7 @@ export const dutyTypeByWishKey = (
  * 旧形式（day-off:<reason>）にも対応する。
  */
 export function wishEntriesFor(
-  wishByStaff: Map<string, StaffMonthlyShiftWish> | undefined,
+  wishByStaff: Map<string, StaffPeriodShiftWish> | undefined,
   staffId: string,
   day: WorkingDay,
   shiftOf?: (shiftName: string) => WorkShift | undefined,

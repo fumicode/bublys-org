@@ -8,14 +8,14 @@ import {
   AllowedShiftConstraint,
   ShiftWishConstraint,
   type ScheduleConstraint,
-  type StaffMonthlyShiftWish,
+  type StaffPeriodShiftWish,
   type WorkingStaffGroup,
 } from "@bublys-org/hotel-shift-puzzle-model";
 
 export type BuildScheduleConstraintsArgs = {
   modelConstraints?: ScheduleConstraint[];
   wish?: {
-    wishByStaff: Map<string, StaffMonthlyShiftWish>;
+    wishByStaff: Map<string, StaffPeriodShiftWish>;
     shiftNameById: Map<string, string>;
   };
   allowedShift?: {

@@ -5,7 +5,7 @@ import {
   WorkingDay,
   StaffSchedule,
   Staff,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   WorkingStaffGroup,
   WorkShiftSet,
   DutyTypeSet,
@@ -59,7 +59,7 @@ const ShiftExcelPanelInner: FC<{
   const schedule = useObject<StaffSchedule>(SCHEDULE_TYPE, scheduleId);
   const roster = useObjects<Staff>(STAFF_TYPE);
   const staffGroup = useObject<WorkingStaffGroup>(WORKING_STAFF_GROUP_TYPE, scheduleId);
-  const allWishes = useObjects<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
+  const allWishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
   const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, scheduleId);
   const resolvedStore = useStore(schedule?.storeId);
@@ -79,7 +79,7 @@ const ShiftExcelPanelInner: FC<{
     [staffGroup, roster],
   );
 
-  const wishRepo = useObjectRepo<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
+  const wishRepo = useObjectRepo<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
 
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: "info" | "warn" | "error"; text: string } | null>(null);
@@ -299,9 +299,9 @@ const ShiftExcelPanelInner: FC<{
       const dayMap = new Map(days.map((d: WorkingDay) => [d.key, d]));
 
       const periodWishes = (allWishes ?? [])
-        .filter((w: StaffMonthlyShiftWish) => schedule.state.period.equals(w.state.period));
+        .filter((w: StaffPeriodShiftWish) => schedule.state.period.equals(w.state.period));
       const wishByStaff = new Map(
-        periodWishes.map((w: StaffMonthlyShiftWish) => [w.state.staffId, w] as const),
+        periodWishes.map((w: StaffPeriodShiftWish) => [w.state.staffId, w] as const),
       );
 
       const staffRows: StaffRow[] = staffList.map((s: Staff, i: number) => ({

@@ -28,7 +28,7 @@ import {
   StaffSchedule,
   RequiredStaffing,
   ShiftIntervalRule,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   WorkingDay,
   type ShiftCell,
   CalendarMonthPeriod,
@@ -171,7 +171,7 @@ type FillParams = {
   staffIds: string[];
   /** スタッフID → 入れる勤務帯ID */
   allowedShiftIds: Record<string, string[]>;
-  wishes: StaffMonthlyShiftWish[];
+  wishes: StaffPeriodShiftWish[];
   maxConsecutive: number;
 };
 
@@ -179,7 +179,7 @@ export type ScenarioParams = FillParams;
 
 /** その日に休み希望を出しているか */
 function dayOffWishLookup(
-  wishes: StaffMonthlyShiftWish[],
+  wishes: StaffPeriodShiftWish[],
   month: number
 ): (staffId: string, day: WorkingDay) => boolean {
   const byStaff = new Map(

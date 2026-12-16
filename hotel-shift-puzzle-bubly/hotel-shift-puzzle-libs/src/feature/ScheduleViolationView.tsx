@@ -11,7 +11,7 @@ import { FC, useMemo } from "react";
 import {
   WorkShiftSet,
   StaffSchedule,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   ConstraintSet,
   DutyTypeSet,
 } from "@bublys-org/hotel-shift-puzzle-model";
@@ -40,7 +40,7 @@ const ScheduleViolationViewBody: FC<Props> = ({ scheduleId, violationKey }) => {
   const { staffList, group: staffGroup } = useWorkingStaff(scheduleId);
   const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
-  const allWishes = useObjects<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
+  const allWishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const constraints = useObject<ConstraintSet>(
     CONSTRAINT_SET_TYPE,
     scheduleId

@@ -13,7 +13,7 @@ import {
   type ConstraintSources,
   type DutyType,
   type ScheduleConstraint,
-  type StaffMonthlyShiftWish,
+  type StaffPeriodShiftWish,
   type WorkShift,
   type WorkingStaffGroup,
 } from "@bublys-org/hotel-shift-puzzle-model";
@@ -43,7 +43,7 @@ export const buildShiftLookups = (
 export const scheduleConstraintsOf = (args: {
   constraintSet: ConstraintSet | undefined;
   workShifts: WorkShift[];
-  wishByStaff: Map<string, StaffMonthlyShiftWish>;
+  wishByStaff: Map<string, StaffPeriodShiftWish>;
   staffGroup: WorkingStaffGroup | undefined;
   dutyTypes?: readonly DutyType[];
 }): ScheduleConstraint[] => {
@@ -63,7 +63,7 @@ export const scheduleConstraintsOf = (args: {
 
 /** @deprecated ConstraintSet.allConstraints(sources) を直接使うこと。 */
 export type ScheduleConstraintContext = {
-  wishByStaff: Map<string, StaffMonthlyShiftWish>;
+  wishByStaff: Map<string, StaffPeriodShiftWish>;
   shiftNameById: Map<string, string>;
 };
 

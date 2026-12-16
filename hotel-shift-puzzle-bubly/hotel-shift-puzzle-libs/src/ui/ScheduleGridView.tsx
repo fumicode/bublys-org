@@ -10,7 +10,7 @@ import {
   WorkingDay,
   DailyReservationInfo,
   ConstraintViolation,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   type DutyType,
   dutyWishKey,
   type ShiftCell,
@@ -101,7 +101,7 @@ type ScheduleGridViewProps = {
    */
   staffColumnActions?: ReactNode;
   /** スタッフID → その月のシフト希望。各セル隅にマーカーで表示する */
-  wishByStaff?: Map<string, StaffMonthlyShiftWish>;
+  wishByStaff?: Map<string, StaffPeriodShiftWish>;
   /** 制約違反の一覧。該当セルに赤線を引き、クリックで違反バブルを開く */
   violations?: ConstraintViolation[];
   /** true のとき部署別にグループ化して表示する */

@@ -1,7 +1,7 @@
 import {
   CalendarMonthPeriod,
   DutyType,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   WorkingDay,
   dutyWishKey,
 } from "@bublys-org/hospital-shiftonton-model";
@@ -25,7 +25,7 @@ describe("希望の円の文字は勤務区分の記号", () => {
     new Map([
       [
         "s1",
-        StaffMonthlyShiftWish.create({
+        StaffPeriodShiftWish.create({
           staffId: "s1",
           period: CalendarMonthPeriod.of(2026, 6),
         }).setPreference(day, key, "want"),

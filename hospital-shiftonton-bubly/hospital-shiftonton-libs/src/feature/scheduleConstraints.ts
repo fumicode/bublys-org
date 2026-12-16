@@ -12,7 +12,7 @@ import {
   type ConstraintSet,
   type DutyType,
   type ScheduleConstraint,
-  type StaffMonthlyShiftWish,
+  type StaffPeriodShiftWish,
   type WorkShift,
   type WorkingStaffGroup,
 } from "@bublys-org/hospital-shiftonton-model";
@@ -23,7 +23,7 @@ export const DAY_OFF_CANDIDATE_COUNT = 3;
 
 /** シフト希望との食い違い判定に必要な文脈（希望と勤務帯名）。 */
 export type ScheduleConstraintContext = {
-  wishByStaff: Map<string, StaffMonthlyShiftWish>;
+  wishByStaff: Map<string, StaffPeriodShiftWish>;
   shiftNameById: Map<string, string>;
 };
 
@@ -75,7 +75,7 @@ export const buildScheduleConstraints = (
 export const scheduleConstraintsOf = (args: {
   constraintSet: ConstraintSet | undefined;
   workShifts: WorkShift[];
-  wishByStaff: Map<string, StaffMonthlyShiftWish>;
+  wishByStaff: Map<string, StaffPeriodShiftWish>;
   staffGroup: WorkingStaffGroup | undefined;
   dutyTypes?: readonly DutyType[];
 }): ScheduleConstraint[] => {

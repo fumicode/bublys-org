@@ -6,7 +6,7 @@ import {
   WorkShiftSet,
   DutyTypeSet,
   StaffSchedule,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   ConstraintSet,
   ConfirmedSchedule,
   MaxConsecutiveWorkdaysConstraint,
@@ -77,7 +77,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
   const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, scheduleId);
   const dutyTypes = useMemo(() => dutyTypeSet?.types, [dutyTypeSet]);
-  const allWishes = useObjects<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
+  const allWishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const schedule = useObject<StaffSchedule>(SCHEDULE_TYPE, scheduleId);
 
   // 抽出対象（元の並び順を保つ）
@@ -129,7 +129,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
     () =>
       schedule
         ? wishesOfPeriod(allWishes, schedule.period)
-        : new Map<string, StaffMonthlyShiftWish>(),
+        : new Map<string, StaffPeriodShiftWish>(),
     [allWishes, schedule]
   );
 

@@ -2713,8 +2713,8 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
-      "name": "StaffMonthlyShiftWish",
-      "file": "schedule/StaffMonthlyShiftWish.ts",
+      "name": "StaffPeriodShiftWish",
+      "file": "schedule/StaffPeriodShiftWish.ts",
       "kind": "aggregate",
       "fields": [
         {
@@ -2763,7 +2763,7 @@ export const MODEL_GRAPH: ModelGraph = {
           "params": [
             "params"
           ],
-          "returns": "StaffMonthlyShiftWish",
+          "returns": "StaffPeriodShiftWish",
           "isStatic": true,
           "returnsSelf": true
         },
@@ -2807,14 +2807,14 @@ export const MODEL_GRAPH: ModelGraph = {
           "params": [
             "at"
           ],
-          "returns": "StaffMonthlyShiftWish",
+          "returns": "StaffPeriodShiftWish",
           "isStatic": false,
           "returnsSelf": true
         },
         {
           "name": "withdraw",
           "params": [],
-          "returns": "StaffMonthlyShiftWish",
+          "returns": "StaffPeriodShiftWish",
           "isStatic": false,
           "returnsSelf": true
         },
@@ -2825,14 +2825,14 @@ export const MODEL_GRAPH: ModelGraph = {
             "optionKey",
             "pref"
           ],
-          "returns": "StaffMonthlyShiftWish",
+          "returns": "StaffPeriodShiftWish",
           "isStatic": false,
           "returnsSelf": true
         },
         {
           "name": "toPlain",
           "params": [],
-          "returns": "StaffMonthlyShiftWishPlain",
+          "returns": "StaffPeriodShiftWishPlain",
           "isStatic": false,
           "returnsSelf": false
         },
@@ -2841,7 +2841,7 @@ export const MODEL_GRAPH: ModelGraph = {
           "params": [
             "plain"
           ],
-          "returns": "StaffMonthlyShiftWish",
+          "returns": "StaffPeriodShiftWish",
           "isStatic": true,
           "returnsSelf": true
         }
@@ -4490,7 +4490,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
-      "from": "StaffMonthlyShiftWish",
+      "from": "StaffPeriodShiftWish",
       "to": "SchedulePeriod",
       "kind": "contains",
       "via": "period",
@@ -4498,7 +4498,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
-      "from": "StaffMonthlyShiftWish",
+      "from": "StaffPeriodShiftWish",
       "to": "Staff",
       "kind": "references",
       "via": "staffId",

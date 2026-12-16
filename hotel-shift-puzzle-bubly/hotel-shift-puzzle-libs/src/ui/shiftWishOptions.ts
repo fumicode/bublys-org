@@ -8,7 +8,7 @@
 
 import type {
   ShiftWishPreference,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   WorkingDay,
 } from "../domain/index.js";
 import {
@@ -63,7 +63,7 @@ export function buildWishOptions(
  * （＝入力を止めるのではなく、常に矛盾のない状態に落ちる）。
  * さらに「入れる勤務帯が1つも残らない日」は休みたい日と同じことなので、全帯に×が
  * 付いた時点で自動的に休みへ畳む。
- * モデル（StaffMonthlyShiftWish）は want/avoid の汎用形のままで、この「休=want /
+ * モデル（StaffPeriodShiftWish）は want/avoid の汎用形のままで、この「休=want /
  * 勤務帯=×か○」という約束と排他はここだけが知っている。
  */
 
@@ -100,7 +100,7 @@ export const wishMeaningOf = (
 
 /** その日は休み希望か（種別なし "day-off" でも種別あり "day-off:年" でも） */
 export const isDayOffChosen = (
-  wish: StaffMonthlyShiftWish,
+  wish: StaffPeriodShiftWish,
   day: WorkingDay
 ): boolean => {
   if (wish.preferenceFor(day, DAY_OFF_WISH) === "want") return true;
@@ -113,7 +113,7 @@ export const isDayOffChosen = (
  * 無効セルもクリックは受け付ける（押せば休みが外れて×が入る＝後勝ち）。
  */
 export const isBlockedByDayOff = (
-  wish: StaffMonthlyShiftWish,
+  wish: StaffPeriodShiftWish,
   day: WorkingDay,
   key: string
 ): boolean => isWorkWish(key) && isDayOffChosen(wish, day);
@@ -123,10 +123,10 @@ export const isBlockedByDayOff = (
  * ×をすべて消して休みに畳んだ新しい希望を返す（そうでなければそのまま）。
  */
 const foldAllAvoidedIntoDayOff = (
-  wish: StaffMonthlyShiftWish,
+  wish: StaffPeriodShiftWish,
   day: WorkingDay,
   optionKeys: string[]
-): StaffMonthlyShiftWish => {
+): StaffPeriodShiftWish => {
   const workKeys = optionKeys.filter((k) => k !== DAY_OFF_WISH);
   if (workKeys.length === 0) return wish;
   if (!workKeys.every((k) => wish.preferenceFor(day, k) === "avoid")) return wish;
@@ -150,11 +150,11 @@ const foldAllAvoidedIntoDayOff = (
  * 判定するのに要る。
  */
 export function toggleWishInput(
-  wish: StaffMonthlyShiftWish,
+  wish: StaffPeriodShiftWish,
   day: WorkingDay,
   key: string,
   optionKeys: string[]
-): StaffMonthlyShiftWish {
+): StaffPeriodShiftWish {
   const next = nextWishPreference(key, wish.preferenceFor(day, key));
 
   // 空欄に戻すだけなら排他は動かさない

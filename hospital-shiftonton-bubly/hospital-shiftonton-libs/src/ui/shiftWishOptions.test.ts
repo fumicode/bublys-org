@@ -1,4 +1,4 @@
-import { CalendarMonthPeriod, StaffMonthlyShiftWish, WorkingDay } from '@bublys-org/hospital-shiftonton-model';
+import { CalendarMonthPeriod, StaffPeriodShiftWish, WorkingDay } from '@bublys-org/hospital-shiftonton-model';
 import {
   dayOffWishKey,
   isBlockedByDayOff,
@@ -20,12 +20,12 @@ describe('シフト希望の入力ルール（休暇区分と勤務帯の希望�
   const OPTION_KEYS = [weekly, annual, early, middle, late];
   /** クリック1回ぶん */
   const click = (
-    w: StaffMonthlyShiftWish,
+    w: StaffPeriodShiftWish,
     day: WorkingDay,
     key: string
-  ): StaffMonthlyShiftWish => toggleWishInput(w, day, key, OPTION_KEYS);
+  ): StaffPeriodShiftWish => toggleWishInput(w, day, key, OPTION_KEYS);
   const empty = () =>
-    StaffMonthlyShiftWish.create({ staffId: 'staff-A', period: CalendarMonthPeriod.of(2026, 6) });
+    StaffPeriodShiftWish.create({ staffId: 'staff-A', period: CalendarMonthPeriod.of(2026, 6) });
 
   describe('wishMarkOf（表示する1文字）', () => {
     test('休暇区分は「休」・勤務帯は ×（入れない）と ○（入りたい）', () => {

@@ -33,7 +33,7 @@ export * from './schedule/resolveShiftInput.js';
 // セルのコピー・貼り付け（値のみ＝位置で / オブジェクトとして＝人と日で）
 export * from './schedule/cellClipboard.js';
 export * from './schedule/RequiredStaffing.js';
-export * from './schedule/StaffMonthlyShiftWish.js';
+export * from './schedule/StaffPeriodShiftWish.js';
 export * from './schedule/StaffSchedule.js';
 export * from './schedule/PrecedingPeriodTail.js';
 // 稼働日ごとの予約状況（宿泊人数・部屋数）。勤務表に紐づく姉妹集約。店ごとに付け替える想定。

@@ -1,12 +1,12 @@
-import { StaffMonthlyShiftWish } from './StaffMonthlyShiftWish.js';
+import { StaffPeriodShiftWish } from './StaffPeriodShiftWish.js';
 import { WorkingDay } from './WorkingDay.js';
 import { CalendarMonthPeriod, FourWeekPeriod, SchedulePeriod } from './SchedulePeriod.js';
 
-describe('StaffMonthlyShiftWish（スタッフ月別シフト希望）の使い方', () => {
+describe('StaffPeriodShiftWish（スタッフ月別シフト希望）の使い方', () => {
   const d1 = WorkingDay.of(2026, 6, 1);
   const d2 = WorkingDay.of(2026, 6, 2);
   const create = () =>
-    StaffMonthlyShiftWish.create({ staffId: 'staff-A', period: CalendarMonthPeriod.of(2026, 6) });
+    StaffPeriodShiftWish.create({ staffId: 'staff-A', period: CalendarMonthPeriod.of(2026, 6) });
 
   // オプションキーは不透明な文字列（上位層が意味づけ）
   const DAY_OFF = 'day-off';
@@ -14,14 +14,14 @@ describe('StaffMonthlyShiftWish（スタッフ月別シフト希望）の使い�
 
   test('id はスタッフ×期で一意。暦月の期は期を入れる前と同じ ID', () => {
     expect(create().id).toBe('staff-A:2026-06');
-    expect(StaffMonthlyShiftWish.idOf('staff-B', CalendarMonthPeriod.of(2026, 12))).toBe('staff-B:2026-12');
+    expect(StaffPeriodShiftWish.idOf('staff-B', CalendarMonthPeriod.of(2026, 12))).toBe('staff-B:2026-12');
     const fourWeek = new FourWeekPeriod({ start: WorkingDay.of(2026, 6, 7) });
-    expect(StaffMonthlyShiftWish.idOf('staff-B', fourWeek)).toBe('staff-B:four-week:2026-06-07');
+    expect(StaffPeriodShiftWish.idOf('staff-B', fourWeek)).toBe('staff-B:four-week:2026-06-07');
   });
 
   test('4週の期の希望：稼働日は期の28日で、保存して読み戻すと同じ期', () => {
     const fourWeek = new FourWeekPeriod({ start: WorkingDay.of(2026, 6, 7) });
-    const w = StaffMonthlyShiftWish.create({ staffId: 'staff-A', period: fourWeek }).setPreference(
+    const w = StaffPeriodShiftWish.create({ staffId: 'staff-A', period: fourWeek }).setPreference(
       WorkingDay.of(2026, 7, 1),
       DAY_OFF,
       'want'
@@ -29,7 +29,7 @@ describe('StaffMonthlyShiftWish（スタッフ月別シフト希望）の使い�
     expect(w.workingDays()).toHaveLength(28);
     const plain = w.toPlain();
     expect(plain).not.toHaveProperty('year');
-    const back = StaffMonthlyShiftWish.fromPlain(plain);
+    const back = StaffPeriodShiftWish.fromPlain(plain);
     expect(back.period.equals(fourWeek)).toBe(true);
     expect(back.preferenceFor(WorkingDay.of(2026, 7, 1), DAY_OFF)).toBe('want');
   });
@@ -75,7 +75,7 @@ describe('StaffMonthlyShiftWish（スタッフ月別シフト希望）の使い�
 
   test('toPlain / fromPlain でラウンドトリップできる', () => {
     const w = create().setPreference(d1, DAY_OFF, 'want').setPreference(d2, EARLY, 'avoid');
-    const restored = StaffMonthlyShiftWish.fromPlain(w.toPlain());
+    const restored = StaffPeriodShiftWish.fromPlain(w.toPlain());
     expect(restored.toPlain()).toEqual(w.toPlain());
     expect(() => JSON.stringify(w.toPlain())).not.toThrow();
   });
@@ -110,12 +110,12 @@ describe('StaffMonthlyShiftWish（スタッフ月別シフト希望）の使い�
 
     test('提出状態も toPlain / fromPlain で保たれる', () => {
       const submitted = create().setPreference(d1, DAY_OFF, 'want').submit(AT);
-      const restored = StaffMonthlyShiftWish.fromPlain(submitted.toPlain());
+      const restored = StaffPeriodShiftWish.fromPlain(submitted.toPlain());
       expect(restored.submittedAt).toBe(AT);
     });
 
     test('提出のしくみより前の plain（submittedAt 無し）は未提出として読む', () => {
-      const legacy = StaffMonthlyShiftWish.fromPlain({
+      const legacy = StaffPeriodShiftWish.fromPlain({
         staffId: 'staff-A',
         year: 2026,
         month: 6,

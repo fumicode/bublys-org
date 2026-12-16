@@ -8,7 +8,7 @@ import { MaxDayOffPerDayConstraint } from "./MaxDayOffPerDayConstraint.js";
 import { AllowedShiftConstraint } from "./AllowedShiftConstraint.js";
 import { ShiftWishConstraint } from "./ShiftWishConstraint.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
-import type { StaffMonthlyShiftWish } from "./StaffMonthlyShiftWish.js";
+import type { StaffPeriodShiftWish } from "./StaffPeriodShiftWish.js";
 import type { WorkingStaffGroup } from "../staff/WorkingStaffGroup.js";
 import type { DutyType } from "./DutyType.js";
 
@@ -106,7 +106,7 @@ export type ConstraintSources = {
   /** 勤務帯ID → 勤務帯名 */
   shiftNameById: Map<string, string>;
   /** スタッフごとの希望（希望チェックに使う。省略時は希望チェックしない） */
-  wishByStaff?: Map<string, StaffMonthlyShiftWish>;
+  wishByStaff?: Map<string, StaffPeriodShiftWish>;
   /** 勤務スタッフ群（可能勤務帯チェックに使う。省略時は可能勤務帯チェックしない） */
   staffGroup?: WorkingStaffGroup;
   /** 勤務区分（行政版。月最低休日の集計に使う） */

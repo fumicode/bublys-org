@@ -27,8 +27,8 @@ import {
   type DutyTypeSetPlain,
   StaffSchedule,
   DailyReservationInfo,
-  StaffMonthlyShiftWish,
-  type StaffMonthlyShiftWishPlain,
+  StaffPeriodShiftWish,
+  type StaffPeriodShiftWishPlain,
   ConstraintSet,
   type ConstraintSetPlain,
   ConfirmedSchedule,
@@ -79,7 +79,7 @@ export const isGlobalDutyTypeSetId = (id: string): boolean =>
 export const SCHEDULE_TYPE = "Schedule";
 /** 稼働日ごとの予約状況（宿泊人数・部屋数）。勤務表ごとに1つ（id=scheduleId）。 */
 export const SCHEDULE_RESERVATION_INFO_TYPE = "ScheduleReservationInfo";
-export const STAFF_SHIFT_WISH_TYPE = "StaffMonthlyShiftWish";
+export const STAFF_SHIFT_WISH_TYPE = "StaffPeriodShiftWish";
 
 /**
  * 制約セット。勤務帯セットと同じく2通り:
@@ -216,15 +216,15 @@ export const HOTEL_OBJECTS = defineObjects({
     // 変わらない（ConfirmedSchedule と同じ考え方）。
     // state が完全 plain（scheduleId ＋ byDay マップ）なので serialize 不要。
   },
-  StaffMonthlyShiftWish: {
-    class: StaffMonthlyShiftWish,
-    getId: (w: StaffMonthlyShiftWish) => w.id,
+  StaffPeriodShiftWish: {
+    class: StaffPeriodShiftWish,
+    getId: (w: StaffPeriodShiftWish) => w.id,
     // スタッフ×期で1つ。店舗・勤務表には依存しないので世界に属さない（external、既定）。
     // 期をインスタンスで持つので codec を明示する（暦月の期は前と同じ year/month で書くので、
     // 保存済みの希望と形・ハッシュが変わらない）。
     serialize: {
-      toJSON: (w: StaffMonthlyShiftWish) => w.toPlain(),
-      fromJSON: (j) => StaffMonthlyShiftWish.fromPlain(j as StaffMonthlyShiftWishPlain),
+      toJSON: (w: StaffPeriodShiftWish) => w.toPlain(),
+      fromJSON: (j) => StaffPeriodShiftWish.fromPlain(j as StaffPeriodShiftWishPlain),
     },
   },
   ConstraintSet: {

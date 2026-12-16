@@ -14,7 +14,7 @@ import {
   WorkShiftSet,
   StaffSchedule,
   DailyReservationInfo,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   ConstraintSet,
   ConfirmedSchedule,
   DutyTypeSet,
@@ -230,7 +230,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     SCHEDULE_RESERVATION_INFO_TYPE,
     scheduleId
   );
-  const allWishes = useObjects<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
+  const allWishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const schedule = useObject<StaffSchedule>(SCHEDULE_TYPE, scheduleId);
   // storeId は人に見せない。見せるのは店舗の名前（記録が無ければ ID のまま）
   const resolvedStore = useStore(schedule?.storeId);
@@ -366,7 +366,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     () =>
       schedule
         ? wishesOfPeriod(allWishes, schedule.period)
-        : new Map<string, StaffMonthlyShiftWish>(),
+        : new Map<string, StaffPeriodShiftWish>(),
     [allWishes, schedule]
   );
 

@@ -1,6 +1,6 @@
 import {
   ConstraintSet,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   WorkingDay,
   CalendarMonthPeriod,
 } from '@bublys-org/hospital-shiftonton-model';
@@ -15,7 +15,7 @@ describe('decodeWishForStaff（×で候補を絞る）', () => {
     ['遅番', 'late'],
   ]);
   const empty = () =>
-    StaffMonthlyShiftWish.create({ staffId: 'staff-A', period: CalendarMonthPeriod.of(2026, 6) });
+    StaffPeriodShiftWish.create({ staffId: 'staff-A', period: CalendarMonthPeriod.of(2026, 6) });
   const WEEKLY_OFF = dayOffWishKey('週休');
   const OPTION_KEYS = [
     WEEKLY_OFF,
@@ -23,9 +23,9 @@ describe('decodeWishForStaff（×で候補を絞る）', () => {
     workWishKey('中番'),
     workWishKey('遅番'),
   ];
-  const click = (w: StaffMonthlyShiftWish, key: string) =>
+  const click = (w: StaffPeriodShiftWish, key: string) =>
     toggleWishInput(w, d1, key, OPTION_KEYS);
-  const decode = (wish: StaffMonthlyShiftWish | undefined) =>
+  const decode = (wish: StaffPeriodShiftWish | undefined) =>
     decodeWishForStaff(wish, d1, shiftIdByName);
 
   test('希望が無ければ neutral（希望の無い人として需要充足に使える）', () => {
@@ -76,7 +76,7 @@ describe('decodeWishForStaff（×で候補を絞る）', () => {
   });
 
   test('○が2帯なら neutral（どちらかは需要充足に委ねる）', () => {
-    const twice = (acc: StaffMonthlyShiftWish, name: string) =>
+    const twice = (acc: StaffPeriodShiftWish, name: string) =>
       click(click(acc, workWishKey(name)), workWishKey(name));
     const w = twice(twice(empty(), '早番'), '中番');
     expect(decode(w)).toEqual({ kind: 'neutral' });

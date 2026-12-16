@@ -3,7 +3,7 @@ import {
   FourWeekPeriod,
   MonthlyStaffSchedule,
   Staff,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   WorkingDay,
 } from '@bublys-org/hospital-shiftonton-model';
 import {
@@ -25,7 +25,7 @@ const schedule = (year: number, month: number, id = `sch-${year}-${month}`) =>
 const month = (year: number, m: number) => CalendarMonthPeriod.of(year, m);
 
 const emptyWish = (staffId: string, year: number, m: number) =>
-  StaffMonthlyShiftWish.create({ staffId, period: month(year, m) });
+  StaffPeriodShiftWish.create({ staffId, period: month(year, m) });
 
 /** 1日ぶんだけ希望を入れた（＝入力あり）希望 */
 const filledWish = (staffId: string, year: number, m: number) =>

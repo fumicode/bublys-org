@@ -12,7 +12,7 @@
  * 不変。更新メソッドは新しいインスタンスを返す。
  */
 
-import type { ShiftWishPreference } from "../schedule/StaffMonthlyShiftWish.js";
+import type { ShiftWishPreference } from "../schedule/StaffPeriodShiftWish.js";
 import type { DutyTypeSet } from "../schedule/DutyTypeSet.js";
 import type { DutyType } from "../schedule/DutyType.js";
 
@@ -21,7 +21,7 @@ import type { DutyType } from "../schedule/DutyType.js";
 /**
  * 記号を解釈した結果。3種類:
  *   - confirmed-day-off: 確定した休み（週休・祝日）→ ShiftAssignment に DAY_OFF
- *   - wish: 希望 → StaffMonthlyShiftWish に入れる
+ *   - wish: 希望 → StaffPeriodShiftWish に入れる
  *   - empty: 空欄（希望なし）→ 何もしない
  */
 export type SymbolInterpretation =

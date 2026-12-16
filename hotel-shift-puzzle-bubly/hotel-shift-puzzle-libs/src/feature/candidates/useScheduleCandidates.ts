@@ -23,7 +23,7 @@ import {
   StaffSchedule,
   ScheduleCandidates,
   ConstraintSet,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   WorkShift,
   WorkingStaffGroup,
   diffScheduleCells,
@@ -48,7 +48,7 @@ export type UseScheduleCandidatesParams = {
   constraints?: ConstraintSet;
   /** 希望との食い違いも制約として見るか */
   checkShiftWish: boolean;
-  wishByStaff: Map<string, StaffMonthlyShiftWish>;
+  wishByStaff: Map<string, StaffPeriodShiftWish>;
   workShifts: WorkShift[];
   staffIds: string[];
   /** 勤務スタッフ群（可能勤務帯で候補を絞る）。群がまだ無い勤務表なら省略 */
