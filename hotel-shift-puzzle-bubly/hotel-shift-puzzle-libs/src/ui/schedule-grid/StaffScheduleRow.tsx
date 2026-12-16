@@ -3,13 +3,13 @@ import PersonIcon from "@mui/icons-material/Person";
 import { ObjectView } from "@bublys-org/bubbles-ui";
 import type {
   Staff,
-  MonthlyStaffSchedule,
+  StaffSchedule,
   WorkShift,
   WorkingDay,
   ConstraintViolation,
   ShiftCell,
   StarEntry,
-  PrecedingMonthTail,
+  PrecedingPeriodTail,
   StaffProfile,
 } from "../../domain/index.js";
 import { MIN_MONTHLY_DAY_OFF_CONSTRAINT, formatTallyValue } from "../../domain/index.js";
@@ -26,8 +26,8 @@ type StaffScheduleRowProps = {
   staff: Staff;
   days: WorkingDay[];
   /** 前月の確定版から写し取った末尾。あれば今月1日の左に読み取り専用で並べる */
-  precedingTail?: PrecedingMonthTail;
-  schedule: MonthlyStaffSchedule;
+  precedingTail?: PrecedingPeriodTail;
+  schedule: StaffSchedule;
   /** 勤務帯ID → WorkShift の解決マップ */
   shiftMap: Map<string, WorkShift>;
   violations: ConstraintViolation[];

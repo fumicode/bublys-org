@@ -17,7 +17,7 @@
  * 純粋・不変。run は新しい勤務表と結果サマリを返す。
  */
 import type { WorkingDay } from "./WorkingDay.js";
-import type { MonthlyStaffSchedule, ShiftCell } from "./MonthlyStaffSchedule.js";
+import type { StaffSchedule, ShiftCell } from "./StaffSchedule.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import { introducesViolation } from "./placementCheck.js";
 import type { DayOffStyle } from "../staff/DayOffStyle.js";
@@ -75,7 +75,7 @@ export type AutoShiftContext = {
    * 1手の配置（assignDayOff / assignShift）が成功するたびに呼ばれるコールバック。
    * 世界線に中間ステップを記録するために使う。省略時は何もしない。
    */
-  onPlace?: (schedule: MonthlyStaffSchedule) => void;
+  onPlace?: (schedule: StaffSchedule) => void;
 };
 
 /**
@@ -98,7 +98,7 @@ export type AmbiguousLeaderSlot = {
 
 export type AutoShiftStepResult = {
   /** このステップ実行後の勤務表 */
-  schedule: MonthlyStaffSchedule;
+  schedule: StaffSchedule;
   /** このステップで新たに確定したセル数 */
   assigned: number;
   /** 人間向けの結果メッセージ */
@@ -133,7 +133,7 @@ export interface AutoShiftStep {
    */
   readonly grantsDayOffInStaffOrder?: boolean;
   /** 実行。純粋・不変で、新しい勤務表と結果を返す */
-  run(schedule: MonthlyStaffSchedule, ctx: AutoShiftContext): AutoShiftStepResult;
+  run(schedule: StaffSchedule, ctx: AutoShiftContext): AutoShiftStepResult;
 }
 
 // ===== ステップ実装で共有するヘルパ =====
@@ -150,7 +150,7 @@ export interface AutoShiftStep {
  */
 export const canPlace = (
   ctx: AutoShiftContext,
-  schedule: MonthlyStaffSchedule,
+  schedule: StaffSchedule,
   staffId: string,
   day: WorkingDay,
   cell: ShiftCell
@@ -163,7 +163,7 @@ export const canPlace = (
 
 /** その日・勤務帯名ごとの現在の出勤人数（名前粒度。Pass A の確定なども含む） */
 export const countWorkingByName = (
-  schedule: MonthlyStaffSchedule,
+  schedule: StaffSchedule,
   day: WorkingDay,
   shiftNameById: Map<string, string>
 ): Map<string, number> => {

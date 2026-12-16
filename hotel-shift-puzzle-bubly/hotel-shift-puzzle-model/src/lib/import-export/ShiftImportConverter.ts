@@ -9,7 +9,7 @@
  *   - 確定休みの割当情報: 休暇・週休・祝日を DAY_OFF として埋めるためのデータ
  *   - スタッフ名の一覧: WorkingStaffGroup を作るための素材
  *
- * このモジュールは MonthlyStaffSchedule や WorkingStaffGroup を直接作らない。
+ * このモジュールは StaffSchedule や WorkingStaffGroup を直接作らない。
  * それらの生成は feature 層が担う（ID の採番やスコープの管理が必要なため）。
  * ここでは feature 層に渡す「素材」を用意する。
  *

@@ -9,7 +9,7 @@
  * 結果は同じになる。
  */
 import {
-  MonthlyStaffSchedule,
+  StaffSchedule,
   ScheduleCandidates,
   ConstraintSet,
   StaffMonthlyShiftWish,
@@ -21,7 +21,7 @@ import {
   findRepairsForDeadCell,
   recomputeCandidates,
   type CandidateComputationInput,
-  type MonthlyStaffSchedulePlain,
+  type StaffSchedulePlain,
   type DeadCellDiagnosisPlain,
   type ScheduleCandidatesPlain,
   type ConstraintSetPlain,
@@ -38,7 +38,7 @@ export type CandidateCellRefPlain = {
 };
 
 export type CandidateRequest = {
-  schedule: MonthlyStaffSchedulePlain;
+  schedule: StaffSchedulePlain;
   /** 候補を計算する対象スタッフ（勤務表の行） */
   staffIds: string[];
   workShifts: WorkShiftState[];
@@ -64,7 +64,7 @@ export type CandidateRequest = {
 
 /** plain の素材から、計算に使うドメインオブジェクト一式を組み立て直す。 */
 function rebuildInput(request: CandidateRequest): CandidateComputationInput {
-  const schedule = MonthlyStaffSchedule.fromPlain(request.schedule);
+  const schedule = StaffSchedule.fromPlain(request.schedule);
   const workShifts = request.workShifts.map((state) => new WorkShift(state));
   const shiftIdsOf = (shiftName: string) =>
     workShifts.filter((w) => w.name === shiftName).map((w) => w.id);

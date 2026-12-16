@@ -10,7 +10,7 @@
 import { FC, useMemo } from "react";
 import {
   WorkShiftSet,
-  MonthlyStaffSchedule,
+  StaffSchedule,
   StaffMonthlyShiftWish,
   ConstraintSet,
   DutyTypeSet,
@@ -36,7 +36,7 @@ type Props = {
 };
 
 const ScheduleViolationViewBody: FC<Props> = ({ scheduleId, violationKey }) => {
-  const schedule = useObject<MonthlyStaffSchedule>(SCHEDULE_TYPE, scheduleId);
+  const schedule = useObject<StaffSchedule>(SCHEDULE_TYPE, scheduleId);
   const { staffList, group: staffGroup } = useWorkingStaff(scheduleId);
   const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);

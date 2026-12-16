@@ -33,7 +33,7 @@
  * セルが確定したときに、次の再計算として自然に起きる。
  */
 import type { ConstraintViolation } from "./ConstraintViolation.js";
-import type { MonthlyStaffSchedule, ShiftCell } from "./MonthlyStaffSchedule.js";
+import type { StaffSchedule, ShiftCell } from "./StaffSchedule.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import type { WorkShift } from "./WorkShift.js";
 import type { WorkingDay } from "./WorkingDay.js";
@@ -43,7 +43,7 @@ import { ScheduleCandidates, candidateCellKey } from "./ScheduleCandidates.js";
 
 /** 候補集合の計算に要る文脈（勤務表・効いている制約・選べる勤務帯・対象スタッフ） */
 export type CandidateComputationInput = {
-  schedule: MonthlyStaffSchedule;
+  schedule: StaffSchedule;
   constraints: ScheduleConstraint[];
   workShifts: WorkShift[];
   staffIds: string[];

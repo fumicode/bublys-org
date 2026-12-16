@@ -14,12 +14,12 @@
  * 起点に勤務帯セットも可能勤務帯も固定メンバーも載らない（そこへ時間移動しても戻らない）。
  * 誕生は1回・1ノード、が守るべきルール。
  *
- * 前月の確定版から引き継ぐもの（{@link PrecedingMonthTail}：月末の勤務と★）を渡されたら、
+ * 前月の確定版から引き継ぐもの（{@link PrecedingPeriodTail}：月末の勤務と★）を渡されたら、
  * それを持って生まれる（起点ノードに載る）。確定版を読むのは非同期なので、呼び出し側が
  * 先に済ませる（precedingMonth.ts の captureInheritance）。
  */
 import {
-  MonthlyStaffSchedule,
+  StaffSchedule,
   WorkShiftSet,
   createDefaultWorkShiftSet,
   createGovernmentWorkShiftSet,
@@ -27,7 +27,7 @@ import {
   createGovernmentDutyTypeSet,
   WorkingStaffGroup,
   ConstraintSet,
-  type PrecedingMonthTail,
+  type PrecedingPeriodTail,
   type SchedulePeriod,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import {
@@ -76,15 +76,15 @@ export function createSchedule(
      * 前月の確定版から引き継ぐもの（月末の勤務と★。precedingMonth.ts の captureInheritance）。
      * 前月が確定していない・確定版が読めなければ省略（今月1日から数える）
      */
-    inheritance?: PrecedingMonthTail;
+    inheritance?: PrecedingPeriodTail;
   }
-): MonthlyStaffSchedule {
+): StaffSchedule {
   const id = newScheduleId();
   const scopeId = localScopeId(SCHEDULE_TYPE, id);
 
   const { inheritance, formatId, ...where } = params;
   // 引き継ぎは生まれたときから持つ（起点のノードに載る）
-  const schedule = MonthlyStaffSchedule.create({ id, ...where }).withPrecedingTail(inheritance);
+  const schedule = StaffSchedule.create({ id, ...where }).withPrecedingTail(inheritance);
 
   // グローバルの勤務帯セットをこの勤務表用のコピーにする（id を差し替えた別オブジェクト）。
   // 形態ごとの global ID（"global-hotel" / "global-government"）を先に探す。

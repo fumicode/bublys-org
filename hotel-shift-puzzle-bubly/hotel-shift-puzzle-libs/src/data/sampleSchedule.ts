@@ -1,5 +1,5 @@
 import {
-  MonthlyStaffSchedule,
+  StaffSchedule,
   RequiredStaffing,
   WorkingDay,
   CalendarMonthPeriod,
@@ -45,7 +45,7 @@ export function createSampleScheduleFor(
   year: number,
   month: number,
   id: string
-): MonthlyStaffSchedule {
+): StaffSchedule {
   // 各稼働日に、その曜日の需要を設定する（土日多め）。日ごとの個別調整があれば上書きする。
   const lastDay = new Date(year, month, 0).getDate();
   let requiredStaffing = RequiredStaffing.empty();
@@ -57,7 +57,7 @@ export function createSampleScheduleFor(
     }
   }
 
-  return MonthlyStaffSchedule.create({
+  return StaffSchedule.create({
     id,
     storeId: "store-1",
     period: CalendarMonthPeriod.of(year, month),
@@ -66,7 +66,7 @@ export function createSampleScheduleFor(
 }
 
 /** サンプルの勤務表（2026年6月・7月）。需要の波つき・割当は空。 */
-export function createSampleSchedules(): MonthlyStaffSchedule[] {
+export function createSampleSchedules(): StaffSchedule[] {
   return [
     createSampleScheduleFor(2026, 6, "sched-2026-06"),
     createSampleScheduleFor(2026, 7, "sched-2026-07"),

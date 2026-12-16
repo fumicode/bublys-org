@@ -2,7 +2,7 @@ import { StrictMode, createElement, type FC } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import {
   ConstraintSet,
-  MonthlyStaffSchedule,
+  StaffSchedule,
   ShiftLeaderRule,
   StaffMonthlyShiftWish,
   WorkShift,
@@ -48,7 +48,7 @@ describe("useScheduleCandidates", () => {
   });
 
   // L1 が遅番で確定 → 早責を埋められるのは L2 だけ＝ L2×6/1 の候補は早番ひとつに絞られる
-  const schedule = MonthlyStaffSchedule.create({
+  const schedule = StaffSchedule.create({
     id: "sched-1",
     storeId: "store-1",
     period: CalendarMonthPeriod.of(2026, 6),

@@ -1,4 +1,4 @@
-import { MonthlyStaffSchedule } from './MonthlyStaffSchedule.js';
+import { StaffSchedule } from './StaffSchedule.js';
 import { WorkingDay } from './WorkingDay.js';
 import { createDefaultWorkShifts } from './WorkShift.js';
 import { makeResolveAmbiguousLeaderSlotsStep } from './resolveAmbiguousLeaderSlotsStep.js';
@@ -13,7 +13,7 @@ describe('makeResolveAmbiguousLeaderSlotsStep（残った責任者枠を決め�
   const june1 = WorkingDay.of(2026, 6, 1);
 
   const emptySchedule = () =>
-    MonthlyStaffSchedule.create({
+    StaffSchedule.create({
       id: 'sched-1',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(2026, 6),
@@ -102,7 +102,7 @@ describe('makeResolveAmbiguousLeaderSlotsStep（残った責任者枠を決め�
     const day = (d: number) => WorkingDay.of(2026, 6, d);
     const slotOn = (d: number, ids: string[]) =>
       slot({ day: day(d), candidates: ids, fallbackCandidates: ids });
-    const run = (schedule: MonthlyStaffSchedule, s: AmbiguousLeaderSlot, phase: number, extra: Partial<AutoShiftContext> = {}) =>
+    const run = (schedule: StaffSchedule, s: AmbiguousLeaderSlot, phase: number, extra: Partial<AutoShiftContext> = {}) =>
       makeResolveAmbiguousLeaderSlotsStep([s], { phase }).run(schedule, {
         ...ctxOf(['A', 'B']),
         maxConsecutiveWorkdays: 5,

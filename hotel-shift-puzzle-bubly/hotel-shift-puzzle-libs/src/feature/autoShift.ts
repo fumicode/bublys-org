@@ -11,7 +11,7 @@
  */
 import {
   ConstraintSet,
-  MonthlyStaffSchedule,
+  StaffSchedule,
   StaffMonthlyShiftWish,
   WorkingStaffGroup,
   WorkShift,
@@ -125,7 +125,7 @@ const isWishedShift = (
 };
 
 export type AutoShiftParams = {
-  schedule: MonthlyStaffSchedule;
+  schedule: StaffSchedule;
   staffList: Staff[];
   workShifts: WorkShift[];
   /** staffId → その月のシフト希望 */
@@ -150,7 +150,7 @@ export type AutoShiftParams = {
   /** 全体の連勤上限。連休型の人の出勤の塊をこの長さ（目標があれば小さい方）で区切る */
   maxConsecutiveWorkdays?: number;
   /** 1手の配置が成功するたびに呼ばれるコールバック（世界線に中間ステップを記録する用） */
-  onPlace?: (schedule: MonthlyStaffSchedule) => void;
+  onPlace?: (schedule: StaffSchedule) => void;
 };
 
 /** 自動シフトが目指す休みの置き方（制約セットから取り出したもの） */

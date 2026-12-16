@@ -1,4 +1,4 @@
-import { MonthlyStaffSchedule } from './MonthlyStaffSchedule.js';
+import { StaffSchedule } from './StaffSchedule.js';
 import { WorkingDay } from './WorkingDay.js';
 import { ShiftIntervalRule } from './ShiftIntervalRule.js';
 import {
@@ -6,7 +6,7 @@ import {
   SHIFT_INTERVAL_CONSTRAINT,
   isShiftIntervalConstraintType,
 } from './ShiftIntervalConstraint.js';
-import { PrecedingMonthTail } from './PrecedingMonthTail.js';
+import { PrecedingPeriodTail } from './PrecedingPeriodTail.js';
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
 
 describe('ShiftIntervalConstraint（勤務間インターバル制約）の使い方', () => {
@@ -29,7 +29,7 @@ describe('ShiftIntervalConstraint（勤務間インターバル制約）の使�
   });
 
   const emptySchedule = () =>
-    MonthlyStaffSchedule.create({
+    StaffSchedule.create({
       id: 'sched-1',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(YEAR, MONTH),
@@ -47,7 +47,7 @@ describe('ShiftIntervalConstraint（勤務間インターバル制約）の使�
     return s;
   };
 
-  const check = (schedule: MonthlyStaffSchedule) =>
+  const check = (schedule: StaffSchedule) =>
     new ShiftIntervalConstraint(rule, shiftIdsOf).check(schedule);
 
   test('遅番の翌日が早番なら違反。範囲はその2日（つなぎ目）', () => {
@@ -192,7 +192,7 @@ describe('ShiftIntervalConstraint：前月とつないだとき（月跨ぎ）',
   });
   const day = (d: number) => WorkingDay.of(YEAR, MONTH, d);
   const withRow = (staffId: string, shifts: (string | '-')[]) => {
-    let s = MonthlyStaffSchedule.create({
+    let s = StaffSchedule.create({
       id: 'sched-1',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(YEAR, MONTH),
@@ -205,19 +205,19 @@ describe('ShiftIntervalConstraint：前月とつないだとき（月跨ぎ）',
     });
     return s;
   };
-  const check = (schedule: MonthlyStaffSchedule) =>
+  const check = (schedule: StaffSchedule) =>
     new ShiftIntervalConstraint(rule, (name) => SHIFT_IDS[name] ?? []).check(
       schedule
     );
 
   /** 前月（5月）末日の勤務帯（前月の勤務帯IDは今月と別物でもよい。名前で写す） */
   const tailEndingWith = (staffId: string, shiftName: string) => {
-    const may = MonthlyStaffSchedule.create({
+    const may = StaffSchedule.create({
       id: 'may',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(YEAR, 5),
     }).assignShift(staffId, WorkingDay.of(YEAR, 5, 31), 'may-shift');
-    return PrecedingMonthTail.capture({
+    return PrecedingPeriodTail.capture({
       source: { scheduleId: 'may', worldLineNodeId: 'n' },
       stars: [],
       schedule: may,

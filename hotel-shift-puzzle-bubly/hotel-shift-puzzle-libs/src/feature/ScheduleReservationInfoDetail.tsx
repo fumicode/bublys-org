@@ -3,7 +3,7 @@
 import { FC } from "react";
 import styled from "styled-components";
 import {
-  MonthlyStaffSchedule,
+  StaffSchedule,
   DailyReservationInfo,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { ScheduleReservationInfoView } from "../ui/ScheduleReservationInfoView.js";
@@ -27,7 +27,7 @@ export const ScheduleReservationInfoDetail: FC<ScheduleReservationInfoDetailProp
   scheduleId,
 }) => {
   // 稼働日は勤務表（年月）から導出するので勤務表本体も読む
-  const schedule = useObject<MonthlyStaffSchedule>(SCHEDULE_TYPE, scheduleId);
+  const schedule = useObject<StaffSchedule>(SCHEDULE_TYPE, scheduleId);
   // storeId は人に見せない。見せるのは店舗の名前（記録が無ければ ID のまま）
   const storeName = useStore(schedule?.storeId)?.name ?? "";
   const reservationInfo = useObject<DailyReservationInfo>(

@@ -28,7 +28,7 @@ import type {
   AmbiguousLeaderSlot,
 } from "./autoShiftStep.js";
 import { canPlace } from "./autoShiftStep.js";
-import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { StaffSchedule } from "./StaffSchedule.js";
 import { ShiftLeaderRule } from "./ShiftLeaderRule.js";
 import type { WorkingDay } from "./WorkingDay.js";
 
@@ -46,7 +46,7 @@ export function makeSatisfyLeaderRulesStep(
     description:
       "責任者ルール（早責など）を、毎日その勤務帯に最低人数の責任者が入るよう満たします（他の責任者ルールと兼務している人は取り合いにならないよう考慮／未定セルだけ／人間入力・休み希望は尊重）。",
 
-    run(schedule: MonthlyStaffSchedule, ctx: AutoShiftContext): AutoShiftStepResult {
+    run(schedule: StaffSchedule, ctx: AutoShiftContext): AutoShiftStepResult {
       let result = schedule;
       let assigned = 0;
       const ambiguousLeaderSlots: AmbiguousLeaderSlot[] = [];

@@ -11,7 +11,7 @@
  * 可能勤務帯は勤務スタッフ群のメンバーが持つ。絞っていない人と、群に居ない人は判定しない
  * （`WorkingStaffGroup.isAllowed` は群に居ない人に false を返すので、ここでは使わない）。
  */
-import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { StaffSchedule } from "./StaffSchedule.js";
 import { ConstraintViolation } from "./ConstraintViolation.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import type { WorkingStaffGroup } from "../staff/WorkingStaffGroup.js";
@@ -37,7 +37,7 @@ export class AllowedShiftConstraint implements ScheduleConstraint {
     return "入れない勤務帯には入れない";
   }
 
-  check(schedule: MonthlyStaffSchedule): ConstraintViolation[] {
+  check(schedule: StaffSchedule): ConstraintViolation[] {
     const violations: ConstraintViolation[] = [];
     for (const assignment of schedule.assignments) {
       const shiftId = assignment.shiftId;

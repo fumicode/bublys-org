@@ -11,7 +11,7 @@
  */
 import type { FC } from "react";
 import type {
-  PrecedingMonthTail,
+  PrecedingPeriodTail,
   WorkingDay,
   WorkShift,
 } from "@bublys-org/hotel-shift-puzzle-model";
@@ -46,7 +46,7 @@ export const PrecedingHeadCells: FC<{ days: WorkingDay[]; previous: string }> = 
 
 /** その人の前月末尾のセル。勤務帯は今月の同名の勤務帯の色・開始時刻で描く */
 export const PrecedingStaffCells: FC<{
-  tail: PrecedingMonthTail;
+  tail: PrecedingPeriodTail;
   staffId: string;
   staffName: string;
   /** 前の期の呼び方（"前月" / "前の期"） */

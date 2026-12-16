@@ -5,7 +5,7 @@
  *   勤務表の店舗と年月から決まる（`ConfirmedSchedule.precedingIdFor`）。選ぶことも、紐づけを
  *   持つことも無い。
  * - **引き継いだものは今月の世界に焼き付く。** 写し取るのは確定版の月末の勤務と、振り返りの
- *   ★と、どの版から写したか（{@link PrecedingMonthTail}）。前月の確定版を
+ *   ★と、どの版から写したか（{@link PrecedingPeriodTail}）。前月の確定版を
  *   後から見に行かない。
  * - **いつ引き継ぐか**：勤務表を作るときに自動で。作った後に前月の確定版が置き換わったり、
  *   前月があとから確定したりしても**勝手には差し替えない**（今月の違反表示や休みの優先順が
@@ -16,11 +16,11 @@
  * 確定したときの版が写る。勤務帯の名前もそのノード時点の前月の勤務帯セットで引く。
  */
 import {
-  PrecedingMonthTail,
+  PrecedingPeriodTail,
   ConfirmedSchedule,
   precedingTailLengthFor,
   type StarEntry,
-  type MonthlyStaffSchedule,
+  type StaffSchedule,
   type WorkShiftSet,
   type SchedulePeriod,
 } from "@bublys-org/hotel-shift-puzzle-model";
@@ -57,7 +57,7 @@ export function precedingConfirmedOf(
  */
 export function pendingInheritanceOf(
   confirmed: ConfirmedSchedule | undefined,
-  inherited: PrecedingMonthTail | undefined
+  inherited: PrecedingPeriodTail | undefined
 ): ConfirmedSchedule | undefined {
   if (!confirmed) return undefined;
   if (inherited && confirmed.isVersion(inherited.source)) return undefined;
@@ -72,7 +72,7 @@ export function pendingInheritanceOf(
  * （版が違えば、今月の前提ではないので読まない）。
  */
 export function inheritedScoresOf(
-  inherited: PrecedingMonthTail | undefined,
+  inherited: PrecedingPeriodTail | undefined,
   confirmed: ConfirmedSchedule | undefined
 ): readonly StarEntry[] | undefined {
   if (!inherited) return undefined;
@@ -91,10 +91,10 @@ export async function captureInheritance(
   store: StoreLike,
   confirmed: ConfirmedSchedule,
   maxConsecutiveWorkdays: number
-): Promise<PrecedingMonthTail | undefined> {
+): Promise<PrecedingPeriodTail | undefined> {
   const scopeId = localScopeId(SCHEDULE_TYPE, confirmed.scheduleId);
   const [schedule, workShifts] = await Promise.all([
-    readFromScopeAt<MonthlyStaffSchedule>(
+    readFromScopeAt<StaffSchedule>(
       store,
       scopeId,
       confirmed.worldLineNodeId,
@@ -111,7 +111,7 @@ export async function captureInheritance(
     ),
   ]);
   if (!schedule) return undefined;
-  return PrecedingMonthTail.capture({
+  return PrecedingPeriodTail.capture({
     source: confirmed.version,
     confirmedAt: confirmedAtOf(store, confirmed),
     schedule,

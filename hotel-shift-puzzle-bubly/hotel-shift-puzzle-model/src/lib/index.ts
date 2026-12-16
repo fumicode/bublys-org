@@ -34,8 +34,8 @@ export * from './schedule/resolveShiftInput.js';
 export * from './schedule/cellClipboard.js';
 export * from './schedule/RequiredStaffing.js';
 export * from './schedule/StaffMonthlyShiftWish.js';
-export * from './schedule/MonthlyStaffSchedule.js';
-export * from './schedule/PrecedingMonthTail.js';
+export * from './schedule/StaffSchedule.js';
+export * from './schedule/PrecedingPeriodTail.js';
 // 稼働日ごとの予約状況（宿泊人数・部屋数）。勤務表に紐づく姉妹集約。店ごとに付け替える想定。
 export * from './schedule/DailyReservationInfo.js';
 export * from './schedule/ConfirmedSchedule.js';

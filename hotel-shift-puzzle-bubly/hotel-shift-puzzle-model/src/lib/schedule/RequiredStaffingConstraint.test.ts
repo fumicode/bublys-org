@@ -1,4 +1,4 @@
-import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { StaffSchedule } from "./StaffSchedule.js";
 import { WorkingDay } from "./WorkingDay.js";
 import { RequiredStaffingConstraint } from "./RequiredStaffingConstraint.js";
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
@@ -12,7 +12,7 @@ describe("RequiredStaffingConstraint", () => {
   };
 
   const emptySchedule = () =>
-    MonthlyStaffSchedule.create({
+    StaffSchedule.create({
       id: "sched-1",
       storeId: "store-1",
       period: CalendarMonthPeriod.of(2026, 6),

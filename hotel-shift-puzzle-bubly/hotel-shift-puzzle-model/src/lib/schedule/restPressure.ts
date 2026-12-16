@@ -19,7 +19,7 @@
  *
  * 純粋。
  */
-import type { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import type { StaffSchedule } from "./StaffSchedule.js";
 import type { WorkingDay } from "./WorkingDay.js";
 import type { AutoShiftContext } from "./autoShiftStep.js";
 import { DayOffStyle } from "../staff/DayOffStyle.js";
@@ -33,7 +33,7 @@ export type RestPressure = {
 
 /** その人をその日出勤にしたときの、休みの形の崩れ方 */
 export function restPressureOf(
-  schedule: MonthlyStaffSchedule,
+  schedule: StaffSchedule,
   ctx: Pick<
     AutoShiftContext,
     "dayOffStyleOf" | "maxConsecutiveWorkdays" | "minDayOff" | "preferenceOf"

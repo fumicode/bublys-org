@@ -1,10 +1,10 @@
-import { MonthlyStaffSchedule, WorkingDay, CalendarMonthPeriod } from "@bublys-org/hotel-shift-puzzle-model";
+import { StaffSchedule, WorkingDay, CalendarMonthPeriod } from "@bublys-org/hotel-shift-puzzle-model";
 import { suggestNextUndecided } from "./suggestNextUndecided.js";
 
 const day = (n: number) => WorkingDay.of(2026, 6, n);
 
 const emptyJune = () =>
-  MonthlyStaffSchedule.create({
+  StaffSchedule.create({
     id: "sched-1",
     storeId: "store-1",
     period: CalendarMonthPeriod.of(2026, 6),

@@ -1,8 +1,8 @@
-import type { MonthlyStaffSchedule, WorkingDay } from "@bublys-org/hotel-shift-puzzle-model";
+import type { StaffSchedule, WorkingDay } from "@bublys-org/hotel-shift-puzzle-model";
 
 /** staffList 順 × 稼働日順で最初の未定セルを返す */
 export function suggestNextUndecided(
-  schedule: MonthlyStaffSchedule,
+  schedule: StaffSchedule,
   staffIds: string[]
 ): { staffId: string; day: WorkingDay } | null {
   for (const staffId of staffIds) {

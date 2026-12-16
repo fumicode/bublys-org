@@ -2,7 +2,7 @@ import {
   MAX_CONSECUTIVE_WORKDAYS,
   SHIFT_INTERVAL_CONSTRAINT,
   isShiftIntervalConstraintType,
-  MonthlyStaffSchedule,
+  StaffSchedule,
   ScheduleCandidates,
   WorkingDay,
   computeAllCandidates,
@@ -70,7 +70,7 @@ const dayOff: ShiftCell = { kind: "day-off" };
  * （computeCandidates.ts を参照）。
  */
 function approve(
-  current: { schedule: MonthlyStaffSchedule; candidates: ScheduleCandidates },
+  current: { schedule: StaffSchedule; candidates: ScheduleCandidates },
   staffId: string,
   day: WorkingDay,
   cell: ShiftCell

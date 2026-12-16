@@ -14,7 +14,7 @@
  * 希望は店舗・勤務表に依存しない別集約なので、ここに注入する（constraints は注入式）。
  */
 import {
-  MonthlyStaffSchedule,
+  StaffSchedule,
   StaffMonthlyShiftWish,
   ConstraintViolation,
   WorkingDay,
@@ -103,7 +103,7 @@ export class ShiftWishConstraint implements ScheduleConstraint {
     return "できるだけシフト希望に沿う";
   }
 
-  check(schedule: MonthlyStaffSchedule): ConstraintViolation[] {
+  check(schedule: StaffSchedule): ConstraintViolation[] {
     const violations: ConstraintViolation[] = [];
 
     for (const day of schedule.workingDays()) {
