@@ -1262,7 +1262,14 @@ export function BubbleSpace(props: BubbleSpaceProps) {
     [outerScreen, world, setWorld],
   );
 
+  /** 一覧の札か（触っても並びを送らず、選んだらその場で大きく見せる） */
+  const inList = useCallback((id: BubbleId) => {
+    const p = base.byId.get(id);
+    return !!p && listHosts.has(p.space);
+  }, [base, listHosts]);
+
   const input = useBubbleInput({
+    quietTap: inList,
     world, setWorld, layout: base, viewport, selectedId, setSelectedId, drawMin, rules, chrome, dressed,
     layerRef, hasContent, claimDrop, onDragInfo,
     zoom: screen.zoom, setZoom: screen.setZoom, onOverscroll: overscroll,
@@ -1486,6 +1493,7 @@ export function BubbleSpace(props: BubbleSpaceProps) {
           viewport={viewport}
           drawMin={drawMin}
           selectedId={selectedId}
+          magnifyId={selectedId && inList(selectedId) ? selectedId : null}
           skipGrab={input.skipGrab}
           grabbedId={input.grabbedId}
           noTween={noTween}

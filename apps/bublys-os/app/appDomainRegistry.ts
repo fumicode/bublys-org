@@ -12,6 +12,7 @@
 import type { DomainRegistry } from "@bublys-org/domain-registry";
 import { BUBBLE_ARRANGEMENT_DOMAIN } from "@bublys-org/bubbles-ui";
 import { SEA_ARRANGEMENT_DOMAIN } from "@bublys-org/bubble-space-shell";
+import { MANDARA_ARRANGEMENT_DOMAIN } from "@bublys-org/bubble-mandara-feature";
 import { MEMO_DOMAIN } from "@bublys-org/memo-libs";
 import { IGO_GAME_DOMAIN } from "./igo-game/domain/IgoGameDomain";
 
@@ -23,6 +24,8 @@ export const APP_DOMAIN_REGISTRY: DomainRegistry = {
   ...BUBBLE_ARRANGEMENT_DOMAIN,
   // 海の並びの移り変わり（`useSeaWorldLine` が記録する型）
   ...SEA_ARRANGEMENT_DOMAIN,
+  // 曼荼羅の並びの移り変わり（`MandaraWorldLine` が記録する型）
+  ...MANDARA_ARRANGEMENT_DOMAIN,
   ...MEMO_DOMAIN,
   ...IGO_GAME_DOMAIN,
 };
