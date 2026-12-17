@@ -1000,6 +1000,11 @@ export const MODEL_GRAPH: ModelGraph = {
           "optional": true
         },
         {
+          "name": "workHours",
+          "type": "WorkHours",
+          "optional": true
+        },
+        {
           "name": "present",
           "type": "boolean",
           "optional": false
@@ -1036,6 +1041,7 @@ export const MODEL_GRAPH: ModelGraph = {
         "endHour",
         "endMinuteOfHour",
         "breakMinutes",
+        "workHours",
         "workingMinutes",
         "startTimeLabel",
         "endTimeLabel",
@@ -1048,6 +1054,22 @@ export const MODEL_GRAPH: ModelGraph = {
         "tags"
       ],
       "methods": [
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "DutyTypePlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "DutyType",
+          "isStatic": true,
+          "returnsSelf": true
+        },
         {
           "name": "of",
           "params": [
@@ -1091,6 +1113,15 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "changeInputKey",
           "params": [
             "inputKey"
+          ],
+          "returns": "DutyType",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeWorkHours",
+          "params": [
+            "workHours"
           ],
           "returns": "DutyType",
           "isStatic": false,
@@ -4073,6 +4104,238 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
+      "name": "TimeRange",
+      "file": "schedule/workHours/TimeRange.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "start",
+          "type": "number",
+          "optional": false
+        },
+        {
+          "name": "end",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "start",
+        "end",
+        "minutes"
+      ],
+      "methods": [
+        {
+          "name": "of",
+          "params": [
+            "start",
+            "end"
+          ],
+          "returns": "TimeRange",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "contains",
+          "params": [
+            "other"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "containsStrictly",
+          "params": [
+            "other"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "overlaps",
+          "params": [
+            "other"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "intersect",
+          "params": [
+            "other"
+          ],
+          "returns": "TimeRange | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "subtract",
+          "params": [
+            "holes"
+          ],
+          "returns": "TimeRange[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "shift",
+          "params": [
+            "d"
+          ],
+          "returns": "TimeRange",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "TimeRangePlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "TimeRange",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "equals",
+          "params": [
+            "other"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "toString",
+          "params": [],
+          "returns": "string",
+          "isStatic": false,
+          "returnsSelf": false
+        }
+      ],
+      "doc": "時間帯。分で持つ（0 = その日の 0:00、1440 以上 = 翌日。26:00 = 1560）。 ToBe の Time（dateJumpCount ＋ その日の分）は、ここでは「通しの分」にまとめている。 不変条件：start < end"
+    },
+    {
+      "name": "WorkHoursByBreaks",
+      "file": "schedule/workHours/WorkHours.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "span",
+          "type": "TimeRange",
+          "optional": false
+        },
+        {
+          "name": "breaks",
+          "type": "readonly TimeRange[]",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "span",
+        "breaks",
+        "works",
+        "workMinutes"
+      ],
+      "methods": [
+        {
+          "name": "workMinutesWithin",
+          "params": [
+            "band"
+          ],
+          "returns": "number",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "equals",
+          "params": [
+            "other"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "WorkHoursPlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "addBreak",
+          "params": [
+            "b"
+          ],
+          "returns": "WorkHoursByBreaks",
+          "isStatic": false,
+          "returnsSelf": true
+        }
+      ],
+      "doc": "休憩で書いた勤務時間。 不変条件：休憩は span の内側（端に接してよい＝最初や最後が休憩でもよい）／休憩どうしは重ならない"
+    },
+    {
+      "name": "WorkHoursByWorks",
+      "file": "schedule/workHours/WorkHours.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "span",
+          "type": "TimeRange",
+          "optional": false
+        },
+        {
+          "name": "works",
+          "type": "readonly TimeRange[]",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "span",
+        "works",
+        "breaks",
+        "workMinutes"
+      ],
+      "methods": [
+        {
+          "name": "workMinutesWithin",
+          "params": [
+            "band"
+          ],
+          "returns": "number",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "equals",
+          "params": [
+            "other"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "WorkHoursPlain",
+          "isStatic": false,
+          "returnsSelf": false
+        }
+      ],
+      "doc": "勤務で書いた勤務時間。 不変条件：勤務が1つ以上ある／勤務は span の内側（最初や最後が休憩でもよい）／勤務どうしは重ならない"
+    },
+    {
       "name": "WorkingDay",
       "file": "schedule/WorkingDay.ts",
       "kind": "value",
@@ -4972,6 +5235,38 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
+      "from": "WorkHoursByBreaks",
+      "to": "TimeRange",
+      "kind": "contains",
+      "via": "breaks",
+      "many": true,
+      "foundBy": "type"
+    },
+    {
+      "from": "WorkHoursByBreaks",
+      "to": "TimeRange",
+      "kind": "contains",
+      "via": "span",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "WorkHoursByWorks",
+      "to": "TimeRange",
+      "kind": "contains",
+      "via": "span",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "WorkHoursByWorks",
+      "to": "TimeRange",
+      "kind": "contains",
+      "via": "works",
+      "many": true,
+      "foundBy": "type"
+    },
+    {
       "from": "WorkingStaffGroup",
       "to": "WorkingStaffMember",
       "kind": "contains",
@@ -4998,7 +5293,7 @@ export const MODEL_GRAPH: ModelGraph = {
   ],
   "diagnostics": {
     "sourceRoot": "hospital-shiftonton-bubly/hospital-shiftonton-model/src/lib",
-    "fileCount": 66,
+    "fileCount": 69,
     "classesWithoutState": [
       "AllowedShiftConstraint",
       "CalendarMonthRule",

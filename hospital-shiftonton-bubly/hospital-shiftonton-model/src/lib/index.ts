@@ -26,6 +26,10 @@ export * from './schedule/WorkShift.js';
 // 勤務区分（行政版の統一モデル。勤務帯も休暇も不在勤務もすべて DutyType で表す）
 export * from './schedule/DutyType.js';
 export * from './schedule/DutyTypeSet.js';
+// 勤務時間の詳細（仮置き。ToBe 案の WorkHours）
+export * from './schedule/workHours/TimeRange.js';
+export * from './schedule/workHours/WorkHours.js';
+export * from './schedule/workHours/timeRangeLines.js';
 // 勤務区分ベースの休み集計（カテゴリ別寄与量の合算）
 export * from './schedule/dutyTally.js';
 // 夜勤時間の集計（72時間ルールの参考値）

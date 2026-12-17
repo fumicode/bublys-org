@@ -16,8 +16,16 @@ import EditIcon from "@mui/icons-material/Edit";
 import DoneIcon from "@mui/icons-material/Done";
 import CloseIcon from "@mui/icons-material/Close";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
-import type { DutyType, TallyContribution } from "../domain/index.js";
+import type { DutyType, TallyContribution, WorkHours } from "../domain/index.js";
 import { ShiftSymbol } from "./ShiftSymbol.js";
+import {
+  WorkHoursEditor,
+  buildWorkHours,
+  draftFromWorkHours,
+  seedWorkHoursDraft,
+  type TimeRangeLinesInterpreter,
+  type WorkHoursDraft,
+} from "./WorkHoursEditor.js";
 
 /** 編集中フォームのドラフト */
 type DutyTypeDraft = {
@@ -33,9 +41,32 @@ type DutyTypeDraft = {
   aliases: string[];
   /** 入力キー（勤務表のセルで打つ綴り）。空なら無し */
   inputKey: string;
+  /** 休憩分（開始・終了だけで書くときの休憩の長さ）。フォームでは触らず、そのまま持ち回る */
+  breakMinutes: number | undefined;
+  /** 勤務時間の詳細（仮置き）。undefined＝詳細を書かない（開始・終了で書く） */
+  hours: WorkHoursDraft | undefined;
+  /**
+   * 開始・終了・休憩分から推して置いた最初の形。休憩の位置は推測なので、
+   * 触らずに確定したら詳細は保存しない（触っていない推測は保存しない）
+   */
+  hoursGuess: WorkHoursDraft | undefined;
 };
 
+/** 確定するときに渡すもの。詳細を書いていれば、作った勤務時間を添える */
+export type DutyTypeCommit = DutyTypeDraft & { workHours: WorkHours | undefined };
+
 function draftFromType(dt: DutyType): DutyTypeDraft {
+  const base = draftFromTypeWithoutHours(dt);
+  if (dt.workHours) return { ...base, hours: draftFromWorkHours(dt.workHours) };
+  // 開始・終了がある勤務区分は、最初から時間帯で開く（休憩は推して置く）
+  if (dt.startMinute !== undefined && dt.endMinute !== undefined && dt.startMinute < dt.endMinute) {
+    const guess = seedWorkHoursDraft(dt.startMinute, dt.endMinute, dt.breakMinutes);
+    return { ...base, hours: guess, hoursGuess: guess };
+  }
+  return base;
+}
+
+function draftFromTypeWithoutHours(dt: DutyType): DutyTypeDraft {
   return {
     id: dt.id,
     name: dt.name,
@@ -48,6 +79,9 @@ function draftFromType(dt: DutyType): DutyTypeDraft {
     tallyContributions: [...dt.tallyContributions],
     aliases: [...dt.aliases],
     inputKey: dt.inputKey,
+    breakMinutes: dt.state.breakMinutes,
+    hours: undefined,
+    hoursGuess: undefined,
   };
 }
 
@@ -64,8 +98,49 @@ function emptyDraft(): DutyTypeDraft {
     tallyContributions: [],
     aliases: [],
     inputKey: "",
+    breakMinutes: undefined,
+    hours: undefined,
+    hoursGuess: undefined,
   };
 }
+
+/** 推して置いたまま触っていないか */
+const isUntouchedGuess = (d: DutyTypeDraft) =>
+  d.hours !== undefined && d.hoursGuess !== undefined && sameDraft(d.hours, d.hoursGuess);
+
+function sameDraft(a: WorkHoursDraft, b: WorkHoursDraft): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+const minuteOf = (hour: number | undefined, min: number | undefined) =>
+  hour !== undefined ? hour * 60 + (min ?? 0) : undefined;
+
+/** 詳細を書く／やめる。書くときは開始・終了・休憩分から始め、やめるときは詳細の全体と休憩分を残す */
+function toggleHours(d: DutyTypeDraft, on: boolean): DutyTypeDraft {
+  if (on) {
+    const start = minuteOf(d.startHour, d.startMin) ?? 8 * 60 + 30;
+    const end = minuteOf(d.endHour, d.endMin) ?? 17 * 60 + 15;
+    const guess = seedWorkHoursDraft(start, end, d.breakMinutes ?? 0);
+    return { ...d, hours: guess, hoursGuess: guess };
+  }
+  const built = d.hours ? buildWorkHours(d.hours) : undefined;
+  if (!built?.hours) return { ...d, hours: undefined, hoursGuess: undefined };
+  const { span, breaks } = built.hours;
+  const breakMinutes = breaks.reduce((sum, b) => sum + b.minutes, 0);
+  return {
+    ...d,
+    hours: undefined,
+    hoursGuess: undefined,
+    startHour: Math.floor(span.start / 60),
+    startMin: span.start % 60,
+    endHour: Math.floor(span.end / 60),
+    endMin: span.end % 60,
+    breakMinutes: breakMinutes > 0 ? breakMinutes : undefined,
+  };
+}
+
+/** 一覧に出す時刻（24時を超えても「25:00」のまま。既存の時間帯の表示に合わせる） */
+const clockLabel = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
 
 /** DutyType[] から既存のカテゴリ名一覧を導出する */
 function existingCategories(dutyTypes: readonly DutyType[]): string[] {
@@ -84,20 +159,30 @@ function existingCategories(dutyTypes: readonly DutyType[]): string[] {
 
 type DutyTypeListViewProps = {
   dutyTypes: readonly DutyType[];
-  onCommit: (id: string | null, draft: DutyTypeDraft) => void;
+  onCommit: (id: string | null, draft: DutyTypeCommit) => void;
   onRemove: (id: string) => void;
+  /** 休憩などの時間帯の文字を解釈するもの。省略時は決まった書き方を読む（LLM に付け替えるならここ） */
+  interpretWorkHours?: TimeRangeLinesInterpreter;
 };
 
 export const DutyTypeListView: FC<DutyTypeListViewProps> = ({
   dutyTypes,
   onCommit,
   onRemove,
+  interpretWorkHours,
 }) => {
   const [draft, setDraft] = useState<DutyTypeDraft | null>(null);
   const categories = existingCategories(dutyTypes);
 
+  // 詳細を書いていて作れないあいだは確定できない（理由は編集部品が出す）
+  // 詳細を書いていて作れない（文字の解釈中も含む）あいだは確定できない（理由は編集部品が出す）
+  const builtHours = draft?.hours ? buildWorkHours(draft.hours) : undefined;
+  const canCommit = !builtHours || builtHours.hours !== undefined;
+
   const commit = () => {
-    if (draft) onCommit(draft.id, draft);
+    if (!draft || !canCommit) return;
+    // 推したまま触っていなければ詳細は保存しない（開始・終了・休憩分はそのまま）
+    onCommit(draft.id, { ...draft, workHours: isUntouchedGuess(draft) ? undefined : builtHours?.hours });
     setDraft(null);
   };
 
@@ -251,6 +336,30 @@ export const DutyTypeListView: FC<DutyTypeListViewProps> = ({
           label="在席"
         />
       </div>
+      <FormControlLabel
+        className="e-hours-toggle"
+        control={
+          <Checkbox
+            size="small"
+            checked={d.hours !== undefined}
+            onChange={(e) => setDraft(toggleHours(d, e.target.checked))}
+          />
+        }
+        label="休憩の時間帯まで書く（仮）"
+      />
+      {d.hours && (
+        <WorkHoursEditor
+          draft={d.hours}
+          onChange={(hours) => setDraft((cur) => (cur ? { ...cur, hours } : cur))}
+          interpret={interpretWorkHours}
+          note={
+            isUntouchedGuess(d)
+              ? "休憩の位置はまだ決まっていないので、真ん中に仮に置いた。動かすか書き換えると保存される"
+              : undefined
+          }
+        />
+      )}
+      {!d.hours && (
       <div className="e-form-row">
         <TextField
           className="e-time"
@@ -305,6 +414,7 @@ export const DutyTypeListView: FC<DutyTypeListViewProps> = ({
           }}
         />
       </div>
+      )}
       {renderContributions(d)}
       <div className="e-form-row">
         <Autocomplete
@@ -356,7 +466,7 @@ export const DutyTypeListView: FC<DutyTypeListViewProps> = ({
         >
           <CloseIcon fontSize="small" />
         </IconButton>
-        <IconButton size="small" aria-label="確定" onClick={commit}>
+        <IconButton size="small" aria-label="確定" onClick={commit} disabled={!canCommit}>
           <DoneIcon fontSize="small" />
         </IconButton>
       </div>
@@ -378,7 +488,14 @@ export const DutyTypeListView: FC<DutyTypeListViewProps> = ({
           <kbd className="e-input-key-text" title="入力キー">{dt.inputKey}</kbd>
         )}
         {dt.timeRangeLabel && (
-          <span className="e-time-text">{dt.timeRangeLabel}</span>
+          <span className="e-time-text">
+            {dt.timeRangeLabel}
+            {dt.workHours && dt.workHours.breaks.length > 0 && (
+              <span className="e-breaks-text">
+                {" "}休憩 {dt.workHours.breaks.map((b) => `${clockLabel(b.start)}〜${clockLabel(b.end)}`).join("・")}
+              </span>
+            )}
+          </span>
         )}
         {dt.tallyContributions.length > 0 && (
           <span className="e-tally-tags">
@@ -574,6 +691,17 @@ const StyledContainer = styled.div`
 
   .e-aliases {
     flex: 1;
+  }
+
+  .e-hours-toggle {
+    margin: 0;
+    .MuiFormControlLabel-label {
+      font-size: 0.85em;
+    }
+  }
+
+  .e-breaks-text {
+    color: #b26a00;
   }
 
   .e-contributions {

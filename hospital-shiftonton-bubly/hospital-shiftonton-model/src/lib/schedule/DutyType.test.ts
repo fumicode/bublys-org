@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { DutyType } from "./DutyType.js";
+import { TimeRange } from "./workHours/TimeRange.js";
+import { WorkHoursByBreaks } from "./workHours/WorkHours.js";
 import {
   DutyTypeSet,
   createGovernmentDutyTypeSet,
@@ -224,5 +226,49 @@ describe("入力キー", () => {
     const changed = createHospitalDutyTypeSet("test").changeInputKey("p-night", " [ ");
     const loaded = DutyTypeSet.fromPlain(changed.toPlain());
     expect(loaded.findById("p-night")?.inputKey).toBe("[");
+  });
+});
+
+describe("DutyType の勤務時間の詳細（仮置き）", () => {
+  const t = TimeRange.of;
+  const detailed = DutyType.of("p-night", "準夜", "←", {
+    present: true,
+    workHours: new WorkHoursByBreaks({ span: t("16:00", "24:30"), breaks: [t("20:00", "20:45")] }),
+  });
+
+  it("詳細から開始・終了・休憩分が揃う", () => {
+    expect(detailed.startMinute).toBe(960);
+    expect(detailed.endMinute).toBe(1470);
+    expect(detailed.breakMinutes).toBe(45);
+    expect(detailed.workingMinutes).toBe(465);
+    expect(detailed.timeRangeLabel).toBe("16:00〜24:30");
+  });
+
+  it("詳細を持たない勤務区分は今までどおり", () => {
+    const legacy = DutyType.of("day", "日勤", "", {
+      present: true,
+      start: { hour: 8, minute: 30 },
+      end: { hour: 17, minute: 0 },
+      breakMinutes: 45,
+    });
+    expect(legacy.workHours).toBeUndefined();
+    expect(legacy.workingMinutes).toBe(465);
+  });
+
+  it("開始・終了・休憩分を直接変えると、詳細は外れる", () => {
+    expect(detailed.changeStart({ hour: 16, minute: 30 }).workHours).toBeUndefined();
+    expect(detailed.changeEnd({ hour: 24 }).workHours).toBeUndefined();
+    expect(detailed.changeBreakMinutes(60).workHours).toBeUndefined();
+    // 名前など時間に関係ない変更では残る
+    expect(detailed.rename("準夜帯").workHours?.equals(detailed.workHours!)).toBe(true);
+  });
+
+  it("勤務区分セットの保存形を通っても、書き方ごと戻る", () => {
+    const set = DutyTypeSet.of("s", [detailed]);
+    const loaded = DutyTypeSet.fromPlain(JSON.parse(JSON.stringify(set.toPlain())));
+    const back = loaded.findById("p-night")!;
+    expect(back.workHours).toBeInstanceOf(WorkHoursByBreaks);
+    expect(back.workHours!.equals(detailed.workHours!)).toBe(true);
+    expect(back.workingMinutes).toBe(465);
   });
 });

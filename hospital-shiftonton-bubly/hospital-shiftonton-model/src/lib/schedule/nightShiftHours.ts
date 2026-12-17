@@ -2,12 +2,30 @@
  * nightShiftHours — スタッフごとの夜勤時間集計
  *
  * DutyType の tallyContributions で夜勤カテゴリに寄与する勤務区分を見つけ、
- * その workingMinutes を合算する。72時間ルールの参考値として使う。
+ * その夜勤時間を合算する。72時間ルールの参考値として使う。
+ *
+ * 夜勤時間の数え方:
+ *   - 勤務時間の詳細（workHours）を持つ勤務区分は、夜勤時間帯（毎日 16:30〜翌8:30）と
+ *     重なる実働だけを数える。休憩と、帯の外の実働は数えない
+ *   - 持たない勤務区分は、今までどおり実働時間（workingMinutes）をまるごと数える
  *
  * 純粋関数。React も Redux も import しない。
  */
 import type { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
 import type { DutyType } from "./DutyType.js";
+import { TimeRange } from "./workHours/TimeRange.js";
+import type { WorkHours } from "./workHours/WorkHours.js";
+
+/** 夜勤時間帯（16:30〜翌8:30）。毎日くり返す */
+export const NIGHT_BAND = new TimeRange({ start: 16 * 60 + 30, end: 24 * 60 + 8 * 60 + 30 });
+
+/**
+ * 夜勤時間帯と重なる実働（分）。帯は毎日くり返すので、前日・当日・翌日の帯と比べる。
+ * 例: 0:20〜8:50 の深夜は「前日 16:30〜当日 8:30」の帯と重なる。
+ */
+export function nightWorkMinutesOf(hours: WorkHours, band: TimeRange = NIGHT_BAND): number {
+  return [-1440, 0, 1440].reduce((sum, d) => sum + hours.workMinutesWithin(band.shift(d)), 0);
+}
 
 /** スタッフ1人の夜勤時間集計 */
 export type StaffNightShiftHours = {
@@ -32,6 +50,7 @@ function nightWorkingMinutes(
     nightCategories.has(c.category),
   );
   if (!isNight) return undefined;
+  if (dt.workHours) return nightWorkMinutesOf(dt.workHours);
   return dt.workingMinutes ?? 0;
 }
 

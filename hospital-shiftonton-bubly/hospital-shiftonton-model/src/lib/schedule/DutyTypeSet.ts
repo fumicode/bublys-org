@@ -11,7 +11,7 @@
  * シリアライズ用に DutyTypeSetPlain を別途定義し、toPlain() / fromPlain() で橋渡しする。
  * 不変。更新メソッドは新しいインスタンスを返す。
  */
-import { DutyType, type DutyTypeState, type TallyContribution } from "./DutyType.js";
+import { DutyType, type DutyTypePlain, type TallyContribution } from "./DutyType.js";
 
 export type DutyTypeSetState = {
   id: string;
@@ -20,7 +20,7 @@ export type DutyTypeSetState = {
 
 export type DutyTypeSetPlain = {
   id: string;
-  types: DutyTypeState[];
+  types: DutyTypePlain[];
 };
 
 export class DutyTypeSet {
@@ -115,14 +115,14 @@ export class DutyTypeSet {
   toPlain(): DutyTypeSetPlain {
     return {
       id: this.state.id,
-      types: this.state.types.map((t) => t.state),
+      types: this.state.types.map((t) => t.toPlain()),
     };
   }
 
   static fromPlain(plain: DutyTypeSetPlain): DutyTypeSet {
     return new DutyTypeSet({
       id: plain.id,
-      types: plain.types.map((t) => new DutyType(withDefaultInputKey(t))),
+      types: plain.types.map((t) => DutyType.fromPlain(withDefaultInputKey(t))),
     });
   }
 }
@@ -132,7 +132,7 @@ export class DutyTypeSet {
  * 既定は病院版プリセットの同じ id の勤務区分のもの（出所はプリセット1箇所）。
  * 無しと決めたもの（空文字）や、プリセットに無い勤務区分はそのまま。
  */
-function withDefaultInputKey(state: DutyTypeState): DutyTypeState {
+function withDefaultInputKey(state: DutyTypePlain): DutyTypePlain {
   if (state.inputKey !== undefined) return state;
   const inputKey = defaultInputKeys().get(state.id);
   return inputKey ? { ...state, inputKey } : state;

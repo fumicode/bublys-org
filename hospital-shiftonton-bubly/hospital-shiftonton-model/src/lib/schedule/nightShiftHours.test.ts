@@ -2,7 +2,9 @@ import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
 import { WorkingDay } from "./WorkingDay.js";
 import { DutyType } from "./DutyType.js";
-import { computeNightShiftHours } from "./nightShiftHours.js";
+import { computeNightShiftHours, nightWorkMinutesOf } from "./nightShiftHours.js";
+import { TimeRange } from "./workHours/TimeRange.js";
+import { WorkHoursByBreaks } from "./workHours/WorkHours.js";
 
 const NIGHT_CATEGORIES = ["準夜", "深夜"];
 
@@ -94,5 +96,45 @@ describe("computeNightShiftHours", () => {
     const [result] = computeNightShiftHours(emptySchedule, ["A"], dutyTypes, NIGHT_CATEGORIES);
     expect(result.count).toBe(0);
     expect(result.totalMinutes).toBe(0);
+  });
+});
+
+describe("勤務時間の詳細を持つ夜勤（夜勤時間帯 16:30〜翌8:30 と重なる実働だけ数える）", () => {
+  const t = TimeRange.of;
+  const period = CalendarMonthPeriod.of(2026, 6);
+  const d1 = WorkingDay.of(2026, 6, 1);
+  const d2 = WorkingDay.of(2026, 6, 2);
+
+  // 準夜 16:00〜24:30、休憩 20:00〜20:45 → 16:00〜16:30 の30分は帯の外
+  const pNightDetailed = DutyType.of("p-night", "準夜", "←", {
+    present: true,
+    workHours: new WorkHoursByBreaks({ span: t("16:00", "24:30"), breaks: [t("20:00", "20:45")] }),
+    tallyContributions: [{ category: "準夜", weight: 1 }],
+  });
+  // 深夜 0:20〜8:50、休憩 4:00〜4:45 → 前日 16:30〜当日 8:30 の帯と重なる。8:30〜8:50 は帯の外
+  const dNightDetailed = DutyType.of("d-night", "深夜", "→", {
+    present: true,
+    workHours: new WorkHoursByBreaks({ span: t("0:20", "8:50"), breaks: [t("4:00", "4:45")] }),
+    tallyContributions: [{ category: "深夜", weight: 1 }],
+  });
+
+  test("準夜: 実働 465分のうち、帯の中は 435分", () => {
+    expect(pNightDetailed.workingMinutes).toBe(465);
+    expect(nightWorkMinutesOf(pNightDetailed.workHours!)).toBe(435);
+  });
+
+  test("深夜: 前日からの帯と重なる 445分（当日の帯だけ見ると 0 になってしまう）", () => {
+    expect(dNightDetailed.workHours!.workMinutesWithin(t("16:30", "32:30"))).toBe(0);
+    expect(nightWorkMinutesOf(dNightDetailed.workHours!)).toBe(445);
+  });
+
+  test("勤務表の集計では、詳細を持つものは帯の中だけ、持たないものは今までどおり", () => {
+    const types = [dayShift, pNightDetailed, dNight];
+    const schedule = MonthlyStaffSchedule.create({ id: "s1", storeId: "store-1", period })
+      .assignShift("A", d1, "p-night")
+      .assignShift("A", d2, "d-night");
+    const [result] = computeNightShiftHours(schedule, ["A"], types, NIGHT_CATEGORIES);
+    expect(result.count).toBe(2);
+    expect(result.totalMinutes).toBe(435 + 465);
   });
 });
