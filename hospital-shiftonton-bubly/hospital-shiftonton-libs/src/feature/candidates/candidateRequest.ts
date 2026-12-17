@@ -29,7 +29,7 @@ import {
   type StaffMonthlyShiftWishPlain,
   type WorkShiftState,
   type WorkingStaffGroupPlain,
-  type DutyTypeState,
+  type DutyTypePlain,
 } from "@bublys-org/hospital-shiftonton-model";
 import { buildScheduleConstraints } from "../scheduleConstraints.js";
 
@@ -59,7 +59,7 @@ export type CandidateRequest = {
   /** 理由なしの休み（「休」）を候補から除外する。病院版では休みの種類分けがあるため true */
   excludeGenericDayOff?: boolean;
   /** 勤務区分（病院版）。構成ルール制約の判定に使う。省略時は構成ルール制約を組まない */
-  dutyTypes?: DutyTypeState[];
+  dutyTypes?: DutyTypePlain[];
   /**
    * 差分計算するときだけ渡す。previous（前回の候補集合）と changed（変わったセル）が
    * 揃っているときは影響範囲だけ計算し、揃っていなければ全計算する。
@@ -88,7 +88,7 @@ function rebuildInput(request: CandidateRequest): CandidateComputationInput {
   const staffGroup = request.staffGroup
     ? WorkingStaffGroup.fromPlain(request.staffGroup)
     : undefined;
-  const dutyTypes = request.dutyTypes?.map((s) => new DutyType(s));
+  const dutyTypes = request.dutyTypes?.map((s) => DutyType.fromPlain(s));
 
   return {
     schedule,

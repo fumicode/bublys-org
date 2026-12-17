@@ -10,8 +10,13 @@
  *   - 在席性（present）: 職場にいるか → 実勤務人数への寄与
  *   - 集計寄与（tallyContributions）: どのカテゴリに、どれだけ寄与するか
  *
+ * 勤務時間の詳細（workHours）は仮置き（ToBe 案の WorkHours）。持っているときは、
+ * 開始・終了・休憩分（startMinute / endMinute / breakMinutes）をそこから決めて揃えておく。
+ * 既存の読み手は今までどおり開始・終了・休憩分を読めばよい。
+ *
  * 不変。更新メソッドは新しいインスタンスを返す。
  */
+import { workHoursFromPlain, type WorkHours, type WorkHoursPlain } from "./workHours/WorkHours.js";
 
 /** 集計への寄与。1つの DutyType が複数のカテゴリに寄与できる */
 export type TallyContribution = {
@@ -34,6 +39,11 @@ export type DutyTypeState = {
   endMinute?: number;
   /** 休憩時間（分）。省略＝0分 */
   breakMinutes?: number;
+  /**
+   * 勤務時間の詳細（全体と、休憩または勤務の時間帯）。仮置き。
+   * 持っているときは startMinute / endMinute / breakMinutes をここから揃える。
+   */
+  workHours?: WorkHours;
   /** 職場にいるか。true なら実勤務人数に算入 */
   present: boolean;
   /** 集計への寄与。空配列なら集計対象外（通常勤務など） */
@@ -54,8 +64,25 @@ export type DutyTypeState = {
   tags?: string[];
 };
 
+/** 保存形。workHours だけ plain にする */
+export type DutyTypePlain = Omit<DutyTypeState, "workHours"> & {
+  workHours?: WorkHoursPlain;
+};
+
 export class DutyType {
   constructor(readonly state: DutyTypeState) {}
+
+  toPlain(): DutyTypePlain {
+    const { workHours, ...rest } = this.state;
+    return workHours ? { ...rest, workHours: workHours.toPlain() } : rest;
+  }
+
+  static fromPlain(plain: DutyTypePlain): DutyType {
+    const { workHours, ...rest } = plain;
+    return new DutyType(
+      workHours ? { ...rest, workHours: workHoursFromPlain(workHours) } : rest,
+    );
+  }
 
   static of(
     id: string,
@@ -65,6 +92,8 @@ export class DutyType {
       start?: { hour: number; minute?: number };
       end?: { hour: number; minute?: number };
       breakMinutes?: number;
+      /** 勤務時間の詳細。渡すと start / end / breakMinutes はここから決まる */
+      workHours?: WorkHours;
       present: boolean;
       tallyContributions?: TallyContribution[];
       aliases?: string[];
@@ -72,7 +101,7 @@ export class DutyType {
       tags?: string[];
     },
   ): DutyType {
-    return new DutyType({
+    const dt = new DutyType({
       id,
       name,
       shortName,
@@ -91,6 +120,7 @@ export class DutyType {
       inputKey: opts.inputKey,
       tags: opts.tags,
     });
+    return opts.workHours ? dt.changeWorkHours(opts.workHours) : dt;
   }
 
   get id(): string {
@@ -144,8 +174,14 @@ export class DutyType {
     return this.state.breakMinutes ?? 0;
   }
 
+  /** 勤務時間の詳細。持っていなければ undefined（開始・終了・休憩分だけの勤務区分） */
+  get workHours(): WorkHours | undefined {
+    return this.state.workHours;
+  }
+
   /** 実働時間（分）。開始・終了が未設定なら undefined */
   get workingMinutes(): number | undefined {
+    if (this.state.workHours) return this.state.workHours.workMinutes;
     if (this.state.startMinute == null || this.state.endMinute == null) return undefined;
     return this.state.endMinute - this.state.startMinute - this.breakMinutes;
   }
@@ -227,9 +263,28 @@ export class DutyType {
     return new DutyType({ ...this.state, inputKey: inputKey.trim() });
   }
 
+  /**
+   * 勤務時間の詳細を変える。開始・終了・休憩分もここから揃える。
+   * undefined を渡すと詳細を外す（開始・終了・休憩分はそのまま残る）。
+   */
+  changeWorkHours(workHours: WorkHours | undefined): DutyType {
+    if (!workHours) return new DutyType({ ...this.state, workHours: undefined });
+    const breakMinutes = workHours.breaks.reduce((sum, b) => sum + b.minutes, 0);
+    return new DutyType({
+      ...this.state,
+      workHours,
+      startMinute: workHours.span.start,
+      endMinute: workHours.span.end,
+      breakMinutes: breakMinutes > 0 ? breakMinutes : undefined,
+    });
+  }
+
+  // 開始・終了・休憩分を直接変えたら、詳細とは食い違うので詳細を外す（仮置きのあいだの約束）
+
   changeStart(start: { hour: number; minute?: number } | undefined): DutyType {
     return new DutyType({
       ...this.state,
+      workHours: undefined,
       startMinute:
         start != null ? start.hour * 60 + (start.minute ?? 0) : undefined,
     });
@@ -238,13 +293,14 @@ export class DutyType {
   changeEnd(end: { hour: number; minute?: number } | undefined): DutyType {
     return new DutyType({
       ...this.state,
+      workHours: undefined,
       endMinute:
         end != null ? end.hour * 60 + (end.minute ?? 0) : undefined,
     });
   }
 
   changeBreakMinutes(breakMinutes: number | undefined): DutyType {
-    return new DutyType({ ...this.state, breakMinutes });
+    return new DutyType({ ...this.state, workHours: undefined, breakMinutes });
   }
 
   changePresent(present: boolean): DutyType {

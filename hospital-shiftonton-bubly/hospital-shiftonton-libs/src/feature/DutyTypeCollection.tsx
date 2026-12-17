@@ -6,9 +6,8 @@ import {
   DutyType,
   DutyTypeSet,
   createHospitalDutyTypeSet,
-  type TallyContribution,
 } from "@bublys-org/hospital-shiftonton-model";
-import { DutyTypeListView } from "../ui/DutyTypeListView.js";
+import { DutyTypeListView, type DutyTypeCommit } from "../ui/DutyTypeListView.js";
 import {
   useObjectShell,
   useObjectRepo,
@@ -51,21 +50,7 @@ export const DutyTypeCollection: FC<DutyTypeCollectionProps> = ({
 
   const types = set?.types ?? [];
 
-  const handleCommit = (
-    id: string | null,
-    draft: {
-      name: string;
-      shortName: string;
-      present: boolean;
-      startHour: number | undefined;
-      startMin: number | undefined;
-      endHour: number | undefined;
-      endMin: number | undefined;
-      tallyContributions: TallyContribution[];
-      aliases: string[];
-      inputKey: string;
-    },
-  ) => {
+  const handleCommit = (id: string | null, draft: DutyTypeCommit) => {
     const start =
       draft.startHour !== undefined
         ? { hour: draft.startHour, minute: draft.startMin }
@@ -84,6 +69,9 @@ export const DutyTypeCollection: FC<DutyTypeCollectionProps> = ({
           present: draft.present,
           start,
           end,
+          // 詳細を書いていれば、開始・終了・休憩分はそこから決まる（DutyType.of が揃える）
+          breakMinutes: draft.breakMinutes,
+          workHours: draft.workHours,
           tallyContributions: draft.tallyContributions,
           aliases: draft.aliases.length > 0 ? draft.aliases : undefined,
           // 空でも空文字で残す（「無しと決めた」。既定の入力キーを補わせない）
@@ -96,11 +84,14 @@ export const DutyTypeCollection: FC<DutyTypeCollectionProps> = ({
         const dt = DutyType.of(
           id,
           draft.name.trim() || "勤務区分",
-          draft.shortName.trim() || "?",
+          // 編集では空のまま残す（空＝記号は開始時刻の「時」で出す。日勤など）
+          draft.shortName.trim(),
           {
             present: draft.present,
             start,
             end,
+            breakMinutes: draft.breakMinutes,
+            workHours: draft.workHours,
             tallyContributions: draft.tallyContributions,
             aliases: draft.aliases.length > 0 ? draft.aliases : undefined,
             // 空でも空文字で残す（「無しと決めた」。既定の入力キーを補わせない）

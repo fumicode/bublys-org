@@ -217,7 +217,7 @@ export function useScheduleCandidates({
       staffGroup: staffGroup?.toPlain() ?? null,
       dayOffReasons,
       excludeGenericDayOff,
-      dutyTypes: dutyTypes?.map((dt) => dt.state),
+      dutyTypes: dutyTypes?.map((dt) => dt.toPlain()),
       previous: reusable?.candidates.toPlain(),
       changed: changed?.map((cell) => ({
         staffId: cell.staffId,
