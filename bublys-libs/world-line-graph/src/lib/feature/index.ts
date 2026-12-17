@@ -40,6 +40,7 @@ export {
   withIntent,
 } from './intent';
 export { IntentBoundary } from './IntentBoundary';
+export { renameTypesInGraphs } from './renameTypes';
 export {
   WorldLineInspector,
   type WorldLineInspectorProps,

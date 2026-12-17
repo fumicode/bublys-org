@@ -1,4 +1,4 @@
-import { StateRef, stateRefKey } from './StateRef';
+import { StateRef, createStateRef, stateRefKey } from './StateRef';
 import { WorldNode, createWorldNode, type CreateWorldNodeOptions } from './WorldNode';
 import { computeStateHash } from './StateHash';
 
@@ -422,6 +422,68 @@ export class WorldLineGraph {
       currentId = node.parentId;
     }
     return path;
+  }
+
+  /**
+   * 型名 `from` の参照を、全ノードで `to` に付け替える（型名を改めたときの移行用）。
+   *
+   * 参照の `hash`（＝CAS のキー）は**値だけ**から作られていて型名を含まないので、そのまま使える。
+   * 変わるのは「世界全体の状態」のハッシュ（`stateHash`）のほうで、これは `型名:id` を
+   * キーに畳み込んでいる。焼いた値を古いまま残すと、打ち消しスナップが新しい型名で計算した
+   * 見込みハッシュと一致しなくなり、「打ち消して元に戻った」を見逃す。なので、名前を
+   * 付け替えた参照を状態に含むノード（＝それを変えたノードとその子孫）は焼き直す。
+   * `stateHash` を持たない旧ノードはもともと都度計算なので、そのまま。
+   *
+   * ノード id・親子・apex・時刻・ラベルは変えない（URL や履歴の参照が壊れない）。
+   * id の中のハッシュは「生まれた瞬間の world hash」で、同一性の判定には使わない約束なので
+   * 古いままでよい。
+   *
+   * `from` の参照が1つも無ければ自分自身を返す（＝冪等。2度目は何もしない）。
+   */
+  renameType(from: string, to: string): WorldLineGraph {
+    if (!from || !to) throw new Error(`renameType: 型名が空です（${from} → ${to}）`);
+    const { nodes } = this.state;
+    const touches = (node: WorldNode) => node.changedRefs.some((r) => r.type === from);
+    if (from === to || !Object.values(nodes).some(touches)) return this;
+
+    // 1) 参照の型名を付け替える。同じノードに新旧両方の名前で同じ id があったら
+    //    （移行前に新しいコードで書いた場合）、配列の後ろ側＝後勝ちに揃える
+    const renamed: Record<string, WorldNode> = {};
+    for (const node of Object.values(nodes)) {
+      renamed[node.id] = touches(node)
+        ? {
+            ...node,
+            changedRefs: [
+              ...refMapOf(
+                node.changedRefs.map((r) => (r.type === from ? createStateRef(to, r.id, r.hash) : r))
+              ).values(),
+            ],
+          }
+        : node;
+    }
+
+    // 2) stateHash を焼き直す。root から親の状態を持ち回って1回ずつ辿る（O(ノード数)）。
+    //    付け替えた参照を状態に含まないノードはハッシュが変わらないので触らない
+    const childrenMap = this.getChildrenMap();
+    type Visit = { id: string; parentState: Map<string, StateRef>; touched: boolean };
+    const stack: Visit[] = Object.values(renamed)
+      .filter((n) => n.parentId === null || !renamed[n.parentId])
+      .map((n) => ({ id: n.id, parentState: new Map(), touched: false }));
+    while (stack.length > 0) {
+      const { id, parentState, touched: parentTouched } = stack.pop() as Visit;
+      const node = renamed[id];
+      const state = new Map(parentState);
+      for (const ref of node.changedRefs) state.set(stateRefKey(ref), ref);
+      const touched = parentTouched || touches(nodes[id]);
+      if (touched && node.stateHash) {
+        renamed[id] = { ...node, stateHash: combinedStateHash(state) };
+      }
+      for (const childId of childrenMap[id] ?? []) {
+        stack.push({ id: childId, parentState: state, touched });
+      }
+    }
+
+    return new WorldLineGraph({ ...this.state, nodes: renamed });
   }
 
   toJSON(): WorldLineGraphJson {

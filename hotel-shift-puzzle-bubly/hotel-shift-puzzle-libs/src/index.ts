@@ -13,6 +13,7 @@ export * from "./objects/repository.js";
 export * from "./objects/world.js";
 export * from "./objects/migrateLegacyScopes.js";
 export * from "./objects/migrateLegacyReports.js";
+export * from "./objects/migrateLegacyTypeNames.js";
 export * from "./objects/hotelObjects.js";
 // 例データ（デプロイの形態に合わせて選ぶ）
 export { hasSampleFor, sampleItemsFor } from "./objects/seed.js";
