@@ -16,7 +16,7 @@
  */
 import type {
   WorkingStaffGroup,
-  MonthlyStaffSchedule,
+  SchedulingTable,
   ConstraintSet,
 } from "@bublys-org/hospital-shiftonton-model";
 import type { BundleItem } from "../objects/commit.js";
@@ -32,7 +32,7 @@ export type MembershipChange = {
   /** この勤務表で働かなくなる人 */
   leaving?: string;
   /** 連れて動く集約。読めていないものは省略してよい（そのぶんは記録しない） */
-  schedule?: MonthlyStaffSchedule;
+  schedule?: SchedulingTable;
   constraints?: ConstraintSet;
 };
 

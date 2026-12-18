@@ -8,7 +8,7 @@ import {
   planValuePaste,
   type CellPaste,
 } from "./cellClipboard.js";
-import type { ShiftCell } from "./StaffSchedule.js";
+import type { ShiftCell } from "./SchedulingTable.js";
 import { WorkShift, createDefaultWorkShifts } from "./WorkShift.js";
 import { WorkingDay } from "./WorkingDay.js";
 import { DutyType } from "./DutyType.js";

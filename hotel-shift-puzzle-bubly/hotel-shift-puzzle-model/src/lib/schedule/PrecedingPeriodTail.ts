@@ -32,8 +32,8 @@
 import { WorkingDay, type WorkingDayState } from "./WorkingDay.js";
 import type { ConfirmedVersion, StarEntry } from "./ConfirmedSchedule.js";
 import type { SchedulePeriod } from "./SchedulePeriod.js";
-// 型だけ（StaffSchedule 側がこのクラスを値として使うので、実行時の循環を作らない）
-import type { StaffSchedule } from "./StaffSchedule.js";
+// 型だけ（SchedulingTable 側がこのクラスを値として使うので、実行時の循環を作らない）
+import type { SchedulingTable } from "./SchedulingTable.js";
 
 /** 末尾の1セルの値：出勤（勤務帯名）／休み。未定はセルごと持たない */
 export type PrecedingCellValue =
@@ -158,7 +158,7 @@ export class PrecedingPeriodTail {
   static capture(params: {
     source: ConfirmedVersion;
     confirmedAt?: number;
-    schedule: StaffSchedule;
+    schedule: SchedulingTable;
     shiftNameOf: (shiftId: string) => string | undefined;
     length: number;
     /** 前月の確定版の振り返りの★。一緒に写し取る */

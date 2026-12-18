@@ -1,7 +1,7 @@
 import {
   CalendarMonthPeriod,
   FourWeekPeriod,
-  MonthlyStaffSchedule,
+  SchedulingTable,
   Staff,
   StaffPeriodShiftWish,
   WorkingDay,
@@ -20,7 +20,7 @@ import {
 import { dayOffWishKey } from '../ui/shiftWishOptions.js';
 
 const schedule = (year: number, month: number, id = `sch-${year}-${month}`) =>
-  MonthlyStaffSchedule.create({ id, storeId: 'store-1', period: CalendarMonthPeriod.of(year, month) });
+  SchedulingTable.create({ id, storeId: 'store-1', period: CalendarMonthPeriod.of(year, month) });
 
 const month = (year: number, m: number) => CalendarMonthPeriod.of(year, m);
 
@@ -57,7 +57,7 @@ describe('periodsWithSchedule（希望を出す期＝勤務表がある期）', 
   });
 
   test('4週の期の勤務表も、その期が希望を出す期になる', () => {
-    const fourWeek = MonthlyStaffSchedule.create({
+    const fourWeek = SchedulingTable.create({
       id: 'g',
       storeId: 'gov',
       period: new FourWeekPeriod({ start: WorkingDay.of(2026, 6, 7) }),

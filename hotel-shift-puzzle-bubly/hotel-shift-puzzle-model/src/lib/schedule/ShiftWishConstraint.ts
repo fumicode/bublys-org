@@ -13,7 +13,7 @@
  *
  * 希望は店舗・勤務表に依存しない別集約なので、ここに注入する（constraints は注入式）。
  */
-import type { StaffSchedule } from "./StaffSchedule.js";
+import type { SchedulingTable } from "./SchedulingTable.js";
 import { ConstraintViolation } from "./ConstraintViolation.js";
 import type { WorkingDay } from "./WorkingDay.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
@@ -101,7 +101,7 @@ export class ShiftWishConstraint implements ScheduleConstraint {
     return "できるだけシフト希望に沿う";
   }
 
-  check(schedule: StaffSchedule): ConstraintViolation[] {
+  check(schedule: SchedulingTable): ConstraintViolation[] {
     const violations: ConstraintViolation[] = [];
 
     for (const day of schedule.workingDays()) {

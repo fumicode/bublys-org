@@ -1,4 +1,4 @@
-import { MonthlyStaffSchedule, type ShiftCell } from "./MonthlyStaffSchedule.js";
+import { SchedulingTable, type ShiftCell } from "./SchedulingTable.js";
 import { WorkingDay } from "./WorkingDay.js";
 import { WorkShift } from "./WorkShift.js";
 import { ShiftLeaderRule } from "./ShiftLeaderRule.js";
@@ -19,7 +19,7 @@ const early = WorkShift.of("early", "早番", { hour: 7 });
 const late = WorkShift.of("late", "遅番", { hour: 15 });
 
 const emptySchedule = () =>
-  MonthlyStaffSchedule.create({
+  SchedulingTable.create({
     id: "sched-1",
     storeId: "store-1",
     period: CalendarMonthPeriod.of(2026, 6),
@@ -187,7 +187,7 @@ describe("recomputeCandidates", () => {
   });
 
   it("勤務表が変わっていれば全計算にフォールバックする", () => {
-    const other = MonthlyStaffSchedule.create({
+    const other = SchedulingTable.create({
       id: "sched-2",
       storeId: "store-1",
       period: CalendarMonthPeriod.of(2026, 6),
@@ -235,11 +235,11 @@ describe("候補集合は盤面だけの関数である（編集履歴に依存�
   const undecided: ShiftCell = { kind: "undecided" };
 
   type Board = {
-    schedule: MonthlyStaffSchedule;
+    schedule: SchedulingTable;
     candidates: ScheduleCandidates;
   };
 
-  const full = (schedule: MonthlyStaffSchedule) =>
+  const full = (schedule: SchedulingTable) =>
     computeAllCandidates({ schedule, constraints, workShifts, staffIds });
 
   const start = (): Board => {
@@ -330,7 +330,7 @@ describe("可能勤務帯（入れない勤務帯は、入れたら違反にな�
     ],
   });
   const allowedShift = new AllowedShiftConstraint(group);
-  const input = (schedule: MonthlyStaffSchedule) => ({
+  const input = (schedule: SchedulingTable) => ({
     schedule,
     constraints: [
       new ShiftLeaderConstraint(leaderRule, ["early"]),

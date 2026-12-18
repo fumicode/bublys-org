@@ -1,4 +1,4 @@
-import { StaffSchedule } from './StaffSchedule.js';
+import { SchedulingTable } from './SchedulingTable.js';
 import { WorkingDay } from './WorkingDay.js';
 import { PrecedingPeriodTail } from './PrecedingPeriodTail.js';
 import { DayOffStyle } from '../staff/DayOffStyle.js';
@@ -12,7 +12,7 @@ describe('dayOffReasonOf（その休みの役目を、いまの表から読み�
 
   /** 指定の日を休みにし、他の日は早番で埋めた6月 */
   const scheduleWithOffs = (offs: number[]) => {
-    let s = StaffSchedule.create({ id: 's', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 6) });
+    let s = SchedulingTable.create({ id: 's', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 6) });
     for (let d = 1; d <= 30; d++) {
       s = offs.includes(d) ? s.assignDayOff('A', day(d)) : s.assignShift('A', day(d), 'early');
     }
@@ -20,7 +20,7 @@ describe('dayOffReasonOf（その休みの役目を、いまの表から読み�
   };
 
   const reasonOf = (
-    schedule: StaffSchedule,
+    schedule: SchedulingTable,
     d: number,
     opts: {
       wish?: DecodedWish;
@@ -81,7 +81,7 @@ describe('dayOffReasonOf（その休みの役目を、いまの表から読み�
   });
 
   test('前月末日の休みと続いていれば「前月末から続く連休」', () => {
-    let may = StaffSchedule.create({ id: 'may', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 5) });
+    let may = SchedulingTable.create({ id: 'may', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 5) });
     may = may.assignDayOff('A', WorkingDay.of(2026, 5, 31));
     const tail = PrecedingPeriodTail.capture({
       source: { scheduleId: 'may', worldLineNodeId: 'n' },
@@ -98,7 +98,7 @@ describe('dayOffReasonOf（その休みの役目を、いまの表から読み�
   });
 
   test('月初の休みの手前には、前月末からの出勤を数える', () => {
-    let may = StaffSchedule.create({ id: 'may', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 5) });
+    let may = SchedulingTable.create({ id: 'may', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 5) });
     for (let d = 28; d <= 31; d++) may = may.assignShift('A', WorkingDay.of(2026, 5, d), 'early');
     const tail = PrecedingPeriodTail.capture({
       source: { scheduleId: 'may', worldLineNodeId: 'n' },
@@ -182,7 +182,7 @@ describe('dayOffReasonOf（その休みの役目を、いまの表から読み�
     });
 
     test('隣が空いているのに単発なら、月の休みを区切りに使い切った', () => {
-      let s = StaffSchedule.create({ id: 's', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 6) });
+      let s = SchedulingTable.create({ id: 's', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 6) });
       for (const d of [6, 12, 18, 24, 30, 1, 2, 3]) s = s.assignDayOff('A', day(d));
       expect(reasonOf(s, 12, { style: clustered, minDayOff: 8 })?.unpaired).toEqual({
         kind: 'out-of-days',

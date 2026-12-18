@@ -3,7 +3,7 @@
 import { FC, useMemo } from "react";
 import {
   Staff,
-  MonthlyStaffSchedule,
+  SchedulingTable,
   StaffPeriodShiftWish,
   type SchedulePeriod,
 } from "@bublys-org/hospital-shiftonton-model";
@@ -25,7 +25,7 @@ type ShiftWishMonthListProps = {
  */
 export const ShiftWishMonthList: FC<ShiftWishMonthListProps> = ({ periodUrl }) => {
   const staffList = useObjects<Staff>(STAFF_TYPE);
-  const schedules = useObjects<MonthlyStaffSchedule>(SCHEDULE_TYPE);
+  const schedules = useObjects<SchedulingTable>(SCHEDULE_TYPE);
   const wishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
 
   const periods = useMemo(

@@ -5,7 +5,7 @@ import { ObjectView } from "@bublys-org/bubbles-ui";
 import { SCHEDULE_DAY_VIEW_TYPE } from "./viewObjectTypes.js";
 import {
   Staff,
-  StaffSchedule,
+  SchedulingTable,
   WorkShift,
   WorkingDay,
   DailyReservationInfo,
@@ -42,7 +42,7 @@ import { DAY_NOTE_COLOR, type DayNote } from "./schedule-grid/cellSymbols.js";
 import { StyledWrap } from "./schedule-grid/styles.js";
 import { wishEntriesFor } from "./schedule-grid/wishSummary.js";
 import { buildSummaryRows } from "./schedule-grid/summaryModel.js";
-import { StaffScheduleRow } from "./schedule-grid/StaffScheduleRow.js";
+import { SchedulingTableRow } from "./schedule-grid/SchedulingTableRow.js";
 import {
   ConstraintHoverOverlay,
   type ConstraintHoverGroup,
@@ -80,7 +80,7 @@ type ScheduleGridViewProps = {
    * 一度開け閉めしたら、その選択に従う。
    */
   reservationFolded?: boolean;
-  schedule: StaffSchedule;
+  schedule: SchedulingTable;
   staffList: Staff[];
   /** 勤務帯（独立集約）。勤務帯ID の解決に使う */
   workShifts: WorkShift[];
@@ -583,7 +583,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
   const renderStaffRows = () => {
     if (!groupByDepartment) {
       return staffList.map((staff) => (
-        <StaffScheduleRow
+        <SchedulingTableRow
           key={staff.id}
           staff={staff}
           days={days}
@@ -638,7 +638,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
         />
       </Fragment>,
       ...members.map((staff) => (
-        <StaffScheduleRow
+        <SchedulingTableRow
           key={staff.id}
           staff={staff}
           days={days}

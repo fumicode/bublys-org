@@ -9,7 +9,7 @@
  */
 import {
   StaffPeriodShiftWish,
-  type MonthlyStaffSchedule,
+  type SchedulingTable,
   type SchedulePeriod,
   type Staff,
 } from "@bublys-org/hospital-shiftonton-model";
@@ -25,7 +25,7 @@ import {
  * 暦月の期の勤務表も4週の期の勤務表も、その期が希望を出す期になる。
  */
 export const periodsWithSchedule = (
-  schedules: readonly MonthlyStaffSchedule[]
+  schedules: readonly SchedulingTable[]
 ): SchedulePeriod[] => {
   const byKey = new Map<string, SchedulePeriod>();
   for (const s of schedules) {
@@ -49,7 +49,7 @@ export const wishesOfPeriod = (
 
 /** 期の一覧の行：勤務表がある期ごとに、全スタッフぶんの回収の進み具合を数える */
 export const periodProgressList = (
-  schedules: readonly MonthlyStaffSchedule[],
+  schedules: readonly SchedulingTable[],
   wishes: readonly StaffPeriodShiftWish[],
   staffCount: number
 ): ShiftWishPeriodProgress[] =>
@@ -66,7 +66,7 @@ export const periodProgressList = (
 
 /** スタッフ詳細の行：その人が、勤務表がある期それぞれでどこまで進んでいるか */
 export const periodSummariesOf = (
-  schedules: readonly MonthlyStaffSchedule[],
+  schedules: readonly SchedulingTable[],
   wishes: readonly StaffPeriodShiftWish[],
   staffId: string
 ): ShiftWishPeriodSummary[] => {

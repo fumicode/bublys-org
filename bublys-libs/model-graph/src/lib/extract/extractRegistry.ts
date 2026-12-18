@@ -2,14 +2,14 @@
  * オブジェクト記述子の登録から「登録名 → クラス名」を読む。**Node 専用**。
  *
  * `scheduleId` が何を指すかは記述子だけが知っている（登録名は `Schedule`、
- * クラスは `MonthlyStaffSchedule`）。この対応を生成コマンドの引数に手で書くと、
+ * クラスは `SchedulingTable`）。この対応を生成コマンドの引数に手で書くと、
  * 型を1つ足したときに黙って古くなる。**登録そのものをソースから読む。**
  *
  * 読む形（`defineObjects` に包まれていてもよい）:
  *
  *   export const HOTEL_OBJECTS = defineObjects({
  *     Staff: { class: Staff, ... },
- *     Schedule: { class: MonthlyStaffSchedule, ... },
+ *     Schedule: { class: SchedulingTable, ... },
  *   });
  */
 import ts from 'typescript';

@@ -1,4 +1,4 @@
-import { StaffSchedule, type ShiftCell } from "./StaffSchedule.js";
+import { SchedulingTable, type ShiftCell } from "./SchedulingTable.js";
 import { WorkingDay } from "./WorkingDay.js";
 import { WorkShift } from "./WorkShift.js";
 import { MaxConsecutiveWorkdaysConstraint } from "./MaxConsecutiveWorkdaysConstraint.js";
@@ -21,7 +21,7 @@ const off: ShiftCell = { kind: "day-off" };
  * 6日目は s2 が休んで休み上限(1人)を使い切っているので休むこともできない ＝ 詰み。
  */
 function deadBoard() {
-  let schedule = StaffSchedule.create({
+  let schedule = SchedulingTable.create({
     id: "sched-1",
     storeId: "store-1",
     period: CalendarMonthPeriod.of(2026, 6),
@@ -35,7 +35,7 @@ const constraints: ScheduleConstraint[] = [
   new MaxConsecutiveWorkdaysConstraint(5),
   new MaxDayOffPerDayConstraint(1),
 ];
-const input = (schedule: StaffSchedule) => ({
+const input = (schedule: SchedulingTable) => ({
   schedule,
   constraints,
   workShifts,
@@ -89,7 +89,7 @@ describe("findRepairsForDeadCell", () => {
   });
 
   it("詰んでいないセルには手を返さない", () => {
-    const schedule = StaffSchedule.create({
+    const schedule = SchedulingTable.create({
       id: "sched-1",
       storeId: "store-1",
       period: CalendarMonthPeriod.of(2026, 6),
@@ -113,7 +113,7 @@ describe("findRepairsForDeadCell と可能勤務帯", () => {
       new WorkingStaffMember({ staffId: "s2", allowedShiftIds: ["early"] }),
     ],
   });
-  const withAllowedShift = (schedule: StaffSchedule) => ({
+  const withAllowedShift = (schedule: SchedulingTable) => ({
     ...input(schedule),
     workShifts: [early, late],
     constraints: [...constraints, new AllowedShiftConstraint(staffGroup, shiftNameById)],

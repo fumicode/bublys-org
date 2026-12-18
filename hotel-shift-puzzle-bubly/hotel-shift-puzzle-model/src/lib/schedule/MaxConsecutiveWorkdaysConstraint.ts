@@ -9,12 +9,12 @@
  *   - 勤務表の稼働日（1日〜末日）を暦順にたどり、「出勤（いずれかの勤務帯）」が
  *     続いている区間を1つの連勤とみなす。
  *   - 休み・未定はいずれも連勤を区切る（出勤していない日でリセット）。
- *   - 前月とつないでいれば（{@link StaffSchedule.precedingTail}）、前月末から続く出勤を
+ *   - 前月とつないでいれば（{@link SchedulingTable.precedingTail}）、前月末から続く出勤を
  *     今月1日からの連勤に足す。月末で働く人の暮らしは途切れないので、数え直さない。
  *     違反の範囲は今月側の日だけ（前月は確定済みで、ここからは直せない）。
  *     前月の中だけで終わった連勤は前月の話なので、今月には出さない。
  */
-import { StaffSchedule } from "./StaffSchedule.js";
+import { SchedulingTable } from "./SchedulingTable.js";
 import { ConstraintViolation } from "./ConstraintViolation.js";
 import { WorkingDay } from "./WorkingDay.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
@@ -34,7 +34,7 @@ export class MaxConsecutiveWorkdaysConstraint implements ScheduleConstraint {
     return `連勤は最大${this.maxConsecutive}日まで`;
   }
 
-  check(schedule: StaffSchedule): ConstraintViolation[] {
+  check(schedule: SchedulingTable): ConstraintViolation[] {
     const violations: ConstraintViolation[] = [];
     const days = schedule.workingDays();
     const staffIds = [...new Set(schedule.assignments.map((a) => a.staffId))];

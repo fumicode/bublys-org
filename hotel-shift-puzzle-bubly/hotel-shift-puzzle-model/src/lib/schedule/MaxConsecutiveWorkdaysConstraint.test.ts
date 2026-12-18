@@ -1,4 +1,4 @@
-import { StaffSchedule } from './StaffSchedule.js';
+import { SchedulingTable } from './SchedulingTable.js';
 import { WorkingDay } from './WorkingDay.js';
 import {
   MaxConsecutiveWorkdaysConstraint,
@@ -14,7 +14,7 @@ describe('MaxConsecutiveWorkdaysConstraint（連勤上限制約）の使い方',
 
   /** 全セル未定の空き勤務表 */
   const emptySchedule = () =>
-    StaffSchedule.create({
+    SchedulingTable.create({
       id: 'sched-1',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(YEAR, MONTH),
@@ -24,11 +24,11 @@ describe('MaxConsecutiveWorkdaysConstraint（連勤上限制約）の使い方',
 
   /** staff を [from, to] 日の範囲すべて出勤にする */
   const workRange = (
-    schedule: StaffSchedule,
+    schedule: SchedulingTable,
     staffId: string,
     from: number,
     to: number
-  ): StaffSchedule => {
+  ): SchedulingTable => {
     let s = schedule;
     for (let d = from; d <= to; d++) {
       s = s.assignShift(staffId, day(d), SHIFT);
@@ -36,7 +36,7 @@ describe('MaxConsecutiveWorkdaysConstraint（連勤上限制約）の使い方',
     return s;
   };
 
-  const check = (schedule: StaffSchedule, max = 5) =>
+  const check = (schedule: SchedulingTable, max = 5) =>
     new MaxConsecutiveWorkdaysConstraint(max).check(schedule);
 
   test('上限ちょうど（5連勤）は違反にならない', () => {
@@ -103,16 +103,16 @@ describe('MaxConsecutiveWorkdaysConstraint（連勤上限制約）の使い方',
   });
 });
 
-describe('StaffSchedule.checkConstraints（制約の注入）', () => {
+describe('SchedulingTable.checkConstraints（制約の注入）', () => {
   const baseSchedule = () =>
-    StaffSchedule.create({
+    SchedulingTable.create({
       id: 'sched-1',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(2026, 6),
     });
 
   const workRange = (
-    s: StaffSchedule,
+    s: SchedulingTable,
     staffId: string,
     from: number,
     to: number
@@ -150,14 +150,14 @@ describe('MaxConsecutiveWorkdaysConstraint：前月とつないだとき（月�
   const MONTH = 6;
   const SHIFT = 'early';
   const emptySchedule = () =>
-    StaffSchedule.create({
+    SchedulingTable.create({
       id: 'sched-1',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(YEAR, MONTH),
     });
   const day = (d: number) => WorkingDay.of(YEAR, MONTH, d);
   const workRange = (
-    schedule: StaffSchedule,
+    schedule: SchedulingTable,
     staffId: string,
     from: number,
     to: number
@@ -166,12 +166,12 @@ describe('MaxConsecutiveWorkdaysConstraint：前月とつないだとき（月�
     for (let d = from; d <= to; d++) s = s.assignShift(staffId, day(d), SHIFT);
     return s;
   };
-  const check = (schedule: StaffSchedule, max = 5) =>
+  const check = (schedule: SchedulingTable, max = 5) =>
     new MaxConsecutiveWorkdaysConstraint(max).check(schedule);
 
   /** 前月（5月）の末尾 workDays 日を出勤にした確定版から写し取る */
   const tailWorking = (staffId: string, workDays: number) => {
-    let may = StaffSchedule.create({
+    let may = SchedulingTable.create({
       id: 'may',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(YEAR, 5),

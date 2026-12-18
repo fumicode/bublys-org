@@ -6,7 +6,7 @@
  *
  * scope は 'staff'（同じスタッフの前後の日だけを見る）。
  */
-import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { SchedulingTable } from "./SchedulingTable.js";
 import { ConstraintViolation } from "./ConstraintViolation.js";
 import { ShiftPairingRule } from "./ShiftPairingRule.js";
 import type { WorkingDay } from "./WorkingDay.js";
@@ -42,7 +42,7 @@ export class ShiftPairingConstraint implements ScheduleConstraint {
     return this.rule.describe();
   }
 
-  check(schedule: MonthlyStaffSchedule): ConstraintViolation[] {
+  check(schedule: SchedulingTable): ConstraintViolation[] {
     const violations: ConstraintViolation[] = [];
     if (this.shiftNameById.size === 0) return violations;
 
@@ -152,7 +152,7 @@ export class ShiftPairingConstraint implements ScheduleConstraint {
   }
 
   private shiftNameOn(
-    schedule: MonthlyStaffSchedule,
+    schedule: SchedulingTable,
     staffId: string,
     day: WorkingDay
   ): string | undefined {

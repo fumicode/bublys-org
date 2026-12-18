@@ -35,7 +35,7 @@ export type ExtractOptions = {
   /** 図の中で「集約の根」として扱うクラス名。省略時は全部 part 扱い */
   readonly aggregateTypes?: readonly string[];
   /**
-   * 世界線への**登録名 → クラス名**。`{ Schedule: 'MonthlyStaffSchedule' }` のように渡す。
+   * 世界線への**登録名 → クラス名**。`{ Schedule: 'SchedulingTable' }` のように渡す。
    * `scheduleId` が何を指すかは記述子だけが知っているので、ソースからは推測しない
    */
   readonly typeAliases?: Readonly<Record<string, string>>;

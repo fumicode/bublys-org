@@ -17,11 +17,11 @@
  * 解消される違反（resolves）と新たに出る違反（costs）を両方返して、選ぶのは人に委ねる。
  */
 import type { ConstraintViolationPlain } from "./ConstraintViolation.js";
-import type { ShiftCell } from "./StaffSchedule.js";
+import type { ShiftCell } from "./SchedulingTable.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import { WorkingDay } from "./WorkingDay.js";
 import type { ScheduleCellRef } from "./affectedCells.js";
-import { shiftCellsEqual } from "./StaffSchedule.js";
+import { shiftCellsEqual } from "./SchedulingTable.js";
 import { computeConstraintDelta } from "./ConstraintDelta.js";
 import {
   enumerateCellCandidates,

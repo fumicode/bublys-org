@@ -10,7 +10,7 @@ import { worldLineGraphSlice } from '@bublys-org/world-line-graph';
 import {
   ConstraintSet,
   MaxConsecutiveWorkdaysConstraint,
-  StaffSchedule,
+  SchedulingTable,
   PrecedingPeriodTail,
   ConfirmedSchedule,
   Staff,
@@ -166,13 +166,13 @@ describe('前月の確定版から写し取って、今月の勤務表に焼き�
 
     const created = createSchedule(store, { storeId: 'st', period: CalendarMonthPeriod.of(2026, 6), inheritance });
     const scope = localScopeId(SCHEDULE_TYPE, created.id);
-    const born = readFromScope<StaffSchedule>(store, scope, SCHEDULE_TYPE, created.id);
+    const born = readFromScope<SchedulingTable>(store, scope, SCHEDULE_TYPE, created.id);
     expect(born?.precedingTail?.source).toEqual(report.version);
     // ★は自動で引き継ぐが、休みの優先度に使うのは既定でオフ
     const constraints = readFromScope<ConstraintSet>(store, scope, CONSTRAINT_SET_TYPE, created.id);
     expect(constraints?.useStarPriority).toBe(false);
 
-    const june: StaffSchedule = created.assignShift('s1', WorkingDay.of(2026, 6, 1), 'middle');
+    const june: SchedulingTable = created.assignShift('s1', WorkingDay.of(2026, 6, 1), 'middle');
     const violations = new MaxConsecutiveWorkdaysConstraint(5).check(june);
     expect(violations).toHaveLength(1);
     expect(violations[0].message).toBe('前月から続いて6連勤（上限5連勤）');

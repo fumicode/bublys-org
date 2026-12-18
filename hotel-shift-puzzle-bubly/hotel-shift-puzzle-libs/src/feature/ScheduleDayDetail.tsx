@@ -4,7 +4,7 @@ import { FC, useMemo } from "react";
 import styled from "styled-components";
 import {
   WorkShiftSet,
-  StaffSchedule,
+  SchedulingTable,
   ConstraintSet,
   StaffPeriodShiftWish,
   WorkingDay,
@@ -53,7 +53,7 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
   const { staffList, group: staffGroup } = useWorkingStaff(scheduleId);
   const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
-  const schedule = useObject<StaffSchedule>(SCHEDULE_TYPE, scheduleId);
+  const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, scheduleId);
 
   // 責任者ルール（早責/夜責）は勤務表ごとの制約オブジェクトから読む。名前横のバッジに使う
   const constraints = useObject<ConstraintSet>(

@@ -1,6 +1,6 @@
 import { CalendarMonthPeriod } from "@bublys-org/hotel-shift-puzzle-model";
 import {
-  StaffSchedule,
+  SchedulingTable,
   StaffPeriodShiftWish,
   WorkingDay,
   MaxConsecutiveWorkdaysConstraint,
@@ -20,7 +20,7 @@ describe('buildReview（確定時の振り返りの計算）', () => {
   ]);
 
   const buildSchedule = () =>
-    StaffSchedule.create({
+    SchedulingTable.create({
       id: 'sched-1',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(2026, 6),
@@ -118,7 +118,7 @@ describe('buildReview（確定時の振り返りの計算）', () => {
   });
 
   test('必要人数が未設定の勤務表では繁忙日を作らない', () => {
-    const empty = StaffSchedule.create({
+    const empty = SchedulingTable.create({
       id: 'sched-2',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(2026, 6),

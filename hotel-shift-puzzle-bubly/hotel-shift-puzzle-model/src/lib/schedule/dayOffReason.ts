@@ -25,7 +25,7 @@
  *
  * 純粋。
  */
-import type { StaffSchedule } from "./StaffSchedule.js";
+import type { SchedulingTable } from "./SchedulingTable.js";
 import type { WorkingDay } from "./WorkingDay.js";
 import type { DecodedWish } from "./autoShiftStep.js";
 import { DayOffStyle } from "../staff/DayOffStyle.js";
@@ -67,7 +67,7 @@ export type DayOffReason = (
 };
 
 export type DayOffReasonInput = {
-  schedule: StaffSchedule;
+  schedule: SchedulingTable;
   staffId: string;
   day: WorkingDay;
   /** その人のその日の希望（デコード済み）。隣の日の希望も見るので日ごとに引く */

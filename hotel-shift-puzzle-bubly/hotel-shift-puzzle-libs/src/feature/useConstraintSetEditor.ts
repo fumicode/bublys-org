@@ -18,7 +18,7 @@ import { useCallback, useMemo } from "react";
 import { useAppStore } from "@bublys-org/state-management";
 import {
   ConstraintSet,
-  StaffSchedule,
+  SchedulingTable,
   WorkShiftSet,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import {
@@ -79,7 +79,7 @@ export function useConstraintSetEditor(
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
 
   // 勤務表ごとのときだけ、世界線の起点に置くために勤務表が要る
-  const schedule = useObject<StaffSchedule>(
+  const schedule = useObject<SchedulingTable>(
     SCHEDULE_TYPE,
     isGlobal ? undefined : constraintSetId
   );

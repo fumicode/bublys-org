@@ -20,7 +20,7 @@ import {
   ConfirmedSchedule,
   precedingTailLengthFor,
   type StarEntry,
-  type StaffSchedule,
+  type SchedulingTable,
   type WorkShiftSet,
   type SchedulePeriod,
 } from "@bublys-org/hotel-shift-puzzle-model";
@@ -94,7 +94,7 @@ export async function captureInheritance(
 ): Promise<PrecedingPeriodTail | undefined> {
   const scopeId = localScopeId(SCHEDULE_TYPE, confirmed.scheduleId);
   const [schedule, workShifts] = await Promise.all([
-    readFromScopeAt<StaffSchedule>(
+    readFromScopeAt<SchedulingTable>(
       store,
       scopeId,
       confirmed.worldLineNodeId,

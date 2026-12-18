@@ -12,7 +12,7 @@ import GroupWorkOutlinedIcon from "@mui/icons-material/GroupWorkOutlined";
 import FilterAltOutlinedIcon from "@mui/icons-material/FilterAltOutlined";
 import {
   WorkShiftSet,
-  StaffSchedule,
+  SchedulingTable,
   DailyReservationInfo,
   StaffPeriodShiftWish,
   ConstraintSet,
@@ -231,7 +231,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     scheduleId
   );
   const allWishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
-  const schedule = useObject<StaffSchedule>(SCHEDULE_TYPE, scheduleId);
+  const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, scheduleId);
   // storeId は人に見せない。見せるのは店舗の名前（記録が無ければ ID のまま）
   const resolvedStore = useStore(schedule?.storeId);
   const storeName = resolvedStore?.name ?? "";
@@ -679,7 +679,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
 
     const makeOnPlace = (commandGroupId: string, stepIndex: number, stepLabel: string) => {
       let first = true;
-      return (sched: StaffSchedule) => {
+      return (sched: SchedulingTable) => {
         growScope(store, scopeId, { save: [{ type: SCHEDULE_TYPE, obj: sched }] }, {
           commandGroupId,
           commandStepIndex: stepIndex,
@@ -787,7 +787,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     const resolved = await scope.resolveObjectsAt(apex.id);
     const apexSchedule = resolved.find(
       (r) => r.type === SCHEDULE_TYPE && r.id === scheduleId
-    )?.obj as StaffSchedule | undefined;
+    )?.obj as SchedulingTable | undefined;
     if (!apexSchedule) return;
 
     const wishByStaffForApex = wishesOfPeriod(allWishes, apexSchedule.period);

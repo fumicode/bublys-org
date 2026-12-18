@@ -21,7 +21,7 @@ import type {
   AutoShiftStepResult,
 } from "./autoShiftStep.js";
 import { canPlace } from "./autoShiftStep.js";
-import type { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import type { SchedulingTable } from "./SchedulingTable.js";
 import type { ShiftCompositionRule } from "./ShiftCompositionRule.js";
 import type { DutyType } from "./DutyType.js";
 import type { ShiftPairingRule } from "./ShiftPairingRule.js";
@@ -61,7 +61,7 @@ export function makeSatisfyCompositionRulesStep(
     description:
       "構成ルール（準夜帯に三交代1人・変則1人…など）を、各稼働日で最低人数になるよう満たします。準夜→深夜はセットで配置します。",
 
-    run(schedule: MonthlyStaffSchedule, ctx: AutoShiftContext): AutoShiftStepResult {
+    run(schedule: SchedulingTable, ctx: AutoShiftContext): AutoShiftStepResult {
       let result = schedule;
       let assigned = 0;
       const days = schedule.workingDays();

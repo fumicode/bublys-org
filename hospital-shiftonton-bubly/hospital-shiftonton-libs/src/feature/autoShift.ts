@@ -11,7 +11,7 @@
  */
 import {
   ConstraintSet,
-  MonthlyStaffSchedule,
+  SchedulingTable,
   StaffPeriodShiftWish,
   WorkingStaffGroup,
   WorkShift,
@@ -125,7 +125,7 @@ const isWishedShift = (
 };
 
 export type AutoShiftParams = {
-  schedule: MonthlyStaffSchedule;
+  schedule: SchedulingTable;
   staffList: Staff[];
   workShifts: WorkShift[];
   /** staffId → その月のシフト希望 */

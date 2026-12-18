@@ -3,7 +3,7 @@ import PersonIcon from "@mui/icons-material/Person";
 import { ObjectView } from "@bublys-org/bubbles-ui";
 import type {
   Staff,
-  MonthlyStaffSchedule,
+  SchedulingTable,
   WorkShift,
   WorkingDay,
   ConstraintViolation,
@@ -22,12 +22,12 @@ import { ProfileMarkGroups } from "../ProfileMarks.js";
 import type { WishEntry } from "./wishSummary.js";
 import type { CellSelection } from "./types.js";
 
-type StaffScheduleRowProps = {
+type SchedulingTableRowProps = {
   staff: Staff;
   days: WorkingDay[];
   /** 前月の確定版から写し取った末尾。あれば今月1日の左に読み取り専用で並べる */
   precedingTail?: PrecedingMonthTail;
-  schedule: MonthlyStaffSchedule;
+  schedule: SchedulingTable;
   /** 勤務帯ID → WorkShift の解決マップ */
   shiftMap: Map<string, WorkShift>;
   violations: ConstraintViolation[];
@@ -101,7 +101,7 @@ type StaffScheduleRowProps = {
  * 左ヘッダ（名前）＋各日のセル＋カテゴリ別集計。grid の直接の子になるよう Fragment で並べる。
  * 希望は各セルの円で読めるので、行を展開して希望行を出す機能は持たない。
  */
-export const StaffScheduleRow: FC<StaffScheduleRowProps> = ({
+export const SchedulingTableRow: FC<SchedulingTableRowProps> = ({
   staff,
   days,
   precedingTail,

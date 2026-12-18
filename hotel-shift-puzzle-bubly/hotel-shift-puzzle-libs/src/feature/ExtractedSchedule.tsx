@@ -5,7 +5,7 @@ import styled from "styled-components";
 import {
   WorkShiftSet,
   DutyTypeSet,
-  StaffSchedule,
+  SchedulingTable,
   StaffPeriodShiftWish,
   ConstraintSet,
   ConfirmedSchedule,
@@ -55,7 +55,7 @@ type ExtractedScheduleProps = {
 
 /**
  * 抽出勤務表バブル。
- * 元の勤務表（同じ StaffSchedule 集約）を、選択したスタッフだけに絞って表示・編集する
+ * 元の勤務表（同じ SchedulingTable 集約）を、選択したスタッフだけに絞って表示・編集する
  * ビュー。セル編集・自動シフトは recordSetCell / recordScheduleMutation 経由で同じ集約へ
  * 保存されるため、元のグリッドにも即反映される。
  *
@@ -78,7 +78,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
   const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, scheduleId);
   const dutyTypes = useMemo(() => dutyTypeSet?.types, [dutyTypeSet]);
   const allWishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
-  const schedule = useObject<StaffSchedule>(SCHEDULE_TYPE, scheduleId);
+  const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, scheduleId);
 
   // 抽出対象（元の並び順を保つ）
   const idSet = useMemo(() => new Set(staffIds), [staffIds]);
@@ -214,7 +214,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
       subset,
       priorityStars
     );
-    const runOn = (sched: StaffSchedule, step: AutoShiftStep) =>
+    const runOn = (sched: SchedulingTable, step: AutoShiftStep) =>
       runAutoShiftStep(step, {
         schedule: sched,
         staffList: prioritizedStaff,
@@ -226,7 +226,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
       }).schedule;
     // 1案 = 希望を叶える → 責任者を満たす（他ルールとの兼務を考慮し、一意に決まる枠だけ確定）
     //     → 残った枠を phase 違いで決める → 月の休みを入れる（phase）
-    const buildCandidate = (phase: number): StaffSchedule => {
+    const buildCandidate = (phase: number): SchedulingTable => {
       let s = schedule;
       s = runOn(s, fulfillWishesStep);
 

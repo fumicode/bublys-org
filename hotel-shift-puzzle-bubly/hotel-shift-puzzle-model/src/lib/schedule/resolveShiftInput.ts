@@ -14,7 +14,7 @@
  * どのルールにも当てはまらない入力は undefined を返す（＝確定しない）。
  */
 import type { WorkShift } from "./WorkShift.js";
-import type { ShiftCell } from "./StaffSchedule.js";
+import type { ShiftCell } from "./SchedulingTable.js";
 import type { DutyType } from "./DutyType.js";
 
 /** 休みを表す入力語（大文字小文字は無視） */

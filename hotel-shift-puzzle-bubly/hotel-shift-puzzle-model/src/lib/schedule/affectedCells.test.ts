@@ -1,4 +1,4 @@
-import { StaffSchedule } from "./StaffSchedule.js";
+import { SchedulingTable } from "./SchedulingTable.js";
 import { WorkingDay } from "./WorkingDay.js";
 import { MaxConsecutiveWorkdaysConstraint } from "./MaxConsecutiveWorkdaysConstraint.js";
 import { MaxDayOffPerDayConstraint } from "./MaxDayOffPerDayConstraint.js";
@@ -7,7 +7,7 @@ import { affectedCells } from "./affectedCells.js";
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
 
 describe("affectedCells", () => {
-  const schedule = StaffSchedule.create({
+  const schedule = SchedulingTable.create({
     id: "sched-1",
     storeId: "store-1",
     period: CalendarMonthPeriod.of(2026, 6), // 30日

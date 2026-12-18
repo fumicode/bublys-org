@@ -19,7 +19,7 @@
  * 先に済ませる（precedingMonth.ts の captureInheritance）。
  */
 import {
-  MonthlyStaffSchedule,
+  SchedulingTable,
   DutyTypeSet,
   createHospitalDutyTypeSet,
   createGovernmentDutyTypeSet,
@@ -73,13 +73,13 @@ export function createSchedule(
      */
     inheritance?: PrecedingMonthTail;
   }
-): MonthlyStaffSchedule {
+): SchedulingTable {
   const id = newScheduleId();
   const scopeId = localScopeId(SCHEDULE_TYPE, id);
 
   const { inheritance, formatId, ...where } = params;
   // 引き継ぎは生まれたときから持つ（起点のノードに載る）
-  const schedule = MonthlyStaffSchedule.create({ id, ...where }).withPrecedingTail(inheritance);
+  const schedule = SchedulingTable.create({ id, ...where }).withPrecedingTail(inheritance);
 
   // 勤務区分セットをグローバルからコピーする。
   const dutyTypeSet =

@@ -9,12 +9,12 @@
  * - 自動シフト（AutoShiftContext）はこれに希望デコード・休みの形などを足す
  * - feature 層は1箇所でこれを組み立て、両方に渡す
  */
-import type { StaffSchedule } from "./StaffSchedule.js";
+import type { SchedulingTable } from "./SchedulingTable.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import type { WorkShift } from "./WorkShift.js";
 
 export type ScheduleContext = {
-  schedule: StaffSchedule;
+  schedule: SchedulingTable;
   constraints: ScheduleConstraint[];
   workShifts: WorkShift[];
   staffIds: string[];

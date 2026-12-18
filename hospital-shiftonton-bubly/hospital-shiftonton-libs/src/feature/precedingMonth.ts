@@ -20,7 +20,7 @@ import {
   ConfirmedSchedule,
   precedingTailLengthFor,
   type StarEntry,
-  type MonthlyStaffSchedule,
+  type SchedulingTable,
   type DutyTypeSet,
   type SchedulePeriod,
 } from "@bublys-org/hospital-shiftonton-model";
@@ -94,7 +94,7 @@ export async function captureInheritance(
 ): Promise<PrecedingMonthTail | undefined> {
   const scopeId = localScopeId(SCHEDULE_TYPE, confirmed.scheduleId);
   const [schedule, dutyTypeSet] = await Promise.all([
-    readFromScopeAt<MonthlyStaffSchedule>(
+    readFromScopeAt<SchedulingTable>(
       store,
       scopeId,
       confirmed.worldLineNodeId,

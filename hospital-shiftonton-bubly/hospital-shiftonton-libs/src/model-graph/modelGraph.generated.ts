@@ -1551,8 +1551,8 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
-      "name": "MonthlyStaffSchedule",
-      "file": "schedule/MonthlyStaffSchedule.ts",
+      "name": "SchedulingTable",
+      "file": "schedule/SchedulingTable.ts",
       "kind": "aggregate",
       "fields": [
         {
@@ -1613,7 +1613,7 @@ export const MODEL_GRAPH: ModelGraph = {
           "params": [
             "params"
           ],
-          "returns": "MonthlyStaffSchedule",
+          "returns": "SchedulingTable",
           "isStatic": true,
           "returnsSelf": true
         },
@@ -1622,7 +1622,7 @@ export const MODEL_GRAPH: ModelGraph = {
           "params": [
             "tail"
           ],
-          "returns": "MonthlyStaffSchedule",
+          "returns": "SchedulingTable",
           "isStatic": false,
           "returnsSelf": true
         },
@@ -1650,7 +1650,7 @@ export const MODEL_GRAPH: ModelGraph = {
             "day",
             "shiftId"
           ],
-          "returns": "MonthlyStaffSchedule",
+          "returns": "SchedulingTable",
           "isStatic": false,
           "returnsSelf": true
         },
@@ -1661,7 +1661,7 @@ export const MODEL_GRAPH: ModelGraph = {
             "day",
             "reason"
           ],
-          "returns": "MonthlyStaffSchedule",
+          "returns": "SchedulingTable",
           "isStatic": false,
           "returnsSelf": true
         },
@@ -1671,7 +1671,7 @@ export const MODEL_GRAPH: ModelGraph = {
             "staffId",
             "day"
           ],
-          "returns": "MonthlyStaffSchedule",
+          "returns": "SchedulingTable",
           "isStatic": false,
           "returnsSelf": true
         },
@@ -1681,7 +1681,7 @@ export const MODEL_GRAPH: ModelGraph = {
             "staffId",
             "day"
           ],
-          "returns": "MonthlyStaffSchedule",
+          "returns": "SchedulingTable",
           "isStatic": false,
           "returnsSelf": true
         },
@@ -1690,7 +1690,7 @@ export const MODEL_GRAPH: ModelGraph = {
           "params": [
             "staffId"
           ],
-          "returns": "MonthlyStaffSchedule",
+          "returns": "SchedulingTable",
           "isStatic": false,
           "returnsSelf": true
         },
@@ -1701,7 +1701,7 @@ export const MODEL_GRAPH: ModelGraph = {
             "day",
             "to"
           ],
-          "returns": "MonthlyStaffSchedule",
+          "returns": "SchedulingTable",
           "isStatic": false,
           "returnsSelf": true
         },
@@ -1827,7 +1827,7 @@ export const MODEL_GRAPH: ModelGraph = {
             "shiftName",
             "count"
           ],
-          "returns": "MonthlyStaffSchedule",
+          "returns": "SchedulingTable",
           "isStatic": false,
           "returnsSelf": true
         },
@@ -1837,7 +1837,7 @@ export const MODEL_GRAPH: ModelGraph = {
             "shiftName",
             "count"
           ],
-          "returns": "MonthlyStaffSchedule",
+          "returns": "SchedulingTable",
           "isStatic": false,
           "returnsSelf": true
         },
@@ -1853,7 +1853,7 @@ export const MODEL_GRAPH: ModelGraph = {
         {
           "name": "toPlain",
           "params": [],
-          "returns": "MonthlyStaffSchedulePlain",
+          "returns": "SchedulingTablePlain",
           "isStatic": false,
           "returnsSelf": false
         },
@@ -1862,7 +1862,7 @@ export const MODEL_GRAPH: ModelGraph = {
           "params": [
             "plain"
           ],
-          "returns": "MonthlyStaffSchedule",
+          "returns": "SchedulingTable",
           "isStatic": true,
           "returnsSelf": true
         }
@@ -4669,7 +4669,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "from": "ConfirmedSchedule",
-      "to": "MonthlyStaffSchedule",
+      "to": "SchedulingTable",
       "kind": "references",
       "via": "scheduleId",
       "many": false,
@@ -4749,7 +4749,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "from": "DailyReservationInfo",
-      "to": "MonthlyStaffSchedule",
+      "to": "SchedulingTable",
       "kind": "references",
       "via": "scheduleId",
       "many": false,
@@ -4780,7 +4780,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
-      "from": "MonthlyStaffSchedule",
+      "from": "SchedulingTable",
       "to": "ShiftAssignment",
       "kind": "contains",
       "via": "assignments",
@@ -4788,7 +4788,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
-      "from": "MonthlyStaffSchedule",
+      "from": "SchedulingTable",
       "to": "ConstraintSet",
       "kind": "references",
       "via": "constraintSetId",
@@ -4796,7 +4796,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "id-naming"
     },
     {
-      "from": "MonthlyStaffSchedule",
+      "from": "SchedulingTable",
       "to": "SchedulePeriod",
       "kind": "contains",
       "via": "period",
@@ -4804,7 +4804,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
-      "from": "MonthlyStaffSchedule",
+      "from": "SchedulingTable",
       "to": "PrecedingMonthTail",
       "kind": "contains",
       "via": "precedingTail",
@@ -4812,7 +4812,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
-      "from": "MonthlyStaffSchedule",
+      "from": "SchedulingTable",
       "to": "RequiredStaffing",
       "kind": "contains",
       "via": "requiredStaffing",
@@ -4820,7 +4820,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
-      "from": "MonthlyStaffSchedule",
+      "from": "SchedulingTable",
       "to": "Store",
       "kind": "references",
       "via": "storeId",
@@ -4828,7 +4828,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "id-naming"
     },
     {
-      "from": "MonthlyStaffSchedule",
+      "from": "SchedulingTable",
       "to": "WorkingStaffGroup",
       "kind": "references",
       "via": "workingStaffGroupId",
@@ -4877,7 +4877,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "from": "ScheduleCandidates",
-      "to": "MonthlyStaffSchedule",
+      "to": "SchedulingTable",
       "kind": "references",
       "via": "scheduleId",
       "many": false,

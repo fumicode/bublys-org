@@ -33,7 +33,7 @@
  * セルが確定したときに、次の再計算として自然に起きる。
  */
 import type { ConstraintViolation } from "./ConstraintViolation.js";
-import type { ShiftCell } from "./StaffSchedule.js";
+import type { ShiftCell } from "./SchedulingTable.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import type { WorkingDay } from "./WorkingDay.js";
 import { affectedCells, cellRefKey, type ScheduleCellRef } from "./affectedCells.js";

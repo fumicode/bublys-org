@@ -1,5 +1,5 @@
 import type {
-  StaffSchedule,
+  SchedulingTable,
   WorkShift,
   WorkingDay,
   ShiftLeaderRule,
@@ -42,7 +42,7 @@ export type SummaryRow = {
  * shiftOptions のグルーピングで解決し、その勤務帯に責任者が入っているかを判定する。
  */
 export function buildSummaryRows(
-  schedule: StaffSchedule,
+  schedule: SchedulingTable,
   days: WorkingDay[],
   shiftOptions: WorkShift[],
   countsByDay: Map<string, number>[],

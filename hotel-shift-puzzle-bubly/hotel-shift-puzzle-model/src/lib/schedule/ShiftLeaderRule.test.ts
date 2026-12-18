@@ -1,4 +1,4 @@
-import { StaffSchedule } from './StaffSchedule.js';
+import { SchedulingTable } from './SchedulingTable.js';
 import { WorkingDay } from './WorkingDay.js';
 import { ShiftLeaderRule } from './ShiftLeaderRule.js';
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
@@ -7,7 +7,7 @@ describe('ShiftLeaderRule（責任者の宣言的ルール ＝ ORルール）', 
   const june1 = WorkingDay.of(2026, 6, 1);
 
   const emptySchedule = () =>
-    StaffSchedule.create({
+    SchedulingTable.create({
       id: 'sched-1',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(2026, 6),

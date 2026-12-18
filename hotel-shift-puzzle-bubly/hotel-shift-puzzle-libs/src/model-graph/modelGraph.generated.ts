@@ -2977,8 +2977,8 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
-      "name": "StaffSchedule",
-      "file": "schedule/StaffSchedule.ts",
+      "name": "SchedulingTable",
+      "file": "schedule/SchedulingTable.ts",
       "kind": "aggregate",
       "fields": [
         {
@@ -3039,7 +3039,7 @@ export const MODEL_GRAPH: ModelGraph = {
           "params": [
             "params"
           ],
-          "returns": "StaffSchedule",
+          "returns": "SchedulingTable",
           "isStatic": true,
           "returnsSelf": true
         },
@@ -3048,7 +3048,7 @@ export const MODEL_GRAPH: ModelGraph = {
           "params": [
             "tail"
           ],
-          "returns": "StaffSchedule",
+          "returns": "SchedulingTable",
           "isStatic": false,
           "returnsSelf": true
         },
@@ -3076,7 +3076,7 @@ export const MODEL_GRAPH: ModelGraph = {
             "day",
             "shiftId"
           ],
-          "returns": "StaffSchedule",
+          "returns": "SchedulingTable",
           "isStatic": false,
           "returnsSelf": true
         },
@@ -3087,7 +3087,7 @@ export const MODEL_GRAPH: ModelGraph = {
             "day",
             "reason"
           ],
-          "returns": "StaffSchedule",
+          "returns": "SchedulingTable",
           "isStatic": false,
           "returnsSelf": true
         },
@@ -3097,7 +3097,7 @@ export const MODEL_GRAPH: ModelGraph = {
             "staffId",
             "day"
           ],
-          "returns": "StaffSchedule",
+          "returns": "SchedulingTable",
           "isStatic": false,
           "returnsSelf": true
         },
@@ -3107,7 +3107,7 @@ export const MODEL_GRAPH: ModelGraph = {
             "staffId",
             "day"
           ],
-          "returns": "StaffSchedule",
+          "returns": "SchedulingTable",
           "isStatic": false,
           "returnsSelf": true
         },
@@ -3116,7 +3116,7 @@ export const MODEL_GRAPH: ModelGraph = {
           "params": [
             "staffId"
           ],
-          "returns": "StaffSchedule",
+          "returns": "SchedulingTable",
           "isStatic": false,
           "returnsSelf": true
         },
@@ -3127,7 +3127,7 @@ export const MODEL_GRAPH: ModelGraph = {
             "day",
             "to"
           ],
-          "returns": "StaffSchedule",
+          "returns": "SchedulingTable",
           "isStatic": false,
           "returnsSelf": true
         },
@@ -3253,7 +3253,7 @@ export const MODEL_GRAPH: ModelGraph = {
             "shiftName",
             "count"
           ],
-          "returns": "StaffSchedule",
+          "returns": "SchedulingTable",
           "isStatic": false,
           "returnsSelf": true
         },
@@ -3263,7 +3263,7 @@ export const MODEL_GRAPH: ModelGraph = {
             "shiftName",
             "count"
           ],
-          "returns": "StaffSchedule",
+          "returns": "SchedulingTable",
           "isStatic": false,
           "returnsSelf": true
         },
@@ -3279,7 +3279,7 @@ export const MODEL_GRAPH: ModelGraph = {
         {
           "name": "toPlain",
           "params": [],
-          "returns": "StaffSchedulePlain",
+          "returns": "SchedulingTablePlain",
           "isStatic": false,
           "returnsSelf": false
         },
@@ -3288,7 +3288,7 @@ export const MODEL_GRAPH: ModelGraph = {
           "params": [
             "plain"
           ],
-          "returns": "StaffSchedule",
+          "returns": "SchedulingTable",
           "isStatic": true,
           "returnsSelf": true
         }
@@ -4307,7 +4307,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "from": "ConfirmedSchedule",
-      "to": "StaffSchedule",
+      "to": "SchedulingTable",
       "kind": "references",
       "via": "scheduleId",
       "many": false,
@@ -4371,7 +4371,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "from": "DailyReservationInfo",
-      "to": "StaffSchedule",
+      "to": "SchedulingTable",
       "kind": "references",
       "via": "scheduleId",
       "many": false,
@@ -4443,7 +4443,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "from": "ScheduleCandidates",
-      "to": "StaffSchedule",
+      "to": "SchedulingTable",
       "kind": "references",
       "via": "scheduleId",
       "many": false,
@@ -4514,7 +4514,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
-      "from": "StaffSchedule",
+      "from": "SchedulingTable",
       "to": "ShiftAssignment",
       "kind": "contains",
       "via": "assignments",
@@ -4522,7 +4522,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
-      "from": "StaffSchedule",
+      "from": "SchedulingTable",
       "to": "ConstraintSet",
       "kind": "references",
       "via": "constraintSetId",
@@ -4530,7 +4530,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "id-naming"
     },
     {
-      "from": "StaffSchedule",
+      "from": "SchedulingTable",
       "to": "SchedulePeriod",
       "kind": "contains",
       "via": "period",
@@ -4538,7 +4538,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
-      "from": "StaffSchedule",
+      "from": "SchedulingTable",
       "to": "PrecedingPeriodTail",
       "kind": "contains",
       "via": "precedingTail",
@@ -4546,7 +4546,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
-      "from": "StaffSchedule",
+      "from": "SchedulingTable",
       "to": "RequiredStaffing",
       "kind": "contains",
       "via": "requiredStaffing",
@@ -4554,7 +4554,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
-      "from": "StaffSchedule",
+      "from": "SchedulingTable",
       "to": "Store",
       "kind": "references",
       "via": "storeId",
@@ -4562,7 +4562,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "id-naming"
     },
     {
-      "from": "StaffSchedule",
+      "from": "SchedulingTable",
       "to": "WorkingStaffGroup",
       "kind": "references",
       "via": "workingStaffGroupId",

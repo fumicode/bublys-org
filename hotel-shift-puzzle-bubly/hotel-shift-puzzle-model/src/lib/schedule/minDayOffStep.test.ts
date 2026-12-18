@@ -1,4 +1,4 @@
-import { StaffSchedule } from './StaffSchedule.js';
+import { SchedulingTable } from './SchedulingTable.js';
 import { WorkingDay } from './WorkingDay.js';
 import { createDefaultWorkShifts } from './WorkShift.js';
 import { makeMinDayOffStep } from './minDayOffStep.js';
@@ -15,7 +15,7 @@ describe('makeMinDayOffStep（月◯日休む）', () => {
   const day = (d: number) => WorkingDay.of(2026, 6, d);
 
   const emptySchedule = () =>
-    StaffSchedule.create({
+    SchedulingTable.create({
       id: 'sched-1',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(2026, 6),
@@ -160,7 +160,7 @@ describe('makeMinDayOffStep（月◯日休む）', () => {
   describe('前月とつないだとき（月跨ぎ）', () => {
     /** 前月（5月）末に5連勤して終わった確定版 */
     const tail = () => {
-      let may = StaffSchedule.create({ id: 'may', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 5) });
+      let may = SchedulingTable.create({ id: 'may', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 5) });
       for (let d = 27; d <= 31; d++) may = may.assignShift('A', WorkingDay.of(2026, 5, d), 'early');
       may = may.assignDayOff('A', WorkingDay.of(2026, 5, 26));
       return PrecedingPeriodTail.capture({
@@ -364,7 +364,7 @@ describe('makeMinDayOffStep（月◯日休む）', () => {
     describe('月を跨いでもリセットしない', () => {
       /** 前月（5月）の末尾。lastOff なら末日が単発の休み、そうでなければ末日まで workdays 連勤 */
       const mayTail = (opts: { lastOff: boolean; workdays: number }) => {
-        let may = StaffSchedule.create({ id: 'may', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 5) });
+        let may = SchedulingTable.create({ id: 'may', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 5) });
         const lastWork = opts.lastOff ? 30 : 31;
         for (let d = lastWork; d > lastWork - opts.workdays; d--) {
           may = may.assignShift('A', WorkingDay.of(2026, 5, d), 'early');

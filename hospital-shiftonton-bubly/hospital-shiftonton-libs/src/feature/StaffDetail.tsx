@@ -5,7 +5,7 @@ import {
   Staff,
   ConfirmedSchedule,
   EmojiTag,
-  MonthlyStaffSchedule,
+  SchedulingTable,
   StaffPeriodShiftWish,
   type SchedulePeriod,
 } from "@bublys-org/hospital-shiftonton-model";
@@ -38,7 +38,7 @@ export const StaffDetail: FC<StaffDetailProps> = ({ staffId, scheduleId, shiftWi
   const actions = useObjectRepo<Staff>(STAFF_TYPE);
 
   // 希望を集める月は「勤務表がある月」。この人のぶんだけ状況を並べる。
-  const schedules = useObjects<MonthlyStaffSchedule>(SCHEDULE_TYPE);
+  const schedules = useObjects<SchedulingTable>(SCHEDULE_TYPE);
   const wishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const shiftWishMonths = useMemo(
     () => periodSummariesOf(schedules, wishes, staffId ?? ""),

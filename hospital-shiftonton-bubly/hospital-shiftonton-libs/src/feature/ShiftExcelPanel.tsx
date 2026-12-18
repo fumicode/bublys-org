@@ -3,7 +3,7 @@
 import { FC, useCallback, useMemo, useRef, useState } from "react";
 import {
   WorkingDay,
-  MonthlyStaffSchedule,
+  SchedulingTable,
   Staff,
   StaffPeriodShiftWish,
   WorkingStaffGroup,
@@ -54,7 +54,7 @@ const ShiftExcelPanelInner: FC<{
   scheduleId: string;
 }> = ({ scheduleId }) => {
   const store = useAppStore();
-  const schedule = useObject<MonthlyStaffSchedule>(SCHEDULE_TYPE, scheduleId);
+  const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, scheduleId);
   const roster = useObjects<Staff>(STAFF_TYPE);
   const staffGroup = useObject<WorkingStaffGroup>(WORKING_STAFF_GROUP_TYPE, scheduleId);
   const allWishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);

@@ -4,7 +4,7 @@ import { FC } from "react";
 import styled from "styled-components";
 import {
   Staff,
-  StaffSchedule,
+  SchedulingTable,
   ScheduleCandidates,
   WorkShift,
   WorkingDay,
@@ -23,7 +23,7 @@ type ScheduleDayViewProps = {
   /** 表示する稼働日 */
   day: WorkingDay;
   /** その日の割当を引く勤務表 */
-  schedule: StaffSchedule;
+  schedule: SchedulingTable;
   staffList: Staff[];
   /** この勤務表で使える勤務帯（早番・中番・遅番）。横方向に並べる */
   workShifts: WorkShift[];

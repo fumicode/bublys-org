@@ -23,7 +23,7 @@ import {
   type WorkingStaffGroupPlain,
   DutyTypeSet,
   type DutyTypeSetPlain,
-  MonthlyStaffSchedule,
+  SchedulingTable,
   DailyReservationInfo,
   StaffPeriodShiftWish,
   type StaffPeriodShiftWishPlain,
@@ -33,7 +33,7 @@ import {
   type ConfirmedSchedulePlain,
   Store,
   type StorePlain,
-  type MonthlyStaffSchedulePlain,
+  type SchedulingTablePlain,
 } from "@bublys-org/hospital-shiftonton-model";
 import { objectShape, primitiveShape } from "@bublys-org/domain-registry";
 import { defineObjects, makeObjectsProvider } from "./framework.js";
@@ -155,14 +155,14 @@ export const HOSPITAL_OBJECTS = defineObjects({
     },
   },
   Schedule: {
-    class: MonthlyStaffSchedule,
-    getId: (s: MonthlyStaffSchedule) => s.state.id,
+    class: SchedulingTable,
+    getId: (s: SchedulingTable) => s.state.id,
     icon: React.createElement(CalendarMonthIcon, { fontSize: "small" }),
     // url は app 層（registration/bubbleUrls.ts）で登録する
     // 入れ子にインスタンスを持つので codec を明示
     serialize: {
-      toJSON: (s: MonthlyStaffSchedule) => s.toPlain(),
-      fromJSON: (j) => MonthlyStaffSchedule.fromPlain(j as MonthlyStaffSchedulePlain),
+      toJSON: (s: SchedulingTable) => s.toPlain(),
+      fromJSON: (j) => SchedulingTable.fromPlain(j as SchedulingTablePlain),
     },
     // 勤務表ごとのローカル世界線（自分のスコープ）
     membership: {

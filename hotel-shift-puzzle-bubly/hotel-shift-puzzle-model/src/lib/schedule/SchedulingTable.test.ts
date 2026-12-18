@@ -1,13 +1,13 @@
-import { StaffSchedule } from './StaffSchedule.js';
+import { SchedulingTable } from './SchedulingTable.js';
 import { WorkingDay } from './WorkingDay.js';
 import { ShiftAssignment, DAY_OFF } from './ShiftAssignment.js';
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
 
-describe('StaffSchedule（月間スタッフ勤務表）の使い方', () => {
+describe('SchedulingTable（月間スタッフ勤務表）の使い方', () => {
   // 勤務帯（WorkShift）は勤務表とは別集約（WorkShiftSet）。勤務表は割当で勤務帯IDを参照するだけ。
   // 店舗 store-1 の 2026年6月の勤務表
   const createJuneSchedule = () =>
-    StaffSchedule.create({
+    SchedulingTable.create({
       id: 'sched-1',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(2026, 6),
@@ -194,7 +194,7 @@ describe('StaffSchedule（月間スタッフ勤務表）の使い方', () => {
     expect(base.requiredFor(june1, '早番')).toBe(0);
 
     // toPlain/fromPlain で必要スタッフ数も往復する
-    const restored = StaffSchedule.fromPlain(updated.toPlain());
+    const restored = SchedulingTable.fromPlain(updated.toPlain());
     expect(restored.requiredFor(june1, '早番')).toBe(2);
   });
 
@@ -252,8 +252,8 @@ describe('StaffSchedule（月間スタッフ勤務表）の使い方', () => {
     const legacy = { ...schedule.toPlain() } as Record<string, unknown>;
     delete legacy.workingStaffGroupId;
     expect(
-      StaffSchedule.fromPlain(
-        legacy as unknown as ReturnType<StaffSchedule['toPlain']>
+      SchedulingTable.fromPlain(
+        legacy as unknown as ReturnType<SchedulingTable['toPlain']>
       ).workingStaffGroupId
     ).toBe('sched-1');
   });
@@ -272,7 +272,7 @@ describe('StaffSchedule（月間スタッフ勤務表）の使い方', () => {
     expect(() => JSON.stringify(plain)).not.toThrow();
 
     // 往復後も内容が保たれる
-    const restored = StaffSchedule.fromPlain(plain);
+    const restored = SchedulingTable.fromPlain(plain);
     expect(restored.getShiftIdFor('staff-A', june1)).toBe('early');
     expect(restored.isDayOff('staff-B', june1)).toBe(true);
     expect(restored.isUndecided('staff-C', june1)).toBe(true);

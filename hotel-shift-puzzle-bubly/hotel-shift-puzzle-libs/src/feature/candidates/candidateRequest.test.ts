@@ -1,5 +1,5 @@
 import {
-  StaffSchedule,
+  SchedulingTable,
   ScheduleCandidates,
   ConstraintSet,
   ShiftLeaderRule,
@@ -34,14 +34,14 @@ describe("computeCandidatesFor", () => {
     ],
   });
 
-  const baseSchedule = StaffSchedule.create({
+  const baseSchedule = SchedulingTable.create({
     id: "sched-1",
     storeId: "store-1",
     period: CalendarMonthPeriod.of(2026, 6),
   });
 
   const requestFor = (
-    schedule: StaffSchedule,
+    schedule: SchedulingTable,
     extra: Partial<CandidateRequest> = {}
   ): CandidateRequest => ({
     schedule: schedule.toPlain(),

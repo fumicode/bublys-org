@@ -8,7 +8,7 @@
  * 制約は勤務表の state には保存しない（注入式）。feature 層が適用したい制約の
  * リストを組み立て、勤務表の checkConstraints(constraints) に渡す。
  */
-import type { StaffSchedule } from "./StaffSchedule.js";
+import type { SchedulingTable } from "./SchedulingTable.js";
 import type { ConstraintViolation } from "./ConstraintViolation.js";
 
 /**
@@ -33,5 +33,5 @@ export interface ScheduleConstraint {
   /** 人が読める1文（例: "連勤は最大5日まで"）。上部のルール表示に使う（宣言的に自己記述） */
   describe(): string;
   /** 勤務表をチェックし、違反箇所の一覧を返す（違反が無ければ空配列） */
-  check(schedule: StaffSchedule): ConstraintViolation[];
+  check(schedule: SchedulingTable): ConstraintViolation[];
 }

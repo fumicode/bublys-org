@@ -25,7 +25,7 @@ import {
   type WorkShiftSetPlain,
   DutyTypeSet,
   type DutyTypeSetPlain,
-  StaffSchedule,
+  SchedulingTable,
   DailyReservationInfo,
   StaffPeriodShiftWish,
   type StaffPeriodShiftWishPlain,
@@ -35,7 +35,7 @@ import {
   type ConfirmedSchedulePlain,
   Store,
   type StorePlain,
-  type StaffSchedulePlain,
+  type SchedulingTablePlain,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { objectShape, primitiveShape } from "@bublys-org/domain-registry";
 import { defineObjects, makeObjectsProvider } from "./framework.js";
@@ -190,14 +190,14 @@ export const HOTEL_OBJECTS = defineObjects({
     },
   },
   Schedule: {
-    class: StaffSchedule,
-    getId: (s: StaffSchedule) => s.state.id,
+    class: SchedulingTable,
+    getId: (s: SchedulingTable) => s.state.id,
     icon: React.createElement(CalendarMonthIcon, { fontSize: "small" }),
     // url は app 層（registration/bubbleUrls.ts）で登録する
     // 入れ子にインスタンスを持つので codec を明示
     serialize: {
-      toJSON: (s: StaffSchedule) => s.toPlain(),
-      fromJSON: (j) => StaffSchedule.fromPlain(j as StaffSchedulePlain),
+      toJSON: (s: SchedulingTable) => s.toPlain(),
+      fromJSON: (j) => SchedulingTable.fromPlain(j as SchedulingTablePlain),
     },
     // 勤務表ごとのローカル世界線（自分のスコープ）
     membership: {

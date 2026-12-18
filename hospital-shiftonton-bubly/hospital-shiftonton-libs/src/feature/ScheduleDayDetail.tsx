@@ -5,7 +5,7 @@ import styled from "styled-components";
 import {
   WorkShift,
   DutyTypeSet,
-  MonthlyStaffSchedule,
+  SchedulingTable,
   ConstraintSet,
   StaffPeriodShiftWish,
   WorkingDay,
@@ -59,7 +59,7 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
     })),
     [dutyTypeSet],
   );
-  const schedule = useObject<MonthlyStaffSchedule>(SCHEDULE_TYPE, scheduleId);
+  const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, scheduleId);
 
   // 責任者ルール（早責/夜責）は勤務表ごとの制約オブジェクトから読む。名前横のバッジに使う
   const constraints = useObject<ConstraintSet>(

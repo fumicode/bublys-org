@@ -1,6 +1,6 @@
 import {
   CalendarMonthPeriod,
-  StaffSchedule,
+  SchedulingTable,
   PrecedingPeriodTail,
   WorkingDay,
 } from "@bublys-org/hotel-shift-puzzle-model";
@@ -13,7 +13,7 @@ describe("runMarksOf — 連勤・連休の線の置き場所", () => {
 
   /** "WWWO-W" のような文字列で 1日目から並べる（W=出勤 O=休み -=未定） */
   const scheduleOf = (row: string) => {
-    let s = StaffSchedule.create({
+    let s = SchedulingTable.create({
       id: "sched-1",
       storeId: "store-1",
       period: CalendarMonthPeriod.of(2026, 6),
@@ -73,7 +73,7 @@ describe("runMarksOf — 連勤・連休の線の置き場所", () => {
   describe("前月の末尾とつなぐ", () => {
     /** 前月（5月）の末尾を "OWWW" のような文字列で（最後が 5/31） */
     const tailOf = (row: string) => {
-      let may = StaffSchedule.create({ id: "may", storeId: "store-1", period: CalendarMonthPeriod.of(2026, 5) });
+      let may = SchedulingTable.create({ id: "may", storeId: "store-1", period: CalendarMonthPeriod.of(2026, 5) });
       [...row].forEach((c, i) => {
         const d = WorkingDay.of(2026, 5, 31 - row.length + 1 + i);
         if (c === "W") may = may.assignShift("s1", d, "early");

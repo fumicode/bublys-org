@@ -18,7 +18,7 @@ import { useCallback, useMemo } from "react";
 import { useAppStore } from "@bublys-org/state-management";
 import {
   ConstraintSet,
-  MonthlyStaffSchedule,
+  SchedulingTable,
   DutyTypeSet,
   WorkShift,
 } from "@bublys-org/hospital-shiftonton-model";
@@ -88,7 +88,7 @@ export function useConstraintSetEditor(
   );
 
   // 勤務表ごとのときだけ、世界線の起点に置くために勤務表が要る
-  const schedule = useObject<MonthlyStaffSchedule>(
+  const schedule = useObject<SchedulingTable>(
     SCHEDULE_TYPE,
     isGlobal ? undefined : constraintSetId
   );

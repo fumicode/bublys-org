@@ -4,7 +4,7 @@ import { FC, useMemo } from "react";
 import styled from "styled-components";
 import {
   HOTEL_FORMAT,
-  StaffSchedule,
+  SchedulingTable,
   Store,
   StoreFormat,
   type PeriodRuleKind,
@@ -30,7 +30,7 @@ export const StoreCollection: FC<{
   const stores = useObjects<Store>(STORE_TYPE);
   const repo = useObjectRepo<Store>(STORE_TYPE);
   // 店舗を使っている勤務表の数（削除のときに確認を取る）
-  const schedules = useObjects<StaffSchedule>(SCHEDULE_TYPE);
+  const schedules = useObjects<SchedulingTable>(SCHEDULE_TYPE);
   const scheduleCountOf = (storeId: string) =>
     schedules.filter((s) => s.storeId === storeId).length;
   const today = useMemo(() => todayWorkingDay(), []);

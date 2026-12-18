@@ -19,7 +19,7 @@
  * 先に済ませる（precedingMonth.ts の captureInheritance）。
  */
 import {
-  StaffSchedule,
+  SchedulingTable,
   WorkShiftSet,
   createDefaultWorkShiftSet,
   createGovernmentWorkShiftSet,
@@ -78,13 +78,13 @@ export function createSchedule(
      */
     inheritance?: PrecedingPeriodTail;
   }
-): StaffSchedule {
+): SchedulingTable {
   const id = newScheduleId();
   const scopeId = localScopeId(SCHEDULE_TYPE, id);
 
   const { inheritance, formatId, ...where } = params;
   // 引き継ぎは生まれたときから持つ（起点のノードに載る）
-  const schedule = StaffSchedule.create({ id, ...where }).withPrecedingTail(inheritance);
+  const schedule = SchedulingTable.create({ id, ...where }).withPrecedingTail(inheritance);
 
   // グローバルの勤務帯セットをこの勤務表用のコピーにする（id を差し替えた別オブジェクト）。
   // 形態ごとの global ID（"global-hotel" / "global-government"）を先に探す。

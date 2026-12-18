@@ -11,7 +11,7 @@
  */
 import {
   ConstraintSet,
-  StaffSchedule,
+  SchedulingTable,
   StaffPeriodShiftWish,
   WorkingStaffGroup,
   WorkShift,
@@ -125,7 +125,7 @@ const isWishedShift = (
 };
 
 export type AutoShiftParams = {
-  schedule: StaffSchedule;
+  schedule: SchedulingTable;
   /**
    * 対象スタッフ一覧。staffIds は staffList.map(s => s.id) で導出される。
    * Staff[] で渡すのは、休みの形の既定値を引くために実体が要るから。
@@ -154,7 +154,7 @@ export type AutoShiftParams = {
   /** 全体の連勤上限。連休型の人の出勤の塊をこの長さ（目標があれば小さい方）で区切る */
   maxConsecutiveWorkdays?: number;
   /** 1手の配置が成功するたびに呼ばれるコールバック（世界線に中間ステップを記録する用） */
-  onPlace?: (schedule: StaffSchedule) => void;
+  onPlace?: (schedule: SchedulingTable) => void;
 };
 
 /** 自動シフトが目指す休みの置き方（制約セットから取り出したもの） */

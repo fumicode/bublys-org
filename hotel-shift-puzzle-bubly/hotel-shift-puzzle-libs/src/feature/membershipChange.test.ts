@@ -6,7 +6,7 @@
  */
 import {
   WorkingStaffGroup,
-  StaffSchedule,
+  SchedulingTable,
   ConstraintSet,
   ShiftLeaderRule,
   WorkingDay,
@@ -24,7 +24,7 @@ const june1 = WorkingDay.of(2026, 6, 1);
 
 const setUp = () => ({
   group: WorkingStaffGroup.ofRoster('sched-1', ['a', 'b']),
-  schedule: StaffSchedule.create({
+  schedule: SchedulingTable.create({
     id: 'sched-1',
     storeId: 'store-1',
     period: CalendarMonthPeriod.of(2026, 6),
@@ -85,7 +85,7 @@ describe('buildMembershipChange（顔ぶれが変わったとき同じノード�
       [WORKING_STAFF_GROUP_TYPE, SCHEDULE_TYPE, CONSTRAINT_SET_TYPE].sort()
     );
 
-    const schedule = pick<StaffSchedule>(items, SCHEDULE_TYPE);
+    const schedule = pick<SchedulingTable>(items, SCHEDULE_TYPE);
     expect(schedule.assignmentsForStaff('b')).toEqual([]);
     // フッターの集計からも消えていること（残ると表に居ない人が必要人数を満たす）
     expect(schedule.countWorkingByShift(june1).get('late')).toBeUndefined();
