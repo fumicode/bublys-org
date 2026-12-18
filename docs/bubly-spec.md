@@ -115,6 +115,8 @@ children を描かない）。逆順だと、永続化されたバブルがル�
 | 4007 | hospital-shiftonton |
 | 4200 | csv-importer |
 | 4201 | object-transformer |
+| 4210 | koyomi（暦） |
+| 4211 | toki（時） |
 
 バブリ以外のアプリはバブリ帯とぶつからないポートを使う（`apps/calculator` = 4300、`apps/memo` = 4301）。
 
