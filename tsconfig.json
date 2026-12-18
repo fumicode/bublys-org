@@ -215,6 +215,15 @@
     },
     {
       "path": "./hospital-shiftonton-bubly/hospital-shiftonton-app"
+    },
+    {
+      "path": "./toki-bubly/toki-model"
+    },
+    {
+      "path": "./toki-bubly/toki-libs"
+    },
+    {
+      "path": "./toki-bubly/toki-app"
     }
   ]
 }
