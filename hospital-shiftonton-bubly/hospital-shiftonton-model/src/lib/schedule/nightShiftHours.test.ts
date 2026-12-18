@@ -1,4 +1,4 @@
-import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { SchedulingTable } from "./SchedulingTable.js";
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
 import { WorkingDay } from "./WorkingDay.js";
 import { DutyType } from "./DutyType.js";
@@ -38,7 +38,7 @@ describe("computeNightShiftHours", () => {
   const d2 = WorkingDay.of(2026, 6, 2);
   const d3 = WorkingDay.of(2026, 6, 3);
 
-  const emptySchedule = MonthlyStaffSchedule.create({
+  const emptySchedule = SchedulingTable.create({
     id: "s1",
     storeId: "store-1",
     period,

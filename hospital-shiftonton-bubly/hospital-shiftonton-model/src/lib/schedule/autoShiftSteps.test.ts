@@ -1,4 +1,4 @@
-import { MonthlyStaffSchedule } from './MonthlyStaffSchedule.js';
+import { SchedulingTable } from './SchedulingTable.js';
 import { RequiredStaffing } from './RequiredStaffing.js';
 import { WorkingDay } from './WorkingDay.js';
 import { createDefaultWorkShifts } from './WorkShift.js';
@@ -18,7 +18,7 @@ describe('段階的な自動シフト（AutoShiftStep）', () => {
   const day = (d: number) => WorkingDay.of(2026, 6, d);
 
   const emptySchedule = (required?: RequiredStaffing) =>
-    MonthlyStaffSchedule.create({
+    SchedulingTable.create({
       id: 'sched-1',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(2026, 6),
@@ -251,7 +251,7 @@ describe('段階的な自動シフト（AutoShiftStep）', () => {
     ['まんべんなく', fillDemandBalancedStep],
   ])('必要人数を埋める（%s）は連勤上限を守る', (_label, step) => {
     /** そのスタッフの最長の連勤日数 */
-    const longestRun = (schedule: MonthlyStaffSchedule, staffId: string) => {
+    const longestRun = (schedule: SchedulingTable, staffId: string) => {
       let longest = 0;
       let run = 0;
       for (const d of schedule.workingDays()) {

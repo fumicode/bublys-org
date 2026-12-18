@@ -4,7 +4,7 @@ import { FC, useEffect, useMemo } from "react";
 import styled from "styled-components";
 import {
   ConstraintSet,
-  MonthlyStaffSchedule,
+  SchedulingTable,
   WorkShift,
   WorkShiftSet,
   createDefaultWorkShiftSet,
@@ -38,7 +38,7 @@ const newWorkShiftId = (): string =>
  * 「この月だけ応援を1人入れる」「この月はこの人を外す」が勤務表の中で完結する。
  */
 const WorkingStaffPanelBody: FC<Props> = ({ scheduleId }) => {
-  const schedule = useObject<MonthlyStaffSchedule>(SCHEDULE_TYPE, scheduleId);
+  const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, scheduleId);
   const {
     staffList,
     roster,

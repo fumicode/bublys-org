@@ -1,9 +1,9 @@
 import {
   CalendarMonthPeriod,
   FourWeekPeriod,
-  MonthlyStaffSchedule,
+  SchedulingTable,
   Staff,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   WorkingDay,
 } from '@bublys-org/hotel-shift-puzzle-model';
 import {
@@ -20,12 +20,12 @@ import {
 import { DAY_OFF_WISH } from '../ui/shiftWishOptions.js';
 
 const schedule = (year: number, month: number, id = `sch-${year}-${month}`) =>
-  MonthlyStaffSchedule.create({ id, storeId: 'store-1', period: CalendarMonthPeriod.of(year, month) });
+  SchedulingTable.create({ id, storeId: 'store-1', period: CalendarMonthPeriod.of(year, month) });
 
 const month = (year: number, m: number) => CalendarMonthPeriod.of(year, m);
 
 const emptyWish = (staffId: string, year: number, m: number) =>
-  StaffMonthlyShiftWish.create({ staffId, period: month(year, m) });
+  StaffPeriodShiftWish.create({ staffId, period: month(year, m) });
 
 /** 1日ぶんだけ希望を入れた（＝入力あり）希望 */
 const filledWish = (staffId: string, year: number, m: number) =>
@@ -57,7 +57,7 @@ describe('periodsWithSchedule（希望を出す期＝勤務表がある期）', 
   });
 
   test('4週の期の勤務表も、その期が希望を出す期になる', () => {
-    const fourWeek = MonthlyStaffSchedule.create({
+    const fourWeek = SchedulingTable.create({
       id: 'g',
       storeId: 'gov',
       period: new FourWeekPeriod({ start: WorkingDay.of(2026, 6, 7) }),

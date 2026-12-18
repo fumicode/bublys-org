@@ -8,14 +8,14 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import AddIcon from "@mui/icons-material/Add";
 import { ObjectView } from "@bublys-org/bubbles-ui";
 import {
-  MonthlyStaffSchedule,
+  SchedulingTable,
   type SchedulePeriod,
   type Store,
   type WorkingDay,
 } from "../domain/index.js";
 
 type ScheduleListViewProps = {
-  schedules: MonthlyStaffSchedule[];
+  schedules: SchedulingTable[];
   /** その月の確定版を持っている勤務表（🏁 を出す） */
   confirmedScheduleIds?: ReadonlySet<string>;
   /** 取り込んでいない前月の確定版がある勤務表（「新しい確定版あり」を添える） */

@@ -9,7 +9,7 @@
  * 一致せず、元の世界へ戻れなくなる（#137 / #155。操作履歴を撤去した理由）。
  */
 import type {
-  MonthlyStaffSchedule,
+  SchedulingTable,
   ConstraintSet,
   ShiftCell,
   WorkingDay,
@@ -43,7 +43,7 @@ type StoreLike = {
  * そこへ時間移動しても勤務表が戻らない（#110）。
  * 勤務表が手元に無い経路（制約バブル単独で開いた場合など）は APP の現在の参照に任せる。
  */
-function baselineOf(schedule: MonthlyStaffSchedule | undefined): BundleItem[] {
+function baselineOf(schedule: SchedulingTable | undefined): BundleItem[] {
   return schedule ? [{ type: SCHEDULE_TYPE, obj: schedule }] : [];
 }
 
@@ -51,10 +51,10 @@ function baselineOf(schedule: MonthlyStaffSchedule | undefined): BundleItem[] {
 export function recordScheduleMutation(
   store: StoreLike,
   args: {
-    schedule: MonthlyStaffSchedule;
-    transform: (s: MonthlyStaffSchedule) => MonthlyStaffSchedule;
+    schedule: SchedulingTable;
+    transform: (s: SchedulingTable) => SchedulingTable;
   }
-): MonthlyStaffSchedule {
+): SchedulingTable {
   const transformed = args.transform(args.schedule);
   saveLocalBundle(
     store,
@@ -69,12 +69,12 @@ export function recordScheduleMutation(
 export function recordSetCell(
   store: StoreLike,
   args: {
-    schedule: MonthlyStaffSchedule;
+    schedule: SchedulingTable;
     staffId: string;
     day: WorkingDay;
     to: ShiftCell;
   }
-): MonthlyStaffSchedule {
+): SchedulingTable {
   return recordSetCells(store, {
     schedule: args.schedule,
     changes: [{ staffId: args.staffId, day: args.day, to: args.to }],
@@ -88,10 +88,10 @@ export function recordSetCell(
 export function recordSetCells(
   store: StoreLike,
   args: {
-    schedule: MonthlyStaffSchedule;
+    schedule: SchedulingTable;
     changes: { staffId: string; day: WorkingDay; to: ShiftCell }[];
   }
-): MonthlyStaffSchedule {
+): SchedulingTable {
   return recordScheduleMutation(store, {
     schedule: args.schedule,
     transform: (s) =>
@@ -106,7 +106,7 @@ export function recordSetCells(
 export function recordConstraintEdit(
   store: StoreLike,
   args: {
-    schedule: MonthlyStaffSchedule | undefined;
+    schedule: SchedulingTable | undefined;
     nextConstraints: ConstraintSet;
   }
 ): void {
@@ -140,7 +140,7 @@ export function recordMembershipEdit(
   args: {
     scheduleId: string;
     /** 変更前の勤務表。起点に置くために渡す（この世界の持ち主なので必ず起点に要る） */
-    schedule: MonthlyStaffSchedule | undefined;
+    schedule: SchedulingTable | undefined;
     /** 同じノードに載せる変更後の一式。勤務スタッフ群は必ず入る */
     changed: BundleItem[];
   }

@@ -48,7 +48,7 @@ export function isMany(type: string): boolean {
  * 当たらなければ何も言わない。近い名前に寄せない。
  *
  * `aliases` は「世界線への**登録名** → クラス名」。`scheduleId` が指すのは登録名
- * `Schedule` で、クラスは `MonthlyStaffSchedule`。この対応は記述子だけが知っているので、
+ * `Schedule` で、クラスは `SchedulingTable`。この対応は記述子だけが知っているので、
  * 推測せずに呼び出し側から受け取る。
  *
  * 前半は camelCase の先頭から順に削って試す（`leaderStaffIds` → `LeaderStaff` → `Staff`）。

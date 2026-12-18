@@ -23,7 +23,7 @@ import type {
   AmbiguousLeaderSlot,
 } from "./autoShiftStep.js";
 import { canPlace } from "./autoShiftStep.js";
-import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { SchedulingTable } from "./SchedulingTable.js";
 import { compareRestPressure, restPressureOf } from "./restPressure.js";
 
 export type ResolveAmbiguousLeaderSlotsOptions = {
@@ -42,7 +42,7 @@ export function makeResolveAmbiguousLeaderSlotsStep(
     description:
       "責任者制約を満たすステップで一意に決め切れなかった枠を、phase違いで確定します（複数案の生成に使う）。",
 
-    run(schedule: MonthlyStaffSchedule, ctx: AutoShiftContext): AutoShiftStepResult {
+    run(schedule: SchedulingTable, ctx: AutoShiftContext): AutoShiftStepResult {
       let result = schedule;
       let assigned = 0;
 

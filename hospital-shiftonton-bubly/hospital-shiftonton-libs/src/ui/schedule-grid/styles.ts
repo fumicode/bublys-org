@@ -18,7 +18,7 @@ const Z_POPUP = 8; // 固定の列より手前に出すふきだし（制約の�
 /**
  * 勤務表グリッドのスタイル。
  * CSS は class 名ベースのため、StyledWrap の子孫であればどの子コンポーネントが
- * 描いた要素にも適用される（ScheduleDataCell / StaffScheduleRow / SummaryRow など）。
+ * 描いた要素にも適用される（ScheduleDataCell / SchedulingTableRow / SummaryRow など）。
  */
 export const StyledWrap = styled.div`
   .e-grid {

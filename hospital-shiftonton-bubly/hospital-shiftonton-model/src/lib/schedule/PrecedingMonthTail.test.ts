@@ -1,4 +1,4 @@
-import { MonthlyStaffSchedule } from './MonthlyStaffSchedule.js';
+import { SchedulingTable } from './SchedulingTable.js';
 import { WorkingDay } from './WorkingDay.js';
 import {
   PrecedingMonthTail,
@@ -13,7 +13,7 @@ describe('PrecedingMonthTail（前月の末尾）の使い方', () => {
   const SHIFT_NAMES: Record<string, string> = { e1: '早番', l1: '遅番' };
 
   const maySchedule = () =>
-    MonthlyStaffSchedule.create({ id: 'may', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 5) })
+    SchedulingTable.create({ id: 'may', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 5) })
       .assignShift('A', may(29), 'e1')
       .assignShift('A', may(30), 'e1')
       .assignShift('A', may(31), 'l1')
@@ -69,7 +69,7 @@ describe('PrecedingMonthTail（前月の末尾）の使い方', () => {
     expect(capture().directlyPrecedes(CalendarMonthPeriod.of(2026, 6))).toBe(true);
     expect(capture().directlyPrecedes(CalendarMonthPeriod.of(2026, 7))).toBe(false);
 
-    const dec = MonthlyStaffSchedule.create({ id: 'dec', storeId: 's', period: CalendarMonthPeriod.of(2025, 12) });
+    const dec = SchedulingTable.create({ id: 'dec', storeId: 's', period: CalendarMonthPeriod.of(2025, 12) });
     const decTail = PrecedingMonthTail.capture({
       source: { scheduleId: 'r', worldLineNodeId: '' },
       stars: [],
@@ -143,11 +143,11 @@ describe('PrecedingMonthTail（前月の末尾）の使い方', () => {
 
   describe('勤務表へのつなぎ', () => {
     const june = () =>
-      MonthlyStaffSchedule.create({ id: 'june', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 6) });
+      SchedulingTable.create({ id: 'june', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 6) });
 
     test('つないだ末尾は勤務表と一緒に保存され、外せる', () => {
       const linked = june().withPrecedingTail(capture());
-      const back = MonthlyStaffSchedule.fromPlain(JSON.parse(JSON.stringify(linked.toPlain())));
+      const back = SchedulingTable.fromPlain(JSON.parse(JSON.stringify(linked.toPlain())));
 
       expect(back.precedingTail?.source).toEqual({ scheduleId: 'may', worldLineNodeId: 'node-1' });
       expect(back.withPrecedingTail(undefined).precedingTail).toBeUndefined();
@@ -159,13 +159,13 @@ describe('PrecedingMonthTail（前月の末尾）の使い方', () => {
     });
 
     test('直前の月末で終わっていない末尾はつなげない', () => {
-      const july = MonthlyStaffSchedule.create({ id: 'jul', storeId: 's', period: CalendarMonthPeriod.of(2026, 7) });
+      const july = SchedulingTable.create({ id: 'jul', storeId: 's', period: CalendarMonthPeriod.of(2026, 7) });
       expect(() => july.withPrecedingTail(capture())).toThrow();
     });
 
     test('前の期（1月なら前年12月）', () => {
       expect(june().period.previous().equals(CalendarMonthPeriod.of(2026, 5))).toBe(true);
-      const jan = MonthlyStaffSchedule.create({ id: 'j', storeId: 's', period: CalendarMonthPeriod.of(2026, 1) });
+      const jan = SchedulingTable.create({ id: 'j', storeId: 's', period: CalendarMonthPeriod.of(2026, 1) });
       expect(jan.period.previous().equals(CalendarMonthPeriod.of(2025, 12))).toBe(true);
     });
   });

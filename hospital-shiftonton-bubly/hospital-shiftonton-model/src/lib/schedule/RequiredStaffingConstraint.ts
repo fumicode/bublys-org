@@ -9,7 +9,7 @@
  * ConstraintViolation.key は type:staffId:day までしか含まないため、勤務帯ごとに
  * 別violationを積むと同じキーで衝突し computeConstraintDelta が片方を握りつぶしてしまう。
  */
-import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { SchedulingTable } from "./SchedulingTable.js";
 import { ConstraintViolation } from "./ConstraintViolation.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 
@@ -28,7 +28,7 @@ export class RequiredStaffingConstraint implements ScheduleConstraint {
     return "各稼働日、勤務帯ごとに必要人数を満たす";
   }
 
-  check(schedule: MonthlyStaffSchedule): ConstraintViolation[] {
+  check(schedule: SchedulingTable): ConstraintViolation[] {
     const violations: ConstraintViolation[] = [];
     for (const day of schedule.workingDays()) {
       const requiredOn = schedule.requiredStaffing.requiredOn(day);

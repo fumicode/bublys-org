@@ -57,7 +57,7 @@ describe("モデル図の生成物", () => {
   it("記述子の登録が、そのまま集約の根になっている", () => {
     const info = extractRegistry(REGISTRY, "HOTEL_OBJECTS");
     // 登録名とクラス名がずれている型があること自体が、別名の仕組みが要る理由
-    expect(info.aliases["Schedule"]).toBe("MonthlyStaffSchedule");
+    expect(info.aliases["Schedule"]).toBe("SchedulingTable");
     expect(info.aggregateClasses).toContain("Staff");
   });
 });

@@ -18,7 +18,7 @@
  *
  * 純粋。
  */
-import type { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import type { SchedulingTable } from "./SchedulingTable.js";
 import type { WorkingDay } from "./WorkingDay.js";
 import type { AutoShiftContext } from "./autoShiftStep.js";
 
@@ -32,7 +32,7 @@ export type RestPressure = {
 
 /** その人をその日出勤にしたときの、休みの崩れ方 */
 export function restPressureOf(
-  schedule: MonthlyStaffSchedule,
+  schedule: SchedulingTable,
   ctx: Pick<
     AutoShiftContext,
     "maxConsecutiveWorkdays" | "minDayOff" | "preferenceOf" | "nightWorkMinutesById"

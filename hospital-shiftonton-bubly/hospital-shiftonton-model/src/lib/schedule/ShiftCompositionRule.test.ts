@@ -1,20 +1,20 @@
 import { describe, it, expect } from "vitest";
 import { ShiftCompositionRule } from "./ShiftCompositionRule.js";
-import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { SchedulingTable } from "./SchedulingTable.js";
 import { WorkingDay } from "./WorkingDay.js";
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
 
 const day1 = WorkingDay.of(2026, 12, 1);
 
-function emptySchedule(): MonthlyStaffSchedule {
-  return MonthlyStaffSchedule.create({
+function emptySchedule(): SchedulingTable {
+  return SchedulingTable.create({
     id: "test",
     storeId: "s",
     period: CalendarMonthPeriod.of(2026, 12),
   });
 }
 
-function scheduleWith(assignments: Record<string, string>): MonthlyStaffSchedule {
+function scheduleWith(assignments: Record<string, string>): SchedulingTable {
   let schedule = emptySchedule();
   for (const [staffId, shiftId] of Object.entries(assignments)) {
     schedule = schedule.assignShift(staffId, day1, shiftId);

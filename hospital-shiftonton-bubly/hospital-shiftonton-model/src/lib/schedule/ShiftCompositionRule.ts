@@ -19,7 +19,7 @@
  *     ])
  */
 import type { WorkingDay } from "./WorkingDay.js";
-import type { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import type { SchedulingTable } from "./SchedulingTable.js";
 
 /** 役割1つの要件（例: { role: "三交代", minCount: 1 }） */
 export type RoleRequirement = {
@@ -122,7 +122,7 @@ export class ShiftCompositionRule {
    * その稼働日の役割別カウントと実人数を返す。
    */
   countOnDay(
-    schedule: MonthlyStaffSchedule,
+    schedule: SchedulingTable,
     day: WorkingDay,
   ): { roleCounts: Map<string, number>; headcount: number } {
     const roleCounts = new Map<string, number>();
@@ -151,7 +151,7 @@ export class ShiftCompositionRule {
 
   /** 各役割＋実人数の充足結果を返す */
   checkOnDay(
-    schedule: MonthlyStaffSchedule,
+    schedule: SchedulingTable,
     day: WorkingDay,
   ): CompositionCheckResult {
     const { roleCounts, headcount } = this.countOnDay(schedule, day);
@@ -178,7 +178,7 @@ export class ShiftCompositionRule {
 
   /** その稼働日に全条件が充足しているか */
   isSatisfiedOn(
-    schedule: MonthlyStaffSchedule,
+    schedule: SchedulingTable,
     day: WorkingDay,
   ): boolean {
     return this.checkOnDay(schedule, day).satisfied;
@@ -186,7 +186,7 @@ export class ShiftCompositionRule {
 
   /** 不充足の役割だけを返す（全充足なら空配列） */
   unsatisfiedRolesOn(
-    schedule: MonthlyStaffSchedule,
+    schedule: SchedulingTable,
     day: WorkingDay,
   ): RoleRequirementResult[] {
     return this.checkOnDay(schedule, day).roles.filter((r) => !r.satisfied);

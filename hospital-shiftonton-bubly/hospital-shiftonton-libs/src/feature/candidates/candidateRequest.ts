@@ -9,10 +9,10 @@
  * 結果は同じになる。
  */
 import {
-  MonthlyStaffSchedule,
+  SchedulingTable,
   ScheduleCandidates,
   ConstraintSet,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   WorkShift,
   WorkingDay,
   WorkingStaffGroup,
@@ -22,11 +22,11 @@ import {
   findRepairsForDeadCell,
   recomputeCandidates,
   type CandidateComputationInput,
-  type MonthlyStaffSchedulePlain,
+  type SchedulingTablePlain,
   type DeadCellDiagnosisPlain,
   type ScheduleCandidatesPlain,
   type ConstraintSetPlain,
-  type StaffMonthlyShiftWishPlain,
+  type StaffPeriodShiftWishPlain,
   type WorkShiftState,
   type WorkingStaffGroupPlain,
   type DutyTypePlain,
@@ -40,7 +40,7 @@ export type CandidateCellRefPlain = {
 };
 
 export type CandidateRequest = {
-  schedule: MonthlyStaffSchedulePlain;
+  schedule: SchedulingTablePlain;
   /** 候補を計算する対象スタッフ（勤務表の行） */
   staffIds: string[];
   workShifts: WorkShiftState[];
@@ -48,7 +48,7 @@ export type CandidateRequest = {
   constraints: ConstraintSetPlain | null;
   /** 希望との食い違いも制約として見るか */
   checkShiftWish: boolean;
-  wishes: StaffMonthlyShiftWishPlain[];
+  wishes: StaffPeriodShiftWishPlain[];
   /**
    * 勤務スタッフ群。可能勤務帯の制約（入れない勤務帯は、入れたら違反になる値）を組むのに使う。
    * 群がまだ無い勤務表なら null（可能勤務帯の制約は足さない）。
@@ -70,15 +70,15 @@ export type CandidateRequest = {
 
 /** plain の素材から、計算に使うドメインオブジェクト一式を組み立て直す。 */
 function rebuildInput(request: CandidateRequest): CandidateComputationInput {
-  const schedule = MonthlyStaffSchedule.fromPlain(request.schedule);
+  const schedule = SchedulingTable.fromPlain(request.schedule);
   const workShifts = request.workShifts.map((state) => new WorkShift(state));
   const shiftIdsOf = (shiftName: string) =>
     workShifts.filter((w) => w.name === shiftName).map((w) => w.id);
   const shiftNameById = new Map(workShifts.map((w) => [w.id, w.name]));
 
-  const wishByStaff = new Map<string, StaffMonthlyShiftWish>();
+  const wishByStaff = new Map<string, StaffPeriodShiftWish>();
   for (const plain of request.wishes) {
-    const wish = StaffMonthlyShiftWish.fromPlain(plain);
+    const wish = StaffPeriodShiftWish.fromPlain(plain);
     wishByStaff.set(wish.staffId, wish);
   }
 

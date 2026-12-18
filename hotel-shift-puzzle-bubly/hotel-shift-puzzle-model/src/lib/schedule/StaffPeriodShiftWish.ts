@@ -1,5 +1,5 @@
 /**
- * StaffMonthlyShiftWish — スタッフの期ごとのシフト希望
+ * StaffPeriodShiftWish — スタッフの期ごとのシフト希望
  *
  * あるスタッフの、ある期（暦月の期・4週の期）の勤務希望を表す。「休みたい」「早番がいい」「(この帯は)避けたい」
  * 「どうでもいい(空欄)」などを、特別な種類を作らず **統一した形** で記述する:
@@ -33,7 +33,7 @@ import {
 /** 希望の極性: したい / 避けたい（neutral はキーを持たないことで表す） */
 export type ShiftWishPreference = "want" | "avoid";
 
-export type StaffMonthlyShiftWishState = {
+export type StaffPeriodShiftWishState = {
   staffId: string;
   /** 希望を出す期（勤務表の期と同じ） */
   period: SchedulePeriod;
@@ -41,15 +41,15 @@ export type StaffMonthlyShiftWishState = {
   byDay: Record<string, Record<string, ShiftWishPreference>>;
   /**
    * この希望が確定した時刻（ISO文字列）。未確定は null。
-   * 上位層（hospital-shiftonton）ではシフト作成者が「回収済み」にした時刻として使う。
+   * 上位層（hotel-shift-puzzle）ではシフト作成者が「回収済み」にした時刻として使う。
    * 確定した希望は書きかけではないので、取り消す（withdraw）まで書き換えられない。
    */
   submittedAt: string | null;
 };
 
 /** シリアライズ用。期は暦月の期なら year/month、それ以外なら period で書く */
-export type StaffMonthlyShiftWishPlain = PeriodFields &
-  Omit<StaffMonthlyShiftWishState, "period">;
+export type StaffPeriodShiftWishPlain = PeriodFields &
+  Omit<StaffPeriodShiftWishState, "period">;
 
 const cloneByDay = (
   byDay: Record<string, Record<string, ShiftWishPreference>>
@@ -59,8 +59,8 @@ const cloneByDay = (
   return out;
 };
 
-export class StaffMonthlyShiftWish {
-  constructor(readonly state: StaffMonthlyShiftWishState) {}
+export class StaffPeriodShiftWish {
+  constructor(readonly state: StaffPeriodShiftWishState) {}
 
   /**
    * スタッフ×期で一意な ID（"staff-A:2026-06" / "staff-A:four-week:2026-06-07"）。
@@ -71,8 +71,8 @@ export class StaffMonthlyShiftWish {
   }
 
   /** 空の希望（全日どうでもいい）を作る */
-  static create(params: { staffId: string; period: SchedulePeriod }): StaffMonthlyShiftWish {
-    return new StaffMonthlyShiftWish({
+  static create(params: { staffId: string; period: SchedulePeriod }): StaffPeriodShiftWish {
+    return new StaffPeriodShiftWish({
       staffId: params.staffId,
       period: params.period,
       byDay: {},
@@ -81,7 +81,7 @@ export class StaffMonthlyShiftWish {
   }
 
   get id(): string {
-    return StaffMonthlyShiftWish.idOf(this.state.staffId, this.state.period);
+    return StaffPeriodShiftWish.idOf(this.state.staffId, this.state.period);
   }
 
   get staffId(): string {
@@ -137,15 +137,15 @@ export class StaffMonthlyShiftWish {
    * 確定した新インスタンスを返す。時刻は上位層から渡す（ドメインは now を知らない）。
    * 既に確定済みなら何も変わらない。
    */
-  submit(at: string): StaffMonthlyShiftWish {
+  submit(at: string): StaffPeriodShiftWish {
     if (this.isSubmitted) return this;
-    return new StaffMonthlyShiftWish({ ...this.state, submittedAt: at });
+    return new StaffPeriodShiftWish({ ...this.state, submittedAt: at });
   }
 
   /** 確定を取り消して、書き換えられる状態に戻した新インスタンスを返す */
-  withdraw(): StaffMonthlyShiftWish {
+  withdraw(): StaffPeriodShiftWish {
     if (!this.isSubmitted) return this;
-    return new StaffMonthlyShiftWish({ ...this.state, submittedAt: null });
+    return new StaffPeriodShiftWish({ ...this.state, submittedAt: null });
   }
 
   /**
@@ -156,7 +156,7 @@ export class StaffMonthlyShiftWish {
     day: WorkingDay,
     optionKey: string,
     pref: ShiftWishPreference | null
-  ): StaffMonthlyShiftWish {
+  ): StaffPeriodShiftWish {
     if (this.isSubmitted) {
       throw new Error(
         "確定済みのシフト希望は編集できません（withdraw() で確定を取り消してから編集する）"
@@ -168,10 +168,10 @@ export class StaffMonthlyShiftWish {
     else delete dayMap[optionKey];
     if (Object.keys(dayMap).length > 0) byDay[day.key] = dayMap;
     else delete byDay[day.key];
-    return new StaffMonthlyShiftWish({ ...this.state, byDay });
+    return new StaffPeriodShiftWish({ ...this.state, byDay });
   }
 
-  toPlain(): StaffMonthlyShiftWishPlain {
+  toPlain(): StaffPeriodShiftWishPlain {
     return {
       staffId: this.state.staffId,
       // 暦月の期は期を入れる前と同じ year/month で書く（ID・保存形・内容ハッシュを変えない）
@@ -181,8 +181,8 @@ export class StaffMonthlyShiftWish {
     };
   }
 
-  static fromPlain(plain: StaffMonthlyShiftWishPlain): StaffMonthlyShiftWish {
-    return new StaffMonthlyShiftWish({
+  static fromPlain(plain: StaffPeriodShiftWishPlain): StaffPeriodShiftWish {
+    return new StaffPeriodShiftWish({
       staffId: plain.staffId,
       period: periodFromFields(plain),
       byDay: cloneByDay(plain.byDay ?? {}),

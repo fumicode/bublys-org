@@ -4,7 +4,7 @@
  * 勤務表のスタッフ×日の割当を DutyType に解決し、カテゴリごとに寄与量を合算する。
  * 純粋関数。React も Redux も import しない。
  */
-import type { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import type { SchedulingTable } from "./SchedulingTable.js";
 import type { DutyType } from "./DutyType.js";
 
 /** スタッフ1人のカテゴリ別集計 */
@@ -85,7 +85,7 @@ function resolveDutyType(
  * スタッフ1人の全稼働日を走査し、カテゴリ別の寄与量を合算する。
  */
 function tallyForStaff(
-  schedule: MonthlyStaffSchedule,
+  schedule: SchedulingTable,
   staffId: string,
   lookup: DutyTypeLookup,
   totalCategories: ReadonlySet<string>,
@@ -109,7 +109,7 @@ function tallyForStaff(
  * 勤務表の全スタッフの休み集計を計算する。
  */
 export function computeDutyTally(
-  schedule: MonthlyStaffSchedule,
+  schedule: SchedulingTable,
   staffIds: readonly string[],
   dutyTypes: readonly DutyType[],
   categories?: readonly TallyCategory[],

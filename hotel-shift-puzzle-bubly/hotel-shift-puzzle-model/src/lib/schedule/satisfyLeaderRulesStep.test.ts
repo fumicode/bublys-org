@@ -1,4 +1,4 @@
-import { MonthlyStaffSchedule } from './MonthlyStaffSchedule.js';
+import { SchedulingTable } from './SchedulingTable.js';
 import { WorkingDay } from './WorkingDay.js';
 import { createDefaultWorkShifts } from './WorkShift.js';
 import { makeSatisfyLeaderRulesStep } from './satisfyLeaderRulesStep.js';
@@ -15,7 +15,7 @@ describe('makeSatisfyLeaderRulesStep（責任者制約を満たす）', () => {
   const june1 = WorkingDay.of(2026, 6, 1);
 
   const emptySchedule = () =>
-    MonthlyStaffSchedule.create({
+    SchedulingTable.create({
       id: 'sched-1',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(2026, 6),
@@ -23,12 +23,17 @@ describe('makeSatisfyLeaderRulesStep（責任者制約を満たす）', () => {
 
   const ctxOf = (
     staffIds: string[],
-    prefs: Record<string, DecodedWish> = {}
+    prefs: Record<string, DecodedWish> = {},
+    extra?: Partial<AutoShiftContext>
   ): AutoShiftContext => ({
+    schedule: extra?.schedule ?? emptySchedule(),
+    constraints: [],
+    workShifts,
     staffIds,
     shiftIdByName,
     shiftNameById,
     preferenceOf: (staffId, d) => prefs[`${staffId}|${d.key}`] ?? { kind: 'neutral' },
+    ...extra,
   });
 
   // 「他に選択肢が無い」ベースラインの検証用に、候補は常に1人だけの単純なルールを使う。

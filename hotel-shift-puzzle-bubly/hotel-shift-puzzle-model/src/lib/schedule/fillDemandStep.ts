@@ -29,7 +29,7 @@ import type {
 } from "./autoShiftStep.js";
 import { canPlace, countWorkingByName } from "./autoShiftStep.js";
 import { placeMinDayOffs } from "./minDayOffStep.js";
-import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { SchedulingTable } from "./SchedulingTable.js";
 
 export const fillDemandStep: AutoShiftStep = {
   key: "fill-demand-ordered",
@@ -41,7 +41,7 @@ export const fillDemandStep: AutoShiftStep = {
   description:
     "先に各スタッフの休み（月◯日）を確保し、必要人数に足りない勤務帯へ勤務帯の並び順（早番→中番→遅番）に前から詰めます。需要を満たしたあとに残る空きセルも、入れる勤務帯へ入れて埋め切ります（未定を残さない）。人数が足りないと後ろの帯（遅番）が枯れやすい。休み希望の人は入れず、人間入力済みのセルも触りません。",
 
-  run(schedule: MonthlyStaffSchedule, ctx: AutoShiftContext): AutoShiftStepResult {
+  run(schedule: SchedulingTable, ctx: AutoShiftContext): AutoShiftStepResult {
     let result = schedule;
     let assigned = 0;
 

@@ -1,4 +1,4 @@
-import { MonthlyStaffSchedule } from './MonthlyStaffSchedule.js';
+import { SchedulingTable } from './SchedulingTable.js';
 import { RequiredStaffing } from './RequiredStaffing.js';
 import { WorkingDay } from './WorkingDay.js';
 import { createDefaultWorkShifts } from './WorkShift.js';
@@ -30,7 +30,7 @@ describe('自動シフトは勤務表の制約を守る', () => {
   const day = (d: number) => WorkingDay.of(2026, 6, d);
 
   const emptySchedule = (required?: RequiredStaffing) =>
-    MonthlyStaffSchedule.create({
+    SchedulingTable.create({
       id: 'sched-1',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(2026, 6),

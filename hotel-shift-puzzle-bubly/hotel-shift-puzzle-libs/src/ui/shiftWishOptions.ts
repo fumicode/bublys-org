@@ -1,42 +1,35 @@
 /**
- * シフト希望のオプションキー定義（編集UI・グリッド表示で共有）。
+ * シフト希望の入力操作・表示（UI 層）
  *
- * StaffMonthlyShiftWish は「日→オプションキー→希望」の統一形でモデル化されていて、
- * オプションキーの意味（休み／各勤務帯）はこの上位層が決める。ここでキーと表示ラベルを
- * 一元管理する。
- *   - 休み（種別なし）: "day-off"
- *   - 休み（種別あり）: "day-off:<reason>"  （例: "day-off:年"）
- *   - 勤務帯(名前)   : "work:<勤務帯名>"
+ * オプションキーのエンコード／デコード規約（"day-off", "work:早番" 等）はモデル層の
+ * wishKey.ts が持ち、ここから re-export する。入力の一巡・排他・表示マークなど
+ * UI 固有の操作はここに残す。
  */
 
 import type {
   ShiftWishPreference,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   WorkingDay,
 } from "../domain/index.js";
+import {
+  DAY_OFF_WISH,
+  isDayOffWish,
+  isWorkWish,
+  workWishKey,
+} from "@bublys-org/hotel-shift-puzzle-model";
 
-export const DAY_OFF_WISH = "day-off";
-
-/** 希望との食い違いの違反種別（ShiftWishConstraint の type）。グリッドが希望の円で描き分けるのに使う */
-export const SHIFT_WISH_MISMATCH = "shift-wish-mismatch";
-
-export const workWishKey = (shiftName: string): string => `work:${shiftName}`;
-export const isWorkWish = (key: string): boolean => key.startsWith("work:");
-export const workWishName = (key: string): string => key.slice("work:".length);
-
-export const dayOffWishKey = (reason: string): string => `day-off:${reason}`;
-export const isDayOffWish = (key: string): boolean =>
-  key === DAY_OFF_WISH || key.startsWith("day-off:");
-export const dayOffWishReason = (key: string): string | undefined =>
-  key.startsWith("day-off:") ? key.slice("day-off:".length) : undefined;
-
-/** オプションキー → 表示ラベル */
-export const wishOptionLabel = (key: string): string => {
-  if (key === DAY_OFF_WISH) return "休み";
-  const reason = dayOffWishReason(key);
-  if (reason) return reason;
-  return workWishName(key);
-};
+// モデル層の規約を re-export（既存の参照を壊さない）
+export {
+  DAY_OFF_WISH,
+  SHIFT_WISH_MISMATCH,
+  workWishKey,
+  isWorkWish,
+  workWishName,
+  dayOffWishKey,
+  isDayOffWish,
+  dayOffWishReason,
+  wishOptionLabel,
+} from "@bublys-org/hotel-shift-puzzle-model";
 
 /**
  * 編集UI・凡例の列順。休み + 勤務帯名（重複名は1つにまとめる＝名前が同じなら同一勤務帯）。
@@ -70,7 +63,7 @@ export function buildWishOptions(
  * （＝入力を止めるのではなく、常に矛盾のない状態に落ちる）。
  * さらに「入れる勤務帯が1つも残らない日」は休みたい日と同じことなので、全帯に×が
  * 付いた時点で自動的に休みへ畳む。
- * モデル（StaffMonthlyShiftWish）は want/avoid の汎用形のままで、この「休=want /
+ * モデル（StaffPeriodShiftWish）は want/avoid の汎用形のままで、この「休=want /
  * 勤務帯=×か○」という約束と排他はここだけが知っている。
  */
 
@@ -107,7 +100,7 @@ export const wishMeaningOf = (
 
 /** その日は休み希望か（種別なし "day-off" でも種別あり "day-off:年" でも） */
 export const isDayOffChosen = (
-  wish: StaffMonthlyShiftWish,
+  wish: StaffPeriodShiftWish,
   day: WorkingDay
 ): boolean => {
   if (wish.preferenceFor(day, DAY_OFF_WISH) === "want") return true;
@@ -120,7 +113,7 @@ export const isDayOffChosen = (
  * 無効セルもクリックは受け付ける（押せば休みが外れて×が入る＝後勝ち）。
  */
 export const isBlockedByDayOff = (
-  wish: StaffMonthlyShiftWish,
+  wish: StaffPeriodShiftWish,
   day: WorkingDay,
   key: string
 ): boolean => isWorkWish(key) && isDayOffChosen(wish, day);
@@ -130,10 +123,10 @@ export const isBlockedByDayOff = (
  * ×をすべて消して休みに畳んだ新しい希望を返す（そうでなければそのまま）。
  */
 const foldAllAvoidedIntoDayOff = (
-  wish: StaffMonthlyShiftWish,
+  wish: StaffPeriodShiftWish,
   day: WorkingDay,
   optionKeys: string[]
-): StaffMonthlyShiftWish => {
+): StaffPeriodShiftWish => {
   const workKeys = optionKeys.filter((k) => k !== DAY_OFF_WISH);
   if (workKeys.length === 0) return wish;
   if (!workKeys.every((k) => wish.preferenceFor(day, k) === "avoid")) return wish;
@@ -157,11 +150,11 @@ const foldAllAvoidedIntoDayOff = (
  * 判定するのに要る。
  */
 export function toggleWishInput(
-  wish: StaffMonthlyShiftWish,
+  wish: StaffPeriodShiftWish,
   day: WorkingDay,
   key: string,
   optionKeys: string[]
-): StaffMonthlyShiftWish {
+): StaffPeriodShiftWish {
   const next = nextWishPreference(key, wish.preferenceFor(day, key));
 
   // 空欄に戻すだけなら排他は動かさない

@@ -14,7 +14,7 @@
  *     使う（確定後は ConfirmedSchedule.reweight() でシフト管理者が調整できる）。
  */
 import {
-  MonthlyStaffSchedule,
+  SchedulingTable,
   DEFAULT_COMPROMISE_WEIGHT,
   DEFAULT_BUSY_DAY_WEIGHT,
   type ScheduleConstraint,
@@ -24,7 +24,7 @@ import {
 } from "@bublys-org/hospital-shiftonton-model";
 
 export type BuildReviewArgs = {
-  schedule: MonthlyStaffSchedule;
+  schedule: SchedulingTable;
   /** スコアに含める全スタッフID（譲歩・繁忙日出勤が0件でもスコア0として載せる） */
   staffIds: string[];
   /** 勤務表に適用する制約一式（連勤・休日・希望など。グリッドと同じ組み立てを渡す） */
@@ -42,7 +42,7 @@ export type ReviewDraft = {
  * 責任者不足・休み上限超過など日単位（staffId なし）の違反は、誰のせいでもないので除外する。
  */
 function computeCompromises(
-  schedule: MonthlyStaffSchedule,
+  schedule: SchedulingTable,
   constraints: ScheduleConstraint[]
 ): CompromiseEntry[] {
   const labelByType = new Map(constraints.map((c) => [c.type, c.label]));
@@ -58,7 +58,7 @@ function computeCompromises(
 }
 
 /** #88: 必要人数合計が平均を上回る稼働日を繁忙日とし、その出勤者を集める */
-function computeBusyDayContributions(schedule: MonthlyStaffSchedule): BusyDayEntry[] {
+function computeBusyDayContributions(schedule: SchedulingTable): BusyDayEntry[] {
   const requiredByDay = schedule.workingDays().map((day) => ({
     day,
     required: Object.values(schedule.requiredStaffing.requiredOn(day)).reduce(

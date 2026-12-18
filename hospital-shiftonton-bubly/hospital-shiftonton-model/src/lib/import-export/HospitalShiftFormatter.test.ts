@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { formatHospitalShift, type HospitalFormatInput } from "./HospitalShiftFormatter.js";
 import { HOSPITAL_SYMBOL_MAPPING } from "./SymbolMapping.js";
 import { createHospitalDutyTypeSet } from "../schedule/DutyTypeSet.js";
-import { MonthlyStaffSchedule } from "../schedule/MonthlyStaffSchedule.js";
+import { SchedulingTable } from "../schedule/SchedulingTable.js";
 import { CalendarMonthPeriod } from "../schedule/SchedulePeriod.js";
 import { WorkingDay } from "../schedule/WorkingDay.js";
 import type { StaffRow } from "./GovernmentShiftFormatter.js";
@@ -11,7 +11,7 @@ function buildInput(): HospitalFormatInput {
   const period = new CalendarMonthPeriod({ year: 2026, month: 12 });
   const days = period.days();
 
-  let schedule = MonthlyStaffSchedule.create({
+  let schedule = SchedulingTable.create({
     id: "s1",
     storeId: "store-1",
     period,

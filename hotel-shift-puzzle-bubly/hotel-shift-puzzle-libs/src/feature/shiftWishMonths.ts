@@ -8,8 +8,8 @@
  * 表示語彙（状態・ラベル）は ui/shiftWishStatus が持つ。ここはその語彙で行を組むだけ。
  */
 import {
-  StaffMonthlyShiftWish,
-  type MonthlyStaffSchedule,
+  StaffPeriodShiftWish,
+  type SchedulingTable,
   type SchedulePeriod,
   type Staff,
 } from "@bublys-org/hotel-shift-puzzle-model";
@@ -25,7 +25,7 @@ import {
  * 暦月の期の勤務表も4週の期の勤務表も、その期が希望を出す期になる。
  */
 export const periodsWithSchedule = (
-  schedules: readonly MonthlyStaffSchedule[]
+  schedules: readonly SchedulingTable[]
 ): SchedulePeriod[] => {
   const byKey = new Map<string, SchedulePeriod>();
   for (const s of schedules) {
@@ -38,19 +38,19 @@ export const periodsWithSchedule = (
 
 /**
  * その期の希望を staffId で引ける Map にする（他の期は混ざらない）。
- * 勤務表が希望を引くのはここ1箇所。希望が受け持つ期（{@link StaffMonthlyShiftWish.period}）と
+ * 勤務表が希望を引くのはここ1箇所。希望が受け持つ期（{@link StaffPeriodShiftWish.period}）と
  * 勤務表の期が同じものだけを引く。
  */
 export const wishesOfPeriod = (
-  wishes: readonly StaffMonthlyShiftWish[],
+  wishes: readonly StaffPeriodShiftWish[],
   period: SchedulePeriod
-): Map<string, StaffMonthlyShiftWish> =>
+): Map<string, StaffPeriodShiftWish> =>
   new Map(wishes.filter((w) => w.period.equals(period)).map((w) => [w.staffId, w]));
 
 /** 期の一覧の行：勤務表がある期ごとに、全スタッフぶんの回収の進み具合を数える */
 export const periodProgressList = (
-  schedules: readonly MonthlyStaffSchedule[],
-  wishes: readonly StaffMonthlyShiftWish[],
+  schedules: readonly SchedulingTable[],
+  wishes: readonly StaffPeriodShiftWish[],
   staffCount: number
 ): ShiftWishPeriodProgress[] =>
   periodsWithSchedule(schedules).map((period) => {
@@ -66,13 +66,13 @@ export const periodProgressList = (
 
 /** スタッフ詳細の行：その人が、勤務表がある期それぞれでどこまで進んでいるか */
 export const periodSummariesOf = (
-  schedules: readonly MonthlyStaffSchedule[],
-  wishes: readonly StaffMonthlyShiftWish[],
+  schedules: readonly SchedulingTable[],
+  wishes: readonly StaffPeriodShiftWish[],
   staffId: string
 ): ShiftWishPeriodSummary[] => {
   const byId = new Map(wishes.map((w) => [w.id, w]));
   return periodsWithSchedule(schedules).map((period) => {
-    const wish = byId.get(StaffMonthlyShiftWish.idOf(staffId, period));
+    const wish = byId.get(StaffPeriodShiftWish.idOf(staffId, period));
     return {
       period,
       status: shiftWishStatusOf(wish),
@@ -85,7 +85,7 @@ export const periodSummariesOf = (
 /** 期ごとの一覧の行：その期の、スタッフ全員ぶん（希望がまだ無い人も「未入力」で並ぶ） */
 export const staffWishRows = (
   staffList: readonly Staff[],
-  wishes: readonly StaffMonthlyShiftWish[],
+  wishes: readonly StaffPeriodShiftWish[],
   period: SchedulePeriod
 ): ShiftWishStaffRow[] => {
   const byStaff = wishesOfPeriod(wishes, period);

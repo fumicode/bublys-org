@@ -5,8 +5,8 @@ import styled from "styled-components";
 import {
   WorkShift,
   DutyTypeSet,
-  MonthlyStaffSchedule,
-  StaffMonthlyShiftWish,
+  SchedulingTable,
+  StaffPeriodShiftWish,
   ConstraintSet,
   ConfirmedSchedule,
   MaxConsecutiveWorkdaysConstraint,
@@ -53,7 +53,7 @@ type ExtractedScheduleProps = {
 
 /**
  * 抽出勤務表バブル。
- * 元の勤務表（同じ MonthlyStaffSchedule 集約）を、選択したスタッフだけに絞って表示・編集する
+ * 元の勤務表（同じ SchedulingTable 集約）を、選択したスタッフだけに絞って表示・編集する
  * ビュー。セル編集・自動シフトは recordSetCell / recordScheduleMutation 経由で同じ集約へ
  * 保存されるため、元のグリッドにも即反映される。
  *
@@ -79,8 +79,8 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
     })),
     [dutyTypeSet],
   );
-  const allWishes = useObjects<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
-  const schedule = useObject<MonthlyStaffSchedule>(SCHEDULE_TYPE, scheduleId);
+  const allWishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
+  const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, scheduleId);
 
   // 抽出対象（元の並び順を保つ）
   const idSet = useMemo(() => new Set(staffIds), [staffIds]);
@@ -132,7 +132,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
     () =>
       schedule
         ? wishesOfPeriod(allWishes, schedule.period)
-        : new Map<string, StaffMonthlyShiftWish>(),
+        : new Map<string, StaffPeriodShiftWish>(),
     [allWishes, schedule]
   );
 
@@ -219,7 +219,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
       subset,
       priorityStars
     );
-    const runOn = (sched: MonthlyStaffSchedule, step: AutoShiftStep) =>
+    const runOn = (sched: SchedulingTable, step: AutoShiftStep) =>
       runAutoShiftStep(step, {
         schedule: sched,
         staffList: prioritizedStaff,
@@ -233,7 +233,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
       }).schedule;
     // 1案 = 希望を叶える → 責任者を満たす（他ルールとの兼務を考慮し、一意に決まる枠だけ確定）
     //     → 残った枠を phase 違いで決める → 月の休みを入れる（phase）
-    const buildCandidate = (phase: number): MonthlyStaffSchedule => {
+    const buildCandidate = (phase: number): SchedulingTable => {
       let s = schedule;
       s = runOn(s, fulfillWishesStep);
 

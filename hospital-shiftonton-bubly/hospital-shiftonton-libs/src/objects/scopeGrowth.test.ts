@@ -6,7 +6,7 @@
  * 時間移動でその編集に戻れないことを意味するので、静かに壊れると気づけない。
  */
 import { worldLineGraphSlice } from '@bublys-org/world-line-graph';
-import { CalendarMonthPeriod, EmojiTag, MonthlyStaffSchedule, Staff } from '@bublys-org/hospital-shiftonton-model';
+import { CalendarMonthPeriod, EmojiTag, SchedulingTable, Staff } from '@bublys-org/hospital-shiftonton-model';
 import { registerObjects } from './framework.js';
 import {
   HOSPITAL_OBJECTS,
@@ -66,7 +66,7 @@ describe('どの操作でどのスコープが伸びるか', () => {
     const before = store.counts()[scopeId];
     const days = schedule.workingDays();
 
-    let cur: MonthlyStaffSchedule = schedule;
+    let cur: SchedulingTable = schedule;
     for (let k = 0; k < 3; k++) {
       cur = recordSetCell(store, {
         schedule: cur,
@@ -93,7 +93,7 @@ describe('どの操作でどのスコープが伸びるか', () => {
     const appBefore = store.counts()[APP_SCOPE_ID];
     const days = schedule.workingDays();
 
-    let cur: MonthlyStaffSchedule = schedule;
+    let cur: SchedulingTable = schedule;
     for (let k = 0; k < 5; k++) {
       cur = recordSetCell(store, {
         schedule: cur,

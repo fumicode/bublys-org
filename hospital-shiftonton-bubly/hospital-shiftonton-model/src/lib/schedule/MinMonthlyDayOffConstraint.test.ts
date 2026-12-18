@@ -1,4 +1,4 @@
-import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { SchedulingTable } from "./SchedulingTable.js";
 import { WorkingDay } from "./WorkingDay.js";
 import { MinMonthlyDayOffConstraint } from "./MinMonthlyDayOffConstraint.js";
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
@@ -6,7 +6,7 @@ import { DutyType } from "./DutyType.js";
 
 describe("MinMonthlyDayOffConstraint", () => {
   it("空の勤務表（全員未定）は違反にしない（まだ達成不可能ではない）", () => {
-    const schedule = MonthlyStaffSchedule.create({
+    const schedule = SchedulingTable.create({
       id: "sched-1",
       storeId: "store-1",
       period: CalendarMonthPeriod.of(2026, 6), // 30日
@@ -16,7 +16,7 @@ describe("MinMonthlyDayOffConstraint", () => {
   });
 
   it("1セルだけ出勤/休みにしても、残り日数でまだ届く見込みなら違反にしない", () => {
-    let schedule = MonthlyStaffSchedule.create({
+    let schedule = SchedulingTable.create({
       id: "sched-1",
       storeId: "store-1",
       period: CalendarMonthPeriod.of(2026, 6),
@@ -30,7 +30,7 @@ describe("MinMonthlyDayOffConstraint", () => {
   });
 
   it("残りの未定日を全部休みにしても最低日数に届かなければ違反にする", () => {
-    let schedule = MonthlyStaffSchedule.create({
+    let schedule = SchedulingTable.create({
       id: "sched-1",
       storeId: "store-1",
       period: CalendarMonthPeriod.of(2026, 6), // 30日
@@ -50,7 +50,7 @@ describe("MinMonthlyDayOffConstraint", () => {
   });
 
   it("既に最低日数に届いていれば違反にしない", () => {
-    let schedule = MonthlyStaffSchedule.create({
+    let schedule = SchedulingTable.create({
       id: "sched-1",
       storeId: "store-1",
       period: CalendarMonthPeriod.of(2026, 6),
@@ -77,7 +77,7 @@ const govDutyTypes: DutyType[] = [
 
 describe("MinMonthlyDayOffConstraint（行政版・DutyType集計）", () => {
   it("dutyTypes なしの場合は従来どおり生の休み日数で判定する", () => {
-    let schedule = MonthlyStaffSchedule.create({
+    let schedule = SchedulingTable.create({
       id: "sched-1",
       storeId: "store-1",
       period: CalendarMonthPeriod.of(2026, 6),
@@ -95,7 +95,7 @@ describe("MinMonthlyDayOffConstraint（行政版・DutyType集計）", () => {
   });
 
   it("週休・祝日代休は「計」に算入され、最低日数に届けば違反にしない", () => {
-    let schedule = MonthlyStaffSchedule.create({
+    let schedule = SchedulingTable.create({
       id: "sched-1",
       storeId: "store-1",
       period: CalendarMonthPeriod.of(2026, 6),
@@ -125,7 +125,7 @@ describe("MinMonthlyDayOffConstraint（行政版・DutyType集計）", () => {
   });
 
   it("年休は「計」に算入されないので、年休だけでは最低日数に届かない", () => {
-    let schedule = MonthlyStaffSchedule.create({
+    let schedule = SchedulingTable.create({
       id: "sched-1",
       storeId: "store-1",
       period: CalendarMonthPeriod.of(2026, 6),
@@ -151,7 +151,7 @@ describe("MinMonthlyDayOffConstraint（行政版・DutyType集計）", () => {
   });
 
   it("未定セルが十分にあれば達成可能とみなし違反にしない", () => {
-    let schedule = MonthlyStaffSchedule.create({
+    let schedule = SchedulingTable.create({
       id: "sched-1",
       storeId: "store-1",
       period: CalendarMonthPeriod.of(2026, 6),
@@ -168,7 +168,7 @@ describe("MinMonthlyDayOffConstraint（行政版・DutyType集計）", () => {
   });
 
   it("週休+未定で足りるなら違反にしない（混在チェック）", () => {
-    let schedule = MonthlyStaffSchedule.create({
+    let schedule = SchedulingTable.create({
       id: "sched-1",
       storeId: "store-1",
       period: CalendarMonthPeriod.of(2026, 6),
@@ -193,7 +193,7 @@ describe("MinMonthlyDayOffConstraint（行政版・DutyType集計）", () => {
   });
 
   it("空の勤務表（全員未定）は dutyTypes ありでも違反にしない", () => {
-    const schedule = MonthlyStaffSchedule.create({
+    const schedule = SchedulingTable.create({
       id: "sched-1",
       storeId: "store-1",
       period: CalendarMonthPeriod.of(2026, 6),

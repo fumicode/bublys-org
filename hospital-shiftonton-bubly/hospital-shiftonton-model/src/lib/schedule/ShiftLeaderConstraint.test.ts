@@ -1,4 +1,4 @@
-import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { SchedulingTable } from "./SchedulingTable.js";
 import { ShiftLeaderRule } from "./ShiftLeaderRule.js";
 import { ShiftLeaderConstraint } from "./ShiftLeaderConstraint.js";
 import { ConstraintViolation } from "./ConstraintViolation.js";
@@ -6,7 +6,7 @@ import { CalendarMonthPeriod } from "./SchedulePeriod.js";
 import { WorkingDay } from "./WorkingDay.js";
 
 describe("ShiftLeaderConstraint の違反の要約", () => {
-  const schedule = MonthlyStaffSchedule.create({
+  const schedule = SchedulingTable.create({
     id: "sched-1",
     storeId: "store-1",
     period: CalendarMonthPeriod.of(2026, 6),
@@ -39,7 +39,7 @@ describe("ShiftLeaderConstraint の違反の要約", () => {
 });
 
 describe("ShiftLeaderConstraint の dayTypeFilter", () => {
-  const schedule = MonthlyStaffSchedule.create({
+  const schedule = SchedulingTable.create({
     id: "sched-1",
     storeId: "store-1",
     period: CalendarMonthPeriod.of(2026, 6),

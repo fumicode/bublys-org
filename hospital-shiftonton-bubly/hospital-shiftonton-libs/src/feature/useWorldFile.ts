@@ -26,6 +26,7 @@ import { applyWorldFile, clearDocumentScopes } from "../world-file/applyWorldFil
 import type { StoreFormat } from "@bublys-org/hospital-shiftonton-model";
 import { sampleItemsFor } from "../objects/seed.js";
 import { commitBundle, bornWorldsOf } from "../objects/commit.js";
+import { migrateLegacyTypeNames } from "../objects/migrateLegacyTypeNames.js";
 import { migrateLegacyScopes } from "../objects/migrateLegacyScopes.js";
 import { migrateLegacyReports } from "../objects/migrateLegacyReports.js";
 import { APP_SCOPE_ID } from "../objects/repository.js";
@@ -220,6 +221,8 @@ export function useWorldFile(formats: readonly StoreFormat[]): WorldFileControll
         }
         const { file, warnings } = validateWorldFile(parsed);
         const result = await applyWorldFile(store, file);
+        // 改めた型名で保存されたファイルは、参照を新しい型名に移す（ほかの移行より先に）
+        migrateLegacyTypeNames(store);
         // 古い形式（固定メンバーの無い世界線）を含むファイルは、ここで作り直す。
         // 勤務表の内容は残り、その試行錯誤の履歴だけが失われる。
         const rebuilt = migrateLegacyScopes(store);

@@ -1,4 +1,4 @@
-import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { SchedulingTable } from "./SchedulingTable.js";
 import { WorkShift } from "./WorkShift.js";
 import { WorkingDay } from "./WorkingDay.js";
 import { MaxConsecutiveWorkdaysConstraint } from "./MaxConsecutiveWorkdaysConstraint.js";
@@ -17,7 +17,7 @@ describe("legalCandidatesFor", () => {
   const early = WorkShift.of("early", "早番", { hour: 7 });
 
   it("'undecided' は候補に含めない", () => {
-    const schedule = MonthlyStaffSchedule.create({
+    const schedule = SchedulingTable.create({
       id: "sched-1",
       storeId: "store-1",
       period: CalendarMonthPeriod.of(2026, 6),
@@ -28,7 +28,7 @@ describe("legalCandidatesFor", () => {
   });
 
   it("制約が無ければ、undecided以外の全候補が合法", () => {
-    const schedule = MonthlyStaffSchedule.create({
+    const schedule = SchedulingTable.create({
       id: "sched-1",
       storeId: "store-1",
       period: CalendarMonthPeriod.of(2026, 6),
@@ -42,7 +42,7 @@ describe("legalCandidatesFor", () => {
   });
 
   it("連勤上限に達していれば、出勤候補だけが除かれる（休みのみ合法）", () => {
-    let schedule = MonthlyStaffSchedule.create({
+    let schedule = SchedulingTable.create({
       id: "sched-1",
       storeId: "store-1",
       period: CalendarMonthPeriod.of(2026, 6),
@@ -61,7 +61,7 @@ describe("legalCandidatesFor", () => {
   });
 
   it("どの候補を選んでも別の制約に触れる場合は、合法な候補が0件になる", () => {
-    let schedule = MonthlyStaffSchedule.create({
+    let schedule = SchedulingTable.create({
       id: "sched-1",
       storeId: "store-1",
       period: CalendarMonthPeriod.of(2026, 6),
@@ -91,7 +91,7 @@ describe("legalCandidatesFor", () => {
 describe("violationsIntroducedBy（各値に替えたら新しく出る違反）", () => {
   const day = (d: number) => WorkingDay.of(2026, 6, d);
   const empty = () =>
-    MonthlyStaffSchedule.create({ id: "sched-1", storeId: "store-1", period: CalendarMonthPeriod.of(2026, 6) });
+    SchedulingTable.create({ id: "sched-1", storeId: "store-1", period: CalendarMonthPeriod.of(2026, 6) });
   // s1 は遅番しか入れない
   const allowed = new AllowedShiftConstraint(
     new WorkingStaffGroup({
@@ -146,7 +146,7 @@ describe("previewCellValues（各値を入れたときのセルの姿）", () =>
   );
 
   it("すでに違反しているセルで別の入れない帯を選んでも、入れたあとの違反として見える", () => {
-    const s = MonthlyStaffSchedule.create({
+    const s = SchedulingTable.create({
       id: "sched-1",
       storeId: "store-1",
       period: CalendarMonthPeriod.of(2026, 6),

@@ -11,8 +11,8 @@
  */
 import {
   ConstraintSet,
-  MonthlyStaffSchedule,
-  StaffMonthlyShiftWish,
+  SchedulingTable,
+  StaffPeriodShiftWish,
   WorkingStaffGroup,
   WorkShift,
   Staff,
@@ -59,7 +59,7 @@ export type { AutoShiftStep, AutoShiftStepResult };
  */
 /** その日のその人の希望をデコードする（シフト提案ポリシー等からも利用） */
 export const decodeWishForStaff = (
-  wish: StaffMonthlyShiftWish | undefined,
+  wish: StaffPeriodShiftWish | undefined,
   day: WorkingDay,
   shiftIdByName: Map<string, string>
 ): DecodedWish => {
@@ -109,7 +109,7 @@ export const decodeWishForStaff = (
  * これがそのまま AutoShiftContext.isAvailable になる（可能勤務帯は制約リストの側で守る）。
  */
 const isWishedShift = (
-  wish: StaffMonthlyShiftWish | undefined,
+  wish: StaffPeriodShiftWish | undefined,
   day: WorkingDay,
   shiftName: string | undefined,
   shiftIdByName: Map<string, string>
@@ -125,11 +125,11 @@ const isWishedShift = (
 };
 
 export type AutoShiftParams = {
-  schedule: MonthlyStaffSchedule;
+  schedule: SchedulingTable;
   staffList: Staff[];
   workShifts: WorkShift[];
   /** staffId → その月のシフト希望 */
-  wishByStaff: Map<string, StaffMonthlyShiftWish>;
+  wishByStaff: Map<string, StaffPeriodShiftWish>;
   /**
    * 勤務メンバー。人ごとの休みの形の上書きを引くのに使う。
    * 可能勤務帯は制約リスト（constraints）が見るので、ここでは見ない。

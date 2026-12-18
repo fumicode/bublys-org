@@ -1,10 +1,10 @@
-import { MonthlyStaffSchedule } from './MonthlyStaffSchedule.js';
+import { SchedulingTable } from './SchedulingTable.js';
 import { WorkingDay } from './WorkingDay.js';
 import { createDefaultWorkShifts } from './WorkShift.js';
 import { makeMinDayOffStep } from './minDayOffStep.js';
 import type { AutoShiftContext, DecodedWish } from './autoShiftStep.js';
 
-import { PrecedingMonthTail } from './PrecedingMonthTail.js';
+import { PrecedingPeriodTail } from './PrecedingPeriodTail.js';
 import { MaxConsecutiveWorkdaysConstraint } from './MaxConsecutiveWorkdaysConstraint.js';
 import { DayOffStyle } from '../staff/DayOffStyle.js';
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
@@ -15,7 +15,7 @@ describe('makeMinDayOffStep（月◯日休む）', () => {
   const day = (d: number) => WorkingDay.of(2026, 6, d);
 
   const emptySchedule = () =>
-    MonthlyStaffSchedule.create({
+    SchedulingTable.create({
       id: 'sched-1',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(2026, 6),
@@ -23,12 +23,17 @@ describe('makeMinDayOffStep（月◯日休む）', () => {
 
   const ctxOf = (
     staffIds: string[],
-    prefs: Record<string, DecodedWish> = {}
+    prefs: Record<string, DecodedWish> = {},
+    extra?: Partial<AutoShiftContext>
   ): AutoShiftContext => ({
+    schedule: extra?.schedule ?? emptySchedule(),
+    constraints: [],
+    workShifts,
     staffIds,
     shiftIdByName,
     shiftNameById,
     preferenceOf: (staffId, d) => prefs[`${staffId}|${d.key}`] ?? { kind: 'neutral' },
+    ...extra,
   });
 
   const step = makeMinDayOffStep(8);
@@ -155,10 +160,10 @@ describe('makeMinDayOffStep（月◯日休む）', () => {
   describe('前月とつないだとき（月跨ぎ）', () => {
     /** 前月（5月）末に5連勤して終わった確定版 */
     const tail = () => {
-      let may = MonthlyStaffSchedule.create({ id: 'may', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 5) });
+      let may = SchedulingTable.create({ id: 'may', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 5) });
       for (let d = 27; d <= 31; d++) may = may.assignShift('A', WorkingDay.of(2026, 5, d), 'early');
       may = may.assignDayOff('A', WorkingDay.of(2026, 5, 26));
-      return PrecedingMonthTail.capture({
+      return PrecedingPeriodTail.capture({
         source: { scheduleId: 'may', worldLineNodeId: 'n' },
         stars: [],
         schedule: may,
@@ -359,14 +364,14 @@ describe('makeMinDayOffStep（月◯日休む）', () => {
     describe('月を跨いでもリセットしない', () => {
       /** 前月（5月）の末尾。lastOff なら末日が単発の休み、そうでなければ末日まで workdays 連勤 */
       const mayTail = (opts: { lastOff: boolean; workdays: number }) => {
-        let may = MonthlyStaffSchedule.create({ id: 'may', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 5) });
+        let may = SchedulingTable.create({ id: 'may', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 5) });
         const lastWork = opts.lastOff ? 30 : 31;
         for (let d = lastWork; d > lastWork - opts.workdays; d--) {
           may = may.assignShift('A', WorkingDay.of(2026, 5, d), 'early');
         }
         may = may.assignDayOff('A', WorkingDay.of(2026, 5, lastWork - opts.workdays));
         if (opts.lastOff) may = may.assignDayOff('A', WorkingDay.of(2026, 5, 31));
-        return PrecedingMonthTail.capture({
+        return PrecedingPeriodTail.capture({
           source: { scheduleId: 'may', worldLineNodeId: 'n' },
           stars: [],
           schedule: may,

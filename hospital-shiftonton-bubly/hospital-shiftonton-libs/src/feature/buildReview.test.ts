@@ -1,7 +1,7 @@
 import { CalendarMonthPeriod } from "@bublys-org/hospital-shiftonton-model";
 import {
-  MonthlyStaffSchedule,
-  StaffMonthlyShiftWish,
+  SchedulingTable,
+  StaffPeriodShiftWish,
   WorkingDay,
   MaxConsecutiveWorkdaysConstraint,
   MaxDayOffPerDayConstraint,
@@ -21,7 +21,7 @@ describe('buildReview（確定時の振り返りの計算）', () => {
   ]);
 
   const buildSchedule = () =>
-    MonthlyStaffSchedule.create({
+    SchedulingTable.create({
       id: 'sched-1',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(2026, 6),
@@ -40,7 +40,7 @@ describe('buildReview（確定時の振り返りの計算）', () => {
       .assignShift('staff-C', day2, 'late')
       .assignDayOff('staff-D', day2);
 
-  const wishA = StaffMonthlyShiftWish.create({
+  const wishA = StaffPeriodShiftWish.create({
     staffId: 'staff-A',
     period: CalendarMonthPeriod.of(2026, 6),
   }).setPreference(day1, dayOffWishKey('週休'), 'want'); // 6/1 は週休を取りたいが早番に入った＝譲歩
@@ -119,7 +119,7 @@ describe('buildReview（確定時の振り返りの計算）', () => {
   });
 
   test('必要人数が未設定の勤務表では繁忙日を作らない', () => {
-    const empty = MonthlyStaffSchedule.create({
+    const empty = SchedulingTable.create({
       id: 'sched-2',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(2026, 6),

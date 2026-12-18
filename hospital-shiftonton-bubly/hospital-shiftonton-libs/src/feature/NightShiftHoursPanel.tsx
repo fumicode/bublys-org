@@ -2,7 +2,7 @@
 
 import { FC, useMemo, useCallback } from "react";
 import {
-  MonthlyStaffSchedule,
+  SchedulingTable,
   DutyTypeSet,
   Staff,
   WorkingStaffGroup,
@@ -27,7 +27,7 @@ type Props = {
 };
 
 const NightShiftHoursPanelBody: FC<Props> = ({ scheduleId }) => {
-  const schedule = useObject<MonthlyStaffSchedule>(SCHEDULE_TYPE, scheduleId);
+  const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, scheduleId);
   const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, scheduleId);
   const roster = useObjects<Staff>(STAFF_TYPE);
   const group = useObject<WorkingStaffGroup>(

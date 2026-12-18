@@ -8,7 +8,7 @@ import {
   computeStateHash,
   worldLineGraphSlice,
 } from "@bublys-org/world-line-graph";
-import { CalendarMonthPeriod, MonthlyStaffSchedule, Staff } from "@bublys-org/hotel-shift-puzzle-model";
+import { CalendarMonthPeriod, SchedulingTable, Staff } from "@bublys-org/hotel-shift-puzzle-model";
 import { registerObjects } from "./framework.js";
 import {
   GLOBAL_WORKSHIFT_SET_ID,
@@ -106,7 +106,7 @@ describe("古い形式の作り直しは、正しく生まれた世界を巻き�
     const schedule = createSchedule(store, { storeId: "st", period: CalendarMonthPeriod.of(2026, 6) });
     const scopeId = localScopeId(SCHEDULE_TYPE, schedule.state.id);
 
-    let cur: MonthlyStaffSchedule = schedule;
+    let cur: SchedulingTable = schedule;
     for (let k = 0; k < 3; k++) {
       cur = recordSetCell(store, {
         schedule: cur,

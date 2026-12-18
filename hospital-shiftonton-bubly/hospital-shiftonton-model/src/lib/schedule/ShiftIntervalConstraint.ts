@@ -11,14 +11,14 @@
  * 違反範囲を [前日, 翌日] の2日にしているのは、違反しているのがどちらか一方のセルではなく
  * 「2日のつなぎ目（間隔）」だから。表もこの2日の境目に印を出す。
  *
- * 前月とつないでいれば（{@link MonthlyStaffSchedule.precedingTail}）、前月末日と今月1日の
+ * 前月とつないでいれば（{@link SchedulingTable.precedingTail}）、前月末日と今月1日の
  * つなぎ目も見る。前月側は写し取った勤務帯名をそのまま使う（前月の勤務帯IDは今月の勤務帯
  * セットでは引けないため）。違反の範囲は [前月末日, 今月1日]。
  *
  * 勤務帯の解決（shiftName → 勤務帯ID集合）は勤務表側の事情なので、責任者制約と同じく
  * 呼び出し側から shiftIdsOf を受け取る（同名で開始時刻違いの勤務帯が複数あってよいため）。
  */
-import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { SchedulingTable } from "./SchedulingTable.js";
 import { ConstraintViolation } from "./ConstraintViolation.js";
 import { ShiftIntervalRule } from "./ShiftIntervalRule.js";
 import type { WorkingDay } from "./WorkingDay.js";
@@ -71,7 +71,7 @@ export class ShiftIntervalConstraint implements ScheduleConstraint {
     return this.rule.describe();
   }
 
-  check(schedule: MonthlyStaffSchedule): ConstraintViolation[] {
+  check(schedule: SchedulingTable): ConstraintViolation[] {
     const violations: ConstraintViolation[] = [];
     if (this.shiftNameById.size === 0) return violations;
 
@@ -113,7 +113,7 @@ export class ShiftIntervalConstraint implements ScheduleConstraint {
    * - ルールの語彙にない勤務帯（例: 深夜明けの翌日に日勤）→ 語彙外の名前を渡す（ルールが不許可にする）
    */
   private checkPair(
-    schedule: MonthlyStaffSchedule,
+    schedule: SchedulingTable,
     staffId: string,
     prevDay: WorkingDay,
     nextDay: WorkingDay,
@@ -158,7 +158,7 @@ export class ShiftIntervalConstraint implements ScheduleConstraint {
 
   /** そのセルの勤務帯名（休み・未定・ルールが名指ししていない勤務帯なら undefined） */
   private shiftNameOn(
-    schedule: MonthlyStaffSchedule,
+    schedule: SchedulingTable,
     staffId: string,
     day: WorkingDay
   ): string | undefined {

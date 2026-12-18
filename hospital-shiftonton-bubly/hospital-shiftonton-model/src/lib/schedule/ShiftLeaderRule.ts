@@ -17,7 +17,7 @@
  * 渡す。footer は同名勤務帯の全ID集合を、コマンドは ctx の代表ID1つを渡す、と粒度が違うため。
  */
 import type { WorkingDay } from "./WorkingDay.js";
-import type { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import type { SchedulingTable } from "./SchedulingTable.js";
 
 /** ルールが適用される日の種類 */
 export type DayTypeFilter = "weekday" | "weekend";
@@ -78,7 +78,7 @@ export class ShiftLeaderRule {
    * shiftIds は解決済みの勤務帯ID集合（呼び出し側が name→id を解決して渡す）。
    */
   countOnShift(
-    schedule: MonthlyStaffSchedule,
+    schedule: SchedulingTable,
     day: WorkingDay,
     shiftIds: Iterable<string>
   ): number {
@@ -93,7 +93,7 @@ export class ShiftLeaderRule {
 
   /** その稼働日にルールが充足しているか（担当勤務帯に最低 minCount 人いるか） */
   isSatisfiedOn(
-    schedule: MonthlyStaffSchedule,
+    schedule: SchedulingTable,
     day: WorkingDay,
     shiftIds: Iterable<string>
   ): boolean {

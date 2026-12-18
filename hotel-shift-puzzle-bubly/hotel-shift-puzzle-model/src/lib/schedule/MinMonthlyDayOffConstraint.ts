@@ -13,7 +13,7 @@
  * カテゴリの合算）で判定する。未定セルは「計」に最も寄与する DutyType を選んだ場合の
  * 最大寄与量で楽観的に見積もる（達成不可能判定なので、最大限休んでも届かなければ違反）。
  */
-import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { SchedulingTable } from "./SchedulingTable.js";
 import { ConstraintViolation } from "./ConstraintViolation.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import type { DutyType } from "./DutyType.js";
@@ -56,7 +56,7 @@ export class MinMonthlyDayOffConstraint implements ScheduleConstraint {
     return `月に${this.minDays}日以上休む`;
   }
 
-  check(schedule: MonthlyStaffSchedule): ConstraintViolation[] {
+  check(schedule: SchedulingTable): ConstraintViolation[] {
     const useTally = this.dutyTypes && this.dutyTypes.length > 0
       && hasTotalColumn(tallyCategories(this.dutyTypes));
     return useTally
@@ -65,7 +65,7 @@ export class MinMonthlyDayOffConstraint implements ScheduleConstraint {
   }
 
   /** ホテル版: 生の休み日数で判定 */
-  private checkByDayOff(schedule: MonthlyStaffSchedule): ConstraintViolation[] {
+  private checkByDayOff(schedule: SchedulingTable): ConstraintViolation[] {
     const violations: ConstraintViolation[] = [];
     const days = schedule.workingDays();
     const unit = schedule.period.words.unit;
@@ -94,7 +94,7 @@ export class MinMonthlyDayOffConstraint implements ScheduleConstraint {
 
   /** 行政版: DutyType の集計「計」で判定 */
   private checkByTally(
-    schedule: MonthlyStaffSchedule,
+    schedule: SchedulingTable,
     dutyTypes: readonly DutyType[],
   ): ConstraintViolation[] {
     const violations: ConstraintViolation[] = [];

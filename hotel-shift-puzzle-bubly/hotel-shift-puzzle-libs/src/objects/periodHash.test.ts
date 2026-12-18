@@ -67,7 +67,7 @@ describe("期を入れる前のホテルのデータは、読んで書き戻し�
       byDay: { "2026-06-01": { "day-off": "want" } },
       submittedAt: "2026-05-20T10:00:00.000Z",
     };
-    const codec = HOTEL_OBJECTS.StaffMonthlyShiftWish.serialize;
+    const codec = HOTEL_OBJECTS.StaffPeriodShiftWish.serialize;
     expect(computeStateHash(roundTrip(codec, legacy))).toBe(computeStateHash(legacy));
   });
 });
