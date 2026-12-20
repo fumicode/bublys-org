@@ -17,3 +17,4 @@ export type { ShiftIntervalState, ShiftIntervalPlain } from "./ShiftIntervalConf
 export { AffinityRulesConfig } from "./AffinityRulesConfig.js";
 export type { AffinityRulesState, AffinityRulesPlain } from "./AffinityRulesConfig.js";
 export { hotelConfigDeserializer } from "./hotelConfigDeserializer.js";
+export { governmentConfigDeserializer } from "./governmentConfigDeserializer.js";
