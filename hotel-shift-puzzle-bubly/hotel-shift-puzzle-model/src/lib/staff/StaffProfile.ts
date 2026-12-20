@@ -7,7 +7,7 @@
  * |----------------|--------------------------------------------------|
  * | 絵文字タグ     | Staff.tags（フリーフォーム）                      |
  * | 責任者         | 勤務表の制約セット（責任者ルールの ID の並び）   |
- * | 休みの形       | Staff の既定 → WorkingStaffMember で上書き       |
+ * | 休みの形       | 外から渡された dayOffStyleOf → Staff の既定      |
  *
  * React も store も触らない純粋な組み立て。
  */
@@ -46,6 +46,7 @@ export type StaffProfileSources = {
   staff?: Staff;
   member?: WorkingStaffMember;
   leaderRules?: readonly ShiftLeaderRule[];
+  dayOffStyleOf?: (staffId: string) => DayOffStyle;
 };
 
 /**
@@ -54,7 +55,7 @@ export type StaffProfileSources = {
  */
 export function staffProfileOf(
   staffId: string,
-  { staff, member, leaderRules = [] }: StaffProfileSources
+  { staff, member, leaderRules = [], dayOffStyleOf }: StaffProfileSources
 ): StaffProfile {
   const marks: ProfileMark[] = [];
 
@@ -75,8 +76,10 @@ export function staffProfileOf(
     });
   }
 
-  // 休みの形
-  if (staff || member) {
+  // 休みの形（外から渡された解決関数があればそれを使う）
+  if (dayOffStyleOf) {
+    marks.push({ kind: "dayOffStyle", style: dayOffStyleOf(staffId) });
+  } else if (staff || member) {
     const style = member ? member.dayOffStyleOf(staff) : staff!.dayOffStyle;
     marks.push({ kind: "dayOffStyle", style });
   }

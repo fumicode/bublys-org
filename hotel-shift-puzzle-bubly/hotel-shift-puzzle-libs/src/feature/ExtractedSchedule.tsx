@@ -27,6 +27,7 @@ import { useObjects, useObject } from "../objects/repository.js";
 import { commitCandidates, localScopeId } from "../objects/commit.js";
 import {
   scheduleConstraintsOf,
+  resolvedDayOffStyleOf,
   DAY_OFF_CANDIDATE_COUNT,
 } from "./scheduleConstraints.js";
 import { autoShiftLimitsOf, runAutoShiftStep } from "./autoShift.js";
@@ -115,6 +116,12 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
       ),
     [allLeaderRules, idSet]
   );
+  // その人の休みの形（解決済み）。ConstraintSet の個人オーバーライド → Staff 既定 → 全体デフォルト。
+  const dayOffStyleOf = useMemo(
+    () => resolvedDayOffStyleOf(constraints, allStaff),
+    [constraints, allStaff]
+  );
+
   // 名前の横の記号（スタッフプロファイル）。責任者は抽出に関係するルールだけを出す
   const profileOf = useMemo(
     () =>
@@ -122,8 +129,9 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
         staffList: allStaff,
         staffGroup,
         leaderRules: relevantRules,
+        dayOffStyleOf,
       }),
-    [allStaff, staffGroup, relevantRules]
+    [allStaff, staffGroup, relevantRules, dayOffStyleOf]
   );
 
   const wishByStaff = useMemo(
@@ -138,8 +146,8 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
   // 表示用の violations（抽出ビュー向けに絞った一覧）とは別物。
   const allConstraints = useMemo(
     () =>
-      scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, dutyTypes }),
-    [constraints, workShifts, wishByStaff, staffGroup, dutyTypes]
+      scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, staffList: allStaff, dutyTypes }),
+    [constraints, workShifts, wishByStaff, staffGroup, allStaff, dutyTypes]
   );
 
   // 自動シフトコマンド（抽出ビュー）。相方裏コマンドは廃止したので「希望を叶える」のみ。
@@ -197,6 +205,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
       workShifts,
       wishByStaff,
       staffGroup,
+      dayOffStyleOf,
       constraints: allConstraints,
       ...limits,
     });
@@ -222,6 +231,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
         workShifts,
         wishByStaff,
         staffGroup,
+        dayOffStyleOf,
         constraints: allConstraints,
         ...limits,
       }).schedule;
@@ -240,6 +250,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
           workShifts,
           wishByStaff,
           staffGroup,
+          dayOffStyleOf,
           constraints: allConstraints,
           ...limits,
         }

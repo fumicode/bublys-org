@@ -54,8 +54,6 @@ const WorkingStaffPanelBody: FC<Props> = ({ scheduleId }) => {
     isAllowed,
     toggleShift,
     allowShiftForAll,
-    dayOffStyleOf,
-    overrideDayOffStyle,
   } = useWorkingStaff(scheduleId);
 
   // スタッフプロファイル（絵文字タグ・責任者。名前の横に並べる）
@@ -135,8 +133,6 @@ const WorkingStaffPanelBody: FC<Props> = ({ scheduleId }) => {
         onCommitShift={workShiftSet ? handleCommitShift : undefined}
         onRemoveShift={(id) => updateSet((s) => s.remove(id))}
         profileOf={profileOf}
-        dayOffStyleOf={dayOffStyleOf}
-        onChangeDayOffStyle={overrideDayOffStyle}
       />
     </StyledContainer>
   );

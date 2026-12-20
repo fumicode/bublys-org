@@ -11,8 +11,10 @@
 import {
   ConstraintSet,
   type ConstraintSources,
+  DayOffStyle,
   type DutyType,
   type ScheduleConstraint,
+  type Staff,
   type StaffPeriodShiftWish,
   type WorkShift,
   type WorkingStaffGroup,
@@ -20,6 +22,27 @@ import {
 
 /** 休みの複数案を何案つくるか（世界線で見比べる） */
 export const DAY_OFF_CANDIDATE_COUNT = 3;
+
+/**
+ * その人がこの勤務表で使う休みの形を引く関数を作る（解決済み）。
+ * 優先順: ConstraintSet の個人オーバーライド → Staff の既定値 → ConstraintSet の全体デフォルト。
+ * 自動シフト・名前の横の印・休みの役目の読み解きが、全部同じ引き方で引く。
+ */
+export const resolvedDayOffStyleOf = (
+  constraintSet: ConstraintSet | undefined,
+  staffList: readonly Staff[]
+): ((staffId: string) => DayOffStyle) => {
+  const byId = new Map(staffList.map((s) => [s.id, s]));
+  return (staffId) => {
+    const override = constraintSet?.dayOffStyleOverrideOf(staffId);
+    if (override) return override;
+    const staff = byId.get(staffId);
+    if (staff?.dayOffStyle && !staff.dayOffStyle.equals(DayOffStyle.DEFAULT)) {
+      return staff.dayOffStyle;
+    }
+    return constraintSet?.defaultDayOffStyle ?? DayOffStyle.DEFAULT;
+  };
+};
 
 /**
  * WorkShift[] から ConstraintSources の shiftIdsOf / shiftNameById を組む。
@@ -45,17 +68,25 @@ export const scheduleConstraintsOf = (args: {
   workShifts: WorkShift[];
   wishByStaff: Map<string, StaffPeriodShiftWish>;
   staffGroup: WorkingStaffGroup | undefined;
+  staffList?: readonly Staff[];
   dutyTypes?: readonly DutyType[];
 }): ScheduleConstraint[] => {
-  const { constraintSet, workShifts, wishByStaff, staffGroup, dutyTypes } = args;
+  const { constraintSet, workShifts, wishByStaff, staffGroup, staffList, dutyTypes } = args;
   const set = constraintSet ?? ConstraintSet.empty("fallback");
   const { shiftIdsOf, shiftNameById } = buildShiftLookups(workShifts);
+  const dayOffStyleOf = staffList
+    ? (() => {
+        const byId = new Map(staffList.map((s) => [s.id, s]));
+        return (staffId: string) => byId.get(staffId)?.dayOffStyle ?? DayOffStyle.DEFAULT;
+      })()
+    : undefined;
   return set.allConstraints({
     shiftIdsOf,
     shiftNameById,
     wishByStaff,
     staffGroup,
     dutyTypes,
+    dayOffStyleOf,
   });
 };
 

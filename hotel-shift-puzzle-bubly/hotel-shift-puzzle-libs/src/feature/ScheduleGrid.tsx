@@ -52,7 +52,6 @@ import {
 import { runCandidateBranches, growScope, localScopeId } from "../objects/commit.js";
 import {
   autoShiftLimitsOf,
-  dayOffStyleResolver,
   decodeWishForStaff,
   runAutoShiftStep,
 } from "./autoShift.js";
@@ -62,7 +61,7 @@ import {
   orderForcedCells,
   nextForcedCellAfter,
 } from "./candidates/index.js";
-import { scheduleConstraintsOf, DAY_OFF_CANDIDATE_COUNT } from "./scheduleConstraints.js";
+import { scheduleConstraintsOf, resolvedDayOffStyleOf, DAY_OFF_CANDIDATE_COUNT } from "./scheduleConstraints.js";
 import { prioritizeStaffByStars } from "./starPriority.js";
 import { buildReview } from "./buildReview.js";
 import { useStore } from "./useStore.js";
@@ -145,7 +144,7 @@ type ScheduleGridProps = {
    * URL スキームは app 層の関心事なので、種類とキーだけ渡して作ってもらう。
    */
   bubbleUrlOf?: (
-    kind: "leaderRule" | "shiftInterval" | "limit",
+    kind: "leaderRule" | "shiftInterval" | "limit" | "personal",
     key: string
   ) => string;
   /**
@@ -379,8 +378,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   // 自動シフトも同じリストを使う（置くたびに、これに新しい違反が出ないかを見る）。
   const allConstraints = useMemo(
     () =>
-      scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, dutyTypes }),
-    [workShifts, constraints, wishByStaff, staffGroup, dutyTypes]
+      scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, staffList, dutyTypes }),
+    [workShifts, constraints, wishByStaff, staffGroup, staffList, dutyTypes]
   );
 
   /**
@@ -468,6 +467,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     workShifts,
     staffIds,
     staffGroup,
+    staffList,
     createWorker: createCandidatesWorker,
   });
 
@@ -496,15 +496,16 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     [candidates, cellLabelOf]
   );
 
-  // その人がこの勤務表で使う休みの形（勤務メンバーの上書き → スタッフの既定値）。
-  // 自動シフトと同じ引き方で引く（名前の横の印・休みの役目の説明が、置き方と食い違わない）。
+  // その人がこの勤務表で使う休みの形（解決済み）。
+  // ConstraintSet の個人オーバーライド → Staff の既定値 → 全体デフォルトの順で引く。
+  // 自動シフト・名前の横の印・休みの役目の説明が、全部同じ引き方で引く。
   const dayOffStyleOf = useMemo(
-    () => dayOffStyleResolver(staffList, staffGroup),
-    [staffList, staffGroup]
+    () => resolvedDayOffStyleOf(constraints, staffList),
+    [constraints, staffList]
   );
 
   // 名前の横の記号（🔰・責任者・休みの形…）＝スタッフプロファイル（#236）。
-  // 休みの形は上の dayOffStyleOf と同じ引き方（メンバーの上書き → その人の既定値）で読む。
+  // 休みの形は上の dayOffStyleOf と同じ関数で引く（制約セットのオーバーライドを反映）。
   // タグは APP スコープの最新値を使う（pinned の焼き付けは古い可能性がある）。
   const globalStaffById = useGlobalStaffById();
   const profileOf = useMemo(
@@ -514,8 +515,9 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
         staffGroup,
         leaderRules,
         globalStaffById,
+        dayOffStyleOf,
       }),
-    [staffList, staffGroup, leaderRules, globalStaffById]
+    [staffList, staffGroup, leaderRules, globalStaffById, dayOffStyleOf]
   );
 
   // 休みのセルに触れたときの説明：その休みがいまの表で何の役目を果たしているか。
@@ -656,9 +658,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
       workShifts,
       wishByStaff,
       staffGroup,
-      // 置くたびに勤務表の制約（連勤・遅番明け・希望…）に新しい違反が出ないかを見る
+      dayOffStyleOf,
       constraints: allConstraints,
-      // 「必要人数を埋める」は先に各自の休み（月◯日／1日◯人まで）を確保してから埋める
       ...limits,
     });
     recordScheduleMutation(store, { schedule, transform: () => result.schedule });
@@ -695,6 +696,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
       workShifts,
       wishByStaff,
       staffGroup,
+      dayOffStyleOf,
       constraints: allConstraints,
       ...limits,
     };
@@ -796,6 +798,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
       workShifts,
       wishByStaff: wishByStaffForApex,
       staffGroup,
+      staffList,
       dutyTypes,
     });
 

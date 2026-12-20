@@ -9,10 +9,8 @@ import {
   WorkingDay,
   type CompromiseEntry,
   type BusyDayEntry,
-  type DayOffStyle,
   type SchedulePeriod,
 } from "../domain/index.js";
-import { DayOffStyleSelect } from "./DayOffStyleSelect.js";
 import PersonIcon from "@mui/icons-material/Person";
 import EditIcon from "@mui/icons-material/Edit";
 import CheckIcon from "@mui/icons-material/Check";
@@ -44,8 +42,6 @@ type StaffDetailViewProps = {
   staff: Staff;
   /** 部署を変更する */
   onChangeDepartment?: (department: string) => void;
-  /** 休みの形の既定値を変更する（勤務表ごとの上書きは勤務スタッフ群で） */
-  onChangeDayOffStyle?: (style: DayOffStyle) => void;
   /** 絵文字タグを追加する */
   onAddTag?: (tag: EmojiTag) => void;
   /** 絵文字タグを外す */
@@ -64,7 +60,6 @@ type StaffDetailViewProps = {
 export const StaffDetailView: FC<StaffDetailViewProps> = ({
   staff,
   onChangeDepartment,
-  onChangeDayOffStyle,
   onAddTag,
   onRemoveTag,
   shiftWishMonths = [],
@@ -179,19 +174,6 @@ export const StaffDetailView: FC<StaffDetailViewProps> = ({
                   </IconButton>
                 )}
               </>
-            )}
-          </dd>
-          <dt>休みの形</dt>
-          <dd>
-            {onChangeDayOffStyle ? (
-              <DayOffStyleSelect
-                className="e-day-off-style"
-                value={staff.dayOffStyle}
-                onChange={(style) => style && onChangeDayOffStyle(style)}
-                title="自動シフトが休みを置くときの形の既定値。勤務表ごとに勤務スタッフ群で変えられます"
-              />
-            ) : (
-              staff.dayOffStyle.label
             )}
           </dd>
         </dl>

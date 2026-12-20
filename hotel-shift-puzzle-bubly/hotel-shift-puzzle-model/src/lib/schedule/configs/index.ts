@@ -14,4 +14,6 @@ export { LeaderRulesConfig } from "./LeaderRulesConfig.js";
 export type { LeaderRulesState, LeaderRulesPlain } from "./LeaderRulesConfig.js";
 export { ShiftIntervalConfig } from "./ShiftIntervalConfig.js";
 export type { ShiftIntervalState, ShiftIntervalPlain } from "./ShiftIntervalConfig.js";
+export { DayOffPlacementConfig } from "./DayOffPlacementConfig.js";
+export type { DayOffPlacementState, DayOffStyleOverride } from "./DayOffPlacementConfig.js";
 export { hotelConfigDeserializer } from "./hotelConfigDeserializer.js";

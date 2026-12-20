@@ -85,6 +85,8 @@ export * from './schedule/RequiredStaffingConstraint.js';
 export * from './schedule/AllowedShiftConstraint.js';
 // 希望違反の制約（希望キー規約を使ってチェックする）
 export * from './schedule/ShiftWishConstraint.js';
+// 休みの配置制約（分散型は連休が違反、連休型は孤立が違反）
+export * from './schedule/DayOffPlacementConstraint.js';
 
 // 候補集合（まだ決まっていないセルに入れられる値を、制約から絞り込んで持つ）
 export * from './schedule/cellCandidates.js';

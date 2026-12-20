@@ -11,6 +11,55 @@ import type { ModelGraph } from '@bublys-org/model-graph';
 export const MODEL_GRAPH: ModelGraph = {
   "classes": [
     {
+      "name": "AllowedShiftConfig",
+      "file": "schedule/configs/AllowedShiftConfig.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "optional": false
+        }
+      ],
+      "getters": [],
+      "methods": [
+        {
+          "name": "build",
+          "params": [
+            "sources"
+          ],
+          "returns": "ScheduleConstraint[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "withState",
+          "params": [
+            "state"
+          ],
+          "returns": "AllowedShiftConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "statePlain",
+          "params": [],
+          "returns": "AllowedShiftState",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "state"
+          ],
+          "returns": "AllowedShiftConfig",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
       "name": "AllowedShiftConstraint",
       "file": "schedule/AllowedShiftConstraint.ts",
       "kind": "value",
@@ -376,44 +425,9 @@ export const MODEL_GRAPH: ModelGraph = {
           "optional": false
         },
         {
-          "name": "leaderRules",
-          "type": "ShiftLeaderRule[]",
+          "name": "configs",
+          "type": "ReadonlyMap<string, ConstraintConfig<unknown>>",
           "optional": false
-        },
-        {
-          "name": "maxConsecutiveWorkdays",
-          "type": "number",
-          "optional": true
-        },
-        {
-          "name": "checkShiftWish",
-          "type": "boolean",
-          "optional": true
-        },
-        {
-          "name": "checkAllowedShift",
-          "type": "boolean",
-          "optional": true
-        },
-        {
-          "name": "minMonthlyDayOff",
-          "type": "number",
-          "optional": true
-        },
-        {
-          "name": "maxDayOffPerDay",
-          "type": "number",
-          "optional": true
-        },
-        {
-          "name": "shiftIntervalRules",
-          "type": "ShiftIntervalRule[]",
-          "optional": true
-        },
-        {
-          "name": "useReportPriority",
-          "type": "boolean",
-          "optional": true
         }
       ],
       "getters": [
@@ -421,6 +435,9 @@ export const MODEL_GRAPH: ModelGraph = {
         "maxConsecutiveWorkdays",
         "useStarPriority",
         "checkShiftWish",
+        "checkDayOffPlacement",
+        "defaultDayOffStyle",
+        "dayOffStyleOverrides",
         "checkAllowedShift",
         "minMonthlyDayOff",
         "maxDayOffPerDay",
@@ -447,6 +464,43 @@ export const MODEL_GRAPH: ModelGraph = {
           "returnsSelf": true
         },
         {
+          "name": "getConfig",
+          "params": [
+            "key"
+          ],
+          "returns": "C | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "updateConfig",
+          "params": [
+            "key",
+            "fn"
+          ],
+          "returns": "ConstraintSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "dayOffStyleOverrideOf",
+          "params": [
+            "staffId"
+          ],
+          "returns": "DayOffStyle | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "dayOffStyleOf",
+          "params": [
+            "staffId"
+          ],
+          "returns": "DayOffStyle",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
           "name": "shiftIntervalRule",
           "params": [
             "key"
@@ -456,11 +510,20 @@ export const MODEL_GRAPH: ModelGraph = {
           "returnsSelf": false
         },
         {
-          "name": "intervalConstraints",
+          "name": "leaderRule",
           "params": [
-            "shiftIdsOf"
+            "key"
           ],
-          "returns": "ShiftIntervalConstraint[]",
+          "returns": "ShiftLeaderRule | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "allConstraints",
+          "params": [
+            "sources"
+          ],
+          "returns": "ScheduleConstraint[]",
           "isStatic": false,
           "returnsSelf": false
         },
@@ -501,6 +564,34 @@ export const MODEL_GRAPH: ModelGraph = {
           "returnsSelf": true
         },
         {
+          "name": "withCheckDayOffPlacement",
+          "params": [
+            "check"
+          ],
+          "returns": "ConstraintSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "withDefaultDayOffStyle",
+          "params": [
+            "style"
+          ],
+          "returns": "ConstraintSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "withDayOffStyleOverride",
+          "params": [
+            "staffId",
+            "style"
+          ],
+          "returns": "ConstraintSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
           "name": "withCheckAllowedShift",
           "params": [
             "check"
@@ -517,43 +608,6 @@ export const MODEL_GRAPH: ModelGraph = {
           "returns": "ConstraintSet",
           "isStatic": false,
           "returnsSelf": true
-        },
-        {
-          "name": "modelConstraints",
-          "params": [
-            "shiftIdsOf",
-            "dutyTypes"
-          ],
-          "returns": "ScheduleConstraint[]",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "allConstraints",
-          "params": [
-            "sources"
-          ],
-          "returns": "ScheduleConstraint[]",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "leaderRule",
-          "params": [
-            "key"
-          ],
-          "returns": "ShiftLeaderRule | undefined",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "leaderConstraints",
-          "params": [
-            "shiftIdsOf"
-          ],
-          "returns": "ShiftLeaderConstraint[]",
-          "isStatic": false,
-          "returnsSelf": false
         },
         {
           "name": "addLeader",
@@ -642,7 +696,8 @@ export const MODEL_GRAPH: ModelGraph = {
         {
           "name": "fromPlain",
           "params": [
-            "plain"
+            "plain",
+            "deserializer"
           ],
           "returns": "ConstraintSet",
           "isStatic": true,
@@ -843,6 +898,139 @@ export const MODEL_GRAPH: ModelGraph = {
           "returns": "DailyReservationInfo",
           "isStatic": true,
           "returnsSelf": true
+        }
+      ]
+    },
+    {
+      "name": "DayOffPlacementConfig",
+      "file": "schedule/configs/DayOffPlacementConfig.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "optional": false
+        },
+        {
+          "name": "defaultStyle",
+          "type": "DayOffStyle",
+          "optional": true
+        },
+        {
+          "name": "overrides",
+          "type": "DayOffStyleOverride[]",
+          "optional": true
+        }
+      ],
+      "getters": [
+        "defaultDayOffStyle",
+        "overrides"
+      ],
+      "methods": [
+        {
+          "name": "build",
+          "params": [
+            "sources"
+          ],
+          "returns": "ScheduleConstraint[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "overrideOf",
+          "params": [
+            "staffId"
+          ],
+          "returns": "DayOffStyle | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "dayOffStyleOf",
+          "params": [
+            "staffId"
+          ],
+          "returns": "DayOffStyle",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "withEnabled",
+          "params": [
+            "enabled"
+          ],
+          "returns": "DayOffPlacementConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "withState",
+          "params": [
+            "state"
+          ],
+          "returns": "DayOffPlacementConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "withDefaultDayOffStyle",
+          "params": [
+            "style"
+          ],
+          "returns": "DayOffPlacementConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "withOverride",
+          "params": [
+            "staffId",
+            "style"
+          ],
+          "returns": "DayOffPlacementConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "statePlain",
+          "params": [],
+          "returns": "DayOffPlacementStatePlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "state"
+          ],
+          "returns": "DayOffPlacementConfig",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
+      "name": "DayOffPlacementConstraint",
+      "file": "schedule/DayOffPlacementConstraint.ts",
+      "kind": "value",
+      "fields": [],
+      "getters": [],
+      "methods": [
+        {
+          "name": "describe",
+          "params": [],
+          "returns": "string",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "check",
+          "params": [
+            "schedule"
+          ],
+          "returns": "ConstraintViolation[]",
+          "isStatic": false,
+          "returnsSelf": false
         }
       ]
     },
@@ -1362,6 +1550,172 @@ export const MODEL_GRAPH: ModelGraph = {
       "doc": "4週：起算日から4週ずつ"
     },
     {
+      "name": "LeaderRulesConfig",
+      "file": "schedule/configs/LeaderRulesConfig.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "rules",
+          "type": "ShiftLeaderRule[]",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "rules"
+      ],
+      "methods": [
+        {
+          "name": "build",
+          "params": [
+            "sources"
+          ],
+          "returns": "ScheduleConstraint[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "withState",
+          "params": [
+            "state"
+          ],
+          "returns": "LeaderRulesConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "statePlain",
+          "params": [],
+          "returns": "LeaderRulesPlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "rule",
+          "params": [
+            "key"
+          ],
+          "returns": "ShiftLeaderRule | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "addRule",
+          "params": [
+            "rule"
+          ],
+          "returns": "LeaderRulesConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "removeRule",
+          "params": [
+            "ruleKey"
+          ],
+          "returns": "LeaderRulesConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "mapRule",
+          "params": [
+            "ruleKey",
+            "fn"
+          ],
+          "returns": "LeaderRulesConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "addLeader",
+          "params": [
+            "ruleKey",
+            "staffId"
+          ],
+          "returns": "LeaderRulesConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "removeLeader",
+          "params": [
+            "ruleKey",
+            "staffId"
+          ],
+          "returns": "LeaderRulesConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "removeStaff",
+          "params": [
+            "staffId"
+          ],
+          "returns": "LeaderRulesConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "state"
+          ],
+          "returns": "LeaderRulesConfig",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
+      "name": "MaxConsecutiveWorkdaysConfig",
+      "file": "schedule/configs/MaxConsecutiveWorkdaysConfig.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "days",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "getters": [],
+      "methods": [
+        {
+          "name": "build",
+          "params": [
+            "_sources"
+          ],
+          "returns": "ScheduleConstraint[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "withState",
+          "params": [
+            "state"
+          ],
+          "returns": "MaxConsecutiveWorkdaysConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "statePlain",
+          "params": [],
+          "returns": "MaxConsecutiveWorkdaysState",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "state"
+          ],
+          "returns": "MaxConsecutiveWorkdaysConfig",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
       "name": "MaxConsecutiveWorkdaysConstraint",
       "file": "schedule/MaxConsecutiveWorkdaysConstraint.ts",
       "kind": "value",
@@ -1387,6 +1741,55 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
+      "name": "MaxDayOffPerDayConfig",
+      "file": "schedule/configs/MaxDayOffPerDayConfig.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "count",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "getters": [],
+      "methods": [
+        {
+          "name": "build",
+          "params": [
+            "_sources"
+          ],
+          "returns": "ScheduleConstraint[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "withState",
+          "params": [
+            "state"
+          ],
+          "returns": "MaxDayOffPerDayConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "statePlain",
+          "params": [],
+          "returns": "MaxDayOffPerDayState",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "state"
+          ],
+          "returns": "MaxDayOffPerDayConfig",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
       "name": "MaxDayOffPerDayConstraint",
       "file": "schedule/MaxDayOffPerDayConstraint.ts",
       "kind": "value",
@@ -1408,6 +1811,55 @@ export const MODEL_GRAPH: ModelGraph = {
           "returns": "ConstraintViolation[]",
           "isStatic": false,
           "returnsSelf": false
+        }
+      ]
+    },
+    {
+      "name": "MinMonthlyDayOffConfig",
+      "file": "schedule/configs/MinMonthlyDayOffConfig.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "days",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "getters": [],
+      "methods": [
+        {
+          "name": "build",
+          "params": [
+            "sources"
+          ],
+          "returns": "ScheduleConstraint[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "withState",
+          "params": [
+            "state"
+          ],
+          "returns": "MinMonthlyDayOffConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "statePlain",
+          "params": [],
+          "returns": "MinMonthlyDayOffState",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "state"
+          ],
+          "returns": "MinMonthlyDayOffConfig",
+          "isStatic": true,
+          "returnsSelf": true
         }
       ]
     },
@@ -2363,6 +2815,66 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
+      "name": "ShiftIntervalConfig",
+      "file": "schedule/configs/ShiftIntervalConfig.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "rules",
+          "type": "ShiftIntervalRule[]",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "rules"
+      ],
+      "methods": [
+        {
+          "name": "build",
+          "params": [
+            "sources"
+          ],
+          "returns": "ScheduleConstraint[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "withState",
+          "params": [
+            "state"
+          ],
+          "returns": "ShiftIntervalConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "rule",
+          "params": [
+            "key"
+          ],
+          "returns": "ShiftIntervalRule | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "statePlain",
+          "params": [],
+          "returns": "ShiftIntervalPlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "state"
+          ],
+          "returns": "ShiftIntervalConfig",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
       "name": "ShiftIntervalConstraint",
       "file": "schedule/ShiftIntervalConstraint.ts",
       "kind": "value",
@@ -2570,6 +3082,55 @@ export const MODEL_GRAPH: ModelGraph = {
           ],
           "returns": "ShiftLeaderRule",
           "isStatic": false,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
+      "name": "ShiftWishConfig",
+      "file": "schedule/configs/ShiftWishConfig.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "optional": false
+        }
+      ],
+      "getters": [],
+      "methods": [
+        {
+          "name": "build",
+          "params": [
+            "sources"
+          ],
+          "returns": "ScheduleConstraint[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "withState",
+          "params": [
+            "state"
+          ],
+          "returns": "ShiftWishConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "statePlain",
+          "params": [],
+          "returns": "ShiftWishState",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "state"
+          ],
+          "returns": "ShiftWishConfig",
+          "isStatic": true,
           "returnsSelf": true
         }
       ]
@@ -3289,6 +3850,55 @@ export const MODEL_GRAPH: ModelGraph = {
             "plain"
           ],
           "returns": "StaffSchedule",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
+      "name": "StarPriorityConfig",
+      "file": "schedule/configs/StarPriorityConfig.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "optional": false
+        }
+      ],
+      "getters": [],
+      "methods": [
+        {
+          "name": "build",
+          "params": [
+            "_sources"
+          ],
+          "returns": "ScheduleConstraint[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "withState",
+          "params": [
+            "state"
+          ],
+          "returns": "StarPriorityConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "statePlain",
+          "params": [],
+          "returns": "StarPriorityState",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "state"
+          ],
+          "returns": "StarPriorityConfig",
           "isStatic": true,
           "returnsSelf": true
         }
@@ -4338,22 +4948,6 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
-      "from": "ConstraintSet",
-      "to": "ShiftLeaderRule",
-      "kind": "contains",
-      "via": "leaderRules",
-      "many": true,
-      "foundBy": "type"
-    },
-    {
-      "from": "ConstraintSet",
-      "to": "ShiftIntervalRule",
-      "kind": "contains",
-      "via": "shiftIntervalRules",
-      "many": true,
-      "foundBy": "type"
-    },
-    {
       "from": "ConstraintViolation",
       "to": "WorkingDay",
       "kind": "contains",
@@ -4378,6 +4972,14 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "id-naming"
     },
     {
+      "from": "DayOffPlacementConfig",
+      "to": "DayOffStyle",
+      "kind": "contains",
+      "via": "defaultStyle",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
       "from": "DutyTypeSet",
       "to": "DutyType",
       "kind": "contains",
@@ -4399,6 +5001,14 @@ export const MODEL_GRAPH: ModelGraph = {
       "kind": "contains",
       "via": "anchor",
       "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "LeaderRulesConfig",
+      "to": "ShiftLeaderRule",
+      "kind": "contains",
+      "via": "rules",
+      "many": true,
       "foundBy": "type"
     },
     {
@@ -4464,6 +5074,14 @@ export const MODEL_GRAPH: ModelGraph = {
       "via": "staffId",
       "many": false,
       "foundBy": "id-naming"
+    },
+    {
+      "from": "ShiftIntervalConfig",
+      "to": "ShiftIntervalRule",
+      "kind": "contains",
+      "via": "rules",
+      "many": true,
+      "foundBy": "type"
     },
     {
       "from": "ShiftLeaderRule",
@@ -4644,10 +5262,11 @@ export const MODEL_GRAPH: ModelGraph = {
   ],
   "diagnostics": {
     "sourceRoot": "hotel-shift-puzzle-bubly/hotel-shift-puzzle-model/src/lib",
-    "fileCount": 65,
+    "fileCount": 78,
     "classesWithoutState": [
       "AllowedShiftConstraint",
       "CalendarMonthRule",
+      "DayOffPlacementConstraint",
       "MaxConsecutiveWorkdaysConstraint",
       "MaxDayOffPerDayConstraint",
       "MinMonthlyDayOffConstraint",
