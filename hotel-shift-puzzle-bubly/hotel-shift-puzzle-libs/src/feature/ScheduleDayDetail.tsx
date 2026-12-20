@@ -83,6 +83,7 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
     workShifts,
     staffIds,
     staffGroup,
+    staffList,
     createWorker: createCandidatesWorker,
   });
 

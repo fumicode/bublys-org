@@ -10,7 +10,6 @@ import { StaffSchedule } from "./StaffSchedule.js";
 import { ConstraintViolation } from "./ConstraintViolation.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import type { AffinityRule } from "./AffinityRule.js";
-import type { WorkingStaffGroup } from "../staff/WorkingStaffGroup.js";
 
 export const STAFF_AFFINITY_CONSTRAINT = "staff-affinity";
 
@@ -31,7 +30,7 @@ export class StaffAffinityConstraint implements ScheduleConstraint {
   constructor(
     private readonly rules: readonly AffinityRule[],
     private readonly shiftNameById: ReadonlyMap<string, string>,
-    private readonly staffGroup?: WorkingStaffGroup,
+    private readonly staffNameById?: ReadonlyMap<string, string>,
   ) {}
 
   describe(): string {
@@ -42,7 +41,6 @@ export class StaffAffinityConstraint implements ScheduleConstraint {
     if (this.rules.length === 0) return [];
 
     const staffIds = new Set(schedule.assignments.map((a) => a.staffId));
-    const staffNameById = this.buildStaffNameMap();
     const violations: ConstraintViolation[] = [];
 
     for (const day of schedule.workingDays()) {
@@ -55,8 +53,8 @@ export class StaffAffinityConstraint implements ScheduleConstraint {
         if (cellA.kind !== "work" || cellB.kind !== "work") continue;
         if (cellA.shiftId !== cellB.shiftId) continue;
 
-        const nameA = staffNameById.get(rule.staffIdA) ?? rule.staffIdA;
-        const nameB = staffNameById.get(rule.staffIdB) ?? rule.staffIdB;
+        const nameA = this.staffNameById?.get(rule.staffIdA) ?? rule.staffIdA;
+        const nameB = this.staffNameById?.get(rule.staffIdB) ?? rule.staffIdB;
         const shiftName = this.shiftNameById.get(cellA.shiftId) ?? cellA.shiftId;
         const reasonSuffix = rule.reason ? `（${rule.reason}）` : "";
         violations.push(
@@ -78,15 +76,5 @@ export class StaffAffinityConstraint implements ScheduleConstraint {
       }
     }
     return violations;
-  }
-
-  private buildStaffNameMap(): ReadonlyMap<string, string> {
-    if (!this.staffGroup) return new Map();
-    const map = new Map<string, string>();
-    for (const m of this.staffGroup.members) {
-      const name = m.staff?.name ?? m.staffId;
-      map.set(m.staffId, name);
-    }
-    return map;
   }
 }

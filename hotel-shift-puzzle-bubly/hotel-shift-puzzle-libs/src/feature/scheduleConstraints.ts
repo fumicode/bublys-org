@@ -13,6 +13,7 @@ import {
   type ConstraintSources,
   type DutyType,
   type ScheduleConstraint,
+  type Staff,
   type StaffPeriodShiftWish,
   type WorkShift,
   type WorkingStaffGroup,
@@ -46,15 +47,20 @@ export const scheduleConstraintsOf = (args: {
   wishByStaff: Map<string, StaffPeriodShiftWish>;
   staffGroup: WorkingStaffGroup | undefined;
   dutyTypes?: readonly DutyType[];
+  staffList?: readonly Staff[];
 }): ScheduleConstraint[] => {
-  const { constraintSet, workShifts, wishByStaff, staffGroup, dutyTypes } = args;
+  const { constraintSet, workShifts, wishByStaff, staffGroup, dutyTypes, staffList } = args;
   const set = constraintSet ?? ConstraintSet.empty("fallback");
   const { shiftIdsOf, shiftNameById } = buildShiftLookups(workShifts);
+  const staffNameById = staffList
+    ? new Map(staffList.map((s) => [s.id, s.name]))
+    : undefined;
   return set.allConstraints({
     shiftIdsOf,
     shiftNameById,
     wishByStaff,
     staffGroup,
     dutyTypes,
+    staffNameById,
   });
 };

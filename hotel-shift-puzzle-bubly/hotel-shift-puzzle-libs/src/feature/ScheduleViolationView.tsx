@@ -54,10 +54,10 @@ const ScheduleViolationViewBody: FC<Props> = ({ scheduleId, violationKey }) => {
     const wishByStaff = wishesOfPeriod(allWishes, schedule.period);
     return schedule
       .checkConstraints(
-        scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, dutyTypes })
+        scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, dutyTypes, staffList })
       )
       .find((v) => v.key === violationKey);
-  }, [schedule, allWishes, workShifts, constraints, staffGroup, dutyTypes, violationKey]);
+  }, [schedule, allWishes, workShifts, constraints, staffGroup, staffList, dutyTypes, violationKey]);
 
   if (!schedule) {
     return <div style={{ padding: 16, color: "#666" }}>勤務表を読み込み中…</div>;
