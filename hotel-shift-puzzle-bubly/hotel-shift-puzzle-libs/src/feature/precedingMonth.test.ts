@@ -149,11 +149,12 @@ describe('前月の確定版から写し取って、今月の勤務表に焼き�
   test('確定ノード時点の勤務表から、月末の勤務を勤務帯の名前で、★と一緒に写し取る', async () => {
     const { store, report } = setUp();
 
-    const tail = await captureInheritance(store, report, 5);
+    const tail = await captureInheritance(store, report);
 
     expect(tail?.source).toEqual(report.version);
     expect(tail?.confirmedAt).toBe(1000);
-    expect(tail?.days).toHaveLength(7);
+    // 前月を丸ごと写す（#233）: 5月は31日
+    expect(tail?.days).toHaveLength(31);
     expect(tail?.shiftNameOn('s1', may(31))).toBe('遅番');
     expect(tail?.trailingWorkdays('s1')).toBe(5);
     expect(tail?.cellOf('s2', may(31))?.value).toEqual({ kind: 'day-off' });
@@ -162,7 +163,7 @@ describe('前月の確定版から写し取って、今月の勤務表に焼き�
 
   test('引き継ぎ付きで作った今月は、引き継ぎを起点に持ち、前月末からの連勤を持ち越す', async () => {
     const { store, report } = setUp();
-    const inheritance = await captureInheritance(store, report, 5);
+    const inheritance = await captureInheritance(store, report);
 
     const created = createSchedule(store, { storeId: 'st', period: CalendarMonthPeriod.of(2026, 6), inheritance });
     const scope = localScopeId(SCHEDULE_TYPE, created.id);
@@ -182,6 +183,6 @@ describe('前月の確定版から写し取って、今月の勤務表に焼き�
     const { store, report } = setUp();
     const gone = reportOf(report.scheduleId, 'no-such-node');
 
-    expect(await captureInheritance(store, gone, 5)).toBeUndefined();
+    expect(await captureInheritance(store, gone)).toBeUndefined();
   });
 });

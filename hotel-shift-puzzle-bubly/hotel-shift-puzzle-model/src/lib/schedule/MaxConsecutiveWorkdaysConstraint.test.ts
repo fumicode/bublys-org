@@ -238,3 +238,113 @@ describe('MaxConsecutiveWorkdaysConstraint：前月とつないだとき（月�
     expect(check(s)).toEqual([]);
   });
 });
+
+describe('MaxConsecutiveWorkdaysConstraint：前月を丸ごと写したとき（#233）', () => {
+  const YEAR = 2026;
+  const MONTH = 6;
+  const SHIFT = 'early';
+  const emptySchedule = () =>
+    StaffSchedule.create({
+      id: 'sched-1',
+      storeId: 'store-1',
+      period: CalendarMonthPeriod.of(YEAR, MONTH),
+    });
+  const day = (d: number) => WorkingDay.of(YEAR, MONTH, d);
+  const workRange = (
+    schedule: StaffSchedule,
+    staffId: string,
+    from: number,
+    to: number
+  ) => {
+    let s = schedule;
+    for (let d = from; d <= to; d++) s = s.assignShift(staffId, day(d), SHIFT);
+    return s;
+  };
+  const check = (schedule: StaffSchedule, max = 5) =>
+    new MaxConsecutiveWorkdaysConstraint(max).check(schedule);
+
+  /** 前月（5月）を丸ごと出勤にして全日写し取る */
+  const fullMonthTail = (staffId: string) => {
+    let may = StaffSchedule.create({
+      id: 'may',
+      storeId: 'store-1',
+      period: CalendarMonthPeriod.of(YEAR, 5),
+    });
+    for (let d = 1; d <= 31; d++) {
+      may = may.assignShift(staffId, WorkingDay.of(YEAR, 5, d), SHIFT);
+    }
+    return PrecedingPeriodTail.capture({
+      source: { scheduleId: 'may', worldLineNodeId: 'n' },
+      stars: [],
+      schedule: may,
+      shiftNameOf: () => '早番',
+      length: 31,
+    });
+  };
+
+  test('前月を丸ごと出勤＋今月1日出勤で、メッセージに「以上」が付く', () => {
+    const tail = fullMonthTail('staff-A');
+    expect(tail.trailingWorkdays('staff-A')).toBe(31);
+    expect(tail.days.length).toBe(31);
+
+    const s = workRange(
+      emptySchedule().withPrecedingTail(tail),
+      'staff-A',
+      1,
+      1
+    );
+    const violations = check(s);
+
+    expect(violations).toHaveLength(1);
+    expect(violations[0].message).toContain('32連勤以上');
+    expect(violations[0].summary).toContain('32連勤以上');
+  });
+
+  test('前月の途中に休みがあれば「以上」は付かない', () => {
+    let may = StaffSchedule.create({
+      id: 'may',
+      storeId: 'store-1',
+      period: CalendarMonthPeriod.of(YEAR, 5),
+    });
+    for (let d = 1; d <= 31; d++) {
+      may = may.assignShift('staff-A', WorkingDay.of(YEAR, 5, d), SHIFT);
+    }
+    may = may.assignDayOff('staff-A', WorkingDay.of(YEAR, 5, 1));
+    const tail = PrecedingPeriodTail.capture({
+      source: { scheduleId: 'may', worldLineNodeId: 'n' },
+      stars: [],
+      schedule: may,
+      shiftNameOf: () => '早番',
+      length: 31,
+    });
+
+    const s = workRange(
+      emptySchedule().withPrecedingTail(tail),
+      'staff-A',
+      1,
+      1
+    );
+    const violations = check(s);
+
+    expect(violations).toHaveLength(1);
+    // 5/2〜5/31 の 30連勤 + 6/1 = 31連勤（前月に休みがあるので正確に数えられる）
+    expect(violations[0].message).toContain('31連勤（');
+    expect(violations[0].message).not.toContain('以上');
+  });
+
+  test('上限を上げても、丸ごと写した前月があれば違反を見逃さない（#233 の本丸）', () => {
+    const tail = fullMonthTail('staff-A');
+
+    // 前月31日全出勤 + 今月1〜10日出勤 → 上限9にしても違反を検出
+    const s = workRange(
+      emptySchedule().withPrecedingTail(tail),
+      'staff-A',
+      1,
+      10
+    );
+    const violations = check(s, 9);
+
+    expect(violations).toHaveLength(1);
+    expect(violations[0].message).toContain('41連勤以上');
+  });
+});
