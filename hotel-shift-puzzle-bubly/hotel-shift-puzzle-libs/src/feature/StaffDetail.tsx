@@ -6,9 +6,7 @@ import {
   ConfirmedSchedule,
   EmojiTag,
   SchedulingTable,
-  StaffAffinity,
   StaffPeriodShiftWish,
-  type AffinityKind,
   type DayOffStyle,
   type SchedulePeriod,
 } from "@bublys-org/hotel-shift-puzzle-model";
@@ -74,28 +72,6 @@ export const StaffDetail: FC<StaffDetailProps> = ({ staffId, scheduleId, shiftWi
     [staff, actions]
   );
 
-  // 相性操作
-  const handleAddAffinity = useCallback(
-    (affinity: StaffAffinity) => { if (staff) actions.save(staff.addAffinity(affinity)); },
-    [staff, actions]
-  );
-  const handleRemoveAffinity = useCallback(
-    (targetStaffId: string, kind: AffinityKind) => {
-      if (staff) actions.save(staff.removeAffinity(targetStaffId, kind));
-    },
-    [staff, actions]
-  );
-
-  // 相性の対象に選べるスタッフ（自分を除く）
-  const allStaff = useObjects<Staff>(STAFF_TYPE);
-  const availableStaff = useMemo(
-    () =>
-      allStaff
-        .filter((s) => s.id !== staffId)
-        .map((s) => ({ id: s.id, name: s.name })),
-    [allStaff, staffId]
-  );
-
   if (!staff) {
     return (
       <div style={{ padding: 16, color: "#666" }}>
@@ -120,9 +96,6 @@ export const StaffDetail: FC<StaffDetailProps> = ({ staffId, scheduleId, shiftWi
       onChangeDayOffStyle={handleChangeDayOffStyle}
       onAddTag={handleAddTag}
       onRemoveTag={handleRemoveTag}
-      onAddAffinity={handleAddAffinity}
-      onRemoveAffinity={handleRemoveAffinity}
-      availableStaff={availableStaff}
       shiftWishMonths={shiftWishMonths}
       shiftWishUrl={shiftWishUrl}
       reviewSummaries={reviewSummaries}

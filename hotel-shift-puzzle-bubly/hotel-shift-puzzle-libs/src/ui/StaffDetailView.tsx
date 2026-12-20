@@ -6,9 +6,7 @@ import {
   Staff,
   ConfirmedSchedule,
   EmojiTag,
-  StaffAffinity,
   WorkingDay,
-  type AffinityKind,
   type CompromiseEntry,
   type BusyDayEntry,
   type DayOffStyle,
@@ -23,7 +21,7 @@ import AddIcon from "@mui/icons-material/Add";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import HandshakeIcon from "@mui/icons-material/Handshake";
 import LocalFireDepartmentIcon from "@mui/icons-material/LocalFireDepartment";
-import { IconButton, MenuItem, Select, TextField } from "@mui/material";
+import { IconButton, TextField } from "@mui/material";
 import { ObjectView } from "@bublys-org/bubbles-ui";
 import { ShiftWishStatusIcon } from "./ShiftWishStatusIcon.js";
 import {
@@ -52,12 +50,6 @@ type StaffDetailViewProps = {
   onAddTag?: (tag: EmojiTag) => void;
   /** 絵文字タグを外す */
   onRemoveTag?: (emoji: string) => void;
-  /** 相性を追加する */
-  onAddAffinity?: (affinity: StaffAffinity) => void;
-  /** 相性を外す */
-  onRemoveAffinity?: (targetStaffId: string, kind: AffinityKind) => void;
-  /** 相性の対象に選べるスタッフ（自分を除く） */
-  availableStaff?: readonly { id: string; name: string }[];
   /** 希望を集める月（勤務表がある月）と、この人の回収状況 */
   shiftWishMonths?: ShiftWishPeriodSummary[];
   /**
@@ -75,9 +67,6 @@ export const StaffDetailView: FC<StaffDetailViewProps> = ({
   onChangeDayOffStyle,
   onAddTag,
   onRemoveTag,
-  onAddAffinity,
-  onRemoveAffinity,
-  availableStaff = [],
   shiftWishMonths = [],
   shiftWishUrl,
   reviewSummaries = [],
@@ -87,10 +76,6 @@ export const StaffDetailView: FC<StaffDetailViewProps> = ({
   const [addingTag, setAddingTag] = useState(false);
   const [tagEmoji, setTagEmoji] = useState("");
   const [tagLabel, setTagLabel] = useState("");
-  const [addingAffinity, setAddingAffinity] = useState(false);
-  const [affinityTarget, setAffinityTarget] = useState("");
-  const [affinityKind, setAffinityKind] = useState<AffinityKind>("repulsion");
-  const [affinityReason, setAffinityReason] = useState("");
 
   const commitTag = () => {
     const emoji = tagEmoji.trim();
@@ -106,29 +91,6 @@ export const StaffDetailView: FC<StaffDetailViewProps> = ({
     setTagEmoji("");
     setTagLabel("");
     setAddingTag(false);
-  };
-
-  const commitAffinity = () => {
-    if (affinityTarget && onAddAffinity) {
-      onAddAffinity(
-        new StaffAffinity({
-          targetStaffId: affinityTarget,
-          kind: affinityKind,
-          reason: affinityReason.trim() || undefined,
-        })
-      );
-    }
-    setAffinityTarget("");
-    setAffinityKind("repulsion");
-    setAffinityReason("");
-    setAddingAffinity(false);
-  };
-
-  const cancelAffinity = () => {
-    setAffinityTarget("");
-    setAffinityKind("repulsion");
-    setAffinityReason("");
-    setAddingAffinity(false);
   };
 
   const startEditDept = () => {
@@ -301,115 +263,6 @@ export const StaffDetailView: FC<StaffDetailViewProps> = ({
                 <CheckIcon fontSize="small" sx={{ color: "#2e7d32" }} />
               </IconButton>
               <IconButton size="small" onClick={cancelTag} aria-label="キャンセル">
-                <CloseIcon fontSize="small" sx={{ color: "#999" }} />
-              </IconButton>
-            </div>
-          )}
-        </section>
-      )}
-
-      {(onAddAffinity || staff.affinities.length > 0) && (
-        <section className="e-section">
-          <h4>🧲 相性</h4>
-          <div className="e-affinities">
-            {staff.affinities.map((a) => {
-              const targetName =
-                availableStaff.find((s) => s.id === a.targetStaffId)?.name ??
-                a.targetStaffId;
-              return (
-                <span
-                  key={`${a.targetStaffId}:${a.kind}`}
-                  className={`e-affinity is-${a.kind}`}
-                  title={a.reason ?? ""}
-                >
-                  <span className="e-affinity-kind">
-                    {a.kind === "repulsion" ? "斥力" : "引力"}
-                  </span>
-                  <span className="e-affinity-name">{targetName}</span>
-                  {a.reason && (
-                    <span className="e-affinity-reason">（{a.reason}）</span>
-                  )}
-                  {onRemoveAffinity && (
-                    <button
-                      className="e-affinity-remove"
-                      onClick={() =>
-                        onRemoveAffinity(a.targetStaffId, a.kind)
-                      }
-                      aria-label={`${targetName}との${a.kind === "repulsion" ? "斥力" : "引力"}を外す`}
-                    >
-                      ×
-                    </button>
-                  )}
-                </span>
-              );
-            })}
-            {onAddAffinity && !addingAffinity && (
-              <IconButton
-                size="small"
-                className="e-affinity-add-btn"
-                onClick={() => setAddingAffinity(true)}
-                aria-label="相性を追加"
-              >
-                <AddIcon fontSize="small" />
-              </IconButton>
-            )}
-          </div>
-          {addingAffinity && (
-            <div className="e-affinity-form">
-              <Select
-                variant="standard"
-                size="small"
-                value={affinityTarget}
-                onChange={(e) => setAffinityTarget(e.target.value)}
-                displayEmpty
-                sx={{ minWidth: 100 }}
-              >
-                <MenuItem value="" disabled>
-                  相手を選ぶ
-                </MenuItem>
-                {availableStaff.map((s) => (
-                  <MenuItem key={s.id} value={s.id}>
-                    {s.name}
-                  </MenuItem>
-                ))}
-              </Select>
-              <Select
-                variant="standard"
-                size="small"
-                value={affinityKind}
-                onChange={(e) =>
-                  setAffinityKind(e.target.value as AffinityKind)
-                }
-                sx={{ minWidth: 70 }}
-              >
-                <MenuItem value="repulsion">斥力</MenuItem>
-                <MenuItem value="attraction">引力</MenuItem>
-              </Select>
-              <TextField
-                variant="standard"
-                size="small"
-                placeholder="理由（任意）"
-                value={affinityReason}
-                onChange={(e) => setAffinityReason(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") commitAffinity();
-                  if (e.key === "Escape") cancelAffinity();
-                }}
-                sx={{ flex: 1 }}
-              />
-              <IconButton
-                size="small"
-                onClick={commitAffinity}
-                disabled={!affinityTarget}
-                aria-label="追加"
-              >
-                <CheckIcon fontSize="small" sx={{ color: "#2e7d32" }} />
-              </IconButton>
-              <IconButton
-                size="small"
-                onClick={cancelAffinity}
-                aria-label="キャンセル"
-              >
                 <CloseIcon fontSize="small" sx={{ color: "#999" }} />
               </IconButton>
             </div>
