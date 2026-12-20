@@ -120,7 +120,7 @@ export class ConstraintSet {
         [ShiftIntervalConfig.KEY, new ShiftIntervalConfig({
           rules: DEFAULT_SHIFT_INTERVAL_RULES.map((r) => new ShiftIntervalRule(r)),
         })],
-        [AffinityRulesConfig.KEY, new AffinityRulesConfig({ rules: [] })],
+        [AffinityRulesConfig.KEY, new AffinityRulesConfig({ rules: [], anchors: [] })],
       ]),
     });
   }
