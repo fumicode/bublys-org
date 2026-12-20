@@ -40,14 +40,19 @@ export class MaxConsecutiveWorkdaysConstraint implements ScheduleConstraint {
     const staffIds = [...new Set(schedule.assignments.map((a) => a.staffId))];
 
     const tail = schedule.precedingTail;
+    const tailDayCount = tail?.days.length ?? 0;
 
     for (const staffId of staffIds) {
       // 前月末から持ち越した連勤日数（今月1日が出勤のときだけ効く）
       let carried = tail?.trailingWorkdays(staffId) ?? 0;
+      // 前月を丸ごと出勤していた場合、実際の連勤はさらに長い可能性がある（#233）
+      const carriedIsAtLeast = carried > 0 && carried === tailDayCount;
       let run: WorkingDay[] = [];
       const flush = () => {
         if (run.length > 0 && carried + run.length > this.maxConsecutive) {
-          violations.push(this.toViolation(staffId, run, carried, schedule.period.words.previous));
+          violations.push(
+            this.toViolation(staffId, run, carried, carriedIsAtLeast, schedule.period.words.previous)
+          );
         }
         run = [];
         carried = 0;
@@ -69,21 +74,24 @@ export class MaxConsecutiveWorkdaysConstraint implements ScheduleConstraint {
     staffId: string,
     run: WorkingDay[],
     carried: number,
+    /** carried が前月の全日数と同じ＝実際の連勤はさらに長い可能性がある */
+    carriedIsAtLeast: boolean,
     /** 前の期の呼び方（"前月" / "前の期"）。前の期から続く連勤の文に使う */
     previous: string
   ): ConstraintViolation {
     const total = carried + run.length;
+    const atLeast = carriedIsAtLeast ? "以上" : "";
     return new ConstraintViolation({
       constraintType: this.type,
       staffId,
       days: run,
       message:
         carried > 0
-          ? `${previous}から続いて${total}連勤（上限${this.maxConsecutive}連勤）`
+          ? `${previous}から続いて${total}連勤${atLeast}（上限${this.maxConsecutive}連勤）`
           : `${total}連勤（上限${this.maxConsecutive}連勤）`,
       summary:
         carried > 0
-          ? `${previous}から${total}連勤（上限${this.maxConsecutive}）`
+          ? `${previous}から${total}連勤${atLeast}（上限${this.maxConsecutive}）`
           : `${total}連勤（上限${this.maxConsecutive}）`,
     });
   }

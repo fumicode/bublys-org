@@ -4,7 +4,6 @@ import { FC, useMemo } from "react";
 import styled from "styled-components";
 import {
   StaffSchedule,
-  ConstraintSet,
   ConfirmedSchedule,
   HOTEL_FORMAT,
   Store,
@@ -13,7 +12,7 @@ import {
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { useAppStore } from "@bublys-org/state-management";
 import { ScheduleListView } from "../ui/ScheduleListView.js";
-import { useObject, useObjects, useObjectRepo, useRemovedIds } from "../objects/repository.js";
+import { useObjects, useObjectRepo, useRemovedIds } from "../objects/repository.js";
 import { createSchedule } from "./createSchedule.js";
 import { todayWorkingDay } from "./today.js";
 import { storesForNewSchedule } from "./storesForNewSchedule.js";
@@ -26,8 +25,6 @@ import {
   SCHEDULE_TYPE,
   STORE_TYPE,
   CONFIRMED_SCHEDULE_TYPE,
-  CONSTRAINT_SET_TYPE,
-  GLOBAL_CONSTRAINT_SET_ID,
 } from "../objects/hotelObjects.js";
 
 const DEFAULT_FORMATS: readonly StoreFormat[] = [HOTEL_FORMAT];
@@ -55,9 +52,6 @@ export const ScheduleCollection: FC<{
   );
   const storeNameOf = (storeId: string) =>
     Store.resolve(recordedStores, storeId, removedStoreIds).name;
-  // 新しい勤務表はグローバルの制約セットを写して始まるので、何日写すかもそれで決める
-  const globalConstraints = useObject<ConstraintSet>(CONSTRAINT_SET_TYPE, GLOBAL_CONSTRAINT_SET_ID);
-
   // 勤務表を作る＝その世界が生まれる。勤務表・勤務帯セット・可能勤務帯・固定メンバー
   // （そのときのスタッフ名簿）が1ノードにまとまる。詳しくは createSchedule.ts。
   // 勤務表は、前月の確定版から引き継いで始まる（月末の勤務と★。precedingMonth.ts）。
@@ -67,8 +61,7 @@ export const ScheduleCollection: FC<{
     const inheritance = confirmed
       ? await captureInheritance(
           store,
-          confirmed,
-          globalConstraints?.maxConsecutiveWorkdays ?? ConstraintSet.empty("").maxConsecutiveWorkdays
+          confirmed
         ).catch((e) => {
           console.warn("前月の確定版を読み出せませんでした", e);
           return undefined;

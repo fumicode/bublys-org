@@ -2,8 +2,8 @@ import { StaffSchedule } from './StaffSchedule.js';
 import { WorkingDay } from './WorkingDay.js';
 import {
   PrecedingPeriodTail,
-  precedingTailLengthFor,
-  PRECEDING_TAIL_MIN_DAYS,
+  precedingTailDisplayDays,
+  PRECEDING_TAIL_MIN_DISPLAY_DAYS,
 } from './PrecedingPeriodTail.js';
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
 
@@ -127,9 +127,30 @@ describe('PrecedingPeriodTail（前月の末尾）の使い方', () => {
     expect(restored.toPlain()).not.toHaveProperty('contributionScores');
   });
 
-  test('写し取る日数は1週間か連勤上限の長い方', () => {
-    expect(precedingTailLengthFor(5)).toBe(PRECEDING_TAIL_MIN_DAYS);
-    expect(precedingTailLengthFor(10)).toBe(10);
+  test('表の列数は連勤上限と最低列数の大きい方', () => {
+    expect(precedingTailDisplayDays(5)).toBe(PRECEDING_TAIL_MIN_DISPLAY_DAYS);
+    expect(precedingTailDisplayDays(10)).toBe(10);
+    expect(PRECEDING_TAIL_MIN_DISPLAY_DAYS).toBe(7);
+  });
+
+  test('前月を丸ごと写しても trailingWorkdays は正しく数える（#233）', () => {
+    // 5月の全31日を出勤にする
+    let sched = StaffSchedule.create({ id: 'may-full', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 5) });
+    for (let d = 1; d <= 31; d++) {
+      sched = sched.assignShift('A', WorkingDay.of(2026, 5, d), 'e1');
+    }
+    const tail = PrecedingPeriodTail.capture({
+      source: { scheduleId: 'may-full', worldLineNodeId: 'node-1' },
+      stars: [],
+      schedule: sched,
+      shiftNameOf: (id) => SHIFT_NAMES[id],
+      length: 31,
+    });
+
+    expect(tail.days).toHaveLength(31);
+    expect(tail.trailingWorkdays('A')).toBe(31);
+    // 全月出勤 → trailingWorkdays が days.length と一致する
+    expect(tail.trailingWorkdays('A')).toBe(tail.days.length);
   });
 
   test('toPlain / fromPlain で往復できる', () => {
