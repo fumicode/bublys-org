@@ -1,4 +1,5 @@
 import {
+  AffinityRule,
   ConstraintSet,
   ShiftLeaderRule,
   type ShiftLeaderRuleState,
@@ -57,6 +58,10 @@ export function createSampleConstraintSetFor(
   for (const rule of leaderRules) {
     cs = cs.addRule(rule);
   }
+  // 相性ルール（斥力のみ）: 田中 ↔ 鈴木
+  cs = cs.addAffinityRule(
+    new AffinityRule({ staffIdA: "staff-2", staffIdB: "staff-4", reason: "性格の不一致" }),
+  );
   if (options.maxDayOffPerDay !== undefined) {
     cs = cs.withMaxDayOffPerDay(options.maxDayOffPerDay);
   }

@@ -31,18 +31,15 @@ const setUp = () => ({
   })
     .assignShift('a', june1, 'early')
     .assignShift('b', june1, 'late'),
-  constraints: new ConstraintSet({
-    id: 'sched-1',
-    leaderRules: [
-      new ShiftLeaderRule({
-        key: 'early',
-        label: '早責',
-        shiftName: '早番',
-        leaderStaffIds: ['a', 'b'],
-        minCount: 1,
-      }),
-    ],
-  }),
+  constraints: ConstraintSet.empty('sched-1').addRule(
+    new ShiftLeaderRule({
+      key: 'early',
+      label: '早責',
+      shiftName: '早番',
+      leaderStaffIds: ['a', 'b'],
+      minCount: 1,
+    }),
+  ),
 });
 
 const typesOf = (items: { type: string }[]) => items.map((i) => i.type);

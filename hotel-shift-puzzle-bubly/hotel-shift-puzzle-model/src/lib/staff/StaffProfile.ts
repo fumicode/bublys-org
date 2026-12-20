@@ -11,6 +11,7 @@
  *
  * React も store も触らない純粋な組み立て。
  */
+import type { AffinityRule } from "../schedule/AffinityRule.js";
 import type { ShiftLeaderRule } from "../schedule/ShiftLeaderRule.js";
 import type { DayOffStyle } from "./DayOffStyle.js";
 // EmojiTag is used via Staff.tags
@@ -48,7 +49,9 @@ export type StaffProfileSources = {
   staff?: Staff;
   member?: WorkingStaffMember;
   leaderRules?: readonly ShiftLeaderRule[];
-  /** 相手の名前を引く関数（相性の🧲表示用。省略時は相性マークを出さない） */
+  /** 相性ルール（ConstraintSet から。省略時は相性マークを出さない） */
+  affinityRules?: readonly AffinityRule[];
+  /** 相手の名前を引く関数（相性の🧲ツールチップ用） */
   staffNameOf?: (staffId: string) => string | undefined;
 };
 
@@ -58,7 +61,7 @@ export type StaffProfileSources = {
  */
 export function staffProfileOf(
   staffId: string,
-  { staff, member, leaderRules = [], staffNameOf }: StaffProfileSources
+  { staff, member, leaderRules = [], affinityRules = [], staffNameOf }: StaffProfileSources
 ): StaffProfile {
   const marks: ProfileMark[] = [];
 
@@ -67,14 +70,15 @@ export function staffProfileOf(
     marks.push({ kind: "emojiTag", emoji: tag.emoji, ...(tag.label ? { label: tag.label } : {}) });
   }
 
-  // 相性（🧲）。相手がいれば1つだけ出し、ホバーで全相手を列挙する
-  if (staff && staffNameOf && staff.affinities.length > 0) {
+  // 相性（🧲）。この人が関わるルールがあれば1つだけ出し、ホバーで全相手を列挙する
+  const myRules = affinityRules.filter((r) => r.involves(staffId));
+  if (myRules.length > 0 && staffNameOf) {
     const lines: string[] = [];
-    for (const a of staff.affinities) {
-      const name = staffNameOf(a.targetStaffId) ?? a.targetStaffId;
-      const kindLabel = a.kind === "repulsion" ? "斥力" : "引力";
-      const reason = a.reason ? `（${a.reason}）` : "";
-      lines.push(`${kindLabel}: ${name}${reason}`);
+    for (const rule of myRules) {
+      const peerId = rule.peerOf(staffId)!;
+      const name = staffNameOf(peerId) ?? peerId;
+      const reason = rule.state.reason ? `（${rule.state.reason}）` : "";
+      lines.push(`斥力: ${name}${reason}`);
     }
     marks.push({ kind: "affinity", staffId, tooltip: `🧲 ${lines.join("、")}` });
   }

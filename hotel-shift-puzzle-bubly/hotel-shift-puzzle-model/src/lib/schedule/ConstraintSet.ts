@@ -16,6 +16,8 @@ import { AllowedShiftConfig } from "./configs/AllowedShiftConfig.js";
 import { StarPriorityConfig } from "./configs/StarPriorityConfig.js";
 import { LeaderRulesConfig } from "./configs/LeaderRulesConfig.js";
 import { ShiftIntervalConfig } from "./configs/ShiftIntervalConfig.js";
+import { AffinityRule, type AffinityRuleState } from "./AffinityRule.js";
+import { AffinityRulesConfig } from "./configs/AffinityRulesConfig.js";
 import { hotelConfigDeserializer } from "./configs/hotelConfigDeserializer.js";
 
 // ConstraintSources は ConstraintConfig.ts に移動。後方互換のため re-export する。
@@ -118,6 +120,7 @@ export class ConstraintSet {
         [ShiftIntervalConfig.KEY, new ShiftIntervalConfig({
           rules: DEFAULT_SHIFT_INTERVAL_RULES.map((r) => new ShiftIntervalRule(r)),
         })],
+        [AffinityRulesConfig.KEY, new AffinityRulesConfig({ rules: [] })],
       ]),
     });
   }
@@ -241,6 +244,30 @@ export class ConstraintSet {
     return this.getConfig<LeaderRulesConfig>(LeaderRulesConfig.KEY)?.rule(key);
   }
 
+  /** 相性ルール（斥力ペア）。 */
+  get affinityRules(): readonly AffinityRule[] {
+    return (
+      this.getConfig<AffinityRulesConfig>(AffinityRulesConfig.KEY)?.state
+        .rules ?? []
+    );
+  }
+
+  /** 相性ルールを追加。同じペアが既にあれば何もしない。 */
+  addAffinityRule(rule: AffinityRule | AffinityRuleState): ConstraintSet {
+    return this.updateConfig<AffinityRulesConfig>(
+      AffinityRulesConfig.KEY,
+      (c) => c.addRule(rule),
+    );
+  }
+
+  /** 指定ペアの相性ルールを削除。 */
+  removeAffinityRule(staffIdA: string, staffIdB: string): ConstraintSet {
+    return this.updateConfig<AffinityRulesConfig>(
+      AffinityRulesConfig.KEY,
+      (c) => c.removeRule(staffIdA, staffIdB),
+    );
+  }
+
   // ========== 制約の組み立て ==========
 
   /**
@@ -316,12 +343,18 @@ export class ConstraintSet {
   }
 
   /**
-   * その人を**すべての**責任者ルールの候補者から外す。変わらなければ自分自身を返す。不変。
+   * その人をすべての責任者ルール＋相性ルールから外す。変わらなければ自分自身を返す。不変。
    */
   removeStaff(staffId: string): ConstraintSet {
-    return this.updateConfig<LeaderRulesConfig>(LeaderRulesConfig.KEY, (c) =>
-      c.removeStaff(staffId),
+    let result: ConstraintSet = this.updateConfig<LeaderRulesConfig>(
+      LeaderRulesConfig.KEY,
+      (c) => c.removeStaff(staffId),
     );
+    result = result.updateConfig<AffinityRulesConfig>(
+      AffinityRulesConfig.KEY,
+      (c) => c.removeStaff(staffId),
+    );
+    return result;
   }
 
   /** 責任者ルールを新規追加する（同じ key が既にあれば無視）。新インスタンスを返す。 */
