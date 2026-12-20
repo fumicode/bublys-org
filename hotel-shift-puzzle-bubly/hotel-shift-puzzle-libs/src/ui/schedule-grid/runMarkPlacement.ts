@@ -1,4 +1,4 @@
-import type { SchedulingTable, WorkingDay } from "../../domain/index.js";
+import { precedingTailDisplayDays, type SchedulingTable, type WorkingDay } from "../../domain/index.js";
 
 /**
  * runMarkPlacement — スタッフ行の連勤・連休の線を「どのセルに、何列ぶん、何色で」置くかを決める
@@ -89,11 +89,21 @@ export function runMarksOf(
   // 前月の末尾は、表示が今月1日から始まっているときだけつなぐ（間が空くとひと続きではない）
   const tail = schedule.precedingTail;
   const startsMonth = days.length > 0 && days[0].equals(schedule.workingDays()[0]);
+  // 表に並べる列数は連勤上限に合わせる。残りは隠れるが、
+  // 連勤の日数（length・dayTones）には数える（#233）
+  const displayCount = precedingTailDisplayDays(maxConsecutive);
+  const allTailDays = tail && startsMonth ? tail.days : [];
+  const displayedTailDays = allTailDays.slice(-displayCount);
+  // 表示されない前月の日の中で末尾から連続して出勤していた日数（隠れた連勤の長さ）
+  let hiddenTailWork = 0;
+  for (let i = allTailDays.length - displayCount - 1; i >= 0; i--) {
+    if (tail!.isWorking(staffId, allTailDays[i])) hiddenTailWork++;
+    else break;
+  }
   const tailSlots: Slot[] =
     tail && startsMonth
-      ? tail.days.map((day) => ({
+      ? displayedTailDays.map((day) => ({
           day,
-          // 前月の末尾が持つのは出勤と休みだけ（未定は持たない）
           kind: tail.isWorking(staffId, day) ? "work" : tail.cellOf(staffId, day) ? "off" : undefined,
           inTail: true,
         }))
@@ -112,32 +122,37 @@ export function runMarksOf(
 
   const marks: RunMark[] = [];
   /** 1つの塊を、前月の側と今月の側に分けて置く */
-  const place = (run: Slot[]) => {
+  const place = (run: Slot[], isFirst: boolean) => {
     const kind = run[0].kind;
-    const length = run.length;
+    // 最初の塊が表示された前月の末尾から始まっていて、その手前にも同じ種類の日が
+    // 隠れていれば、隠れた日数を足す（連勤の色を正しくするため。#233）
+    const hidden = isFirst && run[0].inTail && kind === "work" ? hiddenTailWork : 0;
+    const length = run.length + hidden;
     const dayTones = kind === "work" ? workDayTones(length, maxConsecutive) : [];
     const tone = kind === "off" ? offTone(length) : undefined;
     if (kind === undefined || (kind === "off" && !tone)) return;
     const splitAt = run.findIndex((slot) => !slot.inTail);
-    const parts = splitAt <= 0 ? [[0, length]] : [[0, splitAt], [splitAt, length]];
+    const parts = splitAt <= 0 ? [[0, run.length]] : [[0, splitAt], [splitAt, run.length]];
     for (const [from, to] of parts) {
       const anchorDay = run[to - 1].day;
       const span = to - from;
       if (kind === "work") {
-        marks.push({ kind, dayTones: dayTones.slice(from, to), anchorDay, span, length });
+        marks.push({ kind, dayTones: dayTones.slice(from + hidden, to + hidden), anchorDay, span, length });
       } else if (tone) {
         marks.push({ kind, tone, anchorDay, span, length });
       }
     }
   };
   let run: Slot[] = [];
+  let isFirst = true;
   for (const slot of [...tailSlots, ...monthSlots]) {
     if (run.length > 0 && slot.kind !== run[0].kind) {
-      place(run);
+      place(run, isFirst);
       run = [];
+      isFirst = false;
     }
     run.push(slot);
   }
-  if (run.length > 0) place(run);
+  if (run.length > 0) place(run, isFirst);
   return marks;
 }

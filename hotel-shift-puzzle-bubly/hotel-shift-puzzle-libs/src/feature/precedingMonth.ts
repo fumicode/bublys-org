@@ -18,7 +18,6 @@
 import {
   PrecedingPeriodTail,
   ConfirmedSchedule,
-  precedingTailLengthFor,
   type StarEntry,
   type SchedulingTable,
   type WorkShiftSet,
@@ -85,12 +84,12 @@ export function inheritedScoresOf(
  * 前月の確定版（確定ノード時点の勤務表）から、引き継ぐもの（月末の勤務と★）を写し取る。
  * 確定した版がもう読めなければ undefined（＝引き継がない。今月1日から数える）。
  *
- * @param maxConsecutiveWorkdays 今月の連勤上限（何日写せば足りるかを決める）
+ * 前月を丸ごと写す（#233）。連勤上限をあとから上げても違反を見逃さない。
+ * 表に並べる前月の列数は PRECEDING_TAIL_DISPLAY_DAYS で別に決める。
  */
 export async function captureInheritance(
   store: StoreLike,
-  confirmed: ConfirmedSchedule,
-  maxConsecutiveWorkdays: number
+  confirmed: ConfirmedSchedule
 ): Promise<PrecedingPeriodTail | undefined> {
   const scopeId = localScopeId(SCHEDULE_TYPE, confirmed.scheduleId);
   const [schedule, workShifts] = await Promise.all([
@@ -116,7 +115,7 @@ export async function captureInheritance(
     confirmedAt: confirmedAtOf(store, confirmed),
     schedule,
     shiftNameOf: (shiftId) => workShifts?.findById(shiftId)?.name,
-    length: precedingTailLengthFor(maxConsecutiveWorkdays),
+    length: schedule.workingDays().length,
     stars: confirmed.stars,
   });
 }

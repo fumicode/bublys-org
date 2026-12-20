@@ -431,8 +431,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     try {
       const inheritance = await captureInheritance(
         store,
-        pendingInheritance,
-        barConstraintSet.maxConsecutiveWorkdays
+        pendingInheritance
       );
       if (!inheritance) {
         setAutoMessage(

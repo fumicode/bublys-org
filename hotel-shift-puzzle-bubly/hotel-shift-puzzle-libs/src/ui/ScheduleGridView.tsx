@@ -28,6 +28,7 @@ import {
   type TallyCategory,
   parseAffinityConstraintType,
   AffinityRule,
+  precedingTailDisplayDays,
 } from "../domain/index.js";
 import {
   STAFF_COL_WIDTH_COMPACT,
@@ -638,7 +639,9 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
 
   // 前月の確定版から写し取った末尾（月跨ぎのつなぎ）。スタッフ列と今月1日の間に並べる
   const precedingTail = schedule.precedingTail;
-  const precedingDays = precedingTail?.days ?? [];
+  const allPrecedingDays = precedingTail?.days ?? [];
+  const displayCount = precedingTailDisplayDays(maxConsecutiveWorkdays ?? 5);
+  const precedingDays = allPrecedingDays.slice(-displayCount);
   const precedingCols =
     precedingDays.length > 0 ? `repeat(${precedingDays.length}, ${PREV_COL_WIDTH}px) ` : "";
   const staffCol = compact ? `${STAFF_COL_WIDTH_COMPACT}px` : "max-content";
