@@ -406,7 +406,10 @@ describe("可能勤務帯（入れない勤務帯は、入れたら違反にな�
     const candidates = computeAllCandidates({
       schedule,
       constraints: [
-        ...ConstraintSet.empty("sched-1").intervalConstraints(shiftIdsOf),
+        ...ConstraintSet.empty("sched-1").allConstraints({
+          shiftIdsOf,
+          shiftNameById: new Map([early, late].map((w) => [w.id, w.name])),
+        }),
         new MaxDayOffPerDayConstraint(1),
         new AllowedShiftConstraint(
           new WorkingStaffGroup({

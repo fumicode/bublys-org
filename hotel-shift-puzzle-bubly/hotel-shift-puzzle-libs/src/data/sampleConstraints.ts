@@ -53,14 +53,14 @@ export function createSampleConstraintSetFor(
         leaderStaffIds: [...(SAMPLE_LEADERS_BY_ROLE[def.key] ?? [])],
       })
   );
-  return new ConstraintSet({
-    id,
-    leaderRules,
-    maxConsecutiveWorkdays: 5,
-    checkShiftWish: true,
-    minMonthlyDayOff: 8,
-    maxDayOffPerDay: options.maxDayOffPerDay ?? 8,
-  });
+  let cs = ConstraintSet.empty(id);
+  for (const rule of leaderRules) {
+    cs = cs.addRule(rule);
+  }
+  if (options.maxDayOffPerDay !== undefined) {
+    cs = cs.withMaxDayOffPerDay(options.maxDayOffPerDay);
+  }
+  return cs;
 }
 
 /** 責任者ロール → 候補者。シナリオ生成が責任者を満たすために参照する。 */
