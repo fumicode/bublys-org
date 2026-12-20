@@ -2,6 +2,7 @@ import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import type { StaffPeriodShiftWish } from "./StaffPeriodShiftWish.js";
 import type { WorkingStaffGroup } from "../staff/WorkingStaffGroup.js";
 import type { AttendanceKind } from "./AttendanceKind.js";
+import type { DayOffStyle } from "../staff/DayOffStyle.js";
 
 /**
  * allConstraints / build に渡す外のデータ。
@@ -20,6 +21,8 @@ export type ConstraintSources = {
   staffNameById?: ReadonlyMap<string, string>;
   /** 勤怠区分（行政版。月最低休日の集計に使う） */
   attendanceKinds?: readonly AttendanceKind[];
+  /** スタッフごとの休みの形（休み配置制約に使う。省略時はチェックしない） */
+  dayOffStyleOf?: (staffId: string) => DayOffStyle;
 };
 
 /**

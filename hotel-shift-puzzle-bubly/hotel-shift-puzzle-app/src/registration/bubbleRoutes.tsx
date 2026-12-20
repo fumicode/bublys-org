@@ -18,6 +18,7 @@ import {
   AttendanceKindCollection,
   ConstraintSetCollection,
   ConstraintLimitBubbleView,
+  PersonalConstraintBubbleView,
   GLOBAL_CONSTRAINT_SET_ID,
   ScheduleCollection,
   ScheduleGrid,
@@ -310,6 +311,14 @@ const ConstraintLimitBubble: BubbleRoute["Component"] = ({ bubble }) =>
     />
   );
 
+const PersonalConstraintBubble: BubbleRoute["Component"] = ({ bubble }) =>
+  withObjects(
+    <PersonalConstraintBubbleView
+      constraintSetId={bubble.params.constraintSetId}
+      specKey={bubble.params.specKey}
+    />
+  );
+
 // 旧住所（勤務表を主語にしていた頃）。ポケットや開きっぱなしのバブルに残った URL を
 // 切らないためのエイリアス。新しく作られる URL はすべて新しい住所になる。
 const LegacyScheduleLeaderRuleBubble: BubbleRoute["Component"] = ({ bubble }) =>
@@ -380,6 +389,7 @@ export const hotelShiftPuzzleBubbleRoutes: BubbleRoute[] = [
   { pattern: "hotel-shift-puzzle/staffs", type: "staff-list", Component: StaffListBubble },
   { pattern: "hotel-shift-puzzle/work-shifts", type: "work-shift-list", Component: WorkShiftListBubble },
   // 制約1つぶんのバブル。具体的な pattern を先に置く（constraints 単体より上）
+  { pattern: "hotel-shift-puzzle/constraints/:constraintSetId/personal/:specKey", type: "personal-constraint", Component: PersonalConstraintBubble, bubbleOptions: { defaultSize: { width: 350, height: 450 } } },
   { pattern: "hotel-shift-puzzle/constraints/:constraintSetId/limits/:limitKey", type: "constraint-limit", Component: ConstraintLimitBubble, bubbleOptions: { defaultSize: { width: 300, height: 320 } } },
   { pattern: "hotel-shift-puzzle/constraints/:constraintSetId/leader-rules/:ruleKey", type: "constraint-leader-rule", Component: LeaderRuleBubble },
   { pattern: "hotel-shift-puzzle/constraints/:constraintSetId/affinity-rules/:pairKey", type: "constraint-affinity-rule-single", Component: AffinityRuleSingleBubble, bubbleOptions: { defaultSize: { width: 320, height: 200 } } },

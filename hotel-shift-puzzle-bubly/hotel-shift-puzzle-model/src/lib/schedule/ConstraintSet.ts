@@ -18,7 +18,9 @@ import { LeaderRulesConfig } from "./configs/LeaderRulesConfig.js";
 import { ShiftIntervalConfig } from "./configs/ShiftIntervalConfig.js";
 import { AffinityRule, type AffinityRuleState } from "./AffinityRule.js";
 import { AffinityRulesConfig } from "./configs/AffinityRulesConfig.js";
+import { DayOffPlacementConfig, type DayOffStyleOverride } from "./configs/DayOffPlacementConfig.js";
 import { hotelConfigDeserializer } from "./configs/hotelConfigDeserializer.js";
+import { DayOffStyle } from "../staff/DayOffStyle.js";
 
 // ConstraintSources は ConstraintConfig.ts に移動。後方互換のため re-export する。
 export type { ConstraintSources } from "./ConstraintConfig.js";
@@ -123,6 +125,7 @@ export class ConstraintSet {
         rules: DEFAULT_SHIFT_INTERVAL_RULES.map((r) => new ShiftIntervalRule(r)),
       })],
       [AffinityRulesConfig.KEY, new AffinityRulesConfig({ rules: [], anchors: [] })],
+      [DayOffPlacementConfig.KEY, new DayOffPlacementConfig({ enabled: true })],
     ];
     const entries = deserializer
       ? all.filter(([key, config]) => deserializer(key, config.statePlain()) !== undefined)
@@ -196,6 +199,41 @@ export class ConstraintSet {
       this.getConfig<ShiftWishConfig>(ShiftWishConfig.KEY)?.state.enabled ??
       true
     );
+  }
+
+  /** 休みの形（分散型／連休型）を違反として見るか。既定 true。 */
+  get checkDayOffPlacement(): boolean {
+    return (
+      this.getConfig<DayOffPlacementConfig>(DayOffPlacementConfig.KEY)?.state
+        .enabled ?? true
+    );
+  }
+
+  /** 全体の休みの形のデフォルト。既定は分散型。 */
+  get defaultDayOffStyle(): DayOffStyle {
+    const config = this.getConfig<DayOffPlacementConfig>(DayOffPlacementConfig.KEY);
+    return config?.defaultDayOffStyle ?? DayOffStyle.DEFAULT;
+  }
+
+  /** staffId の休みの形オーバーライドを取得（無ければ undefined）。 */
+  dayOffStyleOverrideOf(staffId: string): DayOffStyle | undefined {
+    return this.getConfig<DayOffPlacementConfig>(DayOffPlacementConfig.KEY)
+      ?.overrideOf(staffId);
+  }
+
+  /** 個人ごとの休みの形オーバーライド一覧。 */
+  get dayOffStyleOverrides(): DayOffStyleOverride[] {
+    return this.getConfig<DayOffPlacementConfig>(DayOffPlacementConfig.KEY)
+      ?.overrides ?? [];
+  }
+
+  /**
+   * この勤務表でのその人の休みの形を解決する。
+   * 優先順: overrides[staffId] → defaultDayOffStyle
+   */
+  dayOffStyleOf(staffId: string): DayOffStyle {
+    const config = this.getConfig<DayOffPlacementConfig>(DayOffPlacementConfig.KEY);
+    return config?.dayOffStyleOf(staffId) ?? DayOffStyle.DEFAULT;
   }
 
   /** 可能勤務帯の外に入れたら違反として見るか。既定 true。 */
@@ -311,6 +349,30 @@ export class ConstraintSet {
   withCheckShiftWish(check: boolean): ConstraintSet {
     return this.updateConfig<ShiftWishConfig>(ShiftWishConfig.KEY, (c) =>
       c.withState({ enabled: check }),
+    );
+  }
+
+  /** 休みの形（分散型／連休型）を違反として見るかを変える。不変。 */
+  withCheckDayOffPlacement(check: boolean): ConstraintSet {
+    return this.updateConfig<DayOffPlacementConfig>(
+      DayOffPlacementConfig.KEY,
+      (c) => c.withEnabled(check),
+    );
+  }
+
+  /** 全体の休みの形のデフォルトを変えた新しいセットを返す。不変。 */
+  withDefaultDayOffStyle(style: DayOffStyle): ConstraintSet {
+    return this.updateConfig<DayOffPlacementConfig>(
+      DayOffPlacementConfig.KEY,
+      (c) => c.withDefaultDayOffStyle(style),
+    );
+  }
+
+  /** staffId の休みの形を上書きする。undefined で上書きを解除。不変。 */
+  withDayOffStyleOverride(staffId: string, style: DayOffStyle | undefined): ConstraintSet {
+    return this.updateConfig<DayOffPlacementConfig>(
+      DayOffPlacementConfig.KEY,
+      (c) => c.withOverride(staffId, style),
     );
   }
 

@@ -135,10 +135,16 @@ export type AutoShiftParams = {
   /** staffId → その月のシフト希望 */
   wishByStaff: Map<string, StaffPeriodShiftWish>;
   /**
-   * 勤務メンバー。人ごとの休みの形の上書きを引くのに使う。
-   * 可能勤務帯は制約リスト（constraints）が見るので、ここでは見ない。
+   * 勤務メンバー。可能勤務帯は制約リスト（constraints）が見るので、ここでは見ない。
+   * 休みの形は dayOffStyleOf で渡す。staffGroup は将来削除予定。
    */
   staffGroup?: WorkingStaffGroup;
+  /**
+   * その人の休みの形を引く関数。渡さなければ staffList から Staff の既定値で引く。
+   * 呼び出し元で resolvedDayOffStyleOf(constraintSet, staffList) を渡すと、
+   * ConstraintSet の個人オーバーライド → Staff 既定 → 全体デフォルトの順で解決される。
+   */
+  dayOffStyleOf?: (staffId: string) => DayOffStyle;
   /**
    * 勤務表の制約リスト（違反表示・候補集合と同じもの。scheduleConstraintsOf で組む）。
    * 自動シフトは置くたびに、これに新しい違反が出ないかを見る（連勤・遅番明け・希望・可能勤務帯…）。
@@ -202,7 +208,6 @@ const buildContext = (params: AutoShiftParams): AutoShiftContext => {
     staffList,
     workShifts,
     wishByStaff,
-    staffGroup,
     constraints,
     minDayOff,
     maxDayOffPerDay,
@@ -234,27 +239,21 @@ const buildContext = (params: AutoShiftParams): AutoShiftContext => {
     minDayOff,
     maxDayOffPerDay,
     maxConsecutiveWorkdays,
-    dayOffStyleOf: dayOffStyleResolver(staffList, staffGroup),
+    dayOffStyleOf: params.dayOffStyleOf ?? dayOffStyleResolver(staffList),
     onPlace,
   };
 };
 
 /**
- * その人がこの勤務表で使う休みの形を引く関数を作る。
- * 勤務メンバーの上書きがあればそれ、無ければその人（名簿の焼き付け／臨時の人の実体）の既定値。
- * 自動シフトと、休みの役目の読み解き（表のホバー）の両方がこれで引く。
+ * Staff の既定の休みの形を引く関数を作る（個人オーバーライドは含まない）。
+ * ConstraintSources.dayOffStyleOf に渡す基底リゾルバ。
+ * 個人オーバーライドを含む解決済みの関数は scheduleConstraints.ts の resolvedDayOffStyleOf を使う。
  */
 export const dayOffStyleResolver = (
-  staffList: readonly Staff[],
-  staffGroup: WorkingStaffGroup | undefined
+  staffList: readonly Staff[]
 ): ((staffId: string) => DayOffStyle) => {
   const byId = new Map(staffList.map((s) => [s.id, s]));
-  return (staffId) => {
-    const staff = byId.get(staffId);
-    return staffGroup
-      ? staffGroup.dayOffStyleOf(staffId, staff)
-      : staff?.dayOffStyle ?? DayOffStyle.DEFAULT;
-  };
+  return (staffId) => byId.get(staffId)?.dayOffStyle ?? DayOffStyle.DEFAULT;
 };
 
 /** 指定の自動シフトステップを1つ実行し、新しい勤務表と結果を返す */

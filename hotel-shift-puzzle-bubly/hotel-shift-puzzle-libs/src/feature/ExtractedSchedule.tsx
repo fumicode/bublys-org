@@ -27,6 +27,7 @@ import { useObjects, useObject } from "../objects/repository.js";
 import { commitCandidates, localScopeId } from "../objects/commit.js";
 import {
   scheduleConstraintsOf,
+  resolvedDayOffStyleOf,
   DAY_OFF_CANDIDATE_COUNT,
 } from "./scheduleConstraints.js";
 import { autoShiftLimitsOf, runAutoShiftStep } from "./autoShift.js";
@@ -115,6 +116,12 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
       ),
     [allLeaderRules, idSet]
   );
+  // その人の休みの形（解決済み）。ConstraintSet の個人オーバーライド → Staff 既定 → 全体デフォルト。
+  const dayOffStyleOf = useMemo(
+    () => resolvedDayOffStyleOf(constraints, allStaff),
+    [constraints, allStaff]
+  );
+
   // 名前の横の記号（スタッフプロファイル）。責任者は抽出に関係するルールだけを出す
   const profileOf = useMemo(
     () =>
@@ -122,8 +129,9 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
         staffList: allStaff,
         staffGroup,
         leaderRules: relevantRules,
+        dayOffStyleOf,
       }),
-    [allStaff, staffGroup, relevantRules]
+    [allStaff, staffGroup, relevantRules, dayOffStyleOf]
   );
 
   const wishByStaff = useMemo(
@@ -197,6 +205,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
       workShifts,
       wishByStaff,
       staffGroup,
+      dayOffStyleOf,
       constraints: allConstraints,
       ...limits,
     });
@@ -222,6 +231,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
         workShifts,
         wishByStaff,
         staffGroup,
+        dayOffStyleOf,
         constraints: allConstraints,
         ...limits,
       }).schedule;
@@ -240,6 +250,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
           workShifts,
           wishByStaff,
           staffGroup,
+          dayOffStyleOf,
           constraints: allConstraints,
           ...limits,
         }

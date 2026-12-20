@@ -44,6 +44,7 @@ import {
   type CandidateRequest,
 } from "./candidateRequest.js";
 import { scheduleConstraintsOf } from "../scheduleConstraints.js";
+import type { Staff } from "@bublys-org/hotel-shift-puzzle-model";
 import type {
   CandidateWorkerRequest,
   CandidateWorkerResponse,
@@ -60,7 +61,7 @@ export type UseScheduleCandidatesParams = {
   staffIds: string[];
   /** 勤務スタッフ群（可能勤務帯で候補を絞る）。群がまだ無い勤務表なら省略 */
   staffGroup?: WorkingStaffGroup;
-  /** スタッフ一覧（違反メッセージの名前解決に使う） */
+  /** スタッフ一覧（違反メッセージの名前解決と、休みの形制約の解決に使う） */
   staffList?: readonly Staff[];
   /** 候補集合 worker を作る（app 層から注入）。省略時は main thread で同期計算する */
   createWorker?: () => Worker;

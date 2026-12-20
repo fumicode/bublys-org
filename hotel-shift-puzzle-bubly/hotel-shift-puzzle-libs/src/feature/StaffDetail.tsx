@@ -10,7 +10,6 @@ import {
   EmojiTag,
   SchedulingTable,
   StaffPeriodShiftWish,
-  type DayOffStyle,
   type SchedulePeriod,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { StaffDetailView } from "../ui/StaffDetailView.js";
@@ -113,16 +112,10 @@ export const StaffDetail: FC<StaffDetailProps> = ({ staffId, scheduleId, shiftWi
     actions.save(staff.changeDepartment(department));
   };
 
-  const handleChangeDayOffStyle = (style: DayOffStyle) => {
-    const next = staff.changeDayOffStyle(style);
-    if (next !== staff) actions.save(next);
-  };
-
   return (
     <StaffDetailView
       staff={staff}
       onChangeDepartment={handleChangeDepartment}
-      onChangeDayOffStyle={handleChangeDayOffStyle}
       onAddTag={handleAddTag}
       onRemoveTag={handleRemoveTag}
       affinityRules={affinityRules}

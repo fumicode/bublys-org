@@ -52,7 +52,6 @@ import {
 import { runCandidateBranches, growScope, localScopeId } from "../objects/commit.js";
 import {
   autoShiftLimitsOf,
-  dayOffStyleResolver,
   decodeWishForStaff,
   runAutoShiftStep,
 } from "./autoShift.js";
@@ -62,7 +61,7 @@ import {
   orderForcedCells,
   nextForcedCellAfter,
 } from "./candidates/index.js";
-import { scheduleConstraintsOf, DAY_OFF_CANDIDATE_COUNT } from "./scheduleConstraints.js";
+import { scheduleConstraintsOf, resolvedDayOffStyleOf, DAY_OFF_CANDIDATE_COUNT } from "./scheduleConstraints.js";
 import { prioritizeStaffByStars } from "./starPriority.js";
 import { buildReview } from "./buildReview.js";
 import { useStore } from "./useStore.js";
@@ -146,7 +145,7 @@ type ScheduleGridProps = {
    * URL スキームは app 層の関心事なので、種類とキーだけ渡して作ってもらう。
    */
   bubbleUrlOf?: (
-    kind: "leaderRule" | "shiftInterval" | "limit" | "affinity",
+    kind: "leaderRule" | "shiftInterval" | "limit" | "affinity" | "personal",
     key: string
   ) => string;
   /**
@@ -511,15 +510,16 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     [candidates, cellLabelOf]
   );
 
-  // その人がこの勤務表で使う休みの形（勤務メンバーの上書き → スタッフの既定値）。
-  // 自動シフトと同じ引き方で引く（名前の横の印・休みの役目の説明が、置き方と食い違わない）。
+  // その人がこの勤務表で使う休みの形（解決済み）。
+  // ConstraintSet の個人オーバーライド → Staff の既定値 → 全体デフォルトの順で引く。
+  // 自動シフト・名前の横の印・休みの役目の説明が、全部同じ引き方で引く。
   const dayOffStyleOf = useMemo(
-    () => dayOffStyleResolver(staffList, staffGroup),
-    [staffList, staffGroup]
+    () => resolvedDayOffStyleOf(constraints, staffList),
+    [constraints, staffList]
   );
 
   // 名前の横の記号（🔰・責任者・休みの形…）＝スタッフプロファイル（#236）。
-  // 休みの形は上の dayOffStyleOf と同じ引き方（メンバーの上書き → その人の既定値）で読む。
+  // 休みの形は上の dayOffStyleOf と同じ関数で引く（制約セットのオーバーライドを反映）。
   // タグ・相性は APP スコープの最新値を使う（pinned の焼き付けは古い可能性がある）。
   const affinityRules = barConstraintSet.affinityRules;
   const profileOf = useMemo(
@@ -530,8 +530,9 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
         leaderRules,
         affinityRules,
         globalStaffById,
+        dayOffStyleOf,
       }),
-    [staffList, staffGroup, leaderRules, affinityRules, globalStaffById]
+    [staffList, staffGroup, leaderRules, affinityRules, globalStaffById, dayOffStyleOf]
   );
 
   // 絵文字タグのクリック: 同じタグを持つ人を選択に足す（全員入っていれば外す＝トグル）。
@@ -717,9 +718,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
       workShifts,
       wishByStaff,
       staffGroup,
-      // 置くたびに勤務表の制約（連勤・遅番明け・希望…）に新しい違反が出ないかを見る
+      dayOffStyleOf,
       constraints: allConstraints,
-      // 「必要人数を埋める」は先に各自の休み（月◯日／1日◯人まで）を確保してから埋める
       ...limits,
     });
     recordScheduleMutation(store, { schedule, transform: () => result.schedule });
@@ -756,6 +756,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
       workShifts,
       wishByStaff,
       staffGroup,
+      dayOffStyleOf,
       constraints: allConstraints,
       ...limits,
     };
