@@ -145,7 +145,7 @@ type ScheduleGridProps = {
    * URL スキームは app 層の関心事なので、種類とキーだけ渡して作ってもらう。
    */
   bubbleUrlOf?: (
-    kind: "leaderRule" | "shiftInterval" | "limit",
+    kind: "leaderRule" | "shiftInterval" | "limit" | "affinity",
     key: string
   ) => string;
   /**
@@ -382,8 +382,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   // 自動シフトも同じリストを使う（置くたびに、これに新しい違反が出ないかを見る）。
   const allConstraints = useMemo(
     () =>
-      scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, dutyTypes }),
-    [workShifts, constraints, wishByStaff, staffGroup, dutyTypes]
+      scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, dutyTypes, staffList }),
+    [workShifts, constraints, wishByStaff, staffGroup, dutyTypes, staffList]
   );
 
   /**
@@ -471,6 +471,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     workShifts,
     staffIds,
     staffGroup,
+    staffList,
     createWorker: createCandidatesWorker,
   });
 
@@ -846,6 +847,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
       wishByStaff: wishByStaffForApex,
       staffGroup,
       dutyTypes,
+      staffList,
     });
 
     const draft = buildReview({
@@ -1079,6 +1081,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           selectedStaffIds={selectedStaffIds}
           bubbleUrlOf={bubbleUrlOf}
           onAddRule={scheduleId && onOpenRule ? handleAddRule : undefined}
+          onSelectAffinity={selectAffinityStaff}
         />
         <ShiftCommandsBar
           targetCount={subsetStaff.length}

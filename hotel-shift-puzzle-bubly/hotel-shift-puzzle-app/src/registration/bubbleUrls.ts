@@ -115,7 +115,7 @@ export const scheduleDayUrl = (scheduleId: string, dayKey: string): string =>
  */
 export const constraintBubbleUrlOf = (
   constraintSetId: string,
-  kind: "leaderRule" | "shiftInterval" | "limit",
+  kind: "leaderRule" | "shiftInterval" | "limit" | "affinity",
   key: string
 ): string => {
   const path =
@@ -123,8 +123,12 @@ export const constraintBubbleUrlOf = (
       ? "leader-rules"
       : kind === "shiftInterval"
         ? "shift-interval-rules"
-        : "limits";
-  return `hotel-shift-puzzle/constraints/${constraintSetId}/${path}/${key}`;
+        : kind === "affinity"
+          ? "affinity-rules"
+          : "limits";
+  return kind === "affinity"
+    ? `hotel-shift-puzzle/constraints/${constraintSetId}/${path}`
+    : `hotel-shift-puzzle/constraints/${constraintSetId}/${path}/${key}`;
 };
 
 /** 制約違反バブル（赤帯・⊿マーカーから開く） */
