@@ -1,4 +1,4 @@
-import type { WorldNode } from "@bublys-org/world-line-graph";
+import type { WorldNode, CasScopeValue } from "@bublys-org/world-line-graph";
 
 export type FoldLevel = "command" | "step" | "cell";
 
@@ -8,6 +8,7 @@ export type FoldState = {
 };
 
 export type FoldGroupInfo = {
+  readonly foldKey: string;
   readonly commandGroupId: string;
   readonly nodeCount: number;
   readonly intentLabel?: string;
@@ -31,12 +32,15 @@ export function toggleFold(
   commandGroupId: string
 ): FoldState {
   const current = getFoldLevel(state, commandGroupId);
-  const next: FoldLevel =
-    current === "command" ? "step" : current === "step" ? "cell" : "command";
+  const isStepKey = commandGroupId.includes("#");
+  const next: FoldLevel = isStepKey
+    ? current === "cell" ? "command" : "cell"
+    : current === "command" ? "step" : current === "step" ? "cell" : "command";
   const levels = new Map(state.levels);
   levels.set(commandGroupId, next);
   return { ...state, levels };
 }
+
 
 export function foldAll(state: FoldState): FoldState {
   return { ...state, levels: new Map() };
@@ -59,17 +63,19 @@ export function buildFoldedGraphData(
   const groups = new Map<string, WorldNode[]>();
   for (const node of Object.values(nodes)) {
     if (node.commandGroupId) {
-      const list = groups.get(node.commandGroupId) ?? [];
+      const key = `${node.commandGroupId}:${node.worldLineId}`;
+      const list = groups.get(key) ?? [];
       list.push(node);
-      groups.set(node.commandGroupId, list);
+      groups.set(key, list);
     }
   }
 
-  for (const [groupId, groupNodes] of groups) {
-    const level = getFoldLevel(foldState, groupId);
+  for (const [foldKey, groupNodes] of groups) {
+    const level = getFoldLevel(foldState, foldKey);
     if (level === "cell") continue;
 
     const sorted = [...groupNodes].sort((a, b) => a.timestamp - b.timestamp);
+    const commandGroupId = sorted[0].commandGroupId!;
 
     if (level === "command") {
       const representative = sorted[sorted.length - 1];
@@ -79,7 +85,8 @@ export function buildFoldedGraphData(
         }
       }
       groupInfoByRepId.set(representative.id, {
-        commandGroupId: groupId,
+        foldKey,
+        commandGroupId,
         nodeCount: groupNodes.length,
         intentLabel: sorted.find((n) => n.intentLabel)?.intentLabel,
       });
@@ -91,7 +98,11 @@ export function buildFoldedGraphData(
         list.push(n);
         byStep.set(step, list);
       }
-      for (const [, stepNodes] of byStep) {
+      for (const [stepIdx, stepNodes] of byStep) {
+        const stepKey = `${foldKey}#${stepIdx}`;
+        const stepLevel = getFoldLevel(foldState, stepKey);
+        if (stepLevel === "cell") continue;
+
         if (stepNodes.length <= 1) continue;
         const stepSorted = [...stepNodes].sort(
           (a, b) => a.timestamp - b.timestamp
@@ -103,7 +114,8 @@ export function buildFoldedGraphData(
           }
         }
         groupInfoByRepId.set(representative.id, {
-          commandGroupId: groupId,
+          foldKey: stepKey,
+          commandGroupId,
           nodeCount: stepNodes.length,
           intentLabel: stepSorted.find((n) => n.intentLabel)?.intentLabel,
         });
@@ -150,4 +162,126 @@ export function buildFoldedChildrenMap(
   }
 
   return result;
+}
+
+// ---------------------------------------------------------------------------
+// Fold-aware navigation
+// ---------------------------------------------------------------------------
+
+function buildFoldedParentMap(
+  foldedChildrenMap: Record<string, string[]>
+): Map<string, string> {
+  const parentMap = new Map<string, string>();
+  for (const [parentId, children] of Object.entries(foldedChildrenMap)) {
+    for (const childId of children) {
+      parentMap.set(childId, parentId);
+    }
+  }
+  return parentMap;
+}
+
+function resolveFoldedApex(
+  scope: CasScopeValue,
+  foldState: FoldState
+): {
+  repId: string;
+  foldedChildren: Record<string, string[]>;
+  foldedParentMap: Map<string, string>;
+} | null {
+  const graph = scope.graph;
+  const apex = graph.getApex();
+  if (!apex) return null;
+
+  const childrenMap = graph.getChildrenMap();
+  const foldedData = buildFoldedGraphData(
+    graph.state.nodes,
+    childrenMap,
+    foldState
+  );
+  const foldedChildren = buildFoldedChildrenMap(childrenMap, foldedData);
+  const repId = foldedData.nodeToRepresentative.get(apex.id) ?? apex.id;
+  const foldedParentMap = buildFoldedParentMap(foldedChildren);
+
+  return { repId, foldedChildren, foldedParentMap };
+}
+
+/**
+ * apex が属する折りたたみグループの foldKey を返す。
+ * foldKey は `commandGroupId:worldLineId` で、ブランチごとに独立して折りたためる。
+ */
+export function foldGroupOfApex(
+  scope: CasScopeValue,
+  foldState: FoldState
+): string | undefined {
+  const graph = scope.graph;
+  const apex = graph.getApex();
+  if (!apex) return undefined;
+
+  if (apex.commandGroupId) {
+    const groupKey = `${apex.commandGroupId}:${apex.worldLineId}`;
+    const level = getFoldLevel(foldState, groupKey);
+    if (level === "step") {
+      const stepIdx = apex.commandStepIndex ?? 0;
+      return `${groupKey}#${stepIdx}`;
+    }
+    return groupKey;
+  }
+
+  const childrenMap = graph.getChildrenMap();
+  const foldedData = buildFoldedGraphData(graph.state.nodes, childrenMap, foldState);
+  const groupInfo = foldedData.groupInfoByRepId.get(apex.id);
+  return groupInfo?.foldKey;
+}
+
+/**
+ * 折りたたみ後のグラフ上で兄弟ノードへ delta だけ移動する。
+ * fold が効いていないときは生グラフの兄弟で動く（moveToSiblingBranch と同じ）。
+ */
+export function moveToFoldedSibling(
+  scope: CasScopeValue,
+  foldState: FoldState,
+  delta: number
+): void {
+  const resolved = resolveFoldedApex(scope, foldState);
+  if (!resolved) return;
+
+  const { repId, foldedChildren, foldedParentMap } = resolved;
+  const parentId = foldedParentMap.get(repId);
+  if (!parentId) return;
+
+  const siblings = foldedChildren[parentId] ?? [];
+  const idx = siblings.indexOf(repId);
+  if (idx < 0) return;
+  const next = siblings[idx + delta];
+  if (next) scope.moveTo(next);
+}
+
+/**
+ * 折りたたみ後のグラフ上で親ノードへ移動する。
+ */
+export function moveToFoldedParent(
+  scope: CasScopeValue,
+  foldState: FoldState
+): void {
+  const resolved = resolveFoldedApex(scope, foldState);
+  if (!resolved) return;
+
+  const { repId, foldedParentMap } = resolved;
+  const parentId = foldedParentMap.get(repId);
+  if (parentId) scope.moveTo(parentId);
+}
+
+/**
+ * 折りたたみ後のグラフ上で最初の子ノードへ移動する。
+ */
+export function moveToFoldedChild(
+  scope: CasScopeValue,
+  foldState: FoldState
+): void {
+  const resolved = resolveFoldedApex(scope, foldState);
+  if (!resolved) return;
+
+  const { repId, foldedChildren } = resolved;
+  const children = foldedChildren[repId];
+  if (children?.[0]) scope.moveTo(children[0]);
 }

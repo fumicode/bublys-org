@@ -677,7 +677,7 @@ export const WorldLinesCanvasView: FC<WorldLinesCanvasViewProps> = ({
       if (!bestId) return;
       const fi = layoutRef.current.nodes.get(bestId)?.foldInfo;
       if (fi && onToggleFold) {
-        onToggleFold(fi.commandGroupId);
+        onToggleFold(fi.foldKey);
       } else {
         onSelectNode(bestId);
       }
