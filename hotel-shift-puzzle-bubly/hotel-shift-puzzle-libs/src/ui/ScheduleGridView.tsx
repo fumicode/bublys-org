@@ -443,8 +443,9 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
       });
     }
 
-    if (pairs.length === 0) return null;
-    return { dayKey, pairs };
+    const violatedPairs = pairs.filter((p) => p.violated);
+    if (violatedPairs.length === 0) return null;
+    return { dayKey, pairs: violatedPairs };
   }, [hoveredCell, days, violations, affinityRules, staffList]);
 
   // この勤務表で選べる勤務帯（勤務表の WorkShiftSet から渡される。開始時刻昇順）

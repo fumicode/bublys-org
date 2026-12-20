@@ -1,8 +1,8 @@
 /**
- * AffinityLinesOverlay — ホバー中セルの相性ペアを波の斥力アニメーションで可視化する（#239）
+ * AffinityLinesOverlay — ホバー中セルの斥力違反を波のアニメーションで可視化する（#239）
  *
- * 違反しているペア: 各セルから同心円の波が外側に伝搬し、いかにも離れたそうなエフェクト。
- * 満たされているペア: 破線で繋ぎ、✅ラベルを添える（静的）。
+ * 違反しているペアのみ表示: 各セルから同心円の波が外側に伝搬し、離れたそうなエフェクト。
+ * 満たされているペアは何も描かない（静かなのが正常）。
  */
 import { FC, RefObject, useLayoutEffect, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
@@ -24,10 +24,8 @@ type Props = {
 
 // ── 色 ──
 const WAVE_COLOR = "#e53935";
-const SATISFIED_COLOR = "#2e7d32";
 const LABEL_BG = "#ffebee";
 const LABEL_FG = "#c62828";
-const SATISFIED_LABEL_BG = "#e8f5e9";
 
 // ── 波パラメータ ──
 const WAVE_COUNT = 3;
@@ -129,9 +127,7 @@ export const AffinityLinesOverlay: FC<Props> = ({ gridRef, dayKey, pairs }) => {
       {geom.pairs.map((p, pi) =>
         p.violated ? (
           <ViolatedPair key={pi} pair={p} index={pi} />
-        ) : (
-          <SatisfiedPair key={pi} pair={p} />
-        )
+        ) : null
       )}
     </svg>
   );
@@ -212,51 +208,6 @@ const ViolatedPair: FC<{ pair: PairGeom; index: number }> = ({
         fill={LABEL_FG}
       >
         ⚠️
-        <tspan dx={2} fontSize={11} fontWeight={600}>
-          斥力
-        </tspan>
-      </text>
-    </g>
-  );
-};
-
-// ── 充足ペア: 静的な破線 + ✅ ──
-
-const SatisfiedPair: FC<{ pair: PairGeom }> = ({ pair }) => {
-  const { a, b, labelX, labelY } = pair;
-
-  return (
-    <g>
-      <line
-        x1={a.cx}
-        y1={a.cy}
-        x2={b.cx}
-        y2={b.cy}
-        stroke={SATISFIED_COLOR}
-        strokeWidth={1}
-        strokeDasharray="4 4"
-        opacity={0.4}
-      />
-      <rect
-        x={labelX}
-        y={labelY - NODE_H / 2}
-        width={68}
-        height={NODE_H}
-        rx={NODE_H / 2}
-        fill={SATISFIED_LABEL_BG}
-        fillOpacity={0.7}
-        stroke={SATISFIED_COLOR}
-        strokeOpacity={0.5}
-      />
-      <text
-        x={labelX + 10}
-        y={labelY}
-        dominantBaseline="central"
-        fontSize={11}
-        fontWeight={700}
-        fill={SATISFIED_COLOR}
-      >
-        ✅
         <tspan dx={2} fontSize={11} fontWeight={600}>
           斥力
         </tspan>

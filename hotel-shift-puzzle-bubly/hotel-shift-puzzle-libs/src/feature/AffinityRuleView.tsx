@@ -87,6 +87,7 @@ const AffinityRuleViewBody: FC<AffinityRuleViewProps> = ({
   return (
     <AffinityRuleDiagram
       groups={groups}
+      allRules={affinityConfig.rules}
       staffOf={staffOf}
       dropAcceptTypes={dropAcceptTypes}
       onDropAnchor={handleDropAnchor}

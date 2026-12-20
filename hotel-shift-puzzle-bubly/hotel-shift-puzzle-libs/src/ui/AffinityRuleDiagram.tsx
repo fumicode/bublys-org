@@ -5,10 +5,15 @@ import type { HTMLAttributes, SVGProps } from "react";
 import styled, { keyframes } from "styled-components";
 import { parseDragPayload } from "@bublys-org/bubbles-ui";
 import { ObjectView } from "@bublys-org/bubbles-ui";
-import { type AffinityGroup, Staff } from "../domain/index.js";
+import { type AffinityGroup, type AffinityRule, Staff } from "../domain/index.js";
+import { AffinityRuleSingleView } from "./AffinityRuleSingleView.js";
+
+type ViewMode = "group" | "pair";
 
 type AffinityRuleDiagramProps = {
   groups: readonly AffinityGroup[];
+  /** トグルの「ペア表示」で使う全ルール一覧 */
+  allRules: readonly AffinityRule[];
   staffOf: (staffId: string) => Staff | undefined;
   /** 図の空き領域にドロップ → 新しいアンカー追加 */
   onDropAnchor?: (url: string) => void;
@@ -32,6 +37,7 @@ const repulseWave = keyframes`
 
 export const AffinityRuleDiagram: FC<AffinityRuleDiagramProps> = ({
   groups,
+  allRules,
   staffOf,
   onDropAnchor,
   onDropPartner,
@@ -39,6 +45,7 @@ export const AffinityRuleDiagram: FC<AffinityRuleDiagramProps> = ({
   onRemoveAnchor,
   onRemovePartner,
 }) => {
+  const [viewMode, setViewMode] = useState<ViewMode>("group");
   const [dragOverRoot, setDragOverRoot] = useState(false);
   const droppable = !!onDropAnchor;
 
@@ -60,6 +67,8 @@ export const AffinityRuleDiagram: FC<AffinityRuleDiagramProps> = ({
     onDropAnchor(payload.url);
   };
 
+  const hasRules = allRules.length > 0;
+
   return (
     <StyledDiagram
       className={droppable && dragOverRoot ? "is-dragover" : undefined}
@@ -70,31 +79,57 @@ export const AffinityRuleDiagram: FC<AffinityRuleDiagramProps> = ({
       <div className="e-head">
         <span className="e-chip">斥力ペア</span>
         <span className="e-desc">同じ日の同じ勤務帯に入れない組み合わせ</span>
+        {hasRules && (
+          <span className="e-toggle">
+            <button
+              type="button"
+              className={viewMode === "group" ? "is-active" : undefined}
+              onClick={() => setViewMode("group")}
+            >グループ</button>
+            <button
+              type="button"
+              className={viewMode === "pair" ? "is-active" : undefined}
+              onClick={() => setViewMode("pair")}
+            >個別</button>
+          </span>
+        )}
       </div>
 
-      {groups.length === 0 ? (
+      {!hasRules ? (
         <div className="e-empty">
           （斥力ペアなし）
           {droppable && <div className="e-empty-hint">人をドロップしてアンカーを追加</div>}
         </div>
+      ) : viewMode === "group" ? (
+        <>
+          <div className="e-groups">
+            {groups.map((group) => (
+              <GroupRow
+                key={group.anchorStaffId}
+                group={group}
+                staffOf={staffOf}
+                dropAcceptTypes={dropAcceptTypes}
+                onDropPartner={onDropPartner}
+                onRemoveAnchor={onRemoveAnchor}
+                onRemovePartner={onRemovePartner}
+              />
+            ))}
+          </div>
+          {droppable && (
+            <div className="e-drop-hint">＋ ここに人をドロップで新しいアンカーを追加</div>
+          )}
+        </>
       ) : (
-        <div className="e-groups">
-          {groups.map((group) => (
-            <GroupRow
-              key={group.anchorStaffId}
-              group={group}
-              staffOf={staffOf}
-              dropAcceptTypes={dropAcceptTypes}
-              onDropPartner={onDropPartner}
-              onRemoveAnchor={onRemoveAnchor}
-              onRemovePartner={onRemovePartner}
+        <div className="e-pair-list">
+          {allRules.map((rule) => (
+            <AffinityRuleSingleView
+              key={rule.key}
+              rule={rule}
+              staffA={staffOf(rule.staffIdA)}
+              staffB={staffOf(rule.staffIdB)}
             />
           ))}
         </div>
-      )}
-
-      {droppable && groups.length > 0 && (
-        <div className="e-drop-hint">＋ ここに人をドロップで新しいアンカーを追加</div>
       )}
     </StyledDiagram>
   );
@@ -394,6 +429,34 @@ const StyledDiagram = styled.div<HTMLAttributes<HTMLDivElement>>`
   .e-desc {
     color: #78909c;
     font-size: 0.92em;
+  }
+  .e-toggle {
+    margin-left: auto;
+    display: inline-flex;
+    border: 1px solid #cfd8dc;
+    border-radius: 4px;
+    overflow: hidden;
+    button {
+      border: none;
+      background: #fff;
+      padding: 2px 8px;
+      font-size: 0.78em;
+      color: #78909c;
+      cursor: pointer;
+      &.is-active {
+        background: ${REPULSE_BG};
+        color: ${REPULSE_COLOR};
+        font-weight: 600;
+      }
+      &:not(:last-child) {
+        border-right: 1px solid #cfd8dc;
+      }
+    }
+  }
+  .e-pair-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
 
   .e-groups {

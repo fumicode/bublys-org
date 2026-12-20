@@ -7,11 +7,13 @@ import {
   ConfirmedSchedule,
   EmojiTag,
   WorkingDay,
+  type AffinityRule,
   type CompromiseEntry,
   type BusyDayEntry,
   type DayOffStyle,
   type SchedulePeriod,
 } from "../domain/index.js";
+import { StaffAffinitySection } from "./StaffAffinitySection.js";
 import { DayOffStyleSelect } from "./DayOffStyleSelect.js";
 import PersonIcon from "@mui/icons-material/Person";
 import EditIcon from "@mui/icons-material/Edit";
@@ -57,6 +59,10 @@ type StaffDetailViewProps = {
    * ダブルクリック展開・ドラッグ・data-url は ObjectView が担う（URL スキームは app 層）。
    */
   shiftWishUrl?: (period: SchedulePeriod) => string;
+  /** この人に関わる斥力ルール */
+  affinityRules?: readonly AffinityRule[];
+  /** staffId → Staff の引き。斥力セクションの相手の名前表示に使う */
+  staffOf?: (staffId: string) => Staff | undefined;
   /** このスタッフに関する前月の振り返り（★・譲歩/繁忙日・配慮メモ）。読み取り専用 */
   reviewSummaries?: StaffReviewSummary[];
 };
@@ -67,6 +73,8 @@ export const StaffDetailView: FC<StaffDetailViewProps> = ({
   onChangeDayOffStyle,
   onAddTag,
   onRemoveTag,
+  affinityRules = [],
+  staffOf,
   shiftWishMonths = [],
   shiftWishUrl,
   reviewSummaries = [],
@@ -314,6 +322,16 @@ export const StaffDetailView: FC<StaffDetailViewProps> = ({
               ))
             )}
           </ul>
+        </section>
+      )}
+
+      {affinityRules.length > 0 && staffOf && (
+        <section className="e-section">
+          <StaffAffinitySection
+            staff={staff}
+            rules={affinityRules}
+            staffOf={staffOf}
+          />
         </section>
       )}
 

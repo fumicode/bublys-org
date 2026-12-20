@@ -35,6 +35,7 @@ import {
   ShiftWishStaffList,
   LeaderRuleView,
   AffinityRuleView,
+  AffinityRuleSinglePanel,
   ShiftIntervalRuleView,
   WorldFilePanel,
   ShiftExcelPanel,
@@ -282,8 +283,14 @@ const LeaderRuleBubble: BubbleRoute["Component"] = ({ bubble }) =>
 
 const AffinityRuleBubble: BubbleRoute["Component"] = ({ bubble }) =>
   withObjects(
-    <AffinityRuleView
+    <AffinityRuleView constraintSetId={bubble.params.constraintSetId} />
+  );
+
+const AffinityRuleSingleBubble: BubbleRoute["Component"] = ({ bubble }) =>
+  withObjects(
+    <AffinityRuleSinglePanel
       constraintSetId={bubble.params.constraintSetId}
+      pairKey={bubble.params.pairKey}
     />
   );
 
@@ -375,6 +382,7 @@ export const hotelShiftPuzzleBubbleRoutes: BubbleRoute[] = [
   // 制約1つぶんのバブル。具体的な pattern を先に置く（constraints 単体より上）
   { pattern: "hotel-shift-puzzle/constraints/:constraintSetId/limits/:limitKey", type: "constraint-limit", Component: ConstraintLimitBubble, bubbleOptions: { defaultSize: { width: 300, height: 320 } } },
   { pattern: "hotel-shift-puzzle/constraints/:constraintSetId/leader-rules/:ruleKey", type: "constraint-leader-rule", Component: LeaderRuleBubble },
+  { pattern: "hotel-shift-puzzle/constraints/:constraintSetId/affinity-rules/:pairKey", type: "constraint-affinity-rule-single", Component: AffinityRuleSingleBubble, bubbleOptions: { defaultSize: { width: 320, height: 200 } } },
   { pattern: "hotel-shift-puzzle/constraints/:constraintSetId/affinity-rules", type: "constraint-affinity-rules", Component: AffinityRuleBubble },
   { pattern: "hotel-shift-puzzle/constraints/:constraintSetId/shift-interval-rules/:ruleKey", type: "constraint-shift-interval-rule", Component: ShiftIntervalRuleBubble },
   { pattern: "hotel-shift-puzzle/constraints", type: "constraint-set", Component: ConstraintSetBubble, bubbleOptions: { defaultSize: { width: 760, height: 460 } } },

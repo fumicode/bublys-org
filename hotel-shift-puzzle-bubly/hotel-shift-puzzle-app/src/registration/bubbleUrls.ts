@@ -126,9 +126,10 @@ export const constraintBubbleUrlOf = (
         : kind === "affinity"
           ? "affinity-rules"
           : "limits";
-  return kind === "affinity"
-    ? `hotel-shift-puzzle/constraints/${constraintSetId}/${path}`
-    : `hotel-shift-puzzle/constraints/${constraintSetId}/${path}/${key}`;
+  if (kind === "affinity" && !key) {
+    return `hotel-shift-puzzle/constraints/${constraintSetId}/${path}`;
+  }
+  return `hotel-shift-puzzle/constraints/${constraintSetId}/${path}/${key}`;
 };
 
 /** 制約違反バブル（赤帯・⊿マーカーから開く） */
