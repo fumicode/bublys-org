@@ -46,8 +46,6 @@ export type MandaraFieldProps = {
 const CSS = mandaraCss();
 const OUTER: Cell[] = [1, 2, 3, 4, 6, 7, 8, 9];
 /** 物から泡がふくらんで開くのにかける時間（ms） */
-/** 本来の位置からずれている泡の重なりの段（浮いている泡 10〜 より上、掴んでいる泡 50 より下） */
-const SHIFTED_Z = 30;
 /** 指で影を縮めるとき、泡が指の行き先へ追いつく時定数 */
 const FOLLOW_MS = 110;
 /** 指が泡から外れて、本来の位置へぽーんと戻る長さ */
@@ -701,11 +699,6 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
         el.classList.toggle('dragging', s.drag?.id === b.id);
       }
       s.seat = seats;
-      // 本来の位置からずれている泡は、ほかの泡に重なるので手前に（九枡・影も泡の段についてくる）
-      if (s.anchor && Math.hypot(s.shift.dx, s.shift.dy) >= 1) {
-        const el = els.current.get(s.anchor.id);
-        if (el && s.drag?.id !== s.anchor.id) el.style.zIndex = String(Math.max(SHIFTED_Z, Number(el.style.zIndex) || 0));
-      }
       const zooming = drawZooms(m, v, placements, radius);
       // 帯は「開いた元」から。親が誰でも引く
       const watched = (id: string) => id === v.currentId || v.isHeld(id);
