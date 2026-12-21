@@ -119,7 +119,7 @@ type ScheduleGridViewProps = {
    * 日付に添える注記（六曜など）。渡すと日付の見出しの下に小さく出す。何を添えるかは
    * feature 層が決める（表は中身を知らない）。省略すると何も添えない
    */
-  dayNoteOf?: (day: WorkingDay) => DayNote | undefined;
+  dayNotesOf?: (day: WorkingDay) => readonly DayNote[];
   /** 前月の確定版から引き継いだ★。渡すと、スコアのある人の名前の横に出す（＝休みの優先度） */
   inheritedScores?: readonly StarEntry[];
   /**
@@ -273,7 +273,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
   clipboard,
   constraints,
   candidateHintOf,
-  dayNoteOf,
+  dayNotesOf,
   dayOffReasonOf,
   profileOf,
   forcedCellOf,
@@ -754,7 +754,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
         {days.map((day) => {
           const wd = day.weekday; // 0=日 6=土
           const warns = dayWarnings.get(day.key);
-          const note = dayNoteOf?.(day);
+          const notes = dayNotesOf?.(day) ?? [];
           const busy = isBusyDay?.(day) ?? false;
           const inner = (
             <span
@@ -763,20 +763,21 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
               title={[
                 ...(busy ? ["繁忙日"] : []),
                 ...(warns ? warns.map((v) => v.message) : []),
-                ...(note?.title ? [note.title] : []),
+                ...notes.filter((n) => n.title).map((n) => n.title!),
                 `${day.label} の詳細を開く（ダブルクリック）`,
               ].join("\n")}
             >
               <span className="e-day-num">{day.day}</span>
               <span className="e-day-wd">{["日", "月", "火", "水", "木", "金", "土"][wd]}</span>
-              {note && (
+              {notes.map((note, ni) => (
                 <span
+                  key={ni}
                   className="e-day-note"
                   style={note.tone ? { color: DAY_NOTE_COLOR[note.tone] } : undefined}
                 >
                   {note.label}
                 </span>
-              )}
+              ))}
             </span>
           );
           return (

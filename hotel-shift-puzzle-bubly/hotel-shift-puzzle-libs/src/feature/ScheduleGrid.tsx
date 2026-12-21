@@ -67,7 +67,7 @@ import { prioritizeStaffByStars } from "./starPriority.js";
 import { buildReview } from "./buildReview.js";
 import { useStore } from "./useStore.js";
 import { wishesOfPeriod } from "./shiftWishMonths.js";
-import { rokuyoNoteOf } from "./rokuyoNote.js";
+import { dayNotesOf } from "./rokuyoNote.js";
 import {
   captureInheritance,
   confirmedAtOf,
@@ -1078,7 +1078,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           reservationInfo={reservationInfo}
           reservationInfoUrl={reservationInfoUrl}
           staffColumnActions={staffColumnActions}
-          dayNoteOf={showRokuyo ? rokuyoNoteOf : undefined}
+          dayNotesOf={showRokuyo ? dayNotesOf : undefined}
           wishByStaff={wishByStaff}
           violations={violations}
           constraints={allConstraints}

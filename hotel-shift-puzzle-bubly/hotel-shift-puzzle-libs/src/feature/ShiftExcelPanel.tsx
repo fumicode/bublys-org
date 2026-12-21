@@ -31,7 +31,7 @@ import { importShiftFromExcel } from "./shiftExcelImport.js";
 import { downloadShiftExcel } from "./shiftExcelExport.js";
 import { downloadShiftFromTemplate } from "./shiftTemplateExport.js";
 import { saveTemplate, loadTemplate } from "./shiftTemplateStorage.js";
-import { rokuyoNoteOf } from "./rokuyoNote.js";
+import { dayNotesOf } from "./rokuyoNote.js";
 import { ScheduleWorld } from "./ScheduleWorld.js";
 import { useStore } from "./useStore.js";
 import { recordMembershipEdit } from "./recordScheduleEdit.js";
@@ -392,8 +392,8 @@ const ShiftExcelPanelInner: FC<{
       downloadShiftFromTemplate(formatInput, {
         mapping: symbolMapping,
         rokuyoOf: (day) => {
-          const note = rokuyoNoteOf(day);
-          return note ? { label: note.label } : undefined;
+          const notes = dayNotesOf(day);
+          return notes.length > 0 ? { label: notes.map((n) => n.label).join(" ") } : undefined;
         },
         isBusyDay: (day) => schedule.isBusyDay(day),
         templateData: storedTemplate,

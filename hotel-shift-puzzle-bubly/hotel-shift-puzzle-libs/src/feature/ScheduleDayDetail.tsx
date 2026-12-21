@@ -13,7 +13,7 @@ import {
 import { useAppStore } from "@bublys-org/state-management";
 import { ScheduleDayView, dayHeadingLabel } from "../ui/ScheduleDayView.js";
 import { DAY_NOTE_COLOR } from "../ui/schedule-grid/cellSymbols.js";
-import { rokuyoNoteOf } from "./rokuyoNote.js";
+import { dayNotesOf } from "./rokuyoNote.js";
 import { useScheduleCandidates } from "./candidates/index.js";
 import { useObjects, useObject } from "../objects/repository.js";
 import { recordSetCell } from "./recordScheduleEdit.js";
@@ -106,7 +106,7 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
   // この勤務表で使える勤務帯（勤務表の WorkShiftSet。開始時刻昇順）
   const shiftOptions = workShifts;
 
-  const rokuyo = rokuyoNoteOf(day);
+  const notes = dayNotesOf(day);
 
   const handleChangeCell = (staffId: string, to: ShiftCell) => {
     recordSetCell(store, { schedule, staffId, day, to });
@@ -117,16 +117,17 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
       <div className="e-header">
         <h3>
           {dayHeadingLabel(day)}
-          {/* 六曜（#235）。日別のバブルは開いたときに読むものなので、範囲内なら常に添える */}
-          {rokuyo && (
+          {/* 日付の注記（六曜など）。日別のバブルは開いたときに読むものなので、範囲内なら常に添える */}
+          {notes.map((note, i) => (
             <span
+              key={i}
               className="e-day-note"
-              title={rokuyo.title}
-              style={rokuyo.tone ? { color: DAY_NOTE_COLOR[rokuyo.tone] } : undefined}
+              title={note.title}
+              style={note.tone ? { color: DAY_NOTE_COLOR[note.tone] } : undefined}
             >
-              {rokuyo.label}
+              {note.label}
             </span>
-          )}
+          ))}
         </h3>
       </div>
       <ScheduleDayView

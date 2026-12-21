@@ -18,8 +18,10 @@ const TONE: Partial<Record<RokuyoId, DayNoteTone>> = {
   butsumetsu: "unlucky",
 };
 
-/** その日の六曜を注記にする。旧暦の表の範囲（2020〜2032年）の外なら undefined */
-export function rokuyoNoteOf(day: WorkingDay): DayNote | undefined {
+/** その日の六曜を注記にする。旧暦の表の範囲（2020〜2032年）の外なら空配列 */
+export function dayNotesOf(day: WorkingDay): DayNote[] {
+  const notes: DayNote[] = [];
   const r = rokuyoOf({ year: day.year, month: day.month, day: day.day });
-  return r && { label: r.label, tone: TONE[r.id], title: `六曜：${r.label}` };
+  if (r) notes.push({ label: r.label, tone: TONE[r.id], title: `六曜：${r.label}` });
+  return notes;
 }
