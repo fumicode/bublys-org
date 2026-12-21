@@ -11,7 +11,7 @@ import { WorkingDay } from "../schedule/WorkingDay.js";
 import { DAY_OFF, type ShiftValue } from "../schedule/ShiftAssignment.js";
 import type { ShiftWishPreference } from "../schedule/StaffMonthlyShiftWish.js";
 import type { SchedulePeriod } from "../schedule/SchedulePeriod.js";
-import { type SymbolMapping, dutyWishKey } from "./SymbolMapping.js";
+import type { SymbolMapping } from "./SymbolMapping.js";
 
 // ========== 和暦生成 ==========
 
@@ -181,25 +181,26 @@ function cellValueFor(
   mapping: SymbolMapping,
 ): string {
   const shiftValue = input.shiftValueOf(staffId, dayKey);
+  const shiftNameOf = input.shiftNameOf ?? ((id: string) => id);
 
   // 確定した割当がある場合
   if (shiftValue === DAY_OFF) {
     const reason = input.dayOffReasonOf(staffId, dayKey);
     if (reason) {
-      return mapping.symbolForWish(dutyWishKey(reason)) ?? reason;
+      return mapping.symbolForWish(`day-off:${reason}`) ?? reason;
     }
     return "";
   }
 
   if (shiftValue !== null) {
-    // 勤務帯ID → duty:<id> → 記号の逆引き
-    return mapping.symbolForWish(dutyWishKey(shiftValue)) ?? shiftValue;
+    const name = shiftNameOf(shiftValue) ?? shiftValue;
+    return mapping.symbolForWish(`work:${name}`) ?? shiftValue;
   }
 
   // 未定の場合、確定休みを見る
   const dayOffReason = input.dayOffReasonOf(staffId, dayKey);
   if (dayOffReason) {
-    return mapping.symbolForWish(dutyWishKey(dayOffReason)) ?? dayOffReason;
+    return mapping.symbolForWish(`day-off:${dayOffReason}`) ?? dayOffReason;
   }
 
   return "";

@@ -200,20 +200,28 @@ function splitMultiWish(text: string): string[] {
 
 // ========== DutyTypeSet からの自動生成 ==========
 
-/** DutyType の id から希望オプションキーを作る。行政版の希望は全部この形式 */
+/**
+ * DutyType から UI/候補システム共通の希望キーを作る。
+ *   - 在席(present=true) → "work:<name>"（例: "work:B勤務"）
+ *   - 不在(present=false) → "day-off:<shortName>"（例: "day-off:週"）
+ *
+ * UI の shiftWishOptions / autoShift の decodeWishForStaff と同じ形式なので、
+ * インポートした希望がそのまま候補集合で参照できる。
+ */
+export function wishKeyForDutyType(dt: DutyType): string {
+  return dt.present ? `work:${dt.name}` : `day-off:${dt.shortName}`;
+}
+
+/** @deprecated wishKeyForDutyType を使う。エクスポートの逆引き互換のため残す */
 export const dutyWishKey = (dutyTypeId: string): string => `duty:${dutyTypeId}`;
 
-/**
- * DutyType 1つから SymbolEntryPlain を生成する。
- * optionKey は在席/不在を問わず `duty:<id>` で統一する。
- */
 function entryFromDutyType(dt: DutyType): SymbolEntryPlain {
   const timeNote = dt.timeRangeLabel ? `（${dt.timeRangeLabel}）` : "";
   return {
     symbol: dt.shortName,
     interpretation: {
       kind: "wish",
-      options: [{ optionKey: dutyWishKey(dt.id), preference: "want" }],
+      options: [{ optionKey: wishKeyForDutyType(dt), preference: "want" }],
     },
     label: `${dt.name}${timeNote}`,
   };

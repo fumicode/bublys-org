@@ -25,8 +25,8 @@ export type ExcelImportResult = {
  * .xlsx ファイルからシフト希望をインポートする。
  *
  * @param buffer .xlsx ファイルの ArrayBuffer
- * @param mapping 記号変換テーブル（省略時はGOVERNMENT_SYMBOL_MAPPING）
  * @param staffIdOf 名前→staffId の解決関数（feature層が、既存スタッフとの突合で提供）
+ * @param mapping 記号変換テーブル（省略時はGOVERNMENT_SYMBOL_MAPPING）
  */
 export function importShiftFromExcel(
   buffer: ArrayBuffer,

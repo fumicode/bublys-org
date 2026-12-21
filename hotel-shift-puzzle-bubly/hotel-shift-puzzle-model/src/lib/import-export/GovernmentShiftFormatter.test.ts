@@ -8,7 +8,6 @@ import {
 import { parseGovernmentShift } from "./GovernmentShiftParser.js";
 import {
   GOVERNMENT_SYMBOL_MAPPING,
-  dutyWishKey,
 } from "./SymbolMapping.js";
 import { createGovernmentDutyTypeSet } from "../schedule/DutyTypeSet.js";
 import { WorkingDay } from "../schedule/WorkingDay.js";
@@ -295,22 +294,29 @@ describe("ラウンドトリップ（パース → フォーマット → 再パ
         if (!interp || interp.kind === "empty") continue;
         if (interp.kind === "wish" && interp.options.length === 1) {
           const opt = interp.options[0].optionKey;
-          const m = opt.match(/^duty:(.+)$/);
-          if (!m) continue;
-          const dutyId = m[1];
-          const duty = dutyTypeSet.findById(dutyId);
-          if (duty && !duty.present) {
-            // 不在の勤務区分 → DAY_OFF + 理由（shortName）
+          const dayOffMatch = opt.match(/^day-off:(.+)$/);
+          if (dayOffMatch) {
             shifts.set(dayKey, DAY_OFF);
-            reasons.set(dayKey, duty.shortName);
-          } else {
-            // 在席の勤務区分 → 勤務帯IDそのまま
-            shifts.set(dayKey, dutyId);
+            reasons.set(dayKey, dayOffMatch[1]);
+            continue;
+          }
+          const workMatch = opt.match(/^work:(.+)$/);
+          if (workMatch) {
+            const shiftName = workMatch[1];
+            const duty = dutyTypeSet.types.find((t) => t.name === shiftName);
+            if (duty) {
+              shifts.set(dayKey, duty.id);
+            }
           }
         }
       }
       shiftMap.set(staffId, shifts);
       reasonMap.set(staffId, reasons);
+    }
+
+    const shiftNameMap = new Map<string, string>();
+    for (const dt of dutyTypeSet.types) {
+      if (dt.present) shiftNameMap.set(dt.id, dt.name);
     }
 
     const formatInput: FormatInput = {
@@ -325,6 +331,7 @@ describe("ラウンドトリップ（パース → フォーマット → 再パ
       })),
       shiftValueOf: (staffId, dayKey) =>
         shiftMap.get(staffId)?.get(dayKey) ?? null,
+      shiftNameOf: (id: string) => shiftNameMap.get(id),
       dayOffReasonOf: (staffId, dayKey) =>
         reasonMap.get(staffId)?.get(dayKey),
     };

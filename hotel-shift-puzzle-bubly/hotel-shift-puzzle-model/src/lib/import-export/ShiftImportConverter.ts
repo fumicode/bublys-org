@@ -163,7 +163,7 @@ function normalizeFullWidth(text: string): string {
  * 凡例セクションのシンボルから、対応する勤務帯IDの配列を返す。
  *
  * 凡例のシンボル（全角 "Ａ" 等）→ 半角化 → SymbolMapping で解釈 →
- * optionKey "duty:<id>" から DutyType の id を取り出し → WorkShiftSet に同じ id があれば採用
+ * optionKey "work:<name>" から勤務帯名を取り出し → WorkShiftSet に同じ名前があれば採用
  */
 export function legendToShiftIds(
   section: LegendSection,
@@ -176,10 +176,10 @@ export function legendToShiftIds(
     const interp = mapping.interpret(normalized);
     if (interp?.kind !== "wish") continue;
     for (const opt of interp.options) {
-      const m = opt.optionKey.match(/^duty:(.+)$/);
+      const m = opt.optionKey.match(/^work:(.+)$/);
       if (!m) continue;
-      const dutyId = m[1];
-      const shift = shiftSet.shifts.find((s) => s.id === dutyId);
+      const shiftName = m[1];
+      const shift = shiftSet.shifts.find((s) => s.name === shiftName);
       if (shift) ids.push(shift.id);
     }
   }

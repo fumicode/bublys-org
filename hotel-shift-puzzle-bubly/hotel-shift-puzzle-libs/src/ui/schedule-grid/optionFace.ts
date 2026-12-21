@@ -12,7 +12,11 @@ import type { WishEntry } from "./wishSummary.js";
 
 /** 選択肢（セルの値）を引くキー */
 export const optionKeyOf = (cell: ShiftCell): string =>
-  cell.kind === "work" ? `work:${cell.shiftId}` : cell.kind;
+  cell.kind === "work"
+    ? `work:${cell.shiftId}`
+    : cell.kind === "day-off" && cell.reason
+      ? `day-off:${cell.reason}`
+      : cell.kind;
 
 const sameCell = (a: ShiftCell, b: ShiftCell): boolean => optionKeyOf(a) === optionKeyOf(b);
 

@@ -12,7 +12,7 @@ import {
   ConstraintViolation,
   StaffMonthlyShiftWish,
   type DutyType,
-  dutyWishKey,
+  wishKeyForDutyType,
   type ShiftCell,
   type ShiftSuggestion,
   type ScheduleConstraint,
@@ -448,7 +448,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
 
   const dutyTypeMap = useMemo(() => {
     if (!dutyTypes || dutyTypes.length === 0) return undefined;
-    const m = new Map(dutyTypes.map((t) => [dutyWishKey(t.id), t]));
+    const m = new Map(dutyTypes.map((t) => [wishKeyForDutyType(t), t]));
     return (key: string) => m.get(key);
   }, [dutyTypes]);
 

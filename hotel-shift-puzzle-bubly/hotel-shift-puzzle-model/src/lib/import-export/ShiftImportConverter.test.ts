@@ -1,9 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { convertImportData, legendToShiftIds } from "./ShiftImportConverter.js";
-import {
-  GOVERNMENT_SYMBOL_MAPPING,
-  dutyWishKey,
-} from "./SymbolMapping.js";
+import { GOVERNMENT_SYMBOL_MAPPING } from "./SymbolMapping.js";
 import type { GovernmentShiftImportData, LegendSection } from "./GovernmentShiftParser.js";
 import { WorkingDay } from "../schedule/WorkingDay.js";
 import { FourWeekPeriod } from "../schedule/SchedulePeriod.js";
@@ -90,16 +87,16 @@ describe("convertImportData", () => {
       expect(wy().name).toBe("W　Ｙ");
     });
 
-    it("週休は希望として入る", () => {
+    it("週休は day-off:週 として入る", () => {
       const wish = wy().wish!;
       const day = WorkingDay.of(2026, 10, 25);
-      expect(wish.preferenceFor(day, dutyWishKey("weekly"))).toBe("want");
+      expect(wish.preferenceFor(day, "day-off:週")).toBe("want");
     });
 
-    it("祝日は希望として入る", () => {
+    it("祝日は day-off:祝 として入る", () => {
       const wish = wy().wish!;
       const day = WorkingDay.of(2026, 11, 3);
-      expect(wish.preferenceFor(day, dutyWishKey("holiday"))).toBe("want");
+      expect(wish.preferenceFor(day, "day-off:祝")).toBe("want");
     });
 
     it("確定休みはない（すべて希望として読み込む）", () => {
@@ -119,16 +116,16 @@ describe("convertImportData", () => {
   describe("年休あり（Ｓ　Ｅ）", () => {
     const se = () => result.staffResults[1];
 
-    it("年休は希望として入る", () => {
+    it("年休は day-off:年 として入る", () => {
       const wish = se().wish!;
       const day = WorkingDay.of(2026, 10, 28);
-      expect(wish.preferenceFor(day, dutyWishKey("annual-leave"))).toBe("want");
+      expect(wish.preferenceFor(day, "day-off:年")).toBe("want");
     });
 
-    it("B勤務も希望として入る", () => {
+    it("B勤務は work:B勤務 として入る", () => {
       const wish = se().wish!;
       const day = WorkingDay.of(2026, 11, 10);
-      expect(wish.preferenceFor(day, dutyWishKey("shift-B"))).toBe("want");
+      expect(wish.preferenceFor(day, "work:B勤務")).toBe("want");
     });
 
     it("7日分の希望がある", () => {
@@ -139,18 +136,18 @@ describe("convertImportData", () => {
   describe("曖昧な希望あり（Ｍ　Ｙ）", () => {
     const my = () => result.staffResults[2];
 
-    it("①or② は ①と② 両方の want になる", () => {
+    it("①or② は work:①勤務 と work:②勤務 の want になる", () => {
       const wish = my().wish!;
       const day = WorkingDay.of(2026, 10, 29);
-      expect(wish.preferenceFor(day, dutyWishKey("shift-①"))).toBe("want");
-      expect(wish.preferenceFor(day, dutyWishKey("shift-②"))).toBe("want");
+      expect(wish.preferenceFor(day, "work:①勤務")).toBe("want");
+      expect(wish.preferenceFor(day, "work:②勤務")).toBe("want");
     });
 
-    it("② 単独は ② だけの want", () => {
+    it("② 単独は work:②勤務 だけの want", () => {
       const wish = my().wish!;
       const day = WorkingDay.of(2026, 11, 12);
-      expect(wish.preferenceFor(day, dutyWishKey("shift-②"))).toBe("want");
-      expect(wish.preferenceFor(day, dutyWishKey("shift-①"))).toBeUndefined();
+      expect(wish.preferenceFor(day, "work:②勤務")).toBe("want");
+      expect(wish.preferenceFor(day, "work:①勤務")).toBeUndefined();
     });
 
     it("会計年度任用のサブ番号を持つ", () => {

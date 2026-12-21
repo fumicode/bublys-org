@@ -5,7 +5,7 @@ import {
   SymbolMapping,
   buildSymbolEntriesFromDutyTypeSet,
   buildSymbolMappingFromDutyTypeSet,
-  dutyWishKey,
+  wishKeyForDutyType,
 } from "./SymbolMapping.js";
 import { createGovernmentDutyTypeSet } from "../schedule/DutyTypeSet.js";
 import { DutyType } from "../schedule/DutyType.js";
@@ -18,7 +18,7 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       const result = mapping.interpret("週");
       expect(result).toEqual({
         kind: "wish",
-        options: [{ optionKey: dutyWishKey("weekly"), preference: "want" }],
+        options: [{ optionKey: "day-off:週", preference: "want" }],
       });
     });
 
@@ -26,7 +26,7 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       const result = mapping.interpret("祝");
       expect(result).toEqual({
         kind: "wish",
-        options: [{ optionKey: dutyWishKey("holiday"), preference: "want" }],
+        options: [{ optionKey: "day-off:祝", preference: "want" }],
       });
     });
   });
@@ -36,7 +36,7 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       const result = mapping.interpret("年");
       expect(result).toEqual({
         kind: "wish",
-        options: [{ optionKey: dutyWishKey("annual-leave"), preference: "want" }],
+        options: [{ optionKey: "day-off:年", preference: "want" }],
       });
     });
 
@@ -44,7 +44,7 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       const result = mapping.interpret("PM年");
       expect(result).toEqual({
         kind: "wish",
-        options: [{ optionKey: dutyWishKey("pm-annual-leave"), preference: "want" }],
+        options: [{ optionKey: "day-off:PM年", preference: "want" }],
       });
     });
 
@@ -52,7 +52,7 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       const result = mapping.interpret("介護");
       expect(result).toEqual({
         kind: "wish",
-        options: [{ optionKey: dutyWishKey("care-leave"), preference: "want" }],
+        options: [{ optionKey: "day-off:介護", preference: "want" }],
       });
     });
   });
@@ -62,7 +62,7 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       const result = mapping.interpret("B");
       expect(result).toEqual({
         kind: "wish",
-        options: [{ optionKey: dutyWishKey("shift-B"), preference: "want" }],
+        options: [{ optionKey: "work:B勤務", preference: "want" }],
       });
     });
 
@@ -70,7 +70,7 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       const result = mapping.interpret("①");
       expect(result).toEqual({
         kind: "wish",
-        options: [{ optionKey: dutyWishKey("shift-①"), preference: "want" }],
+        options: [{ optionKey: "work:①勤務", preference: "want" }],
       });
     });
   });
@@ -81,8 +81,8 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       expect(result).toEqual({
         kind: "wish",
         options: [
-          { optionKey: dutyWishKey("shift-①"), preference: "want" },
-          { optionKey: dutyWishKey("shift-②"), preference: "want" },
+          { optionKey: "work:①勤務", preference: "want" },
+          { optionKey: "work:②勤務", preference: "want" },
         ],
       });
     });
@@ -92,8 +92,8 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       expect(result).toEqual({
         kind: "wish",
         options: [
-          { optionKey: dutyWishKey("shift-①"), preference: "want" },
-          { optionKey: dutyWishKey("shift-②"), preference: "want" },
+          { optionKey: "work:①勤務", preference: "want" },
+          { optionKey: "work:②勤務", preference: "want" },
         ],
       });
     });
@@ -103,8 +103,8 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       expect(result).toEqual({
         kind: "wish",
         options: [
-          { optionKey: dutyWishKey("shift-①"), preference: "want" },
-          { optionKey: dutyWishKey("shift-②"), preference: "want" },
+          { optionKey: "work:①勤務", preference: "want" },
+          { optionKey: "work:②勤務", preference: "want" },
         ],
       });
     });
@@ -114,8 +114,8 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       expect(result).toEqual({
         kind: "wish",
         options: [
-          { optionKey: dutyWishKey("shift-①"), preference: "want" },
-          { optionKey: dutyWishKey("shift-②"), preference: "want" },
+          { optionKey: "work:①勤務", preference: "want" },
+          { optionKey: "work:②勤務", preference: "want" },
         ],
       });
     });
@@ -125,8 +125,8 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       expect(result).toEqual({
         kind: "wish",
         options: [
-          { optionKey: dutyWishKey("shift-①"), preference: "want" },
-          { optionKey: dutyWishKey("shift-②"), preference: "want" },
+          { optionKey: "work:①勤務", preference: "want" },
+          { optionKey: "work:②勤務", preference: "want" },
         ],
       });
     });
@@ -136,9 +136,9 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       expect(result).toEqual({
         kind: "wish",
         options: [
-          { optionKey: dutyWishKey("shift-①"), preference: "want" },
-          { optionKey: dutyWishKey("shift-②"), preference: "want" },
-          { optionKey: dutyWishKey("shift-A"), preference: "want" },
+          { optionKey: "work:①勤務", preference: "want" },
+          { optionKey: "work:②勤務", preference: "want" },
+          { optionKey: "work:A勤務", preference: "want" },
         ],
       });
     });
@@ -148,8 +148,8 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       expect(result).toEqual({
         kind: "wish",
         options: [
-          { optionKey: dutyWishKey("annual-leave"), preference: "want" },
-          { optionKey: dutyWishKey("shift-B"), preference: "want" },
+          { optionKey: "day-off:年", preference: "want" },
+          { optionKey: "work:B勤務", preference: "want" },
         ],
       });
     });
@@ -170,7 +170,7 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
     it("1つだけの記号はカンマ区切りとして扱わない", () => {
       expect(mapping.interpret("①")).toEqual({
         kind: "wish",
-        options: [{ optionKey: dutyWishKey("shift-①"), preference: "want" }],
+        options: [{ optionKey: "work:①勤務", preference: "want" }],
       });
     });
   });
@@ -197,19 +197,19 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
 
   describe("逆引き", () => {
     it("週休の記号を逆引き", () => {
-      expect(mapping.symbolForWish(dutyWishKey("weekly"))).toBe("週");
+      expect(mapping.symbolForWish("day-off:週")).toBe("週");
     });
 
     it("祝日の記号を逆引き", () => {
-      expect(mapping.symbolForWish(dutyWishKey("holiday"))).toBe("祝");
+      expect(mapping.symbolForWish("day-off:祝")).toBe("祝");
     });
 
     it("年休の記号を逆引き", () => {
-      expect(mapping.symbolForWish(dutyWishKey("annual-leave"))).toBe("年");
+      expect(mapping.symbolForWish("day-off:年")).toBe("年");
     });
 
     it("B勤務の記号を逆引き", () => {
-      expect(mapping.symbolForWish(dutyWishKey("shift-B"))).toBe("B");
+      expect(mapping.symbolForWish("work:B勤務")).toBe("B");
     });
   });
 
@@ -218,7 +218,7 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       const result = mapping.interpret(" B ");
       expect(result).toEqual({
         kind: "wish",
-        options: [{ optionKey: dutyWishKey("shift-B"), preference: "want" }],
+        options: [{ optionKey: "work:B勤務", preference: "want" }],
       });
     });
   });
@@ -289,12 +289,12 @@ describe("buildSymbolEntriesFromDutyTypeSet", () => {
     expect(entries.length).toBe(gov.types.length);
   });
 
-  it("在席の勤務帯は duty:<id> の希望になる", () => {
+  it("在席の勤務帯は work:<name> の希望になる", () => {
     const aEntry = entries.find((e) => e.symbol === "A");
     expect(aEntry).toBeDefined();
     expect(aEntry!.interpretation).toEqual({
       kind: "wish",
-      options: [{ optionKey: dutyWishKey("shift-A"), preference: "want" }],
+      options: [{ optionKey: "work:A勤務", preference: "want" }],
     });
   });
 
@@ -303,21 +303,21 @@ describe("buildSymbolEntriesFromDutyTypeSet", () => {
     expect(aEntry!.label).toContain("8:00〜16:45");
   });
 
-  it("不在の休暇も duty:<id> の希望になる", () => {
+  it("不在の休暇は day-off:<shortName> の希望になる", () => {
     const weekEntry = entries.find((e) => e.symbol === "週");
     expect(weekEntry).toBeDefined();
     expect(weekEntry!.interpretation).toEqual({
       kind: "wish",
-      options: [{ optionKey: dutyWishKey("weekly"), preference: "want" }],
+      options: [{ optionKey: "day-off:週", preference: "want" }],
     });
   });
 
-  it("不在勤務（研修・出張）も duty:<id> になる", () => {
+  it("不在勤務（研修・出張）も day-off:<shortName> になる", () => {
     const trainEntry = entries.find((e) => e.symbol === "研");
     expect(trainEntry).toBeDefined();
     expect(trainEntry!.interpretation).toEqual({
       kind: "wish",
-      options: [{ optionKey: dutyWishKey("training"), preference: "want" }],
+      options: [{ optionKey: "day-off:研", preference: "want" }],
     });
   });
 
@@ -326,7 +326,7 @@ describe("buildSymbolEntriesFromDutyTypeSet", () => {
     expect(amEntry).toBeDefined();
     expect(amEntry!.interpretation).toEqual({
       kind: "wish",
-      options: [{ optionKey: dutyWishKey("am-annual-leave"), preference: "want" }],
+      options: [{ optionKey: "day-off:AM年", preference: "want" }],
     });
   });
 
@@ -365,8 +365,8 @@ describe("buildSymbolMappingFromDutyTypeSet", () => {
     expect(mapping.interpret("①ｏｒ②")).toEqual({
       kind: "wish",
       options: [
-        { optionKey: dutyWishKey("shift-①"), preference: "want" },
-        { optionKey: dutyWishKey("shift-②"), preference: "want" },
+        { optionKey: "work:①勤務", preference: "want" },
+        { optionKey: "work:②勤務", preference: "want" },
       ],
     });
     expect(mapping.interpret("週か代")).toEqual({
@@ -387,11 +387,11 @@ describe("buildSymbolMappingFromDutyTypeSet", () => {
     }
   });
 
-  it("duty:<id> で逆引きできる", () => {
+  it("wishKeyForDutyType で逆引きできる", () => {
     const mapping = buildSymbolMappingFromDutyTypeSet(gov);
-    expect(mapping.symbolForWish(dutyWishKey("shift-A"))).toBe("A");
-    expect(mapping.symbolForWish(dutyWishKey("weekly"))).toBe("週");
-    expect(mapping.symbolForWish(dutyWishKey("training"))).toBe("研");
-    expect(mapping.symbolForWish(dutyWishKey("am-annual-leave"))).toBe("AM年");
+    for (const dt of gov.types) {
+      const symbol = mapping.symbolForWish(wishKeyForDutyType(dt));
+      expect(symbol, `reverse lookup for ${dt.name}`).toBe(dt.shortName);
+    }
   });
 });
