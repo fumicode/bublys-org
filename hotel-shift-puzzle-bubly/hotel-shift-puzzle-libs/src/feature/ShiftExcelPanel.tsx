@@ -252,7 +252,7 @@ const ShiftExcelPanelInner: FC<{
       }
       if (unknownCount > 0) {
         const symbols = [...unknownSymbolSet].map((s) => `「${s}」`).join(" ");
-        summary += ` 未知の記号が${unknownCount}件あります: ${symbols}`;
+        summary += ` ⚠ 対応する勤務区分が見つからず、希望として取り込めなかった記号が${unknownCount}件あります: ${symbols}。希望テンプレートのドロップダウンに含まれる記号をお使いください。`;
       }
 
       setImportSummary(summary);
@@ -288,6 +288,59 @@ const ShiftExcelPanelInner: FC<{
     pendingTemplateBuffer.current = null;
     setTemplateUpdatePrompt(false);
   }, []);
+
+  const handleWishTemplateExport = useCallback(() => {
+    if (!schedule) return;
+    setBusy(true);
+    setMessage(null);
+
+    try {
+      const days = schedule.workingDays();
+
+      const staffRows: StaffRow[] = staffList.map((s: Staff, i: number) => ({
+        rowNumber: i + 1,
+        subNumber: staffGroup?.memberOf(s.id)?.subNumber,
+        name: s.name,
+        staffId: s.id,
+      }));
+
+      const storeName = resolvedStore?.name ?? "シフト";
+      const startDay = days[0];
+      const endDay = days[days.length - 1];
+      const title = startDay && endDay
+        ? `${toWareki(startDay)}～${toWareki(endDay)}　${storeName}シフト`
+        : `${schedule.state.period.label}　${storeName}シフト`;
+
+      const formatInput: FormatInput = {
+        title,
+        period: schedule.state.period,
+        days,
+        staffRows,
+        shiftValueOf: () => null,
+        dayOffReasonOf: () => undefined,
+      };
+
+      const storedTemplate = loadTemplate("government");
+      downloadShiftFromTemplate(formatInput, {
+        mapping: symbolMapping,
+        rokuyoOf: (day) => {
+          const notes = dayNotesOf(day);
+          return notes.length > 0 ? { label: notes.map((n) => n.label).join(" ") } : undefined;
+        },
+        isBusyDay: (day) => schedule.isBusyDay(day),
+        templateData: storedTemplate,
+        wishTemplate: true,
+      });
+      setMessage({ kind: "info", text: "希望テンプレートをダウンロードしました。" });
+    } catch (e) {
+      setMessage({
+        kind: "error",
+        text: `希望テンプレートの出力に失敗しました: ${e instanceof Error ? e.message : String(e)}`,
+      });
+    } finally {
+      setBusy(false);
+    }
+  }, [schedule, staffList, staffGroup, symbolMapping, resolvedStore]);
 
   const handleExport = useCallback(() => {
     if (!schedule) return;
@@ -421,6 +474,7 @@ const ShiftExcelPanelInner: FC<{
       onImport={(file) => void handleImport(file)}
       onExport={handleExport}
       onTemplateExport={handleTemplateExport}
+      onWishTemplateExport={handleWishTemplateExport}
       onDismissMessage={() => { setMessage(null); setImportSummary(null); }}
       onConfirmTemplateUpdate={handleConfirmTemplateUpdate}
       onSkipTemplateUpdate={handleSkipTemplateUpdate}

@@ -6,12 +6,11 @@
  * fflate で zip レベルの XML 操作を行い、スタイルを完全に保持する。
  */
 
-import { unzipSync, zipSync } from "fflate";
+import { strToU8, unzipSync, zipSync } from "fflate";
 import * as XLSX from "xlsx";
 import { downloadExcel } from "./excelIO.js";
 import {
   GOVERNMENT_SYMBOL_MAPPING,
-  dutyWishKey,
   type FormatInput,
   type SymbolMapping,
   type WorkingDay,
@@ -98,6 +97,49 @@ function modifyCells(xml: string, mods: Map<string, CellMod>): string {
   );
 }
 
+// ========== データ入力規則（ドロップダウン） ==========
+
+/**
+ * SymbolMapping のエントリからドロップダウン用の記号リストを組み立てる。
+ * "empty" 以外の全記号を返す。
+ */
+export function buildValidationSymbols(mapping: SymbolMapping): string[] {
+  return mapping.entries
+    .filter((e) => e.interpretation.kind !== "empty")
+    .map((e) => e.symbol);
+}
+
+/**
+ * シートXML にデータ入力規則を追加する。
+ * type="list" + showErrorMessage="0" で、ドロップダウンは補助・自由入力も許可。
+ */
+export function addDataValidation(
+  sheetXml: string,
+  symbols: string[],
+  staffRowCount: number,
+): string {
+  if (symbols.length === 0) return sheetXml;
+
+  const formulaValue = symbols.join(",");
+  // Excel のデータ入力規則の formula は 255 文字まで。超えたらスキップ
+  if (formulaValue.length > 255) return sheetXml;
+
+  const startRow = DATA_START_ROW + 1; // 1-indexed
+  const endRow = DATA_START_ROW + Math.min(staffRowCount, TOTAL_STAFF_ROWS);
+  const startCol = XLSX.utils.encode_col(DAY_START_COL);
+  const endCol = XLSX.utils.encode_col(DAY_START_COL + DAY_COUNT - 1);
+  const sqref = `${startCol}${startRow}:${endCol}${endRow}`;
+
+  const validationXml =
+    `<dataValidations count="1">` +
+    `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="0" sqref="${sqref}">` +
+    `<formula1>"${escapeXml(formulaValue)}"</formula1>` +
+    `</dataValidation>` +
+    `</dataValidations>`;
+
+  return sheetXml.replace("</worksheet>", validationXml + "</worksheet>");
+}
+
 // ========== セル値の決定 ==========
 
 function cellValueFor(
@@ -108,23 +150,24 @@ function cellValueFor(
 ): string {
   const DAY_OFF = "day-off";
   const shiftValue = input.shiftValueOf(staffId, dayKey);
+  const shiftNameOf = input.shiftNameOf ?? ((id: string) => id);
 
   if (shiftValue === DAY_OFF) {
     const reason = input.dayOffReasonOf(staffId, dayKey);
     if (reason) {
-      return mapping.symbolForWish(dutyWishKey(reason)) ?? reason;
+      return mapping.symbolForWish(`day-off:${reason}`) ?? reason;
     }
     return "";
   }
 
   if (shiftValue !== null) {
-    // 勤務帯ID → duty:<id> → 記号の逆引き
-    return mapping.symbolForWish(dutyWishKey(shiftValue)) ?? shiftValue;
+    const name = shiftNameOf(shiftValue) ?? shiftValue;
+    return mapping.symbolForWish(`work:${name}`) ?? shiftValue;
   }
 
   const dayOffReason = input.dayOffReasonOf(staffId, dayKey);
   if (dayOffReason) {
-    return mapping.symbolForWish(dutyWishKey(dayOffReason)) ?? dayOffReason;
+    return mapping.symbolForWish(`day-off:${dayOffReason}`) ?? dayOffReason;
   }
 
   return "";
@@ -220,7 +263,7 @@ function buildModifications(
 
     for (let di = 0; di < DAY_COUNT; di++) {
       const col = DAY_START_COL + di;
-      if (staff && di < dayCount) {
+      if (staff && di < dayCount && !options.wishTemplate) {
         const val = cellValueFor(staff.staffId, days[di].key, input, mapping);
         mods.set(
           cellRef(row, col),
@@ -343,6 +386,8 @@ export type TemplateExportOptions = {
   isBusyDay?: (day: WorkingDay) => boolean;
   /** 差し替え用テンプレート。指定されればバンドル版の代わりに使う */
   templateData?: ArrayBuffer;
+  /** 希望テンプレートモード: データセルを空にし、ドロップダウンを付ける */
+  wishTemplate?: boolean;
 };
 
 /**
@@ -369,15 +414,28 @@ export function exportShiftFromTemplate(
     if (busyCols.length > 0) {
       const stylesXml = new TextDecoder().decode(zip["xl/styles.xml"]);
       const result = addBusyDayFill(stylesXml, finalSheetXml, busyCols);
-      zip["xl/styles.xml"] = new TextEncoder().encode(result.styles);
+      zip["xl/styles.xml"] = strToU8(result.styles);
       finalSheetXml = result.sheet;
     }
   }
 
-  zip["xl/worksheets/sheet1.xml"] = new TextEncoder().encode(finalSheetXml);
+  if (options.wishTemplate) {
+    const { mapping: m = GOVERNMENT_SYMBOL_MAPPING } = options;
+    const symbols = buildValidationSymbols(m);
+    finalSheetXml = addDataValidation(
+      finalSheetXml,
+      symbols,
+      input.staffRows.length,
+    );
+  }
+
+  zip["xl/worksheets/sheet1.xml"] = strToU8(finalSheetXml);
 
   const result = zipSync(zip);
-  return result.buffer as ArrayBuffer;
+  return result.buffer.slice(
+    result.byteOffset,
+    result.byteOffset + result.byteLength,
+  );
 }
 
 /**
@@ -400,11 +458,12 @@ export function downloadShiftFromTemplate(
   options: TemplateExportOptions = {},
 ): void {
   const buffer = exportShiftFromTemplate(input, options);
-  const filename = options.filename ?? buildDefaultFilename(input.title);
+  const filename = options.filename ?? buildDefaultFilename(input.title, options.wishTemplate);
   downloadExcel(buffer, filename);
 }
 
-function buildDefaultFilename(title: string): string {
+function buildDefaultFilename(title: string, wishTemplate?: boolean): string {
   const safe = title.replace(/[\\/:*?"<>|]/g, "_").slice(0, 60);
-  return `${safe}_テンプレート.xlsx`;
+  const suffix = wishTemplate ? "_希望テンプレート" : "_テンプレート";
+  return `${safe}${suffix}.xlsx`;
 }

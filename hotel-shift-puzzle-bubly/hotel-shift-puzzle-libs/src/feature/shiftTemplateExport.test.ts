@@ -3,6 +3,8 @@ import * as XLSX from "xlsx";
 import {
   exportShiftFromTemplate,
   buildTemplateWorkbook,
+  buildValidationSymbols,
+  addDataValidation,
   type TemplateExportOptions,
 } from "./shiftTemplateExport.js";
 import {
@@ -86,10 +88,6 @@ function getSheet(
   return wb.Sheets[wb.SheetNames[0]];
 }
 
-function readSheet(buffer: ArrayBuffer): XLSX.WorkSheet {
-  const wb = XLSX.read(buffer, { type: "array" });
-  return wb.Sheets[wb.SheetNames[0]];
-}
 
 function cellVal(sheet: XLSX.WorkSheet, row: number, col: number): string {
   const addr = XLSX.utils.encode_cell({ r: row, c: col });
@@ -297,10 +295,86 @@ describe("テンプレートExcelエクスポート（B案）", () => {
     // バンドル版と同じテンプレートを templateData として渡す
     const bundled = exportShiftFromTemplate(input);
     // 差し替え用として同じテンプレートを再利用（構造が同じことを確認）
-    const sheet2 = readSheet(
-      exportShiftFromTemplate(input, { templateData: bundled }),
-    );
+    const sheet2 = getSheet(input, { templateData: bundled });
     expect(cellVal(sheet2, 0, 1)).toBe("2026年11月　シフト");
     expect(cellVal(sheet2, 5, 3)).toBe("田中太郎");
+  });
+});
+
+describe("希望テンプレートエクスポート（wishTemplate）", () => {
+  it("wishTemplate: true でエラーなく生成される", () => {
+    const input = buildTestInput();
+    const buffer = exportShiftFromTemplate(input, { wishTemplate: true });
+    expect(buffer).toBeInstanceOf(ArrayBuffer);
+    expect(buffer.byteLength).toBeGreaterThan(0);
+  });
+
+  it("データセルが空になる（勤務割当が書き込まれない）", () => {
+    const input = buildTestInput();
+    const sheet = getSheet(input, { wishTemplate: true });
+
+    // 田中太郎 11/1: 通常なら "週" だが、wishTemplate では空
+    expect(cellVal(sheet, 5, 4)).toBe("");
+    // 田中太郎 11/2: 通常なら "A" だが、wishTemplate では空
+    expect(cellVal(sheet, 5, 5)).toBe("");
+    // 鈴木花子 11/1: 通常なら "B" だが、wishTemplate では空
+    expect(cellVal(sheet, 6, 4)).toBe("");
+  });
+
+  it("スタッフ名・番号はそのまま出力される", () => {
+    const input = buildTestInput();
+    const sheet = getSheet(input, { wishTemplate: true });
+
+    expect(cellVal(sheet, 5, 3)).toBe("田中太郎");
+    expect(cellVal(sheet, 6, 3)).toBe("鈴木花子");
+    expect(cellVal(sheet, 7, 3)).toBe("佐藤次郎");
+    expect(cellVal(sheet, 5, 1)).toBe("1");
+    expect(cellVal(sheet, 7, 2)).toBe("1");
+  });
+
+  it("タイトル・日付ヘッダーはそのまま出力される", () => {
+    const input = buildTestInput();
+    const sheet = getSheet(input, { wishTemplate: true });
+
+    expect(cellVal(sheet, 0, 1)).toBe("2026年11月　シフト");
+    expect(cellVal(sheet, 3, 4)).toBe("1");
+    expect(cellVal(sheet, 4, 4)).toBe("日");
+  });
+
+  it("数式が保持される", () => {
+    const input = buildTestInput();
+    const sheet = getSheet(input, { wishTemplate: true });
+
+    const ag6 = cellFormula(sheet, 5, 32);
+    expect(ag6).toBeDefined();
+    expect(ag6).toContain("COUNTIF");
+  });
+});
+
+describe("addDataValidation", () => {
+  it("データ入力規則のXMLが正しく生成される", () => {
+    const symbols = buildValidationSymbols(GOVERNMENT_SYMBOL_MAPPING);
+    expect(symbols.length).toBeGreaterThan(0);
+
+    const mockXml = '<worksheet><sheetData/></worksheet>';
+    const result = addDataValidation(mockXml, symbols, 3);
+
+    expect(result).toContain("<dataValidations");
+    expect(result).toContain('<dataValidation type="list"');
+    expect(result).toContain('showErrorMessage="0"');
+    expect(result).toContain("</worksheet>");
+  });
+
+  it("空の記号リストではXMLを変更しない", () => {
+    const mockXml = '<worksheet><sheetData/></worksheet>';
+    const result = addDataValidation(mockXml, [], 3);
+    expect(result).toBe(mockXml);
+  });
+
+  it("255文字を超える数式ではXMLを変更しない", () => {
+    const longSymbols = Array.from({ length: 200 }, (_, i) => `S${i}`);
+    const mockXml = '<worksheet><sheetData/></worksheet>';
+    const result = addDataValidation(mockXml, longSymbols, 3);
+    expect(result).toBe(mockXml);
   });
 });

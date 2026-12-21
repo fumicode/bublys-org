@@ -6,6 +6,7 @@ import { Alert, Button } from "@mui/material";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
 import DownloadIcon from "@mui/icons-material/Download";
 import TableChartIcon from "@mui/icons-material/TableChart";
+import EditNoteIcon from "@mui/icons-material/EditNote";
 
 export type ShiftExcelViewProps = {
   /** インポート可能か（勤務表が選択されているかなど） */
@@ -26,6 +27,8 @@ export type ShiftExcelViewProps = {
   onExport: () => void;
   /** テンプレートExcelでエクスポート */
   onTemplateExport?: () => void;
+  /** 希望テンプレートExcelでエクスポート（ドロップダウン付き、セル空） */
+  onWishTemplateExport?: () => void;
   onDismissMessage: () => void;
   /** テンプレート更新を承認 */
   onConfirmTemplateUpdate?: () => void;
@@ -44,6 +47,7 @@ export const ShiftExcelView: FC<ShiftExcelViewProps> = ({
   onImport,
   onExport,
   onTemplateExport,
+  onWishTemplateExport,
   onDismissMessage,
   onConfirmTemplateUpdate,
   onSkipTemplateUpdate,
@@ -122,6 +126,17 @@ export const ShiftExcelView: FC<ShiftExcelViewProps> = ({
           >
             Excel をダウンロード
           </Button>
+          {canTemplateExport && (
+            <Button
+              variant="outlined"
+              startIcon={<EditNoteIcon />}
+              onClick={onWishTemplateExport}
+              disabled={!canExport || busy}
+              size="small"
+            >
+              希望テンプレート
+            </Button>
+          )}
           {canTemplateExport && (
             <Button
               variant="outlined"
