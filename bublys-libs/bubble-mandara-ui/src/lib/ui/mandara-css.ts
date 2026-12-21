@@ -178,6 +178,10 @@ export const MANDARA_STRUCT_CSS = `
   border-color:var(--bl-mn-groove-light) var(--bl-mn-groove-dark) var(--bl-mn-groove-dark) var(--bl-mn-groove-light)}
 /* 溝の泡の側の半分：泡の左・上の枠は明るく、右・下の枠は暗い。ヘッダーと本体のあいだも同じ溝 */
 .bl-mn-b.is-masu>.bl-mn-film{border:0}
+/* ずれの影（❏）：本来の位置の箱と、今の位置までの押し出し。泡の下にうっすら */
+.bl-mn-shift{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.bl-mn-shift .hull{fill:var(--bl-mn-shift,rgba(110,105,170,.1))}
+.bl-mn-shift .home{fill:rgba(110,105,170,.06);stroke:var(--bl-mn-groove-dark);stroke-width:1}
 .bl-mn-drop{position:absolute;left:0;top:0;border:1.5px solid var(--bl-mn-sel-edge);box-shadow:var(--bl-mn-sel-glow);background:hsl(205 95% 62%/.12);border-radius:var(--bl-mn-radius);
   pointer-events:none;z-index:45;display:none}
 .bl-mn-drop.nest{background:hsl(205 95% 62%/.22)}

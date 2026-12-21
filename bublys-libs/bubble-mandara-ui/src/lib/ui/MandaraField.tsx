@@ -9,7 +9,7 @@
 import { type FC, Fragment, type ReactNode, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   type Cell, type Mandara, type NaturalSize, type Placement, type Rect, type Tracks, type Viewpoint, type WindTarget,
-  type ObjectAt, LAYOUT, applyWind, aroundCellRect, bandPath, cellAtPoint, cellOf, cellRect, colOf, directionOfDigit, layOut, mixPlacements, rowOf,
+  type ObjectAt, LAYOUT, applyWind, aroundCellRect, bandPath, cellAtPoint, cellOf, cellRect, colOf, directionOfDigit, layOut, mixPlacements, rowOf, shiftPlacements,
   type Point, type SpotBox, NEEDLE, placeSpots, targetTracks, touches, windTarget,
 } from '@bublys-org/bubble-mandara';
 import { type MandaraSkin, mandaraCss } from './mandara-css.js';
@@ -46,11 +46,31 @@ export type MandaraFieldProps = {
 const CSS = mandaraCss();
 const OUTER: Cell[] = [1, 2, 3, 4, 6, 7, 8, 9];
 /** 物から泡がふくらんで開くのにかける時間（ms） */
+/** 中身を押してから、この間に泡が開いたら「押して開いた」とみなす */
+const PRESS_OPEN_MS = 1500;
+/** 押した点を指の下に留めても、開いた泡はヘッダーとこれだけ（px）は画面に残す */
+const ANCHOR_SHOW = 80;
 /** 割り付けを寄せる長さ */
 const MORPH_MS = 380;
 const ZOOM_MS = 420;
 /** 広がりきった殻が薄れて、泡に替わるまで（ms） */
 const ZOOM_FADE_MS = 260;
+/** 点の集まりを囲む凸な形（時計回り） */
+function hull(ps: readonly Point[]): Point[] {
+  const q = [...ps].sort((a, b) => a.x - b.x || a.y - b.y);
+  const cross = (o: Point, a: Point, b: Point) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const half = (list: Point[]) => {
+    const h: Point[] = [];
+    for (const p of list) {
+      while (h.length >= 2 && cross(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop();
+      h.push(p);
+    }
+    h.pop();
+    return h;
+  };
+  return [...half(q), ...half([...q].reverse())];
+}
+
 /**
  * 曼荼羅九枡の形：4 本の縦線 xs と 4 本の横線 ys（外・泡の左/上・泡の右/下・外）から、まわりの 8 枡と外の輪郭を出す。
  * 外の角だけを丸め（角の枡の大きさまで）、外の辺のうち上下左右の枡の所だけ、ほんのわずかにふくらませる。
@@ -214,6 +234,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
   const bandEls = useRef(new Map<string, SVGSVGElement>());
   /** デバッグ用：親子の関係を重ねて見せる */
   const debugRef = useRef<SVGSVGElement | null>(null);
+  const shiftRef = useRef<SVGSVGElement | null>(null);
   const [debug, setDebug] = useState(false);
   /** 最後に押したキーで起きたこと（地図にぽわんと出す） */
   const [keyPop, setKeyPop] = useState<KeyPop | null>(null);
@@ -257,6 +278,16 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
      * 行き先の割り付けは毎コマ行き先の割り振りで解き（中身の大きさが変わっても追える）、見えていた所から寄せる
      */
     morph: { targets: null as Map<string, Tracks> | null, from: new Map<string, Placement>(), t0: 0, e: 1 },
+    /** 泡の中身を最後に押した所：泡・中身の中の点（中身の px）・画面の点・時刻 */
+    pressed: null as { id: string; lx: number; ly: number; sx: number; sy: number; t: number } | null,
+    /**
+     * 押した点を指の下に留める：泡を押して、それで泡が開く・大きくなる・新しい泡が開くなどして割り付けが動いても、
+     * 押した点（その泡の中身の中の点）がずっと押した画面の点にあるよう、割り付けをまるごとずらす。
+     * 本来の位置へいつ・どう戻るかは未定 ── 今は、キーで視点を送るまで留めたまま。opened は、そのとき開いた泡（見えなくなるほどは押し出さない）
+     */
+    anchor: null as { id: string; lx: number; ly: number; sx: number; sy: number; opened: readonly string[] } | null,
+    /** 押した点を指の下に留めるために、いまずらしている量 */
+    shift: { dx: 0, dy: 0 },
     raf: 0, last: 0,
   });
 
@@ -455,6 +486,52 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       return easing;
     };
     /**
+     * 行き先の割り付け。押して泡を開いた直後なら、押した点が指の下に来るよう、まるごとずらす（anchor）。
+     * 指の下を先にする。ただし、そのとき開いた泡が見えなくなるほどはずらさない ── ヘッダーと本体の頭（ANCHOR_SHOW）は画面に残す
+     */
+    const anchored = (solved: Map<string, Placement>): Map<string, Placement> => {
+      const a = s.anchor;
+      s.shift = { dx: 0, dy: 0 };
+      if (!a) return solved;
+      if (!solved.get(a.id)?.box) { s.anchor = null; return solved; }
+      const box = solved.get(a.id)?.box as NonNullable<Placement['box']>;
+      let dx = a.sx - (box.x + a.lx * box.scale), dy = a.sy - (box.y + a.ly * box.scale);
+      const R = s.rect;
+      // 押した泡そのものは指の下にあるので収めない（指の下を崩さない）。押して新しく開いた泡だけ、見えなくなるほどは押し出さない
+      for (const id of a.opened) {
+        const o = solved.get(id)?.box;
+        if (!o) continue;
+        const head = LAYOUT.header, show = Math.min(ANCHOR_SHOW, o.w, o.h);
+        if (o.x + show + dx > R.x + R.w) dx = R.x + R.w - o.x - show;
+        if (o.x + o.w - show + dx < R.x) dx = R.x - o.x - o.w + show;
+        if (o.y + show + dy > R.y + R.h) dy = R.y + R.h - o.y - show;
+        if (o.y - head + dy < R.y) dy = R.y - o.y + head;
+      }
+      s.shift = { dx, dy };
+      return Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 ? solved : shiftPlacements(solved, dx, dy);
+    };
+    /**
+     * ずれの影（❏）：押した点を指の下に留めるために泡を本来の位置からずらしている間、本来の位置に影の箱を置き、
+     * 本来の位置と今の位置を角どうしでつないだ形（2 つの箱を囲む形）を泡の下に敷く ── 箱が押し出されたように見え、どれだけずれているかが分かる
+     */
+    const drawShift = (m: Mandara, placements: Map<string, Placement>) => {
+      const svg = shiftRef.current;
+      if (!svg) return;
+      const a = s.anchor, { dx, dy } = s.shift;
+      const p = a ? placements.get(a.id) : undefined, at = a ? s.screen.get(a.id) : undefined;
+      if (!a || !p?.box || !at || Math.hypot(dx, dy) < 1) { svg.style.display = 'none'; return; }
+      const head = m.get(a.id).parentId && !p.lite ? LAYOUT.header : 0;
+      const now: Rect = { x: at.x, y: at.y - head, w: p.box.w, h: p.box.h + head };
+      const home: Rect = { ...now, x: now.x - dx, y: now.y - dy };
+      const corners = (r: Rect): Point[] => [{ x: r.x, y: r.y }, { x: r.x + r.w, y: r.y }, { x: r.x + r.w, y: r.y + r.h }, { x: r.x, y: r.y + r.h }];
+      const f = (n: number) => n.toFixed(1);
+      const poly = (ps: Point[]) => `M${ps.map((q) => `${f(q.x)} ${f(q.y)}`).join('L')}Z`;
+      svg.style.display = '';
+      svg.style.zIndex = els.current.get(a.id)?.style.zIndex ?? '';
+      svg.children[0]?.setAttribute('d', poly(hull([...corners(home), ...corners(now)])));
+      svg.children[1]?.setAttribute('d', poly(corners(home)));
+    };
+    /**
      * 物からふくらむ殻。まだふくらんでいる殻があれば true。
      * 泡そのものはマスが 0 から育つので、育っている途中の泡を追うと「縮んでから広がる」に見える。
      * なので殻は泡が**落ち着く先**へまっすぐ広がる。広がりきったら泡を出し、殻は薄れて消える
@@ -463,7 +540,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
     const drawZooms = (m: Mandara, v: Viewpoint, placements: Map<string, Placement>, radius: number): boolean => {
       if (!s.zooms.size) return false;
       const now = performance.now();
-      const goal = layOut(m, s.targets, s.rect, P.current.sizeOf, v.currentId, objectRectOf, v.heldFloors);
+      const goal = anchored(layOut(m, s.targets, s.rect, P.current.sizeOf, v.currentId, objectRectOf, v.heldFloors));
       const sr = stageRef.current;
       for (const [id, z] of s.zooms) {
         const el = els.current.get(id), g = m.has(id) ? goal.get(id) : undefined;
@@ -496,11 +573,12 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       let started = false, resizing = false;
       const { mandara: m, viewpoint: v, sizeOf } = P.current;
       const sizing = s.sizing;
-      const goal = layOut(
+      const solved = layOut(
         m, s.tracks, s.rect, sizing ? (id) => (id === sizing.id ? { w: sizing.w, h: sizing.h } : sizeOf(id)) : sizeOf,
         v.currentId, objectRectOf, v.heldFloors,
       );
-      const placements = s.morph.e < 1 ? mixPlacements(s.morph.from, goal, s.morph.e) : goal;
+      // 押した点を指の下に留めるのは、寄せている途中の形にも掛ける（途中でも押した点が指から離れない）
+      const placements = anchored(s.morph.e < 1 ? mixPlacements(s.morph.from, solved, s.morph.e) : solved);
       s.placements = placements;
       const cursorCell: Cell = s.pan ? cellOf(s.pan.x, s.pan.y) : v.cursor;
       // 膜が開いている泡（内の泡が開いている間は、その親も）
@@ -660,6 +738,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       const rimming = drawRims(m, v, placements, carrying, cursorCell);
       for (const id of s.laid.keys()) if (!m.has(id)) s.laid.delete(id);
       drawSpots(m, placements, depthOf);
+      drawShift(m, placements);
       return started || zooming || rimming || (resizing && !s.still);
     };
     /**
@@ -739,8 +818,14 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
      */
     bloom.current = (ids) => {
       const stage = stageRef.current;
-      if (still || !stage || !ids.length) return;
       const m = P.current.mandara;
+      // 中身を押した直後に泡が開いたら、押した点を指の下に留める
+      const pr = s.pressed;
+      if (pr && ids.length && performance.now() - pr.t < PRESS_OPEN_MS && m.has(pr.id)) {
+        s.anchor = { id: pr.id, lx: pr.lx, ly: pr.ly, sx: pr.sx, sy: pr.sy, opened: ids };
+        s.pressed = null;
+      }
+      if (still || !stage || !ids.length) return;
       const sr = stage.getBoundingClientRect();
       for (const id of ids) {
         const b = m.find(id);
@@ -884,6 +969,11 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       if (gid && m.has(gid)) { P.current.onViewpoint(v.into(gid).pointAt(m.childrenOf(gid)[0]?.cell ?? 5)); return; }
       const id = idOf(target), at = local(e);
       const box = id ? s.placements.get(id)?.box : null;
+      // 中身を押した：どの泡の、中身のどの点か（押して泡が開いたら、この点を指の下に留める）
+      const sc0 = id ? s.screen.get(id) : null;
+      s.pressed = id && box && sc0 && box.scale > 0
+        ? { id, lx: (at.x - sc0.x) / box.scale, ly: (at.y - sc0.y) / box.scale, sx: at.x, sy: at.y, t: performance.now() }
+        : null;
       if (target.closest('.bl-mn-size') && id && box) {
         press = { kind: 'size', id, sx: at.x, sy: at.y, w: box.cw, h: box.ch, scale: box.scale };
         e.preventDefault();
@@ -979,7 +1069,12 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
         // Shift＋押す：掴む・放す（ヘッダーの印と同じ）
         if (e.shiftKey && md === 'use' && m.has(p.id)) P.current.onViewpoint(v.toggleHold(p.id, scaleOf(p.id)));
         else if (md !== 'use') P.current.onMode('use');
-        else if (m.has(p.id)) P.current.onViewpoint(v.tap(m, p.id));
+        else if (m.has(p.id)) {
+          // 泡を押した（入る・膜を開く）：押した点を指の下に留めたまま、泡が開く・大きくなる
+          const pr = s.pressed;
+          if (pr && pr.id === p.id) s.anchor = { id: pr.id, lx: pr.lx, ly: pr.ly, sx: pr.sx, sy: pr.sy, opened: [] };
+          P.current.onViewpoint(v.tap(m, p.id));
+        }
         return;
       }
       const drag = s.drag;
@@ -1056,6 +1151,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       const { mandara: m, viewpoint: v, mode: md } = P.current;
       const t = e.target as HTMLElement | null;
       const typing = !!t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
+      // キーで視点を送る：押した点を指の下に留めるのをやめ、本来の割り付けへ寄せる
+      if (!typing) s.anchor = null;
       if (e.key === 'Escape') {
         if (md !== 'use') P.current.onMode('use'); else { P.current.onViewpoint(v.exit(m)); pop('out', 'Esc'); }
         if (typing) t?.blur();
@@ -1186,6 +1283,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
     >
       <style>{CSS}</style>
       <svg className="bl-mn-debug" ref={debugRef} />
+      {/* ずれの影：泡より前（下）に置く */}
+      <svg className="bl-mn-shift" ref={shiftRef} style={{ display: 'none' }}><path className="hull" /><path className="home" /></svg>
       {bubbles.map((b) => !b.isGroup && b.id !== mandara.rootId && mandara.around(b.id, null).length > 0 ? (
         <div key={`wrap:${b.id}`} className="bl-mn-wrap" ref={setEl(wrapEls.current, b.id)} style={{ display: 'none' }} />
       ) : null)}
