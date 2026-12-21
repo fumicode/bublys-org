@@ -13,6 +13,8 @@ import {
   HolidayCalendar as HolidayCalendarModel,
   DayMemoBook,
   japaneseHolidayCalendar,
+  isIchiryuManbai,
+  isTensha,
 } from "@bublys-org/koyomi-model";
 import { RokuyoCalendarView, type DayInfo } from "../ui/RokuyoCalendarView.js";
 import { DayDetailView } from "../ui/DayDetailView.js";
@@ -78,8 +80,15 @@ export const KoyomiCalendar: FC<Props> = ({
       const date = { year: shown.year, month: shown.month, day: d };
       const holiday = holidays.holidayOf(date);
       const memos = memoBook.memosOf(date);
-      if (holiday || memos.length > 0) {
-        map.set(d, { holiday, memos });
+      const ichiryu = isIchiryuManbai(date);
+      const ten = isTensha(date);
+      if (holiday || memos.length > 0 || ichiryu || ten) {
+        map.set(d, {
+          holiday,
+          memos,
+          ichiryuManbai: ichiryu || undefined,
+          tensha: ten || undefined,
+        });
       }
     }
     return map;
@@ -117,6 +126,8 @@ export const KoyomiCalendar: FC<Props> = ({
           weekday={WEEKDAYS[selectedWd]}
           rokuyo={rokuyoOf(selectedDate) ?? undefined}
           holiday={holidays.holidayOf(selectedDate)}
+          ichiryuManbai={isIchiryuManbai(selectedDate)}
+          tensha={isTensha(selectedDate)}
           memos={memoBook.memosOf(selectedDate)}
           onAddMemo={(text) =>
             updateMemoBook(memoBook.addMemo(selectedDate, { text }))

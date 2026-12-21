@@ -15,6 +15,8 @@ type Props = {
   weekday: string;
   rokuyo?: Rokuyo;
   holiday?: Holiday;
+  ichiryuManbai?: boolean;
+  tensha?: boolean;
   memos: readonly DayMemo[];
   onAddMemo: (text: string) => void;
   onRemoveMemo: (index: number) => void;
@@ -29,6 +31,8 @@ export const DayDetailView: FC<Props> = ({
   weekday,
   rokuyo,
   holiday,
+  ichiryuManbai,
+  tensha,
   memos,
   onAddMemo,
   onRemoveMemo,
@@ -59,6 +63,13 @@ export const DayDetailView: FC<Props> = ({
       {holiday && (
         <div className="e-holiday">
           🎌 {holiday.name}
+        </div>
+      )}
+
+      {(tensha || ichiryuManbai) && (
+        <div className="e-special-days">
+          {tensha && <span className="e-tensha">天赦日</span>}
+          {ichiryuManbai && <span className="e-ichiryu">一粒万倍日</span>}
         </div>
       )}
 
@@ -184,6 +195,30 @@ const StyledDetail = styled.div`
     border-radius: 4px;
     color: #e65100;
     font-size: 0.95em;
+  }
+
+  .e-special-days {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .e-tensha {
+    padding: 2px 8px;
+    background: #f3e5f5;
+    border-radius: 4px;
+    color: #6a1b9a;
+    font-size: 0.85em;
+    font-weight: bold;
+  }
+
+  .e-ichiryu {
+    padding: 2px 8px;
+    background: #fff8e1;
+    border-radius: 4px;
+    color: #d4a017;
+    font-size: 0.85em;
+    font-weight: bold;
   }
 
   .e-memos-title {

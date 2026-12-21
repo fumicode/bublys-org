@@ -9,6 +9,8 @@ import type { Rokuyo } from "./rokuyo.js";
 import type { Holiday, HolidayCalendar } from "./holiday.js";
 import type { DayMemo, DayMemoBook } from "./dayMemo.js";
 import { rokuyoOf } from "./rokuyo.js";
+import { isIchiryuManbai } from "./ichiryuManbai.js";
+import { isTensha } from "./tensha.js";
 
 /** こよみの1日分 */
 export type KoyomiDay = {
@@ -17,6 +19,10 @@ export type KoyomiDay = {
   readonly rokuyo?: Rokuyo;
   /** 祝日（祝日でなければ undefined） */
   readonly holiday?: Holiday;
+  /** 一粒万倍日か */
+  readonly ichiryuManbai: boolean;
+  /** 天赦日か */
+  readonly tensha: boolean;
   /** その日のメモ（なければ空配列） */
   readonly memos: readonly DayMemo[];
 };
@@ -31,6 +37,8 @@ export function koyomiDayOf(
     date,
     rokuyo: rokuyoOf(date),
     holiday: holidays.holidayOf(date),
+    ichiryuManbai: isIchiryuManbai(date),
+    tensha: isTensha(date),
     memos: memoBook.memosOf(date),
   };
 }

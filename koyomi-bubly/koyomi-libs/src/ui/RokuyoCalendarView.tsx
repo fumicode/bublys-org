@@ -10,6 +10,11 @@ import { FC } from "react";
 import styled from "styled-components";
 import { rokuyoOf, type RokuyoId, type Holiday, type DayMemo } from "@bublys-org/koyomi-model";
 
+const SPECIAL_DAY_COLOR = {
+  ichiryuManbai: "#d4a017",
+  tensha: "#6a1b9a",
+} as const;
+
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 
 /** 色を付ける六曜（それ以外は地の色のまま） */
@@ -23,6 +28,8 @@ export const ROKUYO_COLOR: Partial<Record<RokuyoId, string>> = {
 export type DayInfo = {
   holiday?: Holiday;
   memos?: readonly DayMemo[];
+  ichiryuManbai?: boolean;
+  tensha?: boolean;
 };
 
 type Props = {
@@ -96,6 +103,16 @@ export const RokuyoCalendarView: FC<Props> = ({
               {r && (
                 <span className="e-rokuyo" style={{ color: ROKUYO_COLOR[r.id] }}>
                   {r.label}
+                </span>
+              )}
+              {(info?.ichiryuManbai || info?.tensha) && (
+                <span className="e-special">
+                  {info?.tensha && (
+                    <span className="e-badge" style={{ color: SPECIAL_DAY_COLOR.tensha }}>天</span>
+                  )}
+                  {info?.ichiryuManbai && (
+                    <span className="e-badge" style={{ color: SPECIAL_DAY_COLOR.ichiryuManbai }}>一</span>
+                  )}
                 </span>
               )}
               {hasHoliday && (
@@ -175,6 +192,18 @@ const StyledCalendar = styled.div`
   .e-rokuyo {
     font-size: 0.75em;
     color: #888;
+  }
+
+  .e-special {
+    display: flex;
+    gap: 2px;
+    font-size: 0.7em;
+    font-weight: bold;
+    line-height: 1;
+  }
+
+  .e-badge {
+    padding: 0 1px;
   }
 
   .e-day.is-holiday {
