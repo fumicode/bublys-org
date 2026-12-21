@@ -72,8 +72,8 @@ export const DAY_NOTE_COLOR = {
 
 export type DayNoteTone = keyof typeof DAY_NOTE_COLOR;
 
-/** 繁忙日の背景色。赤は違反に取ってあるので、暖かみのある薄いオレンジ */
-export const BUSY_DAY_BG = "rgba(255, 152, 0, 0.15)";
+/** 繁忙日の背景色。振り返りの藍色（BUSY_DAY）と同系統。警告のオレンジとは区別する */
+export const BUSY_DAY_BG = "rgba(57, 73, 171, 0.12)";
 
 /**
  * 日付に添える注記（六曜など）。勤務表は中身を知らず、渡されたものを日付の見出しの下に出すだけ。
