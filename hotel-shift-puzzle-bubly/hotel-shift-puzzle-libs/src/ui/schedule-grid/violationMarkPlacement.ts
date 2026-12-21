@@ -1,5 +1,5 @@
 import type { ConstraintViolation, WorkingDay } from "../../domain/index.js";
-import { isShiftIntervalConstraintType } from "../../domain/index.js";
+import { isShiftIntervalConstraintType, DAY_OFF_PLACEMENT } from "../../domain/index.js";
 import { SHIFT_WISH_MISMATCH } from "../shiftWishOptions.js";
 
 /**
@@ -77,6 +77,8 @@ export function violationMarksOf(
     if (violation.staffId !== staffId) continue;
     // 希望の食い違いは希望の円が受け持つ（セルの中）
     if (violation.constraintType === SHIFT_WISH_MISMATCH) continue;
+    // 休みの形は橙点線で別に描く（制約ではなく希望の一種）
+    if (violation.constraintType === DAY_OFF_PLACEMENT) continue;
     const kind = markKindOf(violation);
     const span = visibleSpan(violation, days);
     if (!span) continue;
@@ -109,6 +111,7 @@ export function cellFaceMarksOf(
   for (const violation of violations) {
     if (!violation.coversCell(staffId, day)) continue;
     if (violation.constraintType === SHIFT_WISH_MISMATCH) continue;
+    if (violation.constraintType === DAY_OFF_PLACEMENT) continue;
     const kind = markKindOf(violation);
     const lastDay = violation.days[violation.days.length - 1];
     marks.push({

@@ -1,5 +1,6 @@
 import { css } from "styled-components";
 import {
+  DAY_OFF_STYLE_COLOR,
   OFF_RUN_COLOR,
   PROPOSAL_BORDER,
   RUN_TONE_COLOR,
@@ -287,6 +288,18 @@ export const cellFaceStyles = css`
     &.is-off-long {
       border-color: ${OFF_RUN_COLOR["off-long"]};
     }
+  }
+
+  /* 休みの形に合わない配置の橙点線（選んだ人の行だけ）。RunMarks と同じ配置。 */
+  .e-day-off-style-bar {
+    position: absolute;
+    right: 1px;
+    bottom: 0;
+    width: calc(var(--span, 1) * (100% + 1px) - 2px);
+    height: 0;
+    border-bottom: 2px dotted ${DAY_OFF_STYLE_COLOR};
+    pointer-events: none;
+    z-index: 1;
   }
 
   /* 1セルで完結する違反（可能勤務帯の外に入れた、など）: 右上の角の赤い三角。
