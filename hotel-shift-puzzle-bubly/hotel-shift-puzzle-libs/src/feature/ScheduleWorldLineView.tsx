@@ -24,7 +24,6 @@ import { FC, useMemo } from "react";
 import styled from "styled-components";
 import {
   WorldLineScopeView,
-  moveToSiblingBranch,
   type KeyBinding,
 } from "@bublys-org/bubbles-ui";
 import { useScheduleHistory } from "./useScheduleHistory.js";
@@ -40,28 +39,9 @@ const ScheduleWorldLineViewBody: FC<Props> = ({ scheduleId }) => {
   const { scope } = useScheduleHistory();
   const milestones = useConfirmedMilestones(scheduleId);
 
-  // 矢印キーで時間移動（← 親 / → 子 / ↑↓ 分岐の兄弟切替）。Ctrl/Cmd+Z・Shift+Z は勤務表バブルと共通
+  // 矢印キーは foldable 時に foldBindings 側で処理する。ここでは Ctrl/Cmd+Z・Shift+Z だけ。
   const keyBindings = useMemo<KeyBinding[]>(
-    () => [
-      ...scheduleUndoBindings(scope),
-      {
-        keys: "ArrowLeft",
-        run: () => {
-          const apex = scope.graph.getApex();
-          if (apex?.parentId) scope.moveTo(apex.parentId);
-        },
-      },
-      {
-        keys: "ArrowRight",
-        run: () => {
-          const apex = scope.graph.getApex();
-          const child = apex && scope.graph.getChildrenMap()[apex.id]?.[0];
-          if (child) scope.moveTo(child);
-        },
-      },
-      { keys: "ArrowUp", run: () => moveToSiblingBranch(scope, -1) },
-      { keys: "ArrowDown", run: () => moveToSiblingBranch(scope, 1) },
-    ],
+    () => scheduleUndoBindings(scope),
     [scope]
   );
 

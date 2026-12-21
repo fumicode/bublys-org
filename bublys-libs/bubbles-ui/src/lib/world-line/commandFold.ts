@@ -135,12 +135,17 @@ export function buildFoldedGraphData(
 
 export function buildFoldedChildrenMap(
   childrenMap: Record<string, string[]>,
-  foldedData: FoldedGraphData
+  foldedData: FoldedGraphData,
+  nodes?: Record<string, WorldNode>
 ): Record<string, string[]> {
   const { visibleNodeIds, nodeToRepresentative } = foldedData;
   const resolve = (id: string) => nodeToRepresentative.get(id) ?? id;
 
   const result: Record<string, string[]> = {};
+  // 各 resolved child が最初に現れた元ノードのうち最小の timestamp を記録する。
+  // fold level を切り替えても timestamp は変わらないので、並び順が安定する。
+  const earliestTimestamp: Record<string, Record<string, number>> = {};
+
   for (const [parentId, children] of Object.entries(childrenMap)) {
     const resolvedParent = resolve(parentId);
     if (!visibleNodeIds.has(resolvedParent)) continue;
@@ -158,6 +163,31 @@ export function buildFoldedChildrenMap(
       result[resolvedParent] = [
         ...new Set([...existing, ...resolvedChildren]),
       ];
+
+      if (nodes) {
+        const tsMap = (earliestTimestamp[resolvedParent] ??= {});
+        for (let i = 0; i < children.length; i++) {
+          const originalId = children[i];
+          const resolvedId = resolve(originalId);
+          if (resolvedId === resolvedParent || !visibleNodeIds.has(resolvedId))
+            continue;
+          const t = nodes[originalId]?.timestamp ?? Infinity;
+          if (tsMap[resolvedId] === undefined || t < tsMap[resolvedId]) {
+            tsMap[resolvedId] = t;
+          }
+        }
+      }
+    }
+  }
+
+  if (nodes) {
+    for (const [parentId, children] of Object.entries(result)) {
+      const tsMap = earliestTimestamp[parentId];
+      if (tsMap && children.length > 1) {
+        result[parentId] = [...children].sort(
+          (a, b) => (tsMap[a] ?? Infinity) - (tsMap[b] ?? Infinity)
+        );
+      }
     }
   }
 
@@ -198,7 +228,7 @@ function resolveFoldedApex(
     childrenMap,
     foldState
   );
-  const foldedChildren = buildFoldedChildrenMap(childrenMap, foldedData);
+  const foldedChildren = buildFoldedChildrenMap(childrenMap, foldedData, graph.state.nodes);
   const repId = foldedData.nodeToRepresentative.get(apex.id) ?? apex.id;
   const foldedParentMap = buildFoldedParentMap(foldedChildren);
 

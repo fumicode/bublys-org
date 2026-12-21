@@ -66,30 +66,30 @@ const FoldKeyGuide: FC = () => (
   <div style={keyGuideStyle}>
     <div style={keyGuideEmptyStyle} />
     <div style={keyGuideKeyActiveStyle}>
-      <span>8</span>
+      <span>8 ↑</span>
       <span style={keyGuideLabelStyle}>前の案</span>
     </div>
     <div style={keyGuideEmptyStyle} />
 
     <div style={keyGuideKeyActiveStyle}>
-      <span>u</span>
+      <span>u ←</span>
       <span style={keyGuideLabelStyle}>戻る</span>
     </div>
     <div style={keyGuideKeyActiveStyle}>
-      <span>i</span>
+      <span>i ⏎</span>
       <span style={keyGuideLabelStyle}>中を見る</span>
     </div>
     <div style={keyGuideKeyActiveStyle}>
-      <span>o</span>
+      <span>o →</span>
       <span style={keyGuideLabelStyle}>進む</span>
     </div>
 
     <div style={keyGuideKeyActiveStyle}>
-      <span>f</span>
+      <span>f m ␣</span>
       <span style={keyGuideLabelStyle}>全畳</span>
     </div>
     <div style={keyGuideKeyActiveStyle}>
-      <span>k</span>
+      <span>k ↓</span>
       <span style={keyGuideLabelStyle}>次の案</span>
     </div>
     <div style={keyGuideEmptyStyle} />
@@ -194,11 +194,18 @@ export const WorldLineScopeView: FC<WorldLineScopeViewProps> = ({
       foldable
         ? [
             { keys: "f", run: handleFoldAll },
+            { keys: "m", run: handleFoldAll },
+            { keys: " ", run: handleFoldAll },
             { keys: "8", run: () => moveToFoldedSibling(scope, foldState, -1) },
+            { keys: "ArrowUp", run: () => moveToFoldedSibling(scope, foldState, -1) },
             { keys: "k", run: () => moveToFoldedSibling(scope, foldState, 1) },
+            { keys: "ArrowDown", run: () => moveToFoldedSibling(scope, foldState, 1) },
             { keys: "u", run: () => moveToFoldedParent(scope, foldState) },
+            { keys: "ArrowLeft", run: () => moveToFoldedParent(scope, foldState) },
             { keys: "o", run: () => moveToFoldedChild(scope, foldState) },
+            { keys: "ArrowRight", run: () => moveToFoldedChild(scope, foldState) },
             { keys: "i", run: handleToggleApexFold },
+            { keys: "Enter", run: handleToggleApexFold },
           ]
         : [],
     [foldable, handleFoldAll, handleToggleApexFold, scope, foldState]
