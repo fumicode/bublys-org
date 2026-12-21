@@ -99,7 +99,7 @@ hotel-shift-puzzle-app/src/
   更新は feature 層で「集約をセレクタで取得 → 集約のメソッドで新インスタンス → `toPlain()`
   → `update` reducer で保存」する。
   例: `dispatch(updateSchedule(schedule.setCell(staffId, day, to).toPlain()))`
-  （`setCell` は `MonthlyStaffSchedule` のメソッド。スライスに `setCell` を書かない）
+  （`setCell` は `StaffSchedule` のメソッド。スライスに `setCell` を書かない）
 - **バブル URL スキームは app 層に置く**（オブジェクトの正規 URL も含む）。
   libs（domain/ui/feature）に `hotel-shift-puzzle/...` の URL 文字列を書かない。
   - ルート/サブビューの URL ビルダーは `registration/bubbleUrls.ts` に定義し、route の
@@ -127,7 +127,7 @@ hotel-shift-puzzle-app/src/
 |---|---|---|
 | `live` | その世界で**変化する**。編集でノードが増え、時間移動で戻る | Schedule / WorkingStaffGroup / WorkShiftSet(勤務表用) / ConstraintSet(勤務表用) |
 | `pinned` | 世界の**誕生時に焼き付けられ、以後動かない**。グローバル側の変更・削除は自動では波及しない | Staff |
-| `external`（既定） | 世界に属さず、**世界の中から読んでも常にグローバル** | ScheduleReservationInfo / ConfirmedSchedule（確定版）/ StaffMonthlyShiftWish / StaffProfileDictionary |
+| `external`（既定） | 世界に属さず、**世界の中から読んでも常にグローバル** | ScheduleReservationInfo / ConfirmedSchedule（確定版）/ StaffPeriodShiftWish / StaffProfileDictionary |
 
 ```typescript
 Staff:    { membership: { kind: "pinned" } }
@@ -309,7 +309,7 @@ hotelCellRole(ref, currentScopeId)     // その世界でどういう立場か: 
 
 - **期は起点日で見分ける**（種類＋起点日が同じなら同じ期）
 - **前の期とは、自分の起点日の前日で終わる期。** 引き継ぐ確定版（`ConfirmedSchedule.precedingIdFor`）・
-  前の末尾（`PrecedingMonthTail.directlyPrecedes`）は、全部この関係で引く。`year*12+month` のような
+  前の末尾（`PrecedingPeriodTail.directlyPrecedes`）は、全部この関係で引く。`year*12+month` のような
   月の引き算を書かない。引き継ぎ元が何の期かは、勤務表の `period.previous()` が答える
 - **確定版は店舗×期で1つ。** ID は `店舗:期のキー`（`ConfirmedSchedule.idFor`）。暦月の期のキーは `2026-06`
   なので、ホテルの確定版の ID は期を入れる前と同じ。4週の期は `four-week:2026-06-07`
@@ -320,7 +320,7 @@ hotelCellRole(ref, currentScopeId)     // その世界でどういう立場か: 
   `year`/`month` で書き、それ以外の期だけが `period` を書く。だからホテルの勤務表・確定版は内容ハッシュが
   変わらず、打ち消しスナップが効き続ける（`objects/periodHash.test.ts` が見張る）
 - 振り返りの日別の帯は「期の何日目か」で並べる（`ui/review/dayStrip.ts`）。暦月の期ならそれが日付
-- **希望も期ごとに集める**（`StaffMonthlyShiftWish` は期を持つ）。ID は `staffId:期のキー` で、暦月の期は
+- **希望も期ごとに集める**（`StaffPeriodShiftWish` は期を持つ）。ID は `staffId:期のキー` で、暦月の期は
   期を入れる前と同じ ID・保存形（`year`/`month`）。希望を出す期は「勤務表がある期」（`periodsWithSchedule`）。
   勤務表は `wishesOfPeriod`（`feature/shiftWishMonths.ts`）1箇所で、自分の期と同じ期の希望を引く
 - 希望のバブルの URL は期のキーで作る（`shift-wishes/2026-06`・`shift-wishes/four-week:2026-06-07`）。
@@ -580,7 +580,7 @@ Staff は焼き付け（pinned）なので、既定値を変えても、すで�
 | **確定する**（🏁） | いま見ている版を、その店舗×月の確定版にする | 勤務表の「🏁 確定する」→ `ConfirmedSchedule.confirm` |
 | **確定版** | 店舗×月で1つだけの、その月の勤務表として決めた版（世界線のある1ノード） | `ConfirmedSchedule`（ID は `店舗:年-月`） |
 | **振り返り** | 確定版を「その月どうだったか」の角度から見たもの（譲歩・繁忙日・貢献度） | 確定版の中身。`ReviewView` / `ConfirmedReview` |
-| **前月の確定版から引き継ぐ** | 今月の勤務表が、前月の確定版の月末と貢献度を受け取って始まること。新しい名詞は作らない | `PrecedingMonthTail`（勤務表の `precedingTail`） |
+| **前月の確定版から引き継ぐ** | 今月の勤務表が、前月の確定版の月末と貢献度を受け取って始まること。新しい名詞は作らない | `PrecedingPeriodTail`（勤務表の `precedingTail`） |
 | **貢献度（★）** | 譲歩の件数×譲歩の重み＋繁忙日の出勤回数×繁忙日の重み。無理を引き受けてくれたことを称える数。UI上は★を記号として使う | `contributions` / `ContributionEntry` / `contributionOf` |
 
 - **確定版は店舗×月で1つ。** もう一度確定すると同じ ID のまま置き換わる（別の勤務表の版でも）。

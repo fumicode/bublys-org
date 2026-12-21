@@ -1,7 +1,7 @@
 /**
  * シフト希望のオプションキー定義（編集UI・グリッド表示で共有）。
  *
- * StaffMonthlyShiftWish は「日→オプションキー→希望」の統一形でモデル化されていて、
+ * StaffPeriodShiftWish は「日→オプションキー→希望」の統一形でモデル化されていて、
  * オプションキーの意味（休暇区分／各勤務帯）はこの上位層が決める。ここでキーと表示ラベルを
  * 一元管理する。
  *   - 休暇区分: "day-off:<DutyType名>"  （例: "day-off:年休"）
@@ -10,7 +10,7 @@
 
 import type {
   ShiftWishPreference,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   WorkingDay,
 } from "../domain/index.js";
 
@@ -77,7 +77,7 @@ export function buildWishOptions(
  * 休暇区分と勤務帯の希望は同じ日に共存しない。後から入れた方が勝ち、反対側は自動で消える
  * （＝入力を止めるのではなく、常に矛盾のない状態に落ちる）。
  * 休暇区分同士も排他（1日に1種類）。
- * モデル（StaffMonthlyShiftWish）は want/avoid の汎用形のままで、この排他ルールは
+ * モデル（StaffPeriodShiftWish）は want/avoid の汎用形のままで、この排他ルールは
  * ここだけが知っている。
  */
 
@@ -115,7 +115,7 @@ export const wishMeaningOf = (
 
 /** その日は休暇区分が選ばれているか */
 export const isDayOffChosen = (
-  wish: StaffMonthlyShiftWish,
+  wish: StaffPeriodShiftWish,
   day: WorkingDay
 ): boolean => {
   const wishes = wish.wishesOn(day);
@@ -127,7 +127,7 @@ export const isDayOffChosen = (
  * 無効セルもクリックは受け付ける（押せば休みが外れて×が入る＝後勝ち）。
  */
 export const isBlockedByDayOff = (
-  wish: StaffMonthlyShiftWish,
+  wish: StaffPeriodShiftWish,
   day: WorkingDay,
   key: string
 ): boolean => {
@@ -150,11 +150,11 @@ export const isBlockedByDayOff = (
  * optionKeys はその入力表に並ぶ全オプション（休暇区分＋各勤務帯）。
  */
 export function toggleWishInput(
-  wish: StaffMonthlyShiftWish,
+  wish: StaffPeriodShiftWish,
   day: WorkingDay,
   key: string,
   _optionKeys: string[]
-): StaffMonthlyShiftWish {
+): StaffPeriodShiftWish {
   const next = nextWishPreference(key, wish.preferenceFor(day, key));
 
   // 空欄に戻すだけなら排他は動かさない

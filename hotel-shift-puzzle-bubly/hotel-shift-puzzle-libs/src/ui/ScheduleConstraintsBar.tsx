@@ -18,6 +18,7 @@ import { ObjectView } from "@bublys-org/bubbles-ui";
 import {
   SCHEDULE_LEADER_RULE_VIEW_TYPE,
   CONSTRAINT_LIMIT_VIEW_TYPE,
+  PERSONAL_CONSTRAINT_VIEW_TYPE,
   SHIFT_INTERVAL_RULE_VIEW_TYPE,
 } from "./viewObjectTypes.js";
 import { ShiftIntervalRule, ShiftLeaderRule, ConstraintSet } from "../domain/index.js";
@@ -30,6 +31,10 @@ import {
   type LimitGroup,
   type LimitSpec,
 } from "./constraint-icons/limitSpecs.js";
+import {
+  personalConstraintSpecsIn,
+  type PersonalConstraintSpec,
+} from "./constraint-icons/personalConstraintSpecs.js";
 import { ShiftIntervalIcon } from "./constraint-icons/ShiftIntervalIcon.js";
 
 type ScheduleConstraintsBarProps = {
@@ -60,7 +65,7 @@ type ScheduleConstraintsBarProps = {
    * 制約が増えても prop は増えない。
    */
   bubbleUrlOf?: (
-    kind: "leaderRule" | "shiftInterval" | "limit",
+    kind: "leaderRule" | "shiftInterval" | "limit" | "personal",
     key: string
   ) => string;
   /** 責任者ルールを新規追加する。渡すと「＋」が出る。 */
@@ -106,7 +111,7 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
    */
   const openable = (
     frame: ReactNode,
-    kind: "leaderRule" | "shiftInterval" | "limit",
+    kind: "leaderRule" | "shiftInterval" | "limit" | "personal",
     key: string,
     type: string,
     label: string
@@ -232,11 +237,29 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
     return openable(frame, "limit", spec.key, CONSTRAINT_LIMIT_VIEW_TYPE, spec.caption);
   };
 
+  const renderPersonalConstraint = (spec: PersonalConstraintSpec): ReactNode => {
+    const enabled = spec.readEnabled(constraintSet);
+    const defaultKey = spec.readDefault(constraintSet);
+    const frame = (
+      <IconFrame
+        className={bubbleUrlOf ? "is-clickable" : ""}
+        title={`${spec.describe(enabled, defaultKey)}${bubbleUrlOf ? "（ダブルクリックで詳細）" : ""}`}
+      >
+        {spec.renderBarIcon(enabled, defaultKey)}
+        <IconCaption>{spec.caption}</IconCaption>
+      </IconFrame>
+    );
+    return openable(frame, "personal", spec.key, PERSONAL_CONSTRAINT_VIEW_TYPE, spec.caption);
+  };
+
   const leaderRules = constraintSet.leaderRules;
   const intervalRules = constraintSet.shiftIntervalRules;
 
   const renderLimits = (group: LimitGroup): ReactNode[] =>
     limitSpecsIn(group).map(renderLimit);
+
+  const renderPersonalConstraints = (group: LimitGroup): ReactNode[] =>
+    personalConstraintSpecsIn(group).map(renderPersonalConstraint);
 
   return (
     <StyledBar>
@@ -264,6 +287,7 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
         <span className="e-group-label">人ごと<span className="e-axis">↔</span></span>
         <div className="e-icons">
           {renderLimits("per-person")}
+          {renderPersonalConstraints("per-person")}
           {intervalRules.map(renderInterval)}
         </div>
       </div>

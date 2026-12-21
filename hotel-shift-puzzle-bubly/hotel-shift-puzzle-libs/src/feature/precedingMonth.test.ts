@@ -10,8 +10,8 @@ import { worldLineGraphSlice } from '@bublys-org/world-line-graph';
 import {
   ConstraintSet,
   MaxConsecutiveWorkdaysConstraint,
-  MonthlyStaffSchedule,
-  PrecedingMonthTail,
+  StaffSchedule,
+  PrecedingPeriodTail,
   ConfirmedSchedule,
   Staff,
   WorkingDay,
@@ -75,7 +75,7 @@ const reportOf = (
 describe('前月の確定版と、引き継ぎの知らせ', () => {
   const june = { storeId: 'st', period: CalendarMonthPeriod.of(2026, 6) };
   const tailFrom = (scheduleId: string, nodeId: string, scores?: boolean) =>
-    new PrecedingMonthTail({
+    new PrecedingPeriodTail({
       source: { scheduleId, worldLineNodeId: nodeId },
       days: [WorkingDay.of(2026, 5, 31)],
       cells: [],
@@ -166,13 +166,13 @@ describe('前月の確定版から写し取って、今月の勤務表に焼き�
 
     const created = createSchedule(store, { storeId: 'st', period: CalendarMonthPeriod.of(2026, 6), inheritance });
     const scope = localScopeId(SCHEDULE_TYPE, created.id);
-    const born = readFromScope<MonthlyStaffSchedule>(store, scope, SCHEDULE_TYPE, created.id);
+    const born = readFromScope<StaffSchedule>(store, scope, SCHEDULE_TYPE, created.id);
     expect(born?.precedingTail?.source).toEqual(report.version);
     // ★は自動で引き継ぐが、休みの優先度に使うのは既定でオフ
     const constraints = readFromScope<ConstraintSet>(store, scope, CONSTRAINT_SET_TYPE, created.id);
     expect(constraints?.useStarPriority).toBe(false);
 
-    const june: MonthlyStaffSchedule = created.assignShift('s1', WorkingDay.of(2026, 6, 1), 'middle');
+    const june: StaffSchedule = created.assignShift('s1', WorkingDay.of(2026, 6, 1), 'middle');
     const violations = new MaxConsecutiveWorkdaysConstraint(5).check(june);
     expect(violations).toHaveLength(1);
     expect(violations[0].message).toBe('前月から続いて6連勤（上限5連勤）');

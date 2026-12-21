@@ -46,7 +46,7 @@ import type {
   AutoShiftStepResult,
 } from "./autoShiftStep.js";
 import { canPlace } from "./autoShiftStep.js";
-import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { StaffSchedule } from "./StaffSchedule.js";
 import { DayOffStyle } from "../staff/DayOffStyle.js";
 
 export type MinDayOffOptions = {
@@ -72,11 +72,11 @@ export type MinDayOffOptions = {
  * 休みの形（分散型/連休型）は使わない。
  */
 function placeGovDayOffs(
-  schedule: MonthlyStaffSchedule,
+  schedule: StaffSchedule,
   ctx: AutoShiftContext,
   minDayOff: number,
   opts: MinDayOffOptions,
-): { schedule: MonthlyStaffSchedule; assigned: number } {
+): { schedule: StaffSchedule; assigned: number } {
   const { maxPerDay, govWeeklyRestReason } = opts;
   const days = schedule.workingDays();
   let result = schedule;
@@ -111,11 +111,11 @@ function placeGovDayOffs(
 }
 
 export function placeMinDayOffs(
-  schedule: MonthlyStaffSchedule,
+  schedule: StaffSchedule,
   ctx: AutoShiftContext,
   minDayOff: number,
   opts: MinDayOffOptions = {}
-): { schedule: MonthlyStaffSchedule; assigned: number } {
+): { schedule: StaffSchedule; assigned: number } {
   if (opts.govWeeklyRestReason) {
     return placeGovDayOffs(schedule, ctx, minDayOff, opts);
   }
@@ -379,7 +379,7 @@ export function makeMinDayOffStep(
       maxPerDay !== undefined ? `（1日${maxPerDay}人を超えない範囲で）` : ""
     }。連勤を作らないよう、休みでない日が一番長く続く区間から順に休みを割り込みます（人間入力・出勤希望は尊重）。`,
 
-    run(schedule: MonthlyStaffSchedule, ctx: AutoShiftContext): AutoShiftStepResult {
+    run(schedule: StaffSchedule, ctx: AutoShiftContext): AutoShiftStepResult {
       const { schedule: result, assigned } = placeMinDayOffs(schedule, ctx, minDayOff, opts);
       return {
         schedule: result,

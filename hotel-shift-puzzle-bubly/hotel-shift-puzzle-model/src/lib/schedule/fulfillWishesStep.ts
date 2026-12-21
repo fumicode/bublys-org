@@ -20,7 +20,7 @@ import type {
   AutoShiftStepResult,
 } from "./autoShiftStep.js";
 import { canPlace } from "./autoShiftStep.js";
-import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { StaffSchedule } from "./StaffSchedule.js";
 
 export const fulfillWishesStep: AutoShiftStep = {
   key: "fulfill-wishes",
@@ -28,7 +28,7 @@ export const fulfillWishesStep: AutoShiftStep = {
   description:
     "スタッフの希望（休みたい・この帯がいい）を、空いているセルに反映します。曖昧な希望や人間が入力済みのセル、勤務表の制約に反する希望は入れません。",
 
-  run(schedule: MonthlyStaffSchedule, ctx: AutoShiftContext): AutoShiftStepResult {
+  run(schedule: StaffSchedule, ctx: AutoShiftContext): AutoShiftStepResult {
     let result = schedule;
     let assigned = 0;
     let blocked = 0; // 制約に反するため入れなかった希望

@@ -11,7 +11,7 @@ import { FC, useMemo } from "react";
 import {
   WorkShift,
   MonthlyStaffSchedule,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   ConstraintSet,
   DutyTypeSet,
 } from "@bublys-org/hospital-shiftonton-model";
@@ -37,7 +37,7 @@ type Props = {
 const ScheduleViolationViewBody: FC<Props> = ({ scheduleId, violationKey }) => {
   const schedule = useObject<MonthlyStaffSchedule>(SCHEDULE_TYPE, scheduleId);
   const { staffList, group: staffGroup } = useWorkingStaff(scheduleId);
-  const allWishes = useObjects<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
+  const allWishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const constraints = useObject<ConstraintSet>(
     CONSTRAINT_SET_TYPE,
     scheduleId

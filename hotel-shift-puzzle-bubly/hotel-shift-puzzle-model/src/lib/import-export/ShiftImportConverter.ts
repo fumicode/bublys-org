@@ -5,11 +5,11 @@
  * シフトントンのドメインオブジェクト群に変換する。
  *
  * 生成するもの:
- *   - StaffMonthlyShiftWish[]: 各スタッフの希望（年休・勤務帯の希望）
+ *   - StaffPeriodShiftWish[]: 各スタッフの希望（年休・勤務帯の希望）
  *   - 確定休みの割当情報: 休暇・週休・祝日を DAY_OFF として埋めるためのデータ
  *   - スタッフ名の一覧: WorkingStaffGroup を作るための素材
  *
- * このモジュールは MonthlyStaffSchedule や WorkingStaffGroup を直接作らない。
+ * このモジュールは StaffSchedule や WorkingStaffGroup を直接作らない。
  * それらの生成は feature 層が担う（ID の採番やスコープの管理が必要なため）。
  * ここでは feature 層に渡す「素材」を用意する。
  *
@@ -18,9 +18,9 @@
 
 import { WorkingDay } from "../schedule/WorkingDay.js";
 import {
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   type ShiftWishPreference,
-} from "../schedule/StaffMonthlyShiftWish.js";
+} from "../schedule/StaffPeriodShiftWish.js";
 import type { SchedulePeriod } from "../schedule/SchedulePeriod.js";
 import type {
   GovernmentShiftImportData,
@@ -44,7 +44,7 @@ export type StaffImportResult = {
   /** グループ内番号（会計年度任用の番号） */
   subNumber: number | undefined;
   /** シフト希望（期が確定していれば生成される） */
-  wish: StaffMonthlyShiftWish | undefined;
+  wish: StaffPeriodShiftWish | undefined;
   /** 確定休みの一覧（日 → 理由）。feature 層が ShiftAssignment に変換する */
   confirmedDaysOff: ReadonlyMap<string, ConfirmedDayOffReason>;
   /** 解釈できなかった記号（日 → 記号。ログや警告表示用） */
@@ -130,9 +130,9 @@ function convertStaffEntry(
     }
   }
 
-  let wish: StaffMonthlyShiftWish | undefined;
+  let wish: StaffPeriodShiftWish | undefined;
   if (data.period) {
-    wish = new StaffMonthlyShiftWish({
+    wish = new StaffPeriodShiftWish({
       staffId,
       period: data.period,
       byDay,

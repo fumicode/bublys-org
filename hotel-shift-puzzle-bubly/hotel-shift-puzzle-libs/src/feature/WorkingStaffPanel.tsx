@@ -4,7 +4,7 @@ import { FC, useEffect, useMemo } from "react";
 import styled from "styled-components";
 import {
   ConstraintSet,
-  MonthlyStaffSchedule,
+  StaffSchedule,
   WorkShift,
   WorkShiftSet,
   createDefaultWorkShiftSet,
@@ -38,7 +38,7 @@ const newWorkShiftId = (): string =>
  * 「この月だけ応援を1人入れる」「この月はこの人を外す」が勤務表の中で完結する。
  */
 const WorkingStaffPanelBody: FC<Props> = ({ scheduleId }) => {
-  const schedule = useObject<MonthlyStaffSchedule>(SCHEDULE_TYPE, scheduleId);
+  const schedule = useObject<StaffSchedule>(SCHEDULE_TYPE, scheduleId);
   const {
     staffList,
     roster,
@@ -54,8 +54,6 @@ const WorkingStaffPanelBody: FC<Props> = ({ scheduleId }) => {
     isAllowed,
     toggleShift,
     allowShiftForAll,
-    dayOffStyleOf,
-    overrideDayOffStyle,
   } = useWorkingStaff(scheduleId);
 
   // スタッフプロファイル（絵文字タグ・責任者。名前の横に並べる）
@@ -135,8 +133,6 @@ const WorkingStaffPanelBody: FC<Props> = ({ scheduleId }) => {
         onCommitShift={workShiftSet ? handleCommitShift : undefined}
         onRemoveShift={(id) => updateSet((s) => s.remove(id))}
         profileOf={profileOf}
-        dayOffStyleOf={dayOffStyleOf}
-        onChangeDayOffStyle={overrideDayOffStyle}
       />
     </StyledContainer>
   );

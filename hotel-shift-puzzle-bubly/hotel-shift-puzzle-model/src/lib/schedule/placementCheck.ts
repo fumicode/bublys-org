@@ -23,7 +23,7 @@
  * 既知の限界（候補集合と同じ）: すでにある違反と同じキーのまま**悪化**する手は、
  * 新しい違反とは見なさない（例：すでに休み上限を超えている日にさらに休みを置く）。
  */
-import { MonthlyStaffSchedule, shiftCellKey, type ShiftCell } from "./MonthlyStaffSchedule.js";
+import { StaffSchedule, shiftCellKey, type ShiftCell } from "./StaffSchedule.js";
 import { violationIdentityKey } from "./ConstraintDelta.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import type { WorkingDay } from "./WorkingDay.js";
@@ -58,22 +58,22 @@ const groupsOf = (constraints: ScheduleConstraint[]) => {
 };
 
 const project = (
-  schedule: MonthlyStaffSchedule,
+  schedule: StaffSchedule,
   projection: Projection,
   staffId: string,
   day: WorkingDay
-): MonthlyStaffSchedule => {
+): StaffSchedule => {
   if (projection === "board") return schedule;
   const assignments =
     projection === "staff"
       ? schedule.assignmentsForStaff(staffId)
       : schedule.assignmentsOn(day);
-  return new MonthlyStaffSchedule({ ...schedule.state, assignments });
+  return new StaffSchedule({ ...schedule.state, assignments });
 };
 
 /** 勤務表の違反を同一性キーの集合にする（候補集合の差分と同じキー） */
 export const violationKeys = (
-  schedule: MonthlyStaffSchedule,
+  schedule: StaffSchedule,
   constraints: ScheduleConstraint[]
 ): Set<string> =>
   new Set(schedule.checkConstraints(constraints).map(violationIdentityKey));
@@ -98,7 +98,7 @@ const memoCache = new WeakMap<ScheduleConstraint[], WeakMap<object, Memo>>();
 /** 1つの制約リスト×必要人数あたりに覚えておく数の上限（溢れたら捨てて作り直す） */
 const MEMO_LIMIT = 50000;
 
-const memoOf = (constraints: ScheduleConstraint[], schedule: MonthlyStaffSchedule): Memo => {
+const memoOf = (constraints: ScheduleConstraint[], schedule: StaffSchedule): Memo => {
   let byRequired = memoCache.get(constraints);
   if (!byRequired) {
     byRequired = new WeakMap();
@@ -113,7 +113,7 @@ const memoOf = (constraints: ScheduleConstraint[], schedule: MonthlyStaffSchedul
   return memo;
 };
 
-const signatureOf = (projected: MonthlyStaffSchedule, projectionKey: string): string => {
+const signatureOf = (projected: StaffSchedule, projectionKey: string): string => {
   // 前月の末尾も違反の出方を変える（月初の連勤・遅番明け）ので、中身ごとキーに入れる
   const parts = [
     projectionKey,
@@ -128,7 +128,7 @@ const signatureOf = (projected: MonthlyStaffSchedule, projectionKey: string): st
 
 /** そのセル（staffId × day）に cell を置くと、制約リストに新しい違反が出るか */
 export function introducesViolation(
-  schedule: MonthlyStaffSchedule,
+  schedule: StaffSchedule,
   constraints: ScheduleConstraint[],
   staffId: string,
   day: WorkingDay,

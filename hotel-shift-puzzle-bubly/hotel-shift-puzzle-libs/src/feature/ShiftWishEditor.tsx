@@ -7,7 +7,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import {
   Staff,
   WorkShiftSet,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   type WorkingDay,
   type SchedulePeriod,
 } from "@bublys-org/hotel-shift-puzzle-model";
@@ -42,12 +42,12 @@ export const ShiftWishEditor: FC<Props> = ({ staffId, period, formatId = "hotel"
   // 希望は勤務表に紐づかない（スタッフ×期）ので、グローバルの勤務帯セットから選択肢を作る
   const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, globalWorkShiftSetId(formatId));
   const workShifts = workShiftSet?.shifts ?? [];
-  const wishId = StaffMonthlyShiftWish.idOf(staffId, period);
-  const stored = useObject<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE, wishId);
-  const repo = useObjectRepo<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
+  const wishId = StaffPeriodShiftWish.idOf(staffId, period);
+  const stored = useObject<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE, wishId);
+  const repo = useObjectRepo<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
 
   // 無ければ空の希望をその場で用意（保存は最初の編集時）
-  const wish = stored ?? StaffMonthlyShiftWish.create({ staffId, period });
+  const wish = stored ?? StaffPeriodShiftWish.create({ staffId, period });
   const options = buildWishOptions(workShifts.map((w) => w.name));
 
   const handleToggle = (day: WorkingDay, optionKey: string) => {

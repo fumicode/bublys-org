@@ -7,9 +7,9 @@ import {
   periodFieldsOf,
   periodFromFields,
 } from './SchedulePeriod.js';
-import { MonthlyStaffSchedule, type MonthlyStaffSchedulePlain } from './MonthlyStaffSchedule.js';
+import { StaffSchedule, type StaffSchedulePlain } from './StaffSchedule.js';
 import { ConfirmedSchedule, type ConfirmedSchedulePlain } from './ConfirmedSchedule.js';
-import { PrecedingMonthTail } from './PrecedingMonthTail.js';
+import { PrecedingPeriodTail } from './PrecedingPeriodTail.js';
 
 const day = (y: number, m: number, d: number) => WorkingDay.of(y, m, d);
 const fourWeek = (y: number, m: number, d: number) => new FourWeekPeriod({ start: day(y, m, d) });
@@ -114,7 +114,7 @@ describe('保存形での期', () => {
 
 describe('ホテルの保存形を変えない（打ち消しスナップを保つ）', () => {
   // 期を入れる前に保存された勤務表・確定版。これがそのまま書き戻されれば内容ハッシュも一致する
-  const legacySchedule: MonthlyStaffSchedulePlain = {
+  const legacySchedule: StaffSchedulePlain = {
     id: 'sched-1',
     storeId: 'store-1',
     year: 2026,
@@ -132,7 +132,7 @@ describe('ホテルの保存形を変えない（打ち消しスナップを保�
   };
 
   test('勤務表：読んで書くと、キーの増減もなく元と同じ形になる', () => {
-    const schedule = MonthlyStaffSchedule.fromPlain(legacySchedule);
+    const schedule = StaffSchedule.fromPlain(legacySchedule);
     expect(schedule.period.equals(CalendarMonthPeriod.of(2026, 6))).toBe(true);
     expect(schedule.toPlain()).toStrictEqual(legacySchedule);
   });
@@ -159,7 +159,7 @@ describe('ホテルの保存形を変えない（打ち消しスナップを保�
 
 describe('4週の期の勤務表', () => {
   const schedule = () =>
-    MonthlyStaffSchedule.create({ id: 's', storeId: 'gov', period: fourWeek(2026, 6, 7) });
+    StaffSchedule.create({ id: 's', storeId: 'gov', period: fourWeek(2026, 6, 7) });
 
   test('稼働日は期の28日', () => {
     const days = schedule().workingDays();
@@ -171,14 +171,14 @@ describe('4週の期の勤務表', () => {
   test('保存して読み戻すと同じ期の勤務表になる', () => {
     const plain = schedule().assignShift('A', day(2026, 7, 1), 'early').toPlain();
     expect(plain).not.toHaveProperty('year');
-    const back = MonthlyStaffSchedule.fromPlain(plain);
+    const back = StaffSchedule.fromPlain(plain);
     expect(back.period.equals(fourWeek(2026, 6, 7))).toBe(true);
     expect(back.getShiftIdFor('A', day(2026, 7, 1))).toBe('early');
   });
 
   test('前の期の確定版から末尾を引き継げる（前の期の最終日の翌日が起点日）', () => {
-    const prev = MonthlyStaffSchedule.create({ id: 'p', storeId: 'gov', period: fourWeek(2026, 5, 10) });
-    const tail = PrecedingMonthTail.capture({
+    const prev = StaffSchedule.create({ id: 'p', storeId: 'gov', period: fourWeek(2026, 5, 10) });
+    const tail = PrecedingPeriodTail.capture({
       source: { scheduleId: 'p', worldLineNodeId: 'n' },
       stars: [],
       schedule: prev,

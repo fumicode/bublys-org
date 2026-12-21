@@ -5,9 +5,8 @@ import {
   Staff,
   ConfirmedSchedule,
   EmojiTag,
-  MonthlyStaffSchedule,
-  StaffMonthlyShiftWish,
-  type DayOffStyle,
+  StaffSchedule,
+  StaffPeriodShiftWish,
   type SchedulePeriod,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { StaffDetailView } from "../ui/StaffDetailView.js";
@@ -39,8 +38,8 @@ export const StaffDetail: FC<StaffDetailProps> = ({ staffId, scheduleId, shiftWi
   const actions = useObjectRepo<Staff>(STAFF_TYPE);
 
   // 希望を集める月は「勤務表がある月」。この人のぶんだけ状況を並べる。
-  const schedules = useObjects<MonthlyStaffSchedule>(SCHEDULE_TYPE);
-  const wishes = useObjects<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
+  const schedules = useObjects<StaffSchedule>(SCHEDULE_TYPE);
+  const wishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const shiftWishMonths = useMemo(
     () => periodSummariesOf(schedules, wishes, staffId ?? ""),
     [schedules, wishes, staffId]
@@ -84,16 +83,10 @@ export const StaffDetail: FC<StaffDetailProps> = ({ staffId, scheduleId, shiftWi
     actions.save(staff.changeDepartment(department));
   };
 
-  const handleChangeDayOffStyle = (style: DayOffStyle) => {
-    const next = staff.changeDayOffStyle(style);
-    if (next !== staff) actions.save(next);
-  };
-
   return (
     <StaffDetailView
       staff={staff}
       onChangeDepartment={handleChangeDepartment}
-      onChangeDayOffStyle={handleChangeDayOffStyle}
       onAddTag={handleAddTag}
       onRemoveTag={handleRemoveTag}
       shiftWishMonths={shiftWishMonths}

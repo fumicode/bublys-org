@@ -4,7 +4,7 @@
  * 制約の scope 宣言（ScheduleConstraint.scope）だけを見て範囲を決める。ここが差分再計算の
  * 効き目を決めるので、制約側の scope 宣言が実態より狭いと再計算漏れになる。
  */
-import { shiftCellsEqual, type MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { shiftCellsEqual, type StaffSchedule } from "./StaffSchedule.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import type { WorkingDay } from "./WorkingDay.js";
 
@@ -25,8 +25,8 @@ export function cellRefKey(cell: ScheduleCellRef): string {
  * 割当を持つセルの和集合だけを見るので、盤面全体を舐めるより安い。
  */
 export function diffScheduleCells(
-  before: MonthlyStaffSchedule,
-  after: MonthlyStaffSchedule
+  before: StaffSchedule,
+  after: StaffSchedule
 ): ScheduleCellRef[] {
   const cells = new Map<string, ScheduleCellRef>();
   for (const schedule of [before, after]) {
@@ -57,7 +57,7 @@ export function diffScheduleCells(
 export function affectedCells(
   changed: ScheduleCellRef,
   constraints: ScheduleConstraint[],
-  schedule: MonthlyStaffSchedule,
+  schedule: StaffSchedule,
   staffIds: string[]
 ): ScheduleCellRef[] {
   const scopes = new Set(constraints.map((c) => c.scope ?? "global"));

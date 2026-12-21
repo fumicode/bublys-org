@@ -134,7 +134,7 @@
 ShiftAssignment.staffId        → ▌Staff（写し）     勤務表の世界の中
 ShiftLeaderRule.leaderStaffIds → ▌Staff（写し）     勤務表の世界の中
 ConstraintViolation.staffId    → Staff（外の箱）    どの世界にも属さない
-StaffMonthlyShiftWish.staffId  → Staff（外の箱）    external
+StaffPeriodShiftWish.staffId  → Staff（外の箱）    external
 ```
 
 **「世界の中」には集約の部品も入る。** `ShiftAssignment` は記述子に登録されていないが、

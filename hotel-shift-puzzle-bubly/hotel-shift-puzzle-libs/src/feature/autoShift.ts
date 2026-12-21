@@ -11,8 +11,8 @@
  */
 import {
   ConstraintSet,
-  MonthlyStaffSchedule,
-  StaffMonthlyShiftWish,
+  StaffSchedule,
+  StaffPeriodShiftWish,
   WorkingStaffGroup,
   WorkShift,
   Staff,
@@ -57,7 +57,7 @@ export type { AutoShiftStep, AutoShiftStepResult };
  */
 /** その日のその人の希望をデコードする（シフト提案ポリシー等からも利用） */
 export const decodeWishForStaff = (
-  wish: StaffMonthlyShiftWish | undefined,
+  wish: StaffPeriodShiftWish | undefined,
   day: WorkingDay,
   shiftIdByName: Map<string, string>
 ): DecodedWish => {
@@ -109,7 +109,7 @@ export const decodeWishForStaff = (
  * これがそのまま AutoShiftContext.isAvailable になる（可能勤務帯は制約リストの側で守る）。
  */
 const isWishedShift = (
-  wish: StaffMonthlyShiftWish | undefined,
+  wish: StaffPeriodShiftWish | undefined,
   day: WorkingDay,
   shiftName: string | undefined,
   shiftIdByName: Map<string, string>
@@ -125,21 +125,31 @@ const isWishedShift = (
 };
 
 export type AutoShiftParams = {
-  schedule: MonthlyStaffSchedule;
+  schedule: StaffSchedule;
+  /**
+   * 対象スタッフ一覧。staffIds は staffList.map(s => s.id) で導出される。
+   * Staff[] で渡すのは、休みの形の既定値を引くために実体が要るから。
+   */
   staffList: Staff[];
   workShifts: WorkShift[];
   /** staffId → その月のシフト希望 */
-  wishByStaff: Map<string, StaffMonthlyShiftWish>;
+  wishByStaff: Map<string, StaffPeriodShiftWish>;
   /**
-   * 勤務メンバー。人ごとの休みの形の上書きを引くのに使う。
-   * 可能勤務帯は制約リスト（constraints）が見るので、ここでは見ない。
+   * 勤務メンバー。可能勤務帯は制約リスト（constraints）が見るので、ここでは見ない。
+   * 休みの形は dayOffStyleOf で渡す。staffGroup は将来削除予定。
    */
   staffGroup?: WorkingStaffGroup;
+  /**
+   * その人の休みの形を引く関数。渡さなければ staffList から Staff の既定値で引く。
+   * 呼び出し元で resolvedDayOffStyleOf(constraintSet, staffList) を渡すと、
+   * ConstraintSet の個人オーバーライド → Staff 既定 → 全体デフォルトの順で解決される。
+   */
+  dayOffStyleOf?: (staffId: string) => DayOffStyle;
   /**
    * 勤務表の制約リスト（違反表示・候補集合と同じもの。scheduleConstraintsOf で組む）。
    * 自動シフトは置くたびに、これに新しい違反が出ないかを見る（連勤・遅番明け・希望・可能勤務帯…）。
    */
-  constraints?: ScheduleConstraint[];
+  constraints: ScheduleConstraint[];
   /**
    * 月の最低休日数。渡すと「必要人数を埋める」は先にこの日数の休みを確保してから埋める
    * （先に需要で埋め切ると空きセルが無くなって月◯日休めなくなるため）。
@@ -150,7 +160,7 @@ export type AutoShiftParams = {
   /** 全体の連勤上限。連休型の人の出勤の塊をこの長さ（目標があれば小さい方）で区切る */
   maxConsecutiveWorkdays?: number;
   /** 1手の配置が成功するたびに呼ばれるコールバック（世界線に中間ステップを記録する用） */
-  onPlace?: (schedule: MonthlyStaffSchedule) => void;
+  onPlace?: (schedule: StaffSchedule) => void;
 };
 
 /** 自動シフトが目指す休みの置き方（制約セットから取り出したもの） */
@@ -178,13 +188,26 @@ export const autoShiftLimitsOf = (
     constraints?.maxConsecutiveWorkdays ?? DEFAULT_MAX_CONSECUTIVE_WORKDAYS,
 });
 
+/**
+ * WorkShift[] から勤務帯名↔IDの対応表を作る。候補集合・自動シフトの両方で使う。
+ * 同名が複数あれば最初の1つが代表ID（需要は名前粒度なので代表IDで埋める）。
+ */
+export const buildShiftMaps = (workShifts: WorkShift[]) => {
+  const shiftNameById = new Map(workShifts.map((w) => [w.id, w.name]));
+  const shiftIdByName = new Map<string, string>();
+  for (const w of workShifts) {
+    if (!shiftIdByName.has(w.name)) shiftIdByName.set(w.name, w.id);
+  }
+  return { shiftNameById, shiftIdByName };
+};
+
 /** params から各ステップ共通の文脈を組む（希望のデコード・希望の×／○の述語化） */
 const buildContext = (params: AutoShiftParams): AutoShiftContext => {
   const {
+    schedule,
     staffList,
     workShifts,
     wishByStaff,
-    staffGroup,
     constraints,
     minDayOff,
     maxDayOffPerDay,
@@ -192,21 +215,20 @@ const buildContext = (params: AutoShiftParams): AutoShiftContext => {
     onPlace,
   } = params;
 
-  const shiftNameById = new Map(workShifts.map((w) => [w.id, w.name]));
-  // 勤務帯名 → 実体ID。同名が複数あれば最初の1つ（需要は名前粒度なので代表IDで埋める）
-  const shiftIdByName = new Map<string, string>();
-  for (const w of workShifts) {
-    if (!shiftIdByName.has(w.name)) shiftIdByName.set(w.name, w.id);
-  }
+  const { shiftNameById, shiftIdByName } = buildShiftMaps(workShifts);
+  const staffIds = staffList.map((s) => s.id);
 
   return {
-    staffIds: staffList.map((s) => s.id),
+    // ScheduleContext 部分
+    schedule,
+    constraints,
+    workShifts,
+    staffIds,
+    // 自動シフト固有
     shiftIdByName,
     shiftNameById,
     preferenceOf: (staffId, day) =>
       decodeWishForStaff(wishByStaff.get(staffId), day, shiftIdByName),
-    // 「入れるか」はその日の希望×／○（日ごと）で決まる。可能勤務帯（人ごと・月通し）は
-    // 制約リストに入っているので、ここで名指ししない（名指しすると判断が2箇所になる）。
     isAvailable: (staffId, shiftId, day) =>
       isWishedShift(
         wishByStaff.get(staffId),
@@ -214,31 +236,24 @@ const buildContext = (params: AutoShiftParams): AutoShiftContext => {
         shiftNameById.get(shiftId),
         shiftIdByName
       ),
-    constraints,
     minDayOff,
     maxDayOffPerDay,
     maxConsecutiveWorkdays,
-    dayOffStyleOf: dayOffStyleResolver(staffList, staffGroup),
+    dayOffStyleOf: params.dayOffStyleOf ?? dayOffStyleResolver(staffList),
     onPlace,
   };
 };
 
 /**
- * その人がこの勤務表で使う休みの形を引く関数を作る。
- * 勤務メンバーの上書きがあればそれ、無ければその人（名簿の焼き付け／臨時の人の実体）の既定値。
- * 自動シフトと、休みの役目の読み解き（表のホバー）の両方がこれで引く。
+ * Staff の既定の休みの形を引く関数を作る（個人オーバーライドは含まない）。
+ * ConstraintSources.dayOffStyleOf に渡す基底リゾルバ。
+ * 個人オーバーライドを含む解決済みの関数は scheduleConstraints.ts の resolvedDayOffStyleOf を使う。
  */
 export const dayOffStyleResolver = (
-  staffList: readonly Staff[],
-  staffGroup: WorkingStaffGroup | undefined
+  staffList: readonly Staff[]
 ): ((staffId: string) => DayOffStyle) => {
   const byId = new Map(staffList.map((s) => [s.id, s]));
-  return (staffId) => {
-    const staff = byId.get(staffId);
-    return staffGroup
-      ? staffGroup.dayOffStyleOf(staffId, staff)
-      : staff?.dayOffStyle ?? DayOffStyle.DEFAULT;
-  };
+  return (staffId) => byId.get(staffId)?.dayOffStyle ?? DayOffStyle.DEFAULT;
 };
 
 /** 指定の自動シフトステップを1つ実行し、新しい勤務表と結果を返す */

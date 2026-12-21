@@ -33,9 +33,9 @@ export * from './schedule/resolveShiftInput.js';
 // セルのコピー・貼り付け（値のみ＝位置で / オブジェクトとして＝人と日で）
 export * from './schedule/cellClipboard.js';
 export * from './schedule/RequiredStaffing.js';
-export * from './schedule/StaffMonthlyShiftWish.js';
-export * from './schedule/MonthlyStaffSchedule.js';
-export * from './schedule/PrecedingMonthTail.js';
+export * from './schedule/StaffPeriodShiftWish.js';
+export * from './schedule/StaffSchedule.js';
+export * from './schedule/PrecedingPeriodTail.js';
 // 稼働日ごとの予約状況（宿泊人数・部屋数）。勤務表に紐づく姉妹集約。店ごとに付け替える想定。
 export * from './schedule/DailyReservationInfo.js';
 export * from './schedule/ConfirmedSchedule.js';
@@ -49,9 +49,15 @@ export * from './schedule/ShiftLeaderConstraint.js';
 // 勤務間インターバルの宣言的ルール（「遅番の翌日は早番・中番に入れない」）とその制約アダプタ
 export * from './schedule/ShiftIntervalRule.js';
 export * from './schedule/ShiftIntervalConstraint.js';
+// 制約レシピ（ConstraintConfig インターフェースと ConstraintSources）
+export * from './schedule/ConstraintConfig.js';
 // 制約セット（勤務表が満たすべき制約をひとまとめ。グローバルのテンプレートと勤務表ごとの独自セット）
 export * from './schedule/ConstraintSet.js';
+// 個別の制約レシピ（各 Config クラス）
+export * from './schedule/configs/index.js';
 
+// 勤務表の計算文脈（候補集合と自動シフトが共有する入力型）
+export * from './schedule/ScheduleContext.js';
 // 段階的な自動シフト（ステップ＝コマンド。共通型 AutoShiftStep に揃える）
 export * from './schedule/autoShiftStep.js';
 // そのセルにその値を置くと、勤務表の制約に新しい違反が出るか（自動シフトの置き場所の判定）
@@ -66,6 +72,9 @@ export * from './schedule/dayOffReason.js';
 export * from './schedule/restPressure.js';
 export * from './schedule/autoShiftSteps.js';
 
+// 希望キーのエンコード／デコード規約（"work:早番", "day-off:年" 等）
+export * from './schedule/wishKey.js';
+
 // 制約（シフト表が満たすべきルール）
 export * from './schedule/ConstraintViolation.js';
 export * from './schedule/ScheduleConstraint.js';
@@ -74,6 +83,10 @@ export * from './schedule/MinMonthlyDayOffConstraint.js';
 export * from './schedule/MaxDayOffPerDayConstraint.js';
 export * from './schedule/RequiredStaffingConstraint.js';
 export * from './schedule/AllowedShiftConstraint.js';
+// 希望違反の制約（希望キー規約を使ってチェックする）
+export * from './schedule/ShiftWishConstraint.js';
+// 休みの配置制約（分散型は連休が違反、連休型は孤立が違反）
+export * from './schedule/DayOffPlacementConstraint.js';
 
 // 候補集合（まだ決まっていないセルに入れられる値を、制約から絞り込んで持つ）
 export * from './schedule/cellCandidates.js';

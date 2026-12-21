@@ -30,6 +30,7 @@ import {
   SHIFT_INTERVAL_RULE_VIEW_TYPE,
   SHIFT_WISH_MONTH_VIEW_TYPE,
   STAFF_SHIFT_WISH_SHEET_VIEW_TYPE,
+  PERSONAL_CONSTRAINT_VIEW_TYPE,
   SHIFT_EXCEL_VIEW_TYPE,
 } from "./ui/viewObjectTypes.js";
 
@@ -66,6 +67,10 @@ registerObjectType(
 registerObjectType(
   STAFF_SHIFT_WISH_SHEET_VIEW_TYPE,
   React.createElement(EditNoteIcon, { fontSize: "small" })
+);
+registerObjectType(
+  PERSONAL_CONSTRAINT_VIEW_TYPE,
+  React.createElement(TuneIcon, { fontSize: "small" })
 );
 registerObjectType(
   SHIFT_EXCEL_VIEW_TYPE,

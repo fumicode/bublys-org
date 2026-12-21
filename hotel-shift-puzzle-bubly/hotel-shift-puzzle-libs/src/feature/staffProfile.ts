@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import {
   Staff,
   staffProfileOf,
+  type DayOffStyle,
   type ShiftLeaderRule,
   type StaffProfile,
   type WorkingStaffGroup,
@@ -25,11 +26,13 @@ export const staffProfileResolver = ({
   staffGroup,
   leaderRules,
   globalStaffById,
+  dayOffStyleOf,
 }: {
   staffList: readonly Staff[];
   staffGroup?: WorkingStaffGroup;
   leaderRules?: readonly ShiftLeaderRule[];
   globalStaffById?: ReadonlyMap<string, Staff>;
+  dayOffStyleOf?: (staffId: string) => DayOffStyle;
 }): ((staffId: string) => StaffProfile) => {
   const byId = new Map(staffList.map((s) => [s.id, s]));
   const cache = new Map<string, StaffProfile>();
@@ -51,6 +54,7 @@ export const staffProfileResolver = ({
       staff,
       member: staffGroup?.memberOf(staffId),
       leaderRules,
+      dayOffStyleOf,
     });
     cache.set(staffId, profile);
     return profile;

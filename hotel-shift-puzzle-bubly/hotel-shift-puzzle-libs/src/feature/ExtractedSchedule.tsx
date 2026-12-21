@@ -5,11 +5,13 @@ import styled from "styled-components";
 import {
   WorkShiftSet,
   DutyTypeSet,
-  MonthlyStaffSchedule,
-  StaffMonthlyShiftWish,
+  StaffSchedule,
+  StaffPeriodShiftWish,
   ConstraintSet,
   ConfirmedSchedule,
   MaxConsecutiveWorkdaysConstraint,
+  ShiftWishConstraint,
+  AllowedShiftConstraint,
   fulfillWishesStep,
   makeSatisfyLeaderRulesStep,
   makeResolveAmbiguousLeaderSlotsStep,
@@ -24,8 +26,8 @@ import { useCellClipboard } from "./cellClipboard/useCellClipboard.js";
 import { useObjects, useObject } from "../objects/repository.js";
 import { commitCandidates, localScopeId } from "../objects/commit.js";
 import {
-  buildScheduleConstraints,
   scheduleConstraintsOf,
+  resolvedDayOffStyleOf,
   DAY_OFF_CANDIDATE_COUNT,
 } from "./scheduleConstraints.js";
 import { autoShiftLimitsOf, runAutoShiftStep } from "./autoShift.js";
@@ -55,7 +57,7 @@ type ExtractedScheduleProps = {
 
 /**
  * 抽出勤務表バブル。
- * 元の勤務表（同じ MonthlyStaffSchedule 集約）を、選択したスタッフだけに絞って表示・編集する
+ * 元の勤務表（同じ StaffSchedule 集約）を、選択したスタッフだけに絞って表示・編集する
  * ビュー。セル編集・自動シフトは recordSetCell / recordScheduleMutation 経由で同じ集約へ
  * 保存されるため、元のグリッドにも即反映される。
  *
@@ -77,8 +79,8 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
   const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, scheduleId);
   const dutyTypes = useMemo(() => dutyTypeSet?.types, [dutyTypeSet]);
-  const allWishes = useObjects<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
-  const schedule = useObject<MonthlyStaffSchedule>(SCHEDULE_TYPE, scheduleId);
+  const allWishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
+  const schedule = useObject<StaffSchedule>(SCHEDULE_TYPE, scheduleId);
 
   // 抽出対象（元の並び順を保つ）
   const idSet = useMemo(() => new Set(staffIds), [staffIds]);
@@ -114,6 +116,12 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
       ),
     [allLeaderRules, idSet]
   );
+  // その人の休みの形（解決済み）。ConstraintSet の個人オーバーライド → Staff 既定 → 全体デフォルト。
+  const dayOffStyleOf = useMemo(
+    () => resolvedDayOffStyleOf(constraints, allStaff),
+    [constraints, allStaff]
+  );
+
   // 名前の横の記号（スタッフプロファイル）。責任者は抽出に関係するルールだけを出す
   const profileOf = useMemo(
     () =>
@@ -121,15 +129,16 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
         staffList: allStaff,
         staffGroup,
         leaderRules: relevantRules,
+        dayOffStyleOf,
       }),
-    [allStaff, staffGroup, relevantRules]
+    [allStaff, staffGroup, relevantRules, dayOffStyleOf]
   );
 
   const wishByStaff = useMemo(
     () =>
       schedule
         ? wishesOfPeriod(allWishes, schedule.period)
-        : new Map<string, StaffMonthlyShiftWish>(),
+        : new Map<string, StaffPeriodShiftWish>(),
     [allWishes, schedule]
   );
 
@@ -137,8 +146,8 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
   // 表示用の violations（抽出ビュー向けに絞った一覧）とは別物。
   const allConstraints = useMemo(
     () =>
-      scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, dutyTypes }),
-    [constraints, workShifts, wishByStaff, staffGroup, dutyTypes]
+      scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, staffList: allStaff, dutyTypes }),
+    [constraints, workShifts, wishByStaff, staffGroup, allStaff, dutyTypes]
   );
 
   // 自動シフトコマンド（抽出ビュー）。相方裏コマンドは廃止したので「希望を叶える」のみ。
@@ -150,16 +159,16 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
   // 表示する違反の制約リスト。セルの違反の印と、ドロップダウンの選択肢に添える違反が同じものを見る。
   const displayConstraints = useMemo(() => {
     const shiftNameById = new Map(workShifts.map((w) => [w.id, w.name]));
-    return buildScheduleConstraints({
-      modelConstraints: [
-        new MaxConsecutiveWorkdaysConstraint(constraints?.maxConsecutiveWorkdays),
-      ],
-      wish: (constraints?.checkShiftWish ?? true) ? { wishByStaff, shiftNameById } : undefined,
-      allowedShift:
-        staffGroup && (constraints?.checkAllowedShift ?? true)
-          ? { staffGroup, shiftNameById }
-          : undefined,
-    });
+    const list: import("@bublys-org/hotel-shift-puzzle-model").ScheduleConstraint[] = [
+      new MaxConsecutiveWorkdaysConstraint(constraints?.maxConsecutiveWorkdays),
+    ];
+    if (constraints?.checkShiftWish ?? true) {
+      list.push(new ShiftWishConstraint({ wishByStaff, shiftNameById }));
+    }
+    if (staffGroup && (constraints?.checkAllowedShift ?? true)) {
+      list.push(new AllowedShiftConstraint(staffGroup, shiftNameById));
+    }
+    return list;
   }, [wishByStaff, workShifts, constraints, staffGroup]);
   const violations = useMemo(
     () => (schedule ? schedule.checkConstraints(displayConstraints) : []),
@@ -196,6 +205,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
       workShifts,
       wishByStaff,
       staffGroup,
+      dayOffStyleOf,
       constraints: allConstraints,
       ...limits,
     });
@@ -214,19 +224,20 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
       subset,
       priorityStars
     );
-    const runOn = (sched: MonthlyStaffSchedule, step: AutoShiftStep) =>
+    const runOn = (sched: StaffSchedule, step: AutoShiftStep) =>
       runAutoShiftStep(step, {
         schedule: sched,
         staffList: prioritizedStaff,
         workShifts,
         wishByStaff,
         staffGroup,
+        dayOffStyleOf,
         constraints: allConstraints,
         ...limits,
       }).schedule;
     // 1案 = 希望を叶える → 責任者を満たす（他ルールとの兼務を考慮し、一意に決まる枠だけ確定）
     //     → 残った枠を phase 違いで決める → 月の休みを入れる（phase）
-    const buildCandidate = (phase: number): MonthlyStaffSchedule => {
+    const buildCandidate = (phase: number): StaffSchedule => {
       let s = schedule;
       s = runOn(s, fulfillWishesStep);
 
@@ -239,6 +250,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
           workShifts,
           wishByStaff,
           staffGroup,
+          dayOffStyleOf,
           constraints: allConstraints,
           ...limits,
         }

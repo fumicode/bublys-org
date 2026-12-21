@@ -1,75 +1,51 @@
 import { ShiftLeaderRule, type ShiftLeaderRuleState } from "./ShiftLeaderRule.js";
-import { ShiftLeaderConstraint } from "./ShiftLeaderConstraint.js";
 import { ShiftIntervalRule, type ShiftIntervalRuleState } from "./ShiftIntervalRule.js";
-import { ShiftIntervalConstraint } from "./ShiftIntervalConstraint.js";
-import { MaxConsecutiveWorkdaysConstraint } from "./MaxConsecutiveWorkdaysConstraint.js";
-import { MinMonthlyDayOffConstraint } from "./MinMonthlyDayOffConstraint.js";
-import { MaxDayOffPerDayConstraint } from "./MaxDayOffPerDayConstraint.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
+import type {
+  ConstraintConfig,
+  ConstraintConfigDeserializer,
+  ConstraintConfigPlain,
+} from "./ConstraintConfig.js";
+import {
+  MaxConsecutiveWorkdaysConfig,
+} from "./configs/MaxConsecutiveWorkdaysConfig.js";
+import { MinMonthlyDayOffConfig } from "./configs/MinMonthlyDayOffConfig.js";
+import { MaxDayOffPerDayConfig } from "./configs/MaxDayOffPerDayConfig.js";
+import { ShiftWishConfig } from "./configs/ShiftWishConfig.js";
+import { AllowedShiftConfig } from "./configs/AllowedShiftConfig.js";
+import { StarPriorityConfig } from "./configs/StarPriorityConfig.js";
+import { LeaderRulesConfig } from "./configs/LeaderRulesConfig.js";
+import { ShiftIntervalConfig } from "./configs/ShiftIntervalConfig.js";
+import { DayOffPlacementConfig, type DayOffStyleOverride } from "./configs/DayOffPlacementConfig.js";
+import { hotelConfigDeserializer } from "./configs/hotelConfigDeserializer.js";
+import { DayOffStyle } from "../staff/DayOffStyle.js";
+
+// ConstraintSources は ConstraintConfig.ts に移動。後方互換のため re-export する。
+export type { ConstraintSources } from "./ConstraintConfig.js";
 
 /**
  * ConstraintSet — 勤務表が満たすべき制約をひとまとめにした集約（制約セット）
  *
- * 責任者ルール（早責/予責/夜責…定義＋候補者）と、連勤上限・月の最低休日数・1日の休み上限・
- * 希望チェック・可能勤務帯チェックの有無を1つで持つ。制約はスタッフの属性ではなく勤務表側の要件なので、
- * 専用の集約として切り出してある。
+ * 内部は ConstraintConfig の Map（レジストリ）。各 Config が自分の state と
+ * build（state → ScheduleConstraint[]）を知っているので、ConstraintSet は
+ * 「全 Config に build を頼む」だけで済む。
+ *
+ * 新しい制約を足すとき ConstraintSet.ts は触らない:
+ *   1. ScheduleConstraint（check ロジック）を作る
+ *   2. ConstraintConfig（レシピ: state + build）を作る
+ *   3. StoreFormat のテンプレートに足す
  *
  * 勤務帯セット（WorkShiftSet）と同じく**2通りの使われ方**をする:
  *   - グローバルのテンプレート（id = "global"）… ローカル世界線を持たない
  *   - 勤務表ごとの独自セット（id = scheduleId）… 勤務表作成時にグローバルをコピーして作り、
  *     親 Schedule の世界線に束ねて版管理する（担当者を足すと世界線にノードが増える）
  *
- * state は責任者ルールをインスタンスで保持する。シリアライズ用に入れ子まで plain な
- * {@link ConstraintSetPlain} を別途定義し、toPlain() / fromPlain() で橋渡しする。
  * 不変。更新メソッドは新しいインスタンスを返す。
  */
-/** state：ルール（責任者・勤務間インターバル）はインスタンスで保持する */
-export type ConstraintSetState = {
-  /** "global"（テンプレート）か scheduleId（勤務表ごとの独自セット） */
-  id: string;
-  /** 責任者ルール。定義（key/label/shiftName/minCount）＋候補者(leaderStaffIds)を丸ごと持つ。 */
-  leaderRules: ShiftLeaderRule[];
-  /** 連勤上限（日数）。省略時 5。 */
-  maxConsecutiveWorkdays?: number;
-  /** シフト希望との食い違いを違反として見るか。省略時 true。 */
-  checkShiftWish?: boolean;
-  /** 可能勤務帯（その人が入れる勤務帯）の外に入れたら違反として見るか。省略時 true。 */
-  checkAllowedShift?: boolean;
-  /** 月の最低休日数。省略時 8。 */
-  minMonthlyDayOff?: number;
-  /** 1日に休んでよい人数の上限。省略時 8。 */
-  maxDayOffPerDay?: number;
-  /**
-   * 勤務間インターバルのルール（「遅番の翌日は早番・中番に入れない」など）。
-   * 省略時は DEFAULT_SHIFT_INTERVAL_RULES（遅番明けの早番・中番を禁止）。
-   */
-  shiftIntervalRules?: ShiftIntervalRule[];
-  /**
-   * 前月の確定版から引き継いだ★を、自動シフトで休みを割り当てる順（優先度）に使うか。
-   * 省略時 false。引き継ぎは勤務表を作るときに自動で起きるので、★まで黙って効かないよう
-   * 既定はオフ。これが切り替えるのは優先度だけで、前月とのつなぎ（連勤・遅番明け）は
-   * 引き継いでいる限り常に効く。
-   *
-   * ドメインでは useStarPriority と呼ぶが、キーは旧名のまま変えない（勤務表の世界線に載る
-   * 保存形なので、名前を変えると同じ中身でもハッシュが変わり、元の世界へ戻れなくなる）。
-   */
-  useReportPriority?: boolean;
-};
 
-/** シリアライズ用：入れ子まで全部 plain */
-export type ConstraintSetPlain = Omit<
-  ConstraintSetState,
-  "leaderRules" | "shiftIntervalRules"
-> & {
-  leaderRules: ShiftLeaderRuleState[];
-  shiftIntervalRules?: ShiftIntervalRuleState[];
-  /**
-   * 旧形式：参照レポート（紐づけた振り返りの ID）。読むときだけ受け付けて捨てる。
-   * 前月の確定版は勤務表の店舗と年月から決まるので、紐づけを持たなくなった（#231）。
-   */
-  linkedReportId?: string;
-  /** 旧形式：参照レポートを複数紐づけられた頃の配列。読むときだけ受け付けて捨てる */
-  linkedReportIds?: string[];
+export type ConstraintSetState = {
+  id: string;
+  configs: ReadonlyMap<string, ConstraintConfig>;
 };
 
 /** 各制約設定の既定値。 */
@@ -91,12 +67,62 @@ export const DEFAULT_SHIFT_INTERVAL_RULES: ShiftIntervalRuleState[] = [
   },
 ];
 
+// ========== v1 保存形（後方互換の読み込み用） ==========
+
+/** v1 シリアライズ形式（旧形式）。fromPlain で読み込んで v2 に変換する */
+type ConstraintSetPlainV1 = {
+  id: string;
+  leaderRules: ShiftLeaderRuleState[];
+  maxConsecutiveWorkdays?: number;
+  checkShiftWish?: boolean;
+  checkAllowedShift?: boolean;
+  minMonthlyDayOff?: number;
+  maxDayOffPerDay?: number;
+  shiftIntervalRules?: ShiftIntervalRuleState[];
+  useReportPriority?: boolean;
+  linkedReportId?: string;
+  linkedReportIds?: string[];
+};
+
+// ========== v2 保存形（レジストリ形式） ==========
+
+export type ConstraintSetPlain = {
+  version: 2;
+  id: string;
+  configs: ConstraintConfigPlain[];
+};
+
+/** v1 or v2 の判別 */
+function isV2(plain: unknown): plain is ConstraintSetPlain {
+  return (
+    typeof plain === "object" &&
+    plain !== null &&
+    "version" in plain &&
+    (plain as { version: unknown }).version === 2
+  );
+}
+
 export class ConstraintSet {
   constructor(readonly state: ConstraintSetState) {}
 
-  /** 既定値だけの制約セット（責任者ルールは無し） */
+  /** 既定値だけの制約セット（ホテルの全 Config 入り） */
   static empty(id: string): ConstraintSet {
-    return new ConstraintSet({ id, leaderRules: [] });
+    return new ConstraintSet({
+      id,
+      configs: new Map<string, ConstraintConfig>([
+        [MaxConsecutiveWorkdaysConfig.KEY, new MaxConsecutiveWorkdaysConfig({ days: DEFAULT_MAX_CONSECUTIVE_WORKDAYS })],
+        [MinMonthlyDayOffConfig.KEY, new MinMonthlyDayOffConfig({ days: DEFAULT_MIN_MONTHLY_DAY_OFF })],
+        [MaxDayOffPerDayConfig.KEY, new MaxDayOffPerDayConfig({ count: DEFAULT_MAX_DAY_OFF_PER_DAY })],
+        [ShiftWishConfig.KEY, new ShiftWishConfig({ enabled: true })],
+        [AllowedShiftConfig.KEY, new AllowedShiftConfig({ enabled: true })],
+        [StarPriorityConfig.KEY, new StarPriorityConfig({ enabled: false })],
+        [LeaderRulesConfig.KEY, new LeaderRulesConfig({ rules: [] })],
+        [ShiftIntervalConfig.KEY, new ShiftIntervalConfig({
+          rules: DEFAULT_SHIFT_INTERVAL_RULES.map((r) => new ShiftIntervalRule(r)),
+        })],
+        [DayOffPlacementConfig.KEY, new DayOffPlacementConfig({ enabled: true })],
+      ]),
+    });
   }
 
   /** リポジトリのキー。"global" か scheduleId。 */
@@ -105,245 +131,376 @@ export class ConstraintSet {
   }
 
   /**
-   * id を差し替えた新しいセットを返す（ルールはそのまま）。
+   * id を差し替えた新しいセットを返す（Config はそのまま）。
    * グローバルのテンプレート → 勤務表ごとの独自セット を作るのに使う。不変。
    */
   withId(newId: string): ConstraintSet {
     return new ConstraintSet({ ...this.state, id: newId });
   }
 
+  // ========== Config アクセス ==========
+
+  /** キーで Config を取得 */
+  getConfig<C extends ConstraintConfig>(key: string): C | undefined {
+    return this.state.configs.get(key) as C | undefined;
+  }
+
+  /** Config を差し替えた新しいセットを返す */
+  private withConfig(config: ConstraintConfig): ConstraintSet {
+    const configs = new Map(this.state.configs);
+    configs.set(config.key, config);
+    return new ConstraintSet({ ...this.state, configs });
+  }
+
+  /**
+   * キーを指定して Config を更新する汎用メソッド。
+   * Config が見つからなければ自分自身を返す。
+   */
+  updateConfig<C extends ConstraintConfig>(
+    key: string,
+    fn: (config: C) => C,
+  ): ConstraintSet {
+    const config = this.getConfig<C>(key);
+    if (!config) return this;
+    const updated = fn(config);
+    if (updated === config) return this;
+    return this.withConfig(updated);
+  }
+
+  // ========== 互換ゲッター（消費者 API） ==========
+
   /** 連勤上限（日数）。既定 5。 */
   get maxConsecutiveWorkdays(): number {
-    return this.state.maxConsecutiveWorkdays ?? DEFAULT_MAX_CONSECUTIVE_WORKDAYS;
+    return (
+      this.getConfig<MaxConsecutiveWorkdaysConfig>(MaxConsecutiveWorkdaysConfig.KEY)
+        ?.state.days ?? DEFAULT_MAX_CONSECUTIVE_WORKDAYS
+    );
   }
 
   /** 前月の確定版から引き継いだ★を自動シフトの優先度に使うか。既定 false。 */
   get useStarPriority(): boolean {
-    return this.state.useReportPriority ?? false;
+    return (
+      this.getConfig<StarPriorityConfig>(StarPriorityConfig.KEY)?.state
+        .enabled ?? false
+    );
   }
 
   /** シフト希望との食い違いを違反として見るか。既定 true。 */
   get checkShiftWish(): boolean {
-    return this.state.checkShiftWish ?? true;
+    return (
+      this.getConfig<ShiftWishConfig>(ShiftWishConfig.KEY)?.state.enabled ??
+      true
+    );
+  }
+
+  /** 休みの形（分散型／連休型）を違反として見るか。既定 true。 */
+  get checkDayOffPlacement(): boolean {
+    return (
+      this.getConfig<DayOffPlacementConfig>(DayOffPlacementConfig.KEY)?.state
+        .enabled ?? true
+    );
+  }
+
+  /** 全体の休みの形のデフォルト。既定は分散型。 */
+  get defaultDayOffStyle(): DayOffStyle {
+    const config = this.getConfig<DayOffPlacementConfig>(DayOffPlacementConfig.KEY);
+    return config?.defaultDayOffStyle ?? DayOffStyle.DEFAULT;
+  }
+
+  /** staffId の休みの形オーバーライドを取得（無ければ undefined）。 */
+  dayOffStyleOverrideOf(staffId: string): DayOffStyle | undefined {
+    return this.getConfig<DayOffPlacementConfig>(DayOffPlacementConfig.KEY)
+      ?.overrideOf(staffId);
+  }
+
+  /** 個人ごとの休みの形オーバーライド一覧。 */
+  get dayOffStyleOverrides(): DayOffStyleOverride[] {
+    return this.getConfig<DayOffPlacementConfig>(DayOffPlacementConfig.KEY)
+      ?.overrides ?? [];
+  }
+
+  /**
+   * この勤務表でのその人の休みの形を解決する。
+   * 優先順: overrides[staffId] → defaultDayOffStyle
+   */
+  dayOffStyleOf(staffId: string): DayOffStyle {
+    const config = this.getConfig<DayOffPlacementConfig>(DayOffPlacementConfig.KEY);
+    return config?.dayOffStyleOf(staffId) ?? DayOffStyle.DEFAULT;
   }
 
   /** 可能勤務帯の外に入れたら違反として見るか。既定 true。 */
   get checkAllowedShift(): boolean {
-    return this.state.checkAllowedShift ?? true;
+    return (
+      this.getConfig<AllowedShiftConfig>(AllowedShiftConfig.KEY)?.state
+        .enabled ?? true
+    );
   }
 
   /** 月の最低休日数。既定 8。 */
   get minMonthlyDayOff(): number {
-    return this.state.minMonthlyDayOff ?? DEFAULT_MIN_MONTHLY_DAY_OFF;
+    return (
+      this.getConfig<MinMonthlyDayOffConfig>(MinMonthlyDayOffConfig.KEY)?.state
+        .days ?? DEFAULT_MIN_MONTHLY_DAY_OFF
+    );
   }
 
   /** 1日に休んでよい人数の上限。既定 8。 */
   get maxDayOffPerDay(): number {
-    return this.state.maxDayOffPerDay ?? DEFAULT_MAX_DAY_OFF_PER_DAY;
+    return (
+      this.getConfig<MaxDayOffPerDayConfig>(MaxDayOffPerDayConfig.KEY)?.state
+        .count ?? DEFAULT_MAX_DAY_OFF_PER_DAY
+    );
   }
 
   /** 勤務間インターバルのルール。既定は DEFAULT_SHIFT_INTERVAL_RULES。 */
   get shiftIntervalRules(): ShiftIntervalRule[] {
     return (
-      this.state.shiftIntervalRules ??
+      this.getConfig<ShiftIntervalConfig>(ShiftIntervalConfig.KEY)?.rules ??
       DEFAULT_SHIFT_INTERVAL_RULES.map((r) => new ShiftIntervalRule(r))
     );
   }
 
-  /** ルールキーで勤務間インターバルのルールを取得（ルールバブルが URL のキーから引く）。 */
+  /** ルールキーで勤務間インターバルのルールを取得。 */
   shiftIntervalRule(key: string): ShiftIntervalRule | undefined {
-    return this.shiftIntervalRules.find((r) => r.key === key);
-  }
-
-  /**
-   * 勤務間インターバルのルールを「違反を出す制約」に変換して返す。
-   * 勤務帯名 → 勤務帯ID集合の解決は勤務表側の事情なので shiftIdsOf で受ける。
-   */
-  intervalConstraints(
-    shiftIdsOf: (shiftName: string) => string[]
-  ): ShiftIntervalConstraint[] {
-    return this.shiftIntervalRules.map(
-      (rule) => new ShiftIntervalConstraint(rule, shiftIdsOf)
+    return this.getConfig<ShiftIntervalConfig>(ShiftIntervalConfig.KEY)?.rule(
+      key,
     );
-  }
-
-  // ========== 上限・スイッチの変更 ==========
-
-  /** 連勤上限を変えた新しいセットを返す（1 以上に丸める）。変わらなければ自分自身。不変。 */
-  withMaxConsecutiveWorkdays(days: number): ConstraintSet {
-    return this.withNumber("maxConsecutiveWorkdays", days, this.maxConsecutiveWorkdays);
-  }
-
-  /** 月の最低休日数を変えた新しいセットを返す（1 以上に丸める）。不変。 */
-  withMinMonthlyDayOff(days: number): ConstraintSet {
-    return this.withNumber("minMonthlyDayOff", days, this.minMonthlyDayOff);
-  }
-
-  /** 1日に休んでよい人数の上限を変えた新しいセットを返す（1 以上に丸める）。不変。 */
-  withMaxDayOffPerDay(count: number): ConstraintSet {
-    return this.withNumber("maxDayOffPerDay", count, this.maxDayOffPerDay);
-  }
-
-  /** シフト希望との食い違いを違反として見るかを変えた新しいセットを返す。不変。 */
-  withCheckShiftWish(check: boolean): ConstraintSet {
-    if (check === this.checkShiftWish) return this;
-    return new ConstraintSet({ ...this.state, checkShiftWish: check });
-  }
-
-  /** 可能勤務帯の外に入れたら違反として見るかを変えた新しいセットを返す。不変。 */
-  withCheckAllowedShift(check: boolean): ConstraintSet {
-    if (check === this.checkAllowedShift) return this;
-    return new ConstraintSet({ ...this.state, checkAllowedShift: check });
-  }
-
-  /** 前月の確定版から引き継いだ★を自動シフトの優先度に使うかを変えた新しいセットを返す。不変。 */
-  withUseStarPriority(use: boolean): ConstraintSet {
-    if (use === this.useStarPriority) return this;
-    return new ConstraintSet({ ...this.state, useReportPriority: use });
-  }
-
-  private withNumber(
-    field: "maxConsecutiveWorkdays" | "minMonthlyDayOff" | "maxDayOffPerDay",
-    value: number,
-    current: number
-  ): ConstraintSet {
-    const next = Math.max(1, Math.floor(value));
-    if (next === current) return this;
-    return new ConstraintSet({ ...this.state, [field]: next });
-  }
-
-  /**
-   * この集約が持つ「モデル層で完結する制約」をすべて ScheduleConstraint として返す。
-   * （責任者・連勤上限・勤務間インターバル・月最低休日・1日の休み上限。希望違反と
-   *  可能勤務帯は、勤務表の外のデータ（希望・勤務スタッフ群）が要るので含まない——feature 側で足す。）
-   * 必要人数は制約ではない（制約バーに出ない＝制約として明記していないので、違反にも数えない）。
-   * 集計行の目標として見せ、自動シフトの「必要人数を埋める」が勤務表の必要人数を直接読む。
-   * 担当勤務帯名 → 勤務帯ID群の解決は勤務表側の事情なので shiftIdsOf で受ける。
-   */
-  modelConstraints(
-    shiftIdsOf: (shiftName: string) => string[],
-    dutyTypes?: readonly import("./DutyType.js").DutyType[],
-  ): ScheduleConstraint[] {
-    return [
-      new MaxConsecutiveWorkdaysConstraint(this.maxConsecutiveWorkdays),
-      ...this.leaderConstraints(shiftIdsOf),
-      ...this.intervalConstraints(shiftIdsOf),
-      new MinMonthlyDayOffConstraint(this.minMonthlyDayOff, dutyTypes),
-      new MaxDayOffPerDayConstraint(this.maxDayOffPerDay),
-    ];
   }
 
   /** 責任者ルール（並び順のまま）。 */
   get leaderRules(): ShiftLeaderRule[] {
-    return this.state.leaderRules;
+    return (
+      this.getConfig<LeaderRulesConfig>(LeaderRulesConfig.KEY)?.rules ?? []
+    );
   }
 
   /** ロールキーでルールを取得。 */
   leaderRule(key: string): ShiftLeaderRule | undefined {
-    return this.state.leaderRules.find((r) => r.key === key);
+    return this.getConfig<LeaderRulesConfig>(LeaderRulesConfig.KEY)?.rule(key);
   }
 
+  // ========== 制約の組み立て ==========
+
   /**
-   * 責任者ルールを「違反を出す制約（ShiftLeaderConstraint）」に変換して返す。
-   * 担当勤務帯名 → 勤務帯ID集合の解決は勤務表側の事情なので shiftIdsOf で受ける。
-   * grid はこれを他の制約と一緒に checkConstraints に渡し、未充足日を違反として表に出す。
+   * この集約が管理する**全制約**を ScheduleConstraint[] として返す。
+   * 各 Config に build を頼み、結果を平坦にするだけ。
+   * 消費者（赤線表示・候補計算・自動シフト）はこれだけを呼べばよい。
    */
-  leaderConstraints(shiftIdsOf: (shiftName: string) => string[]): ShiftLeaderConstraint[] {
-    return this.leaderRules.map(
-      (rule) => new ShiftLeaderConstraint(rule, shiftIdsOf(rule.shiftName))
+  allConstraints(sources: import("./ConstraintConfig.js").ConstraintSources): ScheduleConstraint[] {
+    return [...this.state.configs.values()].flatMap((c) => c.build(sources));
+  }
+
+  // ========== 互換ミューテーション（消費者 API） ==========
+
+  /** 連勤上限を変えた新しいセットを返す。不変。 */
+  withMaxConsecutiveWorkdays(days: number): ConstraintSet {
+    return this.updateConfig<MaxConsecutiveWorkdaysConfig>(
+      MaxConsecutiveWorkdaysConfig.KEY,
+      (c) => c.withState({ days }),
     );
   }
 
-  /** そのルールの候補者に staffId を加える（重複は無視）。新インスタンスを返す。 */
+  /** 月の最低休日数を変えた新しいセットを返す。不変。 */
+  withMinMonthlyDayOff(days: number): ConstraintSet {
+    return this.updateConfig<MinMonthlyDayOffConfig>(
+      MinMonthlyDayOffConfig.KEY,
+      (c) => c.withState({ days }),
+    );
+  }
+
+  /** 1日に休んでよい人数の上限を変えた新しいセットを返す。不変。 */
+  withMaxDayOffPerDay(count: number): ConstraintSet {
+    return this.updateConfig<MaxDayOffPerDayConfig>(
+      MaxDayOffPerDayConfig.KEY,
+      (c) => c.withState({ count }),
+    );
+  }
+
+  /** シフト希望との食い違いを違反として見るかを変える。不変。 */
+  withCheckShiftWish(check: boolean): ConstraintSet {
+    return this.updateConfig<ShiftWishConfig>(ShiftWishConfig.KEY, (c) =>
+      c.withState({ enabled: check }),
+    );
+  }
+
+  /** 休みの形（分散型／連休型）を違反として見るかを変える。不変。 */
+  withCheckDayOffPlacement(check: boolean): ConstraintSet {
+    return this.updateConfig<DayOffPlacementConfig>(
+      DayOffPlacementConfig.KEY,
+      (c) => c.withEnabled(check),
+    );
+  }
+
+  /** 全体の休みの形のデフォルトを変えた新しいセットを返す。不変。 */
+  withDefaultDayOffStyle(style: DayOffStyle): ConstraintSet {
+    return this.updateConfig<DayOffPlacementConfig>(
+      DayOffPlacementConfig.KEY,
+      (c) => c.withDefaultDayOffStyle(style),
+    );
+  }
+
+  /** staffId の休みの形を上書きする。undefined で上書きを解除。不変。 */
+  withDayOffStyleOverride(staffId: string, style: DayOffStyle | undefined): ConstraintSet {
+    return this.updateConfig<DayOffPlacementConfig>(
+      DayOffPlacementConfig.KEY,
+      (c) => c.withOverride(staffId, style),
+    );
+  }
+
+  /** 可能勤務帯の外に入れたら違反として見るかを変える。不変。 */
+  withCheckAllowedShift(check: boolean): ConstraintSet {
+    return this.updateConfig<AllowedShiftConfig>(AllowedShiftConfig.KEY, (c) =>
+      c.withState({ enabled: check }),
+    );
+  }
+
+  /** 前月の確定版から引き継いだ★を自動シフトの優先度に使うかを変える。不変。 */
+  withUseStarPriority(use: boolean): ConstraintSet {
+    return this.updateConfig<StarPriorityConfig>(StarPriorityConfig.KEY, (c) =>
+      c.withState({ enabled: use }),
+    );
+  }
+
+  // ========== 責任者ルール操作（LeaderRulesConfig に委譲） ==========
+
+  /** そのルールの候補者に staffId を加える。新インスタンスを返す。 */
   addLeader(ruleKey: string, staffId: string): ConstraintSet {
-    return this.mapRule(ruleKey, (r) => r.withLeader(staffId));
+    return this.updateConfig<LeaderRulesConfig>(LeaderRulesConfig.KEY, (c) =>
+      c.addLeader(ruleKey, staffId),
+    );
   }
 
   /** そのルールの候補者から staffId を外す。新インスタンスを返す。 */
   removeLeader(ruleKey: string, staffId: string): ConstraintSet {
-    return this.mapRule(ruleKey, (r) => r.withoutLeader(staffId));
+    return this.updateConfig<LeaderRulesConfig>(LeaderRulesConfig.KEY, (c) =>
+      c.removeLeader(ruleKey, staffId),
+    );
   }
 
   /**
    * その人を**すべての**責任者ルールの候補者から外す。変わらなければ自分自身を返す。不変。
-   *
-   * その人がこの勤務表で働かなくなったときに使う。候補者に残したままだと、
-   * 表に居ない人を数えるルールができあがり、どう埋めても満たせない日が出る
-   * （画面には ✕ だけが出て、理由がどこにも書かれていない状態になる）。
    */
   removeStaff(staffId: string): ConstraintSet {
-    if (!this.state.leaderRules.some((r) => r.leaderStaffIds.includes(staffId))) {
-      return this;
-    }
-    return new ConstraintSet({
-      ...this.state,
-      leaderRules: this.state.leaderRules.map((r) => r.withoutLeader(staffId)),
-    });
+    return this.updateConfig<LeaderRulesConfig>(LeaderRulesConfig.KEY, (c) =>
+      c.removeStaff(staffId),
+    );
   }
 
   /** 責任者ルールを新規追加する（同じ key が既にあれば無視）。新インスタンスを返す。 */
   addRule(rule: ShiftLeaderRule | ShiftLeaderRuleState): ConstraintSet {
-    const added = rule instanceof ShiftLeaderRule ? rule : new ShiftLeaderRule(rule);
-    if (this.state.leaderRules.some((r) => r.key === added.key)) return this;
-    return new ConstraintSet({
-      ...this.state,
-      leaderRules: [...this.state.leaderRules, added],
-    });
+    return this.updateConfig<LeaderRulesConfig>(LeaderRulesConfig.KEY, (c) =>
+      c.addRule(rule),
+    );
   }
 
   /** 責任者ルールを丸ごと削除する。新インスタンスを返す。 */
   removeRule(ruleKey: string): ConstraintSet {
-    return new ConstraintSet({
-      ...this.state,
-      leaderRules: this.state.leaderRules.filter((r) => r.key !== ruleKey),
-    });
+    return this.updateConfig<LeaderRulesConfig>(LeaderRulesConfig.KEY, (c) =>
+      c.removeRule(ruleKey),
+    );
   }
 
-  /** ルールの担当勤務帯（名前＝入るべき時間帯）を変える。新インスタンスを返す。 */
+  /** ルールの担当勤務帯を変える。新インスタンスを返す。 */
   setRuleShift(ruleKey: string, shiftName: string): ConstraintSet {
-    return this.mapRule(ruleKey, (r) => r.withShiftName(shiftName));
+    return this.updateConfig<LeaderRulesConfig>(LeaderRulesConfig.KEY, (c) =>
+      c.mapRule(ruleKey, (r) => r.withShiftName(shiftName)),
+    );
   }
 
   /** ルールの表示ラベルを変える。新インスタンスを返す。 */
   setRuleLabel(ruleKey: string, label: string): ConstraintSet {
-    return this.mapRule(ruleKey, (r) => r.withLabel(label));
+    return this.updateConfig<LeaderRulesConfig>(LeaderRulesConfig.KEY, (c) =>
+      c.mapRule(ruleKey, (r) => r.withLabel(label)),
+    );
   }
 
-  /** ルールの最低必要人数を変える（1 以上に丸める）。新インスタンスを返す。 */
+  /** ルールの最低必要人数を変える。新インスタンスを返す。 */
   setRuleMinCount(ruleKey: string, minCount: number): ConstraintSet {
-    return this.mapRule(ruleKey, (r) => r.withMinCount(minCount));
-  }
-
-  private mapRule(
-    ruleKey: string,
-    fn: (r: ShiftLeaderRule) => ShiftLeaderRule
-  ): ConstraintSet {
-    return new ConstraintSet({
-      ...this.state,
-      leaderRules: this.state.leaderRules.map((r) => (r.key === ruleKey ? fn(r) : r)),
-    });
+    return this.updateConfig<LeaderRulesConfig>(LeaderRulesConfig.KEY, (c) =>
+      c.mapRule(ruleKey, (r) => r.withMinCount(minCount)),
+    );
   }
 
   // ========== シリアライズ ==========
 
   toPlain(): ConstraintSetPlain {
-    return {
-      ...this.state,
-      leaderRules: this.state.leaderRules.map((r) => r.state),
-      shiftIntervalRules: this.state.shiftIntervalRules?.map((r) => r.state),
-    };
+    const configs: ConstraintConfigPlain[] = [];
+    for (const config of this.state.configs.values()) {
+      configs.push({ key: config.key, state: config.statePlain() });
+    }
+    return { version: 2, id: this.state.id, configs };
   }
 
-  static fromPlain(plain: ConstraintSetPlain): ConstraintSet {
-    // 旧形式の紐づけは捨てる（世界線の過去のノードには残っている）
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { linkedReportId, linkedReportIds, ...rest } = plain;
-    return new ConstraintSet({
-      ...rest,
-      leaderRules: plain.leaderRules.map((r) => new ShiftLeaderRule(r)),
-      shiftIntervalRules: plain.shiftIntervalRules?.map(
-        (r) => new ShiftIntervalRule(r)
-      ),
-    });
+  static fromPlain(
+    plain: ConstraintSetPlain | ConstraintSetPlainV1,
+    deserializer: ConstraintConfigDeserializer = hotelConfigDeserializer,
+  ): ConstraintSet {
+    if (isV2(plain)) {
+      return ConstraintSet.fromPlainV2(plain, deserializer);
+    }
+    return ConstraintSet.fromPlainV1(plain);
+  }
+
+  private static fromPlainV2(
+    plain: ConstraintSetPlain,
+    deserializer: ConstraintConfigDeserializer,
+  ): ConstraintSet {
+    const configs = new Map<string, ConstraintConfig>();
+    for (const entry of plain.configs) {
+      const config = deserializer(entry.key, entry.state);
+      if (config) configs.set(entry.key, config);
+    }
+    return new ConstraintSet({ id: plain.id, configs });
+  }
+
+  private static fromPlainV1(plain: ConstraintSetPlainV1): ConstraintSet {
+    const configs = new Map<string, ConstraintConfig>();
+
+    configs.set(
+      MaxConsecutiveWorkdaysConfig.KEY,
+      new MaxConsecutiveWorkdaysConfig({
+        days: plain.maxConsecutiveWorkdays ?? DEFAULT_MAX_CONSECUTIVE_WORKDAYS,
+      }),
+    );
+    configs.set(
+      MinMonthlyDayOffConfig.KEY,
+      new MinMonthlyDayOffConfig({
+        days: plain.minMonthlyDayOff ?? DEFAULT_MIN_MONTHLY_DAY_OFF,
+      }),
+    );
+    configs.set(
+      MaxDayOffPerDayConfig.KEY,
+      new MaxDayOffPerDayConfig({
+        count: plain.maxDayOffPerDay ?? DEFAULT_MAX_DAY_OFF_PER_DAY,
+      }),
+    );
+    configs.set(
+      ShiftWishConfig.KEY,
+      new ShiftWishConfig({ enabled: plain.checkShiftWish ?? true }),
+    );
+    configs.set(
+      AllowedShiftConfig.KEY,
+      new AllowedShiftConfig({ enabled: plain.checkAllowedShift ?? true }),
+    );
+    configs.set(
+      StarPriorityConfig.KEY,
+      new StarPriorityConfig({ enabled: plain.useReportPriority ?? false }),
+    );
+    configs.set(
+      LeaderRulesConfig.KEY,
+      new LeaderRulesConfig({
+        rules: plain.leaderRules.map((r) => new ShiftLeaderRule(r)),
+      }),
+    );
+    configs.set(
+      ShiftIntervalConfig.KEY,
+      new ShiftIntervalConfig({
+        rules: (plain.shiftIntervalRules ?? DEFAULT_SHIFT_INTERVAL_RULES).map(
+          (r) => new ShiftIntervalRule(r),
+        ),
+      }),
+    );
+
+    return new ConstraintSet({ id: plain.id, configs });
   }
 }

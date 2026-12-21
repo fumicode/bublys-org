@@ -10,8 +10,8 @@
 import { FC, useMemo } from "react";
 import {
   WorkShiftSet,
-  MonthlyStaffSchedule,
-  StaffMonthlyShiftWish,
+  StaffSchedule,
+  StaffPeriodShiftWish,
   ConstraintSet,
   DutyTypeSet,
 } from "@bublys-org/hotel-shift-puzzle-model";
@@ -36,11 +36,11 @@ type Props = {
 };
 
 const ScheduleViolationViewBody: FC<Props> = ({ scheduleId, violationKey }) => {
-  const schedule = useObject<MonthlyStaffSchedule>(SCHEDULE_TYPE, scheduleId);
+  const schedule = useObject<StaffSchedule>(SCHEDULE_TYPE, scheduleId);
   const { staffList, group: staffGroup } = useWorkingStaff(scheduleId);
   const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
-  const allWishes = useObjects<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
+  const allWishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const constraints = useObject<ConstraintSet>(
     CONSTRAINT_SET_TYPE,
     scheduleId
@@ -55,10 +55,10 @@ const ScheduleViolationViewBody: FC<Props> = ({ scheduleId, violationKey }) => {
     const wishByStaff = wishesOfPeriod(allWishes, schedule.period);
     return schedule
       .checkConstraints(
-        scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, dutyTypes })
+        scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, staffList, dutyTypes })
       )
       .find((v) => v.key === violationKey);
-  }, [schedule, allWishes, workShifts, constraints, staffGroup, dutyTypes, violationKey]);
+  }, [schedule, allWishes, workShifts, constraints, staffGroup, staffList, dutyTypes, violationKey]);
 
   if (!schedule) {
     return <div style={{ padding: 16, color: "#666" }}>勤務表を読み込み中…</div>;

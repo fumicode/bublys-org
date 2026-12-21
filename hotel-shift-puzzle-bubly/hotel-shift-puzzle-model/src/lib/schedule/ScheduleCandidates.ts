@@ -21,7 +21,7 @@
  * 勤務表から都度導出できる派生データなので、世界線には載せない（永続化しない）。
  * worker との受け渡しのために toPlain() / fromPlain() を備える。不変。
  */
-import type { ShiftCell } from "./MonthlyStaffSchedule.js";
+import type { ShiftCell } from "./StaffSchedule.js";
 import { WorkingDay } from "./WorkingDay.js";
 
 /** 候補集合のキー（"staffId:2026-06-01"） */

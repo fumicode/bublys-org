@@ -1,4 +1,4 @@
-import { MonthlyStaffSchedule, type ShiftCell } from './MonthlyStaffSchedule.js';
+import { StaffSchedule, type ShiftCell } from './StaffSchedule.js';
 import { RequiredStaffing } from './RequiredStaffing.js';
 import { WorkingDay } from './WorkingDay.js';
 import { createDefaultWorkShifts } from './WorkShift.js';
@@ -7,13 +7,15 @@ import { ShiftLeaderRule } from './ShiftLeaderRule.js';
 import { computeConstraintDelta } from './ConstraintDelta.js';
 import { introducesViolation } from './placementCheck.js';
 import type { ScheduleConstraint } from './ScheduleConstraint.js';
-import { PrecedingMonthTail } from './PrecedingMonthTail.js';
+import { PrecedingPeriodTail } from './PrecedingPeriodTail.js';
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
 
 describe('introducesViolation（そのセルにその値を置くと、新しい違反が出るか）', () => {
   const workShifts = createDefaultWorkShifts(); // 早番 early / 中番 middle / 遅番 late
+  const shiftNameById = new Map(workShifts.map((w) => [w.id, w.name]));
   const shiftIdsOf = (name: string) =>
     workShifts.filter((w) => w.name === name).map((w) => w.id);
+  const sources = { shiftIdsOf, shiftNameById };
   const day = (d: number) => WorkingDay.of(2026, 6, d);
   const early: ShiftCell = { kind: 'work', shiftId: 'early' };
   const middle: ShiftCell = { kind: 'work', shiftId: 'middle' };
@@ -21,15 +23,15 @@ describe('introducesViolation（そのセルにその値を置くと、新しい
   const off: ShiftCell = { kind: 'day-off' };
 
   const emptySchedule = (required?: RequiredStaffing) =>
-    MonthlyStaffSchedule.create({
+    StaffSchedule.create({
       id: 'sched-1',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(2026, 6),
       requiredStaffing: required,
     });
 
-  /** 遅番明けだけを見る（既定の勤務間インターバル：遅番の翌日は早番・中番に入れない） */
-  const lateAfter = ConstraintSet.empty('sched-1').intervalConstraints(shiftIdsOf);
+  /** 既定の勤務間インターバル：遅番の翌日は早番・中番に入れない */
+  const lateAfter = ConstraintSet.empty('sched-1').allConstraints(sources);
 
   describe('遅番明け', () => {
     const base = emptySchedule().assignShift('s1', day(1), 'late');
@@ -66,7 +68,7 @@ describe('introducesViolation（そのセルにその値を置くと、新しい
       })
     );
     const schedule = emptySchedule(required);
-    const constraints = set.modelConstraints(shiftIdsOf);
+    const constraints = set.allConstraints(sources);
 
     // 必要人数も責任者も不足したままだが、それは置く前からある違反なので新しい違反ではない
     expect(introducesViolation(schedule, constraints, 's1', day(1), early)).toBe(false);
@@ -97,7 +99,7 @@ describe('introducesViolation（そのセルにその値を置くと、新しい
           minCount: 1,
         })
       );
-    const constraints: ScheduleConstraint[] = set.modelConstraints(shiftIdsOf);
+    const constraints: ScheduleConstraint[] = set.allConstraints(sources);
 
     // 決定的に、出勤・休み・未定が混ざった盤面を作る
     const pattern: (ShiftCell | undefined)[] = [early, late, middle, off, undefined, early, undefined];
@@ -137,18 +139,19 @@ describe('introducesViolation（そのセルにその値を置くと、新しい
 
 describe('introducesViolation：前月とつないだとき（月跨ぎ）', () => {
   const workShifts = createDefaultWorkShifts();
+  const shiftNameById = new Map(workShifts.map((w) => [w.id, w.name]));
   const shiftIdsOf = (name: string) =>
     workShifts.filter((w) => w.name === name).map((w) => w.id);
-  const lateAfter = ConstraintSet.empty('sched-1').intervalConstraints(shiftIdsOf);
+  const lateAfter = ConstraintSet.empty('sched-1').allConstraints({ shiftIdsOf, shiftNameById });
   const june1 = WorkingDay.of(2026, 6, 1);
   const early: ShiftCell = { kind: 'work', shiftId: 'early' };
 
   const june = () =>
-    MonthlyStaffSchedule.create({ id: 'sched-1', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 6) });
-  const tailEndingWithLate = PrecedingMonthTail.capture({
+    StaffSchedule.create({ id: 'sched-1', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 6) });
+  const tailEndingWithLate = PrecedingPeriodTail.capture({
     source: { scheduleId: 'may', worldLineNodeId: 'n' },
     stars: [],
-    schedule: MonthlyStaffSchedule.create({ id: 'may', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 5) })
+    schedule: StaffSchedule.create({ id: 'may', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 5) })
       .assignShift('s1', WorkingDay.of(2026, 5, 31), 'late'),
     shiftNameOf: () => '遅番',
     length: 7,

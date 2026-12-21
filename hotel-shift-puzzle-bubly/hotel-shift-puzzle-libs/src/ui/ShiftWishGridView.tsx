@@ -10,7 +10,7 @@ import {
   wishMeaningOf,
 } from "./shiftWishOptions.js";
 import {
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   WorkingDay,
   type ShiftWishPreference,
 } from "../domain/index.js";
@@ -18,7 +18,7 @@ import {
 type WishOption = { key: string; label: string };
 
 type ShiftWishGridViewProps = {
-  wish: StaffMonthlyShiftWish;
+  wish: StaffPeriodShiftWish;
   /** 列に並べるオプション（休み・各勤務帯名） */
   options: WishOption[];
   /** セルをクリックしたとき（そのマークを入れる／外す） */

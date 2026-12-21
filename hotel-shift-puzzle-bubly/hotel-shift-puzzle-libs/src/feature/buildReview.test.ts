@@ -1,13 +1,14 @@
 import { CalendarMonthPeriod } from "@bublys-org/hotel-shift-puzzle-model";
 import {
-  MonthlyStaffSchedule,
-  StaffMonthlyShiftWish,
+  StaffSchedule,
+  StaffPeriodShiftWish,
   WorkingDay,
   MaxConsecutiveWorkdaysConstraint,
   MaxDayOffPerDayConstraint,
+  ShiftWishConstraint,
+  type ScheduleConstraint,
 } from '@bublys-org/hotel-shift-puzzle-model';
 import { buildReview } from './buildReview.js';
-import { buildScheduleConstraints } from './scheduleConstraints.js';
 
 describe('buildReview（確定時の振り返りの計算）', () => {
   const days = Array.from({ length: 6 }, (_, i) => WorkingDay.of(2026, 6, i + 1));
@@ -20,7 +21,7 @@ describe('buildReview（確定時の振り返りの計算）', () => {
   ]);
 
   const buildSchedule = () =>
-    MonthlyStaffSchedule.create({
+    StaffSchedule.create({
       id: 'sched-1',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(2026, 6),
@@ -39,18 +40,18 @@ describe('buildReview（確定時の振り返りの計算）', () => {
       .assignShift('staff-C', day2, 'late')
       .assignDayOff('staff-D', day2);
 
-  const wishA = StaffMonthlyShiftWish.create({
+  const wishA = StaffPeriodShiftWish.create({
     staffId: 'staff-A',
     period: CalendarMonthPeriod.of(2026, 6),
   }).setPreference(day1, 'day-off', 'want'); // 6/1 は休みたいが早番に入った＝譲歩
 
   const staffIds = ['staff-A', 'staff-B', 'staff-C', 'staff-D'];
 
-  const buildConstraints = (extra: import('@bublys-org/hotel-shift-puzzle-model').ScheduleConstraint[] = []) =>
-    buildScheduleConstraints({
-      modelConstraints: [new MaxConsecutiveWorkdaysConstraint(5), ...extra],
-      wish: { wishByStaff: new Map([['staff-A', wishA]]), shiftNameById },
-    });
+  const buildConstraints = (extra: ScheduleConstraint[] = []): ScheduleConstraint[] => [
+    new MaxConsecutiveWorkdaysConstraint(5),
+    ...extra,
+    new ShiftWishConstraint({ wishByStaff: new Map([['staff-A', wishA]]), shiftNameById }),
+  ];
 
   test('#87 スタッフに紐づくルール違反（連勤・希望など）を譲歩として検出する', () => {
     const report = buildReview({
@@ -118,7 +119,7 @@ describe('buildReview（確定時の振り返りの計算）', () => {
   });
 
   test('必要人数が未設定の勤務表では繁忙日を作らない', () => {
-    const empty = MonthlyStaffSchedule.create({
+    const empty = StaffSchedule.create({
       id: 'sched-2',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(2026, 6),
@@ -126,7 +127,7 @@ describe('buildReview（確定時の振り返りの計算）', () => {
     const report = buildReview({
       schedule: empty,
       staffIds: [],
-      constraints: buildScheduleConstraints({}),
+      constraints: [],
     });
     expect(report.busyDayContributions).toEqual([]);
     expect(report.compromises).toEqual([]);

@@ -9,7 +9,7 @@
 
 import { WorkingDay } from "../schedule/WorkingDay.js";
 import { DAY_OFF, type ShiftValue } from "../schedule/ShiftAssignment.js";
-import type { ShiftWishPreference } from "../schedule/StaffMonthlyShiftWish.js";
+import type { ShiftWishPreference } from "../schedule/StaffPeriodShiftWish.js";
 import type { SchedulePeriod } from "../schedule/SchedulePeriod.js";
 import { type SymbolMapping, dutyWishKey } from "./SymbolMapping.js";
 

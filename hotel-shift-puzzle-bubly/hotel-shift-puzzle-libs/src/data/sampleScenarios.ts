@@ -25,10 +25,10 @@
  */
 import {
   DEFAULT_SHIFT_INTERVAL_RULES,
-  MonthlyStaffSchedule,
+  StaffSchedule,
   RequiredStaffing,
   ShiftIntervalRule,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   WorkingDay,
   type ShiftCell,
   CalendarMonthPeriod,
@@ -171,7 +171,7 @@ type FillParams = {
   staffIds: string[];
   /** スタッフID → 入れる勤務帯ID */
   allowedShiftIds: Record<string, string[]>;
-  wishes: StaffMonthlyShiftWish[];
+  wishes: StaffPeriodShiftWish[];
   maxConsecutive: number;
 };
 
@@ -179,7 +179,7 @@ export type ScenarioParams = FillParams;
 
 /** その日に休み希望を出しているか */
 function dayOffWishLookup(
-  wishes: StaffMonthlyShiftWish[],
+  wishes: StaffPeriodShiftWish[],
   month: number
 ): (staffId: string, day: WorkingDay) => boolean {
   const byStaff = new Map(
@@ -201,12 +201,12 @@ function dayOffWishLookup(
  * 渡さなければ 0 として扱う。
  */
 function fillFollowingWishes(
-  schedule: MonthlyStaffSchedule,
+  schedule: StaffSchedule,
   params: FillParams,
   month: number,
   throughDay: number,
   upcomingWorkRun: Map<string, number> = new Map()
-): MonthlyStaffSchedule {
+): StaffSchedule {
   let result = schedule;
   const wantsDayOff = dayOffWishLookup(params.wishes, month);
   const streak = new Map<string, number>(params.staffIds.map((id) => [id, 0]));
@@ -284,8 +284,8 @@ function handFilledWorkRun(): Map<string, number> {
  * 「作成途中」の勤務表（2026年8月）。
  * 22日まで埋まっていて、21〜22日に残した数セルから確定提案が連鎖する。23日以降は未定。
  */
-export function createMidMonthSchedule(params: ScenarioParams): MonthlyStaffSchedule {
-  const base = MonthlyStaffSchedule.create({
+export function createMidMonthSchedule(params: ScenarioParams): StaffSchedule {
+  const base = StaffSchedule.create({
     id: MID_MONTH_SCHEDULE_ID,
     storeId: "store-1",
     period: CalendarMonthPeriod.of(YEAR, AUGUST),
@@ -422,11 +422,11 @@ const LEADER_SLOTS: Array<{ role: string; shiftId: string }> = [
  * 月内の休み日数も自然にならされる。同点はスタッフの並び順で決めるので生成は決定的。
  */
 function fillRespectingLeaders(
-  schedule: MonthlyStaffSchedule,
+  schedule: StaffSchedule,
   params: FillParams,
   leadersByRole: Record<string, string[]>,
   pins: Map<string, ShiftCell>
-): MonthlyStaffSchedule {
+): StaffSchedule {
   let result = schedule;
   const wantsDayOff = dayOffWishLookup(params.wishes, SEPTEMBER);
   const streak = new Map<string, number>(params.staffIds.map((id) => [id, 0]));
@@ -549,8 +549,8 @@ function fillRespectingLeaders(
  * 月末まで全部埋まっていて、28日の佐藤だけが未定＝どの値も入れられない。
  * 詳しくは {@link ENDGAME_SCHEDULE_ID} の説明を参照。
  */
-export function createEndgameSchedule(params: ScenarioParams): MonthlyStaffSchedule {
-  const base = MonthlyStaffSchedule.create({
+export function createEndgameSchedule(params: ScenarioParams): StaffSchedule {
+  const base = StaffSchedule.create({
     id: ENDGAME_SCHEDULE_ID,
     storeId: "store-1",
     period: CalendarMonthPeriod.of(YEAR, SEPTEMBER),

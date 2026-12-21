@@ -12,7 +12,7 @@ import {
   MonthlyStaffSchedule,
   ScheduleCandidates,
   ConstraintSet,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   WorkShift,
   WorkingDay,
   WorkingStaffGroup,
@@ -26,7 +26,7 @@ import {
   type DeadCellDiagnosisPlain,
   type ScheduleCandidatesPlain,
   type ConstraintSetPlain,
-  type StaffMonthlyShiftWishPlain,
+  type StaffPeriodShiftWishPlain,
   type WorkShiftState,
   type WorkingStaffGroupPlain,
   type DutyTypePlain,
@@ -48,7 +48,7 @@ export type CandidateRequest = {
   constraints: ConstraintSetPlain | null;
   /** 希望との食い違いも制約として見るか */
   checkShiftWish: boolean;
-  wishes: StaffMonthlyShiftWishPlain[];
+  wishes: StaffPeriodShiftWishPlain[];
   /**
    * 勤務スタッフ群。可能勤務帯の制約（入れない勤務帯は、入れたら違反になる値）を組むのに使う。
    * 群がまだ無い勤務表なら null（可能勤務帯の制約は足さない）。
@@ -76,9 +76,9 @@ function rebuildInput(request: CandidateRequest): CandidateComputationInput {
     workShifts.filter((w) => w.name === shiftName).map((w) => w.id);
   const shiftNameById = new Map(workShifts.map((w) => [w.id, w.name]));
 
-  const wishByStaff = new Map<string, StaffMonthlyShiftWish>();
+  const wishByStaff = new Map<string, StaffPeriodShiftWish>();
   for (const plain of request.wishes) {
-    const wish = StaffMonthlyShiftWish.fromPlain(plain);
+    const wish = StaffPeriodShiftWish.fromPlain(plain);
     wishByStaff.set(wish.staffId, wish);
   }
 

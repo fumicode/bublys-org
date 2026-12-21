@@ -4,9 +4,9 @@ import { FC, useMemo } from "react";
 import styled from "styled-components";
 import {
   WorkShiftSet,
-  MonthlyStaffSchedule,
+  StaffSchedule,
   ConstraintSet,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   WorkingDay,
   type ShiftCell,
 } from "@bublys-org/hotel-shift-puzzle-model";
@@ -53,7 +53,7 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
   const { staffList, group: staffGroup } = useWorkingStaff(scheduleId);
   const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
-  const schedule = useObject<MonthlyStaffSchedule>(SCHEDULE_TYPE, scheduleId);
+  const schedule = useObject<StaffSchedule>(SCHEDULE_TYPE, scheduleId);
 
   // 責任者ルール（早責/夜責）は勤務表ごとの制約オブジェクトから読む。名前横のバッジに使う
   const constraints = useObject<ConstraintSet>(
@@ -63,12 +63,12 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
   const leaderRules = useMemo(() => constraints?.leaderRules ?? [], [constraints]);
 
   // この勤務表と同じ年月のシフト希望を staffId 別に引けるようにする（本人の希望表示用）
-  const allWishes = useObjects<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
+  const allWishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const wishByStaff = useMemo(
     () =>
       schedule
         ? wishesOfPeriod(allWishes, schedule.period)
-        : new Map<string, StaffMonthlyShiftWish>(),
+        : new Map<string, StaffPeriodShiftWish>(),
     [allWishes, schedule]
   );
 
@@ -83,6 +83,7 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
     workShifts,
     staffIds,
     staffGroup,
+    staffList,
     createWorker: createCandidatesWorker,
   });
 

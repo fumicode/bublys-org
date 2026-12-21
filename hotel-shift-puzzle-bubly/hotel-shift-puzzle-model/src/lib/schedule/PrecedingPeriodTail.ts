@@ -1,5 +1,5 @@
 /**
- * PrecedingMonthTail — 前月の末尾（月跨ぎのつなぎ）
+ * PrecedingPeriodTail — 前月の末尾（月跨ぎのつなぎ）
  *
  * 勤務表は月で区切って作るが、働く人の暮らしは月末で途切れない。前月末から続く連勤も、
  * 前月末日の遅番の翌朝（＝今月1日）も、今月の勤務表が引き受けるべき事実である。
@@ -32,8 +32,8 @@
 import { WorkingDay, type WorkingDayState } from "./WorkingDay.js";
 import type { ConfirmedVersion, StarEntry } from "./ConfirmedSchedule.js";
 import type { SchedulePeriod } from "./SchedulePeriod.js";
-// 型だけ（MonthlyStaffSchedule 側がこのクラスを値として使うので、実行時の循環を作らない）
-import type { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+// 型だけ（StaffSchedule 側がこのクラスを値として使うので、実行時の循環を作らない）
+import type { StaffSchedule } from "./StaffSchedule.js";
 
 /** 末尾の1セルの値：出勤（勤務帯名）／休み。未定はセルごと持たない */
 export type PrecedingCellValue =
@@ -106,7 +106,7 @@ export const PRECEDING_TAIL_MIN_DAYS = 7;
 export const precedingTailLengthFor = (maxConsecutiveWorkdays: number): number =>
   Math.max(PRECEDING_TAIL_MIN_DAYS, maxConsecutiveWorkdays);
 
-export type PrecedingMonthTailState = {
+export type PrecedingPeriodTailState = {
   /** 写し元：前月の確定版の版（どの勤務表のどのノードか） */
   source: ConfirmedVersion;
   /** 写し元が確定した時刻（epoch ms）。分からない古い確定版は undefined */
@@ -122,7 +122,7 @@ export type PrecedingMonthTailState = {
   stars?: StarEntry[];
 };
 
-export type PrecedingMonthTailPlain = {
+export type PrecedingPeriodTailPlain = {
   source?: ConfirmedVersion;
   /**
    * 旧形式：写し元の振り返りの ID（"勤務表ID:ノードID"）。読むときだけ受け付けて
@@ -145,8 +145,8 @@ const versionFromLegacyReportId = (reportId: string): ConfirmedVersion => {
     : { scheduleId: reportId.slice(0, i), worldLineNodeId: reportId.slice(i + 1) };
 };
 
-export class PrecedingMonthTail {
-  constructor(readonly state: PrecedingMonthTailState) {}
+export class PrecedingPeriodTail {
+  constructor(readonly state: PrecedingPeriodTailState) {}
 
   /**
    * 前月の勤務表（確定時点）から、末尾 length 日を写し取る。
@@ -158,12 +158,12 @@ export class PrecedingMonthTail {
   static capture(params: {
     source: ConfirmedVersion;
     confirmedAt?: number;
-    schedule: MonthlyStaffSchedule;
+    schedule: StaffSchedule;
     shiftNameOf: (shiftId: string) => string | undefined;
     length: number;
     /** 前月の確定版の振り返りの★。一緒に写し取る */
     stars: readonly StarEntry[];
-  }): PrecedingMonthTail {
+  }): PrecedingPeriodTail {
     const all = params.schedule.workingDays();
     const days = all.slice(Math.max(0, all.length - params.length));
     const cells: PrecedingCell[] = [];
@@ -178,7 +178,7 @@ export class PrecedingMonthTail {
         }
       }
     }
-    return new PrecedingMonthTail({
+    return new PrecedingPeriodTail({
       source: { ...params.source },
       confirmedAt: params.confirmedAt,
       days,
@@ -278,8 +278,8 @@ export class PrecedingMonthTail {
     return this.cachedSignature;
   }
 
-  toPlain(): PrecedingMonthTailPlain {
-    const plain: PrecedingMonthTailPlain = {
+  toPlain(): PrecedingPeriodTailPlain {
+    const plain: PrecedingPeriodTailPlain = {
       source: { ...this.state.source },
       days: this.state.days.map((d) => ({ ...d.state })),
       cells: this.state.cells.map((c) => c.toPlain()),
@@ -295,11 +295,11 @@ export class PrecedingMonthTail {
    * 世界線の過去のノードには #231 より前の形（sourceReportId・★なし）が残っているので、
    * 読み替えて受け付ける。
    */
-  static fromPlain(plain: PrecedingMonthTailPlain): PrecedingMonthTail {
+  static fromPlain(plain: PrecedingPeriodTailPlain): PrecedingPeriodTail {
     const source = plain.source
       ? { ...plain.source }
       : versionFromLegacyReportId(plain.sourceReportId ?? "");
-    return new PrecedingMonthTail({
+    return new PrecedingPeriodTail({
       source,
       confirmedAt: plain.confirmedAt,
       days: plain.days.map((d) => new WorkingDay({ ...d })),

@@ -17,10 +17,10 @@
  * 純粋・不変。run は新しい勤務表と結果サマリを返す。
  */
 import type { WorkingDay } from "./WorkingDay.js";
-import type { MonthlyStaffSchedule, ShiftCell } from "./MonthlyStaffSchedule.js";
-import type { ScheduleConstraint } from "./ScheduleConstraint.js";
+import type { StaffSchedule, ShiftCell } from "./StaffSchedule.js";
 import { introducesViolation } from "./placementCheck.js";
 import type { DayOffStyle } from "../staff/DayOffStyle.js";
+import type { ScheduleContext } from "./ScheduleContext.js";
 
 /** デコード済みの「その日のその人の希望」。希望キーの意味解釈は上位層が行う */
 export type DecodedWish =
@@ -33,10 +33,14 @@ export type DecodedWish =
   /** 希望はあるが自動では決められない（触らず人間へ） */
   | { kind: "ambiguous" };
 
-/** 各ステップが共通で受け取る文脈（希望・制約・勤務帯名↔ID など） */
-export type AutoShiftContext = {
-  /** 割当対象のスタッフID一覧 */
-  staffIds: string[];
+/**
+ * 各ステップが共通で受け取る文脈。
+ *
+ * ScheduleContext（勤務表 + 制約 + 勤務帯 + 対象スタッフ）を土台に、
+ * 自動シフト固有の情報（希望デコード・休みの形・配置上限・コールバック）を足す。
+ * 候補集合の計算も ScheduleContext 部分を共有するので、判定が揃う。
+ */
+export type AutoShiftContext = ScheduleContext & {
   /** 勤務帯名 → この勤務表で使う勤務帯ID（需要は名前で持つので実体IDへ解決する） */
   shiftIdByName: Map<string, string>;
   /** 勤務帯ID → 勤務帯名（割当人数を需要の名前粒度で数えるため） */
@@ -48,12 +52,6 @@ export type AutoShiftContext = {
    * 可能勤務帯はここに入れない。制約（constraints）として渡すので、置くたびの判定が守る。
    */
   isAvailable?: (staffId: string, shiftId: string, day: WorkingDay) => boolean;
-  /**
-   * 勤務表の制約リスト（違反表示・候補集合と同じもの）。**置くたびに、新しい違反が出ないかを見る**
-   * （連勤・遅番明け・休日・希望…）。制約の中身は見ないので、制約を足せばそれも守られる。
-   * 省略時は制約を見ない。
-   */
-  constraints?: ScheduleConstraint[];
   /**
    * 月の最低休日数。指定すると「必要人数を埋める」は先にこの日数の休みを確保してから埋める。
    * （先に需要で埋め切ってしまうと、空きセルが無くなって月◯日休めなくなるため）
@@ -75,7 +73,7 @@ export type AutoShiftContext = {
    * 1手の配置（assignDayOff / assignShift）が成功するたびに呼ばれるコールバック。
    * 世界線に中間ステップを記録するために使う。省略時は何もしない。
    */
-  onPlace?: (schedule: MonthlyStaffSchedule) => void;
+  onPlace?: (schedule: StaffSchedule) => void;
 };
 
 /**
@@ -98,7 +96,7 @@ export type AmbiguousLeaderSlot = {
 
 export type AutoShiftStepResult = {
   /** このステップ実行後の勤務表 */
-  schedule: MonthlyStaffSchedule;
+  schedule: StaffSchedule;
   /** このステップで新たに確定したセル数 */
   assigned: number;
   /** 人間向けの結果メッセージ */
@@ -133,7 +131,7 @@ export interface AutoShiftStep {
    */
   readonly grantsDayOffInStaffOrder?: boolean;
   /** 実行。純粋・不変で、新しい勤務表と結果を返す */
-  run(schedule: MonthlyStaffSchedule, ctx: AutoShiftContext): AutoShiftStepResult;
+  run(schedule: StaffSchedule, ctx: AutoShiftContext): AutoShiftStepResult;
 }
 
 // ===== ステップ実装で共有するヘルパ =====
@@ -150,7 +148,7 @@ export interface AutoShiftStep {
  */
 export const canPlace = (
   ctx: AutoShiftContext,
-  schedule: MonthlyStaffSchedule,
+  schedule: StaffSchedule,
   staffId: string,
   day: WorkingDay,
   cell: ShiftCell
@@ -158,12 +156,12 @@ export const canPlace = (
   if (cell.kind === "work" && ctx.isAvailable && !ctx.isAvailable(staffId, cell.shiftId, day)) {
     return false;
   }
-  return !ctx.constraints || !introducesViolation(schedule, ctx.constraints, staffId, day, cell);
+  return ctx.constraints.length === 0 || !introducesViolation(schedule, ctx.constraints, staffId, day, cell);
 };
 
 /** その日・勤務帯名ごとの現在の出勤人数（名前粒度。Pass A の確定なども含む） */
 export const countWorkingByName = (
-  schedule: MonthlyStaffSchedule,
+  schedule: StaffSchedule,
   day: WorkingDay,
   shiftNameById: Map<string, string>
 ): Map<string, number> => {

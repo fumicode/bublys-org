@@ -5,12 +5,12 @@ import { ObjectView } from "@bublys-org/bubbles-ui";
 import { SCHEDULE_DAY_VIEW_TYPE } from "./viewObjectTypes.js";
 import {
   Staff,
-  MonthlyStaffSchedule,
+  StaffSchedule,
   WorkShift,
   WorkingDay,
   DailyReservationInfo,
   ConstraintViolation,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   type DutyType,
   dutyWishKey,
   type ShiftCell,
@@ -80,7 +80,7 @@ type ScheduleGridViewProps = {
    * 一度開け閉めしたら、その選択に従う。
    */
   reservationFolded?: boolean;
-  schedule: MonthlyStaffSchedule;
+  schedule: StaffSchedule;
   staffList: Staff[];
   /** 勤務帯（独立集約）。勤務帯ID の解決に使う */
   workShifts: WorkShift[];
@@ -101,7 +101,7 @@ type ScheduleGridViewProps = {
    */
   staffColumnActions?: ReactNode;
   /** スタッフID → その月のシフト希望。各セル隅にマーカーで表示する */
-  wishByStaff?: Map<string, StaffMonthlyShiftWish>;
+  wishByStaff?: Map<string, StaffPeriodShiftWish>;
   /** 制約違反の一覧。該当セルに赤線を引き、クリックで違反バブルを開く */
   violations?: ConstraintViolation[];
   /** true のとき部署別にグループ化して表示する */

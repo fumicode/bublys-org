@@ -3,14 +3,14 @@
  *
  * シフト希望はシフト作成者が本人から聞き取って入力する。だから1件の希望の状態は
  * 「まだ聞いていない（未入力）→ 聞いて入れている途中（入力あり）→ 聞き終わった（回収済み）」
- * の3段階になる。ドメイン（StaffMonthlyShiftWish）は `submittedAt` という汎用の
+ * の3段階になる。ドメイン（StaffPeriodShiftWish）は `submittedAt` という汎用の
  * 「確定した時刻」しか持たず、それを**回収**と読むのはこの表示層の約束。
  *
  * 月一覧・月別一覧・スタッフ詳細の3画面が同じ語彙で並ぶよう、ここに1箇所だけ置く。
  * 純粋な .ts（React を含まない）なので feature からも import でき、テストもできる。
  * アイコンだけは JSX が要るので ShiftWishStatusIcon.tsx に分けてある。
  */
-import type { SchedulePeriod, Staff, StaffMonthlyShiftWish } from "../domain/index.js";
+import type { SchedulePeriod, Staff, StaffPeriodShiftWish } from "../domain/index.js";
 
 /** その人・その月の希望がどこまで進んでいるか */
 export type ShiftWishStatus = "empty" | "draft" | "collected";
@@ -26,7 +26,7 @@ export const WISH_STATUS_LABEL: Record<ShiftWishStatus, string> = {
  * （回収済みなら中身が空でも「回収済み」＝「希望なしと聞き取った」ということ）。
  */
 export const shiftWishStatusOf = (
-  wish: StaffMonthlyShiftWish | undefined
+  wish: StaffPeriodShiftWish | undefined
 ): ShiftWishStatus => {
   if (!wish) return "empty";
   if (wish.isSubmitted) return "collected";

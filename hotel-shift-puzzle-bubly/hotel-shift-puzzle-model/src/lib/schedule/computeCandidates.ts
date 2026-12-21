@@ -33,23 +33,19 @@
  * セルが確定したときに、次の再計算として自然に起きる。
  */
 import type { ConstraintViolation } from "./ConstraintViolation.js";
-import type { MonthlyStaffSchedule, ShiftCell } from "./MonthlyStaffSchedule.js";
+import type { ShiftCell } from "./StaffSchedule.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
-import type { WorkShift } from "./WorkShift.js";
 import type { WorkingDay } from "./WorkingDay.js";
 import { affectedCells, cellRefKey, type ScheduleCellRef } from "./affectedCells.js";
 import { legalCandidatesFor } from "./cellCandidates.js";
 import { ScheduleCandidates, candidateCellKey } from "./ScheduleCandidates.js";
+import type { ScheduleContext } from "./ScheduleContext.js";
 
-/** 候補集合の計算に要る文脈（勤務表・効いている制約・選べる勤務帯・対象スタッフ） */
-export type CandidateComputationInput = {
-  schedule: MonthlyStaffSchedule;
-  constraints: ScheduleConstraint[];
-  workShifts: WorkShift[];
-  staffIds: string[];
-  /** 休み種別の reason 一覧（"年" "介護" など）。渡すと種別ごとの休み候補も加える */
-  dayOffReasons?: readonly string[];
-};
+/**
+ * 候補集合の計算に要る文脈。ScheduleContext と同じ形。
+ * @deprecated ScheduleContext を直接使うこと。既存の参照を壊さないためのエイリアス。
+ */
+export type CandidateComputationInput = ScheduleContext;
 
 /** 盤面の全未定セルについて候補集合を計算する（初期化・制約変更時） */
 export function computeAllCandidates(

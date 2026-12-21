@@ -2,7 +2,7 @@ import {
   MAX_CONSECUTIVE_WORKDAYS,
   SHIFT_INTERVAL_CONSTRAINT,
   isShiftIntervalConstraintType,
-  MonthlyStaffSchedule,
+  StaffSchedule,
   ScheduleCandidates,
   WorkingDay,
   computeAllCandidates,
@@ -15,7 +15,6 @@ import { createSampleStaffList } from "./sampleStaff.js";
 import { ALLOWED_SHIFT_IDS_BY_STAFF } from "./sampleWorkingStaff.js";
 import { createSampleShiftWishes } from "./sampleShiftWishes.js";
 import { createSampleConstraintSetFor } from "./sampleConstraints.js";
-import { buildScheduleConstraints } from "../feature/scheduleConstraints.js";
 import {
   createMidMonthSchedule,
   createEndgameSchedule,
@@ -46,14 +45,14 @@ const schedule = createMidMonthSchedule({
 });
 
 const aggregate = createSampleConstraintSetFor(MID_MONTH_SCHEDULE_ID);
-const constraints = buildScheduleConstraints({
-  modelConstraints: aggregate.modelConstraints((shiftName) =>
-    workShifts.filter((w) => w.name === shiftName).map((w) => w.id)
-  ),
-  wish: {
-    wishByStaff: new Map(wishes.map((w) => [w.staffId, w])),
-    shiftNameById: new Map(workShifts.map((w) => [w.id, w.name])),
-  },
+const shiftIdsOf = (shiftName: string) =>
+  workShifts.filter((w) => w.name === shiftName).map((w) => w.id);
+const shiftNameById = new Map(workShifts.map((w) => [w.id, w.name]));
+const wishByStaff = new Map(wishes.map((w) => [w.staffId, w]));
+const constraints = aggregate.allConstraints({
+  shiftIdsOf,
+  shiftNameById,
+  wishByStaff,
 });
 const input = { schedule, constraints, workShifts, staffIds };
 
@@ -70,7 +69,7 @@ const dayOff: ShiftCell = { kind: "day-off" };
  * （computeCandidates.ts を参照）。
  */
 function approve(
-  current: { schedule: MonthlyStaffSchedule; candidates: ScheduleCandidates },
+  current: { schedule: StaffSchedule; candidates: ScheduleCandidates },
   staffId: string,
   day: WorkingDay,
   cell: ShiftCell
@@ -168,15 +167,10 @@ describe("終盤・詰みありの勤務表（2026年9月）", () => {
   const endgameAggregate = createSampleConstraintSetFor(ENDGAME_SCHEDULE_ID, {
     maxDayOffPerDay: ENDGAME_MAX_DAY_OFF_PER_DAY,
   });
-  const modelConstraints = endgameAggregate.modelConstraints((shiftName) =>
-    workShifts.filter((w) => w.name === shiftName).map((w) => w.id)
-  );
-  const endgameConstraints = buildScheduleConstraints({
-    modelConstraints,
-    wish: {
-      wishByStaff: new Map(wishes.map((w) => [w.staffId, w])),
-      shiftNameById: new Map(workShifts.map((w) => [w.id, w.name])),
-    },
+  const endgameConstraints = endgameAggregate.allConstraints({
+    shiftIdsOf,
+    shiftNameById,
+    wishByStaff,
   });
   const endgameInput = {
     schedule: endgame,
@@ -239,7 +233,7 @@ describe("終盤・詰みありの勤務表（2026年9月）", () => {
     // シフト希望が seed されていない環境でも同じ盤面になる、を固定する。
     const withoutWish = computeAllCandidates({
       ...endgameInput,
-      constraints: buildScheduleConstraints({ modelConstraints }),
+      constraints: endgameAggregate.allConstraints({ shiftIdsOf, shiftNameById }),
     });
     expect(withoutWish.candidatesOf(ENDGAME_DEAD_STAFF_ID, deadDay)).toEqual([]);
   });

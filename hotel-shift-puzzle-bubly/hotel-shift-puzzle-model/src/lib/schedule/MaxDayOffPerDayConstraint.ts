@@ -4,7 +4,7 @@
  * 「同じ日に休めるのは最大 N 人まで」という制約。上限を超えた稼働日ごとに違反を1件返す。
  * スタッフではなくその日（列）の話なので、違反は日単位（staffId なし）で表す。
  */
-import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { StaffSchedule } from "./StaffSchedule.js";
 import { ConstraintViolation } from "./ConstraintViolation.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 
@@ -23,7 +23,7 @@ export class MaxDayOffPerDayConstraint implements ScheduleConstraint {
     return `1日に休めるのは${this.maxPerDay}人まで`;
   }
 
-  check(schedule: MonthlyStaffSchedule): ConstraintViolation[] {
+  check(schedule: StaffSchedule): ConstraintViolation[] {
     const violations: ConstraintViolation[] = [];
     for (const day of schedule.workingDays()) {
       const n = schedule.countDayOffOn(day);

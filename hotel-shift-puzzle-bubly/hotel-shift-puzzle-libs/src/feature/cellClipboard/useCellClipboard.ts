@@ -14,7 +14,7 @@ import {
   parseClipboardText,
   planObjectPaste,
   planValuePaste,
-  type MonthlyStaffSchedule,
+  type StaffSchedule,
   type PastePlan,
   type DutyType,
   type ShiftCell,
@@ -38,7 +38,7 @@ const sameText = (a: string, b: string) => {
 export function useCellClipboard(args: {
   store: StoreLike;
   /** 読み込み中（undefined）のあいだは何もしない */
-  schedule: MonthlyStaffSchedule | undefined;
+  schedule: StaffSchedule | undefined;
   workShifts: WorkShift[];
   /** 行政版: DutyType[] が渡されたらそちらで貼り付けの文字を解決する */
   dutyTypes?: readonly DutyType[];
@@ -67,7 +67,7 @@ export function useCellClipboard(args: {
 
     const messages: string[] = [];
     if (sourceClears) {
-      const source = readFromScope<MonthlyStaffSchedule>(
+      const source = readFromScope<StaffSchedule>(
         store,
         localScopeId(SCHEDULE_TYPE, sourceClears.scheduleId),
         SCHEDULE_TYPE,

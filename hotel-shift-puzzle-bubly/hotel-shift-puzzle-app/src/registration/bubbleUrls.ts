@@ -115,7 +115,7 @@ export const scheduleDayUrl = (scheduleId: string, dayKey: string): string =>
  */
 export const constraintBubbleUrlOf = (
   constraintSetId: string,
-  kind: "leaderRule" | "shiftInterval" | "limit",
+  kind: "leaderRule" | "shiftInterval" | "limit" | "personal",
   key: string
 ): string => {
   const path =
@@ -123,7 +123,9 @@ export const constraintBubbleUrlOf = (
       ? "leader-rules"
       : kind === "shiftInterval"
         ? "shift-interval-rules"
-        : "limits";
+        : kind === "personal"
+          ? "personal"
+          : "limits";
   return `hotel-shift-puzzle/constraints/${constraintSetId}/${path}/${key}`;
 };
 

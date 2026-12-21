@@ -1,4 +1,4 @@
-import { Store, type MonthlyStaffSchedule } from "@bublys-org/hotel-shift-puzzle-model";
+import { Store, type StaffSchedule } from "@bublys-org/hotel-shift-puzzle-model";
 
 /** 店舗をまだ1つも作っていないときに勤務表を作る店舗（店舗を入れる前の手打ちの既定値） */
 export const DEFAULT_STORE_ID = "store-1";
@@ -15,7 +15,7 @@ export const DEFAULT_STORE_ID = "store-1";
  */
 export function storesForNewSchedule(
   recorded: readonly Store[],
-  schedules: readonly Pick<MonthlyStaffSchedule, "storeId">[],
+  schedules: readonly Pick<StaffSchedule, "storeId">[],
   removedIds: ReadonlySet<string> = new Set(),
   /** 何も無いときに既定の "store-1" を出すか（ホテルを選べるデプロイだけ） */
   withDefault = true

@@ -7,7 +7,7 @@ import {
   DutyTypeSet,
   MonthlyStaffSchedule,
   ConstraintSet,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   WorkingDay,
   type ShiftCell,
 } from "@bublys-org/hospital-shiftonton-model";
@@ -70,12 +70,12 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
   const compositionRules = useMemo(() => constraints?.compositionRules ?? [], [constraints]);
 
   // この勤務表と同じ年月のシフト希望を staffId 別に引けるようにする（本人の希望表示用）
-  const allWishes = useObjects<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
+  const allWishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const wishByStaff = useMemo(
     () =>
       schedule
         ? wishesOfPeriod(allWishes, schedule.period)
-        : new Map<string, StaffMonthlyShiftWish>(),
+        : new Map<string, StaffPeriodShiftWish>(),
     [allWishes, schedule]
   );
 
