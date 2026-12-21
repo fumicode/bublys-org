@@ -19,10 +19,14 @@ export const ROKUYO_COLOR: Partial<Record<RokuyoId, string>> = {
   butsumetsu: "#455a64",
 };
 
+/** カテゴリー列の1日分 */
+export type ColumnText = { name: string; text: string };
+
 /** 1日分のこよみ情報（外から渡す） */
 export type DayInfo = {
   holiday?: Holiday;
   memos?: readonly DayMemo[];
+  columns?: readonly ColumnText[];
 };
 
 type Props = {
@@ -103,6 +107,11 @@ export const RokuyoCalendarView: FC<Props> = ({
                   {info!.holiday!.name}
                 </span>
               )}
+              {info?.columns?.map((c) => (
+                <span key={c.name} className="e-col-text" title={`${c.name}: ${c.text}`}>
+                  {c.text}
+                </span>
+              ))}
               {hasMemos && <span className="e-memo-dot" title={info!.memos![0].text}>📝</span>}
             </div>
           );
@@ -192,6 +201,16 @@ const StyledCalendar = styled.div`
     text-overflow: ellipsis;
     white-space: nowrap;
     max-width: 100%;
+  }
+
+  .e-col-text {
+    font-size: 0.65em;
+    color: #6a1b9a;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+    line-height: 1.2;
   }
 
   .e-memo-dot {

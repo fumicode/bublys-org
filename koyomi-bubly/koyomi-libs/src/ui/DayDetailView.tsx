@@ -8,6 +8,8 @@ import { FC, useState } from "react";
 import styled from "styled-components";
 import type { Rokuyo, Holiday, DayMemo } from "@bublys-org/koyomi-model";
 
+import type { ColumnText } from "./RokuyoCalendarView.js";
+
 type Props = {
   year: number;
   month: number;
@@ -15,6 +17,11 @@ type Props = {
   weekday: string;
   rokuyo?: Rokuyo;
   holiday?: Holiday;
+  columns?: readonly ColumnText[];
+  /** 全カテゴリー名（値のないカテゴリーも含む） */
+  allColumnNames?: readonly string[];
+  /** カテゴリー列の値を変更 */
+  onColumnChange?: (name: string, text: string) => void;
   memos: readonly DayMemo[];
   onAddMemo: (text: string) => void;
   onRemoveMemo: (index: number) => void;
@@ -29,6 +36,9 @@ export const DayDetailView: FC<Props> = ({
   weekday,
   rokuyo,
   holiday,
+  columns,
+  allColumnNames,
+  onColumnChange,
   memos,
   onAddMemo,
   onRemoveMemo,
@@ -59,6 +69,23 @@ export const DayDetailView: FC<Props> = ({
       {holiday && (
         <div className="e-holiday">
           🎌 {holiday.name}
+        </div>
+      )}
+
+      {allColumnNames && allColumnNames.length > 0 && (
+        <div className="e-columns">
+          <div className="e-columns-title">カテゴリー</div>
+          {allColumnNames.map((name) => {
+            const existing = columns?.find((c) => c.name === name);
+            return (
+              <ColumnItem
+                key={name}
+                name={name}
+                text={existing?.text ?? ""}
+                onSave={onColumnChange ? (text) => onColumnChange(name, text) : undefined}
+              />
+            );
+          })}
         </div>
       )}
 
@@ -95,6 +122,59 @@ export const DayDetailView: FC<Props> = ({
         </div>
       </div>
     </StyledDetail>
+  );
+};
+
+const ColumnItem: FC<{
+  name: string;
+  text: string;
+  onSave?: (text: string) => void;
+}> = ({ name, text, onSave }) => {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(text);
+
+  if (editing && onSave) {
+    return (
+      <div className="e-col-item">
+        <span className="e-col-name">{name}</span>
+        <input
+          type="text"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              onSave(draft.trim());
+              setEditing(false);
+            }
+            if (e.key === "Escape") {
+              setDraft(text);
+              setEditing(false);
+            }
+          }}
+          onBlur={() => {
+            onSave(draft.trim());
+            setEditing(false);
+          }}
+          className="e-col-input"
+          autoFocus
+          placeholder="値を入力…"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`e-col-item${onSave ? " is-editable" : ""}`}
+      onClick={onSave ? () => { setDraft(text); setEditing(true); } : undefined}
+    >
+      <span className="e-col-name">{name}</span>
+      {text ? (
+        <span className="e-col-value">{text}</span>
+      ) : (
+        <span className="e-col-empty">—</span>
+      )}
+    </div>
   );
 };
 
@@ -184,6 +264,67 @@ const StyledDetail = styled.div`
     border-radius: 4px;
     color: #e65100;
     font-size: 0.95em;
+  }
+
+  .e-columns {
+    margin-bottom: 8px;
+  }
+
+  .e-columns-title {
+    font-weight: bold;
+    margin-bottom: 4px;
+    font-size: 0.9em;
+    color: #555;
+  }
+
+  .e-col-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 0;
+    font-size: 0.9em;
+    border-bottom: 1px solid #f0f0f0;
+  }
+
+  .e-col-item.is-editable {
+    cursor: pointer;
+    border-radius: 3px;
+    padding: 3px 4px;
+  }
+
+  .e-col-item.is-editable:hover {
+    background: #f9f0ff;
+  }
+
+  .e-col-name {
+    color: #888;
+    flex-shrink: 0;
+  }
+
+  .e-col-name::after {
+    content: ":";
+  }
+
+  .e-col-value {
+    color: #6a1b9a;
+    font-weight: bold;
+  }
+
+  .e-col-empty {
+    color: #ccc;
+  }
+
+  .e-col-input {
+    flex: 1;
+    border: 1px solid #ce93d8;
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 13px;
+    outline: none;
+  }
+
+  .e-col-input:focus {
+    border-color: #6a1b9a;
   }
 
   .e-memos-title {
