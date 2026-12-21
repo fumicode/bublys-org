@@ -173,9 +173,15 @@ export const MANDARA_STRUCT_CSS = `
 .bl-mn-masu.carrying g path{fill-opacity:.45}
 /* 九枡の真ん中の泡：角は四角（まわりの棒がまっすぐ通る）。ヘッダーも箱も九枡と同じすりガラス。影は九枡の外側が受け持つ */
 .bl-mn-b.is-masu,.bl-mn-b.is-masu>:is(.bl-mn-header,.bl-mn-body,.bl-mn-film,.bl-mn-size){border-radius:0!important}
+/*
+ * 溝の線は、縮んでも画面で 1px に見せる（--bl-mn-inv を掛ける）。ただし**枠線の太さでは描かない**（内側の影で描く）──
+ * 枠線は中身の大きさの測りに入るので、縮尺で太さが変わると「縮む → 枠が太る → 大きく測れる → もっと縮む…」と回って泡が震える。
+ * 箱の形（枠線＋余白）は見せ方に依らない
+ */
 .bl-mn-b.is-masu>:is(.bl-mn-body,.bl-mn-header){background:var(--bl-mn-glass);backdrop-filter:var(--bl-mn-glass-blur);
-  -webkit-backdrop-filter:var(--bl-mn-glass-blur);box-shadow:none;border-style:solid;border-width:calc(1px*var(--bl-mn-inv,1));
-  border-color:var(--bl-mn-groove-light) var(--bl-mn-groove-dark) var(--bl-mn-groove-dark) var(--bl-mn-groove-light)}
+  -webkit-backdrop-filter:var(--bl-mn-glass-blur);border-color:transparent;
+  box-shadow:inset calc(1px*var(--bl-mn-inv,1)) calc(1px*var(--bl-mn-inv,1)) 0 0 var(--bl-mn-groove-light),
+    inset calc(-1px*var(--bl-mn-inv,1)) calc(-1px*var(--bl-mn-inv,1)) 0 0 var(--bl-mn-groove-dark)}
 /* 溝の泡の側の半分：泡の左・上の枠は明るく、右・下の枠は暗い。ヘッダーと本体のあいだも同じ溝 */
 .bl-mn-b.is-masu>.bl-mn-film{border:0}
 /* ずれの影：ぐいーんと伸びた泡。形はフィルター（ぼかして切り出す）でくっつき、膜は薄く透け、縁は白く光る。左上につや */
