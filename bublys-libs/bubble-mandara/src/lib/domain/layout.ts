@@ -223,12 +223,15 @@ export function mixPlacements(
   return out;
 }
 
-/** 割り付けをまるごと平行にずらす（押した点を指の下に留めるときに使う） */
-export function shiftPlacements(ps: ReadonlyMap<string, Placement>, dx: number, dy: number): Map<string, Placement> {
+/** 割り付けを平行にずらす。only を渡せば、その泡だけ（押した点を指の下に留めるときに使う） */
+export function shiftPlacements(
+  ps: ReadonlyMap<string, Placement>, dx: number, dy: number, only?: ReadonlySet<string>,
+): Map<string, Placement> {
   if (!dx && !dy) return new Map(ps);
   const r = (a: Rect): Rect => ({ ...a, x: a.x + dx, y: a.y + dy });
   const out = new Map<string, Placement>();
   for (const [id, p] of ps) {
+    if (only && !only.has(id)) { out.set(id, p); continue; }
     out.set(id, {
       ...p,
       region: r(p.region),
