@@ -237,8 +237,9 @@ describe('物を中心にした 9 マス（泡の中身の中の ObjectView の�
     memo: { x: 400, y: 40, w: 60, h: 30 },
   };
   const objectRectOf = (_id: string, url: string) => OBJECTS[url] ?? null;
-  const placeOf = (m: Mandara, at: string, sch: string) =>
-    layOut(m, targetTracks(m, Viewpoint.at(at).enter(m)), screen, sizeOf(sch), at, objectRectOf);
+  /** `carrying`：泡を運んでいる間（空きマスが落とし先として場所を取る） */
+  const placeOf = (m: Mandara, at: string, sch: string, carrying = false) =>
+    layOut(m, targetTracks(m, Viewpoint.at(at).enter(m), null, carrying), screen, sizeOf(sch), at, objectRectOf);
 
   it('押した物を中心にした 9 マスに座る。泡のまわりのマスは埋まらない', () => {
     const { m: m0, sch } = setup();
@@ -339,7 +340,7 @@ describe('物を中心にした 9 マス（泡の中身の中の ObjectView の�
     const { m: m0, sch } = setup();
     const a = open(m0, 'staff/a', sch, { center: 'staff/a' });
     const m = a.mandara;
-    const p = placeOf(m, a.id, sch);
+    const p = placeOf(m, a.id, sch, true);
     const objB = p.get(sch)!.objects!.get('staff/a')!;
     const objectAt = () => ({ url: 'memo', rect: { x: objB.x + 360 * p.get(sch)!.box!.scale, y: objB.y, w: objB.w, h: objB.h } });
     const memoRect = objectAt().rect;
@@ -506,10 +507,45 @@ describe('配置：列幅・行幅の比', () => {
     expect(p.get(m.rootId)!.box).not.toBeNull();
   });
 
-  it('空きマスは広がらない。今いる泡の空きマスは、落とし先として少しだけ取る', () => {
+  it('縮め合うのは本当に入りきらないぶんだけ：縦が詰まって縮んだ泡が使わない横は、隣に回る', () => {
+    // 表（背が高く幅も広い）の上に今いる泡、右上にもう 1 つ。縦が足りないので表は縮み、幅を使いきらない
+    let m = Mandara.create('home', resolve);
+    const sch = open(m, 'schedule', m.rootId); m = sch.mandara;
+    const top = open(m, 'memo', sch.id, { cell: 8 }); m = top.mandara;
+    const side = open(m, 'map', sch.id, { cell: 9 }); m = side.mandara;
+    const size = (id: string) => (id === sch.id ? { w: 1400, h: 1200 } : id === m.rootId ? { w: 40, h: 40 } : { w: 600, h: 150 });
+    const wide = { x: 0, y: 0, w: 1700, h: 800 };                            // 横の要る分（表 1400 ＋ 右上 600）は入らないが…
+    const p = layOut(m, targetTracks(m, Viewpoint.at(top.id)), wide, size, top.id);
+    expect(p.get(sch.id)!.box!.scale).toBeLessThan(0.6);                     // 表は縦に合わせて縮む（幅は 1400 も使わない）
+    expect(p.get(top.id)!.box!.scale).toBe(1);
+    expect(p.get(side.id)!.box!.scale).toBeCloseTo(1);                       // …ので、右上は縮む理由が無い。原寸で出る
+  });
+
+  it('今いる泡を原寸で切っても、ペシャンコにはしない：場所が狭ければ、各軸 keep ぶんの中身が見えるまで縮める', () => {
+    let m = Mandara.create('home', resolve);
+    const sch = open(m, 'schedule', m.rootId); m = sch.mandara;
+    const size = (id: string) => (id === sch.id ? { w: 1400, h: 1200 } : { w: 40, h: 40 });
+    // 横は広いが、縦はとても狭い画面（原寸で切ると 100px ほどの帯になる）
+    const flat = layOut(m, targetTracks(m, Viewpoint.at(sch.id)), { x: 0, y: 0, w: 1600, h: 160 }, size, sch.id).get(sch.id)!.box!;
+    expect(flat.ch).toBeGreaterThanOrEqual(LAYOUT.keep - 1e-6);           // 中身は 240px ぶん見えている（細い帯に切られない）
+    expect(flat.scale).toBeLessThan(1);                                      // そのぶん縮む
+    // 場所が十分なら、今まで通り原寸で切る
+    const roomy = layOut(m, targetTracks(m, Viewpoint.at(sch.id)), { x: 0, y: 0, w: 1600, h: 700 }, size, sch.id).get(sch.id)!.box!;
+    expect(roomy.scale).toBe(1);
+    expect(roomy.ch).toBeLessThan(1200);
+  });
+
+  it('空きマスは場所を取らない。運んでいる間（風・外からのドラッグ）だけ、落とし先として少し取る', () => {
     const m = Mandara.create('home', resolve);
-    const p = layOut(m, targetTracks(m, Viewpoint.at(m.rootId)), screen, sizeOfAt(m));
+    const at = Viewpoint.at(m.rootId);
+    const quiet = layOut(m, targetTracks(m, at), screen, sizeOfAt(m)).get(m.rootId)!;
+    for (const c of [1, 2, 3, 4, 6, 7, 8, 9] as const) expect(cellRect(quiet, c).w * cellRect(quiet, c).h).toBe(0);
+    // カーソルが空きマスを指しても、場所は取らない（どこを指しているかは曼荼羅九枡が示す）
+    const pointing = layOut(m, targetTracks(m, at.pointAt(4)), screen, sizeOfAt(m)).get(m.rootId)!;
+    expect(cellRect(pointing, 4).w).toBe(0);
+    const p = layOut(m, targetTracks(m, at, null, true), screen, sizeOfAt(m));
     const root = p.get(m.rootId)!;
+    expect(cellRect(root, 4).w).toBeGreaterThan(0);
     expect(cellRect(root, 4).w).toBeLessThanOrEqual(40 + 1e-6);
     expect(root.box!.x + root.box!.w / 2).toBeCloseTo(600);
   });
@@ -555,7 +591,7 @@ describe('配置：列幅・行幅の比', () => {
 
   it('風：同じマスなら寄り、別のマスなら入れ替え、泡の真ん中なら中へ', () => {
     const { m, list, map } = setup();
-    const p = layOut(m, targetTracks(m, Viewpoint.at(m.rootId)), screen, sizeOf);
+    const p = layOut(m, targetTracks(m, Viewpoint.at(m.rootId), null, true), screen, sizeOf);
     const own = cellRect(p.get(m.rootId)!, 6);
     const t1 = windTarget(m, p, map, own.x + own.w * 0.95, own.y + own.h / 2)!;
     expect(t1.kind).toBe('lean');
@@ -577,7 +613,7 @@ describe('配置：列幅・行幅の比', () => {
 
   it('風：親の外へ引くと、先祖の空きマスへ持ち出せる。自分の枝へは落とせない', () => {
     const { m, list, map, a } = setup();
-    const p = layOut(m, targetTracks(m, Viewpoint.at(m.rootId)), screen, sizeOf);
+    const p = layOut(m, targetTracks(m, Viewpoint.at(m.rootId), null, true), screen, sizeOf);
     const free = cellRect(p.get(m.rootId)!, 8);
     const t = windTarget(m, p, a, free.x + free.w / 2, free.y + free.h / 2)!;
     expect(t.kind).toBe('out');
@@ -590,12 +626,12 @@ describe('配置：列幅・行幅の比', () => {
 });
 
 describe('配置：今いる泡の空きマス', () => {
-  it('入った泡は、空きマス（落とし先）のぶんも親に場所を求める ── 中身が切れない', () => {
+  it('運んでいる間、入った泡は、空きマス（落とし先）のぶんも親に場所を求める ── 中身が切れない', () => {
     let m = Mandara.create('home', resolve);
     const memo = open(m, 'memo', m.rootId, { cell: 8 }); m = memo.mandara;
     const sizeOf = (id: string) => (id === memo.id ? { w: 600, h: 150 } : m.get(id).hasSelf ? { w: 1500, h: 1100, grow: true } : null);
     const v = Viewpoint.at(memo.id).enter(m);
-    const box = layOut(m, targetTracks(m, v), { x: 0, y: 0, w: 1200, h: 800 }, sizeOf, memo.id).get(memo.id)!.box!;
+    const box = layOut(m, targetTracks(m, v, null, true), { x: 0, y: 0, w: 1200, h: 800 }, sizeOf, memo.id).get(memo.id)!.box!;
     expect(box.scale).toBe(1);
     expect(box.ch).toBeGreaterThanOrEqual(150 * LAYOUT.fitHere - 1e-6);
   });
@@ -709,7 +745,7 @@ describe('針の急所：触れた泡でなく、急所に触れた泡だけが�
   });
 });
 
-describe('掴んでいる泡：膜が開いたまま・縮まない（泡と泡のあいだで物を運ぶため）', () => {
+describe('寄せ留めた泡：膜が開いたまま、留めたときの大きさより縮まない（泡と泡のあいだで物を運ぶため）', () => {
   const screen = { x: 0, y: 0, w: 1200, h: 800 };
   const setup = () => {
     let m = Mandara.create('home', resolve);
@@ -728,6 +764,8 @@ describe('掴んでいる泡：膜が開いたまま・縮まない（泡と泡�
     expect(v.isHeld(map)).toBe(true);
     expect(v.exit(m).exit(m).move(1, 0).isHeld(map)).toBe(true);
     expect(v.toggleHold(map).isHeld(map)).toBe(false);
+    expect(v.hold(map)).toBe(v);                                // 寄せ留めは、もう掴んでいれば何も変えない（外れない）
+    expect(Viewpoint.at(a).hold(map, 0.5).heldFloors.get(map)).toBe(0.5);
   });
 
   it('掴んでいる泡は、今いる泡の膜を閉じても開いたまま', () => {
@@ -742,31 +780,34 @@ describe('掴んでいる泡：膜が開いたまま・縮まない（泡と泡�
     const v = Viewpoint.at(a).toggleHold(map);
     expect(v.reconcile(m, m.remove(map)).held).toEqual([]);
     expect(Viewpoint.fromPlain(v.toPlain()).held).toEqual([map]);
+    expect(Viewpoint.fromPlain(v.toggleHold(map).hold(map, 0.4).toPlain()).heldFloors.get(map)).toBe(0.4);
     expect(Viewpoint.fromPlain({ currentId: a, cursor: 5, open: false }).held).toEqual([]);
   });
 
-  it('掴んでいる泡が今いる泡の 9 マスの外でも、両方入る所まで引いて、どちらも縮めない', () => {
-    const { m, a, map } = setup();
-    const v = Viewpoint.at(a).enter(m);
-    const before = layOut(m, targetTracks(m, v), screen, big(m), a, undefined, v.held);
-    const held = v.toggleHold(map);
-    const after = layOut(m, targetTracks(m, held), screen, big(m), a, undefined, held.held);
-    // 掴む前の地図は縁に細く残るだけ。掴めば縮尺 1 で、読める大きさになる
-    expect(after.get(map)!.box!.w).toBeGreaterThan(before.get(map)!.box?.w ?? 0);
-    expect(after.get(map)!.box!.scale).toBe(1);
-    expect(after.get(a)!.box!.scale).toBe(1);
-    // 両方が画面に入っていて、重ならない
-    const ra = after.get(a)!.box!, rm = after.get(map)!.box!;
-    for (const r of [ra, rm]) {
-      expect(r.x).toBeGreaterThanOrEqual(-1e-6);
-      expect(r.x + r.w).toBeLessThanOrEqual(screen.w + 1e-6);
-    }
-    expect(ra.x + ra.w <= rm.x || rm.x + rm.w <= ra.x).toBe(true);
+  it('寄せ留めはフォーカスではない：留めても割り方は変わらず、泡は広がらない', () => {
+    const { m, list, map } = setup();
+    const v = Viewpoint.at(list);                                 // 一覧にいる。地図は隣で、縮んで見えている
+    const before = layOut(m, targetTracks(m, v), screen, big(m), list, undefined, v.heldFloors);
+    const scale = before.get(map)!.box!.scale;
+    expect(scale).toBeLessThan(1);
+    const held = v.hold(map, scale);                              // 今の縮尺で留める
+    expect(targetTracks(m, held)).toEqual(targetTracks(m, v));
+    const after = layOut(m, targetTracks(m, held), screen, big(m), list, undefined, held.heldFloors);
+    expect(after.get(map)!.box!.w).toBeCloseTo(before.get(map)!.box!.w, 0);
+    expect(after.get(list)!.box!.w).toBeCloseTo(before.get(list)!.box!.w, 0);
   });
 
-  it('掴んでいなければ、今までと同じ割り方', () => {
-    const { m, a } = setup();
-    const v = Viewpoint.at(a).enter(m);
-    expect(targetTracks(m, v)).toEqual(targetTracks(m, Viewpoint.fromPlain({ ...v.toPlain(), held: [] })));
+  it('寄せ留めた泡は、視点がよそへ動いても、留めたときの大きさより縮まない', () => {
+    const { m, list, map } = setup();
+    const size = big(m);
+    const home = Viewpoint.at(m.rootId).pointAt(6);              // 地図が広く見えている所で留める
+    const at = layOut(m, targetTracks(m, home), screen, size, m.rootId).get(map)!.box!;
+    const away = Viewpoint.at(list).enter(m);                    // 反対側の泡に入る：留めていなければ、地図は縁に細る
+    const loose = layOut(m, targetTracks(m, away), screen, size, list).get(map)!.box;
+    expect(loose?.w ?? 0).toBeLessThan(at.w * 0.5);
+    const held = away.hold(map, at.scale);
+    const kept = layOut(m, targetTracks(m, held), screen, size, list, undefined, held.heldFloors).get(map)!.box!;
+    expect(kept.scale).toBeGreaterThanOrEqual(at.scale - 0.01);
+    expect(kept.scale).toBeLessThanOrEqual(at.scale + 0.02);    // 広がりもしない
   });
 });

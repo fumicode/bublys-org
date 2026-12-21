@@ -14,14 +14,17 @@ export type ViewpointState = {
   /** 膜が開いているか */
   readonly open: boolean;
   /**
-   * 掴んでいる泡（複数可）。今いる泡とは別に、膜が開いたまま・縮まないでいる泡。
-   * 泡と泡のあいだで物を運ぶとき、運び先も開いておくためのもの
+   * 寄せ留めた泡（複数可）。今いる泡とは別に、膜が開いたまま、留めたときの大きさより縮まないでいる泡。
+   * 泡と泡のあいだで物を運ぶとき、運び先も開いておくためのもの。フォーカスではない（広がらない）
    */
   readonly held: readonly string[];
+  /** 寄せ留めたときの縮尺（泡ごと）。これより小さくはしない。無ければ下限なし */
+  readonly floors: Readonly<Record<string, number>>;
 };
-export type ViewpointPlain = Omit<ViewpointState, 'center' | 'held'> & {
+export type ViewpointPlain = Omit<ViewpointState, 'center' | 'held' | 'floors'> & {
   readonly center?: string | null;
   readonly held?: readonly string[];
+  readonly floors?: Readonly<Record<string, number>>;
 };
 
 /**
@@ -37,7 +40,7 @@ export class Viewpoint {
   constructor(readonly state: ViewpointState) {}
 
   static at(currentId: string, cursor: Cell = 5): Viewpoint {
-    return new Viewpoint({ currentId, center: null, cursor, open: false, held: [] });
+    return new Viewpoint({ currentId, center: null, cursor, open: false, held: [], floors: {} });
   }
   get currentId() { return this.state.currentId; }
   get center() { return this.state.center; }
@@ -48,16 +51,30 @@ export class Viewpoint {
   /** 掴んでいる泡 */
   get held(): readonly string[] { return this.state.held; }
   isHeld(id: string): boolean { return this.state.held.includes(id); }
+  /** 寄せ留めた泡ごとの、縮尺の下限（留めたときの縮尺） */
+  get heldFloors(): ReadonlyMap<string, number> {
+    return new Map(this.state.held.map((id) => [id, this.state.floors[id] ?? 0]));
+  }
 
   /** 視点を動かす。掴んでいる泡は、視点がどこへ動いても掴んだまま */
   private to(currentId: string, cursor: Cell, open = false, center: string | null = null): Viewpoint {
-    return new Viewpoint({ currentId, center, cursor, open: center !== null ? true : open && cursor === 5, held: this.state.held });
+    return new Viewpoint({ currentId, center, cursor, open: center !== null ? true : open && cursor === 5, held: this.state.held, floors: this.state.floors });
   }
 
-  /** 掴む／放す（掴んでいれば放す）。視点は動かさない */
-  toggleHold(id: string): Viewpoint {
-    const held = this.isHeld(id) ? this.state.held.filter((h) => h !== id) : [...this.state.held, id];
-    return new Viewpoint({ ...this.state, held });
+  /**
+   * 寄せ留める。`scale` は今の縮尺 ── 留めたあとは、これより縮まない（広がりもしない。フォーカスではない）。
+   * もう留めていれば何も変えない。視点は動かさない
+   */
+  hold(id: string, scale = 0): Viewpoint {
+    if (this.isHeld(id)) return this;
+    return new Viewpoint({ ...this.state, held: [...this.state.held, id], floors: { ...this.state.floors, [id]: scale } });
+  }
+
+  /** 寄せ留める／外す（留めていれば外す）。視点は動かさない */
+  toggleHold(id: string, scale = 0): Viewpoint {
+    if (!this.isHeld(id)) return this.hold(id, scale);
+    const { [id]: _gone, ...floors } = this.state.floors;
+    return new Viewpoint({ ...this.state, held: this.state.held.filter((h) => h !== id), floors });
   }
 
   /**
@@ -176,6 +193,6 @@ export class Viewpoint {
 
   toPlain(): ViewpointPlain { return { ...this.state }; }
   static fromPlain(plain: ViewpointPlain): Viewpoint {
-    return new Viewpoint({ ...plain, center: plain.center ?? null, held: plain.held ?? [] });
+    return new Viewpoint({ ...plain, center: plain.center ?? null, held: plain.held ?? [], floors: plain.floors ?? {} });
   }
 }
