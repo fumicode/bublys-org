@@ -38,7 +38,7 @@ import {
   DEMAND_CELL_KEY_PREFIX,
   requiredCellKey,
 } from "./schedule-grid/constants.js";
-import { DAY_NOTE_COLOR, type DayNote } from "./schedule-grid/cellSymbols.js";
+import { BUSY_DAY_BG, DAY_NOTE_COLOR, type DayNote } from "./schedule-grid/cellSymbols.js";
 import { StyledWrap } from "./schedule-grid/styles.js";
 import { wishEntriesFor } from "./schedule-grid/wishSummary.js";
 import { buildSummaryRows } from "./schedule-grid/summaryModel.js";
@@ -201,6 +201,10 @@ type ScheduleGridViewProps = {
   ) => boolean;
   /** 勤務区分（行政用）。ドロップダウンの候補と希望表示に使う */
   dutyTypes?: readonly DutyType[];
+  /** その日が繁忙日か。渡すと日付ヘッダに背景色を付ける */
+  isBusyDay?: (day: WorkingDay) => boolean;
+  /** 繁忙日の印を付け外しする。渡すと日付ヘッダにトグル操作を付ける */
+  onToggleBusyDay?: (day: WorkingDay) => void;
 };
 
 /**
@@ -276,6 +280,8 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
   isDeadCell,
   onApproveForced,
   dutyTypes,
+  isBusyDay,
+  onToggleBusyDay,
 }) => {
   const days = schedule.workingDays();
 
@@ -749,11 +755,13 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
           const wd = day.weekday; // 0=日 6=土
           const warns = dayWarnings.get(day.key);
           const note = dayNoteOf?.(day);
+          const busy = isBusyDay?.(day) ?? false;
           const inner = (
             <span
               className="e-day-inner"
               // 違反マーク（⚠）は嵩張るのでヘッダ色だけで示し、理由は title で読めるようにする
               title={[
+                ...(busy ? ["繁忙日"] : []),
                 ...(warns ? warns.map((v) => v.message) : []),
                 ...(note?.title ? [note.title] : []),
                 `${day.label} の詳細を開く（ダブルクリック）`,
@@ -776,7 +784,11 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
               key={day.key}
               className={`e-day-head${dayBubbleUrl ? " is-clickable" : ""}${
                 wd === 0 ? " is-sun" : wd === 6 ? " is-sat" : ""
-              }${warns ? " is-warn" : ""}`}
+              }${warns ? " is-warn" : ""}${busy ? " is-busy" : ""}`}
+              style={busy ? { backgroundColor: BUSY_DAY_BG } : undefined}
+              onClick={onToggleBusyDay ? (e) => {
+                onToggleBusyDay(day); e.stopPropagation();
+              } : undefined}
             >
               {/* ObjectView がダブルクリックでの展開・data-url（origin-side で近くに出す）を担う。
                   展開先 URL は app 層から注入される（dayBubbleUrl）。 */}

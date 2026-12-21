@@ -58,6 +58,8 @@ export type MonthlyStaffScheduleState = {
   assignments: ShiftAssignment[];
   /** 稼働日×勤務帯名 の必要スタッフ数 */
   requiredStaffing: RequiredStaffing;
+  /** 繁忙日として印を付けた日のキー（"2026-06-01"）の集合 */
+  busyDays: ReadonlySet<string>;
   /**
    * 前月の確定版から写し取った末尾（月跨ぎのつなぎ）。前月とつないでいなければ undefined。
    * 制約はこれと今月をひと続きの日として読む（{@link PrecedingMonthTail}）。
@@ -78,6 +80,8 @@ export type MonthlyStaffSchedulePlain = PeriodFields & {
   constraintSetId?: string;
   assignments: ShiftAssignmentPlain[];
   requiredStaffing: RequiredStaffingPlain;
+  /** 繁忙日のキー配列。この機能より前の記録には無い */
+  busyDays?: string[];
   /** 前月の末尾。つないでいない勤務表（と、この機能より前の記録）には無い */
   precedingTail?: PrecedingMonthTailPlain;
 };
@@ -121,6 +125,7 @@ export class MonthlyStaffSchedule {
       constraintSetId: params.constraintSetId ?? params.id,
       assignments: [],
       requiredStaffing: params.requiredStaffing ?? RequiredStaffing.empty(),
+      busyDays: new Set(),
     });
   }
 
@@ -428,6 +433,19 @@ export class MonthlyStaffSchedule {
     });
   }
 
+  // ========== 繁忙日 ==========
+
+  isBusyDay(day: WorkingDay): boolean {
+    return this.state.busyDays.has(day.key);
+  }
+
+  toggleBusyDay(day: WorkingDay): MonthlyStaffSchedule {
+    const next = new Set(this.state.busyDays);
+    if (next.has(day.key)) next.delete(day.key);
+    else next.add(day.key);
+    return new MonthlyStaffSchedule({ ...this.state, busyDays: next });
+  }
+
   // ========== 制約チェック ==========
 
   /**
@@ -451,6 +469,10 @@ export class MonthlyStaffSchedule {
       constraintSetId: this.state.constraintSetId,
       assignments: this.state.assignments.map((a) => a.toPlain()),
       requiredStaffing: this.state.requiredStaffing.toPlain(),
+      // 繁忙日が無い勤務表にキーを足さない（既存の世界の内容ハッシュを変えない）
+      ...(this.state.busyDays.size > 0
+        ? { busyDays: [...this.state.busyDays] }
+        : {}),
       // つないでいない勤務表にキーを足さない（足すと既存の世界の内容ハッシュが変わり、
       // 同じ状態へ戻ったときに元のノードへ戻れなくなる）
       ...(this.state.precedingTail
@@ -470,6 +492,7 @@ export class MonthlyStaffSchedule {
       constraintSetId: plain.constraintSetId ?? plain.id,
       assignments: plain.assignments.map((a) => ShiftAssignment.fromPlain(a)),
       requiredStaffing: RequiredStaffing.fromPlain(plain.requiredStaffing),
+      busyDays: new Set(plain.busyDays ?? []),
       ...(plain.precedingTail
         ? { precedingTail: PrecedingMonthTail.fromPlain(plain.precedingTail) }
         : {}),

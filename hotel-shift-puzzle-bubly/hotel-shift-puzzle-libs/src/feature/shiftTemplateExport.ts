@@ -246,6 +246,93 @@ function base64ToUint8Array(b64: string): Uint8Array {
   return bytes;
 }
 
+// ========== 繁忙日セル背景色 ==========
+
+const BUSY_DAY_FILL_COLOR = "FFFF9800"; // オレンジ（アプリ上の BUSY_DAY_BG に対応）
+
+function collectBusyDayColumns(
+  days: readonly WorkingDay[],
+  isBusyDay: (day: WorkingDay) => boolean,
+): number[] {
+  const cols: number[] = [];
+  const dayCount = Math.min(days.length, DAY_COUNT);
+  for (let di = 0; di < dayCount; di++) {
+    if (isBusyDay(days[di])) cols.push(DAY_START_COL + di);
+  }
+  return cols;
+}
+
+function addBusyDayFill(
+  stylesXml: string,
+  sheetXml: string,
+  busyCols: number[],
+): { styles: string; sheet: string } {
+  if (busyCols.length === 0) return { styles: stylesXml, sheet: sheetXml };
+
+  // 1. fills にオレンジ背景を追加
+  const fillsMatch = stylesXml.match(/<fills count="(\d+)">/);
+  if (!fillsMatch) return { styles: stylesXml, sheet: sheetXml };
+  const oldFillCount = parseInt(fillsMatch[1], 10);
+  const newFillId = oldFillCount;
+  const newFill = `<fill><patternFill patternType="solid"><fgColor rgb="${BUSY_DAY_FILL_COLOR}"/><bgColor indexed="64"/></patternFill></fill>`;
+  let styles = stylesXml.replace(
+    `<fills count="${oldFillCount}">`,
+    `<fills count="${oldFillCount + 1}">`,
+  );
+  styles = styles.replace("</fills>", newFill + "</fills>");
+
+  // 2. 六曜行のセルが使っているスタイルを集め、繁忙日版（fillId を差し替えたコピー）を作る
+  const busyColSet = new Set(busyCols);
+  const rokuyoStyleIds = new Set<number>();
+  for (const col of busyColSet) {
+    const ref = cellRef(ROKUYO_ROW, col);
+    const m = sheetXml.match(new RegExp(`<c r="${ref}" s="(\\d+)"`));
+    if (m) rokuyoStyleIds.add(parseInt(m[1], 10));
+  }
+
+  // cellXfs からスタイルを読み、繁忙日版を追加
+  const cellXfsMatch = styles.match(/<cellXfs count="(\d+)">/);
+  if (!cellXfsMatch) return { styles: stylesXml, sheet: sheetXml };
+  const oldXfCount = parseInt(cellXfsMatch[1], 10);
+  const styleRemap = new Map<number, number>(); // 元のstyleId → 繁忙日版styleId
+
+  const xfEntries = [...styles.matchAll(/<xf [^>]*(?:\/>|>[\s\S]*?<\/xf>)/g)];
+  const newXfs: string[] = [];
+  for (const origId of rokuyoStyleIds) {
+    const xf = xfEntries[origId]?.[0];
+    if (!xf) continue;
+    const newId = oldXfCount + newXfs.length;
+    // fillId を差し替え、applyFill を追加
+    let busyXf = xf.replace(/fillId="\d+"/, `fillId="${newFillId}"`);
+    if (!busyXf.includes("applyFill=")) {
+      busyXf = busyXf.replace(/ xfId="/, ` applyFill="1" xfId="`);
+    }
+    newXfs.push(busyXf);
+    styleRemap.set(origId, newId);
+  }
+
+  styles = styles.replace(
+    `<cellXfs count="${oldXfCount}">`,
+    `<cellXfs count="${oldXfCount + newXfs.length}">`,
+  );
+  styles = styles.replace("</cellXfs>", newXfs.join("") + "</cellXfs>");
+
+  // 3. シートの六曜セルのスタイルを繁忙日版に差し替え
+  let sheet = sheetXml;
+  for (const col of busyColSet) {
+    const ref = cellRef(ROKUYO_ROW, col);
+    sheet = sheet.replace(
+      new RegExp(`(<c r="${ref}" s=")(\\d+)(")`),
+      (_, pre, sId, post) => {
+        const newId = styleRemap.get(parseInt(sId, 10));
+        return newId !== undefined ? `${pre}${newId}${post}` : `${pre}${sId}${post}`;
+      },
+    );
+  }
+
+  return { styles, sheet };
+}
+
 // ========== 公開 API ==========
 
 export type TemplateExportOptions = {
@@ -253,6 +340,7 @@ export type TemplateExportOptions = {
   filename?: string;
   rokuyoOf?: (day: WorkingDay) => { label: string } | undefined;
   holidayCount?: number;
+  isBusyDay?: (day: WorkingDay) => boolean;
   /** 差し替え用テンプレート。指定されればバンドル版の代わりに使う */
   templateData?: ArrayBuffer;
 };
@@ -274,7 +362,19 @@ export function exportShiftFromTemplate(
   const mods = buildModifications(input, options);
   const modifiedXml = modifyCells(sheetXml, mods);
 
-  zip["xl/worksheets/sheet1.xml"] = new TextEncoder().encode(modifiedXml);
+  let finalSheetXml = modifiedXml;
+
+  if (options.isBusyDay) {
+    const busyCols = collectBusyDayColumns(input.days, options.isBusyDay);
+    if (busyCols.length > 0) {
+      const stylesXml = new TextDecoder().decode(zip["xl/styles.xml"]);
+      const result = addBusyDayFill(stylesXml, finalSheetXml, busyCols);
+      zip["xl/styles.xml"] = new TextEncoder().encode(result.styles);
+      finalSheetXml = result.sheet;
+    }
+  }
+
+  zip["xl/worksheets/sheet1.xml"] = new TextEncoder().encode(finalSheetXml);
 
   const result = zipSync(zip);
   return result.buffer as ArrayBuffer;

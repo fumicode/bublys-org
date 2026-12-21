@@ -395,6 +395,7 @@ const ShiftExcelPanelInner: FC<{
           const note = rokuyoNoteOf(day);
           return note ? { label: note.label } : undefined;
         },
+        isBusyDay: (day) => schedule.isBusyDay(day),
         templateData: storedTemplate,
       });
       setMessage({ kind: "info", text: "集計付きテンプレートExcelをダウンロードしました。" });

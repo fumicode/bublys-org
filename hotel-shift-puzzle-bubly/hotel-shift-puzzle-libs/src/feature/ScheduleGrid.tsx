@@ -243,6 +243,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   const [groupByDept, setGroupByDept] = useState(false);
   // 日付の見出しに六曜を添えるか（見え方の切り替え。ドメインのデータは変わらない。既定は切る）
   const [showRokuyo, setShowRokuyo] = useState(false);
+  const [busyDayEditMode, setBusyDayEditMode] = useState(false);
   const [deptFilter, setDeptFilter] = useState<string>(""); // "" = 全部署
 
   // ----- 抽出のためのスタッフ選択状態 -----
@@ -607,6 +608,14 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     return <div style={{ padding: 16, color: "#666" }}>勤務表を読み込み中…</div>;
   }
 
+  // 繁忙日のトグル: Alt+クリックで日付ヘッダの繁忙日を付け外しする
+  const handleToggleBusyDay = (day: WorkingDay) => {
+    recordScheduleMutation(store, {
+      schedule,
+      transform: (s) => s.toggleBusyDay(day),
+    });
+  };
+
   // セル編集: この勤務表の世界線に記録。
   // 選択の移動は UI 層（打った値は押したキーの向きへ）と handleApproveForced（Enter / Tab）に任せる。
   const handleChangeCell = (staffId: string, day: WorkingDay, to: ShiftCell) => {
@@ -893,6 +902,16 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
       >
         六曜
       </button>
+      <button
+        type="button"
+        className={`e-icon-btn e-text-btn${busyDayEditMode ? " is-active" : ""}`}
+        onClick={() => setBusyDayEditMode((v) => !v)}
+        title="繁忙日の編集モード。ONにすると日付の見出しをクリックして繁忙日を切り替えられる"
+        aria-label="繁忙日の編集モード"
+        aria-pressed={busyDayEditMode}
+      >
+        繁忙日
+      </button>
     </>
   );
 
@@ -1092,6 +1111,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           isDeadCell={isDeadCell}
           onApproveForced={handleApproveForced}
           dutyTypes={dutyTypes}
+          isBusyDay={(day) => schedule.isBusyDay(day)}
+          onToggleBusyDay={busyDayEditMode ? handleToggleBusyDay : undefined}
         />
       </div>
 

@@ -72,6 +72,9 @@ export const DAY_NOTE_COLOR = {
 
 export type DayNoteTone = keyof typeof DAY_NOTE_COLOR;
 
+/** 繁忙日の背景色。赤は違反に取ってあるので、暖かみのある薄いオレンジ */
+export const BUSY_DAY_BG = "rgba(255, 152, 0, 0.15)";
+
 /**
  * 日付に添える注記（六曜など）。勤務表は中身を知らず、渡されたものを日付の見出しの下に出すだけ。
  * 何を添えるかは feature 層が決める（いまは六曜。feature/rokuyoNote.ts）。
