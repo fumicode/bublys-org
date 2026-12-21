@@ -85,7 +85,7 @@ const FoldKeyGuide: FC = () => (
     </div>
 
     <div style={keyGuideKeyActiveStyle}>
-      <span>f m ␣</span>
+      <span>m ␣</span>
       <span style={keyGuideLabelStyle}>全畳</span>
     </div>
     <div style={keyGuideKeyActiveStyle}>
@@ -193,7 +193,6 @@ export const WorldLineScopeView: FC<WorldLineScopeViewProps> = ({
     () =>
       foldable
         ? [
-            { keys: "f", run: handleFoldAll },
             { keys: "m", run: handleFoldAll },
             { keys: " ", run: handleFoldAll },
             { keys: "8", run: () => moveToFoldedSibling(scope, foldState, -1) },
