@@ -239,6 +239,12 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   const attendanceKindSet = useObject<AttendanceKindSet>(ATTENDANCE_KIND_SET_TYPE, scheduleId);
   const attendanceKinds = useMemo(() => attendanceKindSet?.kinds, [attendanceKindSet]);
 
+  // 行政版: そのスタッフが入れる勤怠区分の ID（ドロップダウンのフィルタに使う）
+  const allowedAttendanceKindIdsOf = useMemo(() => {
+    if (!attendanceKinds || attendanceKinds.length === 0 || !staffGroup) return undefined;
+    return (staffId: string) => staffGroup.allowedShiftIdsOf(staffId);
+  }, [attendanceKinds, staffGroup]);
+
   // ----- 部署フィルタ / グルーピング状態 -----
   const [groupByDept, setGroupByDept] = useState(false);
   // 日付の見出しに六曜を添えるか（見え方の切り替え。ドメインのデータは変わらない。既定は切る）
@@ -1147,6 +1153,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           isDeadCell={isDeadCell}
           onApproveForced={handleApproveForced}
           attendanceKinds={attendanceKinds}
+          allowedAttendanceKindIdsOf={allowedAttendanceKindIdsOf}
         />
       </div>
 

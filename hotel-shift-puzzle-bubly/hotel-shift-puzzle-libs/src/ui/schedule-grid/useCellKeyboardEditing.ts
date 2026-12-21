@@ -45,6 +45,8 @@ type UseCellKeyboardEditingParams = {
   shiftOptions: WorkShift[];
   /** 行政版: AttendanceKind[] が渡されたらそちらで候補を組み立てる。 */
   attendanceKinds?: AttendanceKind[];
+  /** 行政版: そのスタッフが入れる勤怠区分の ID。undefined なら全勤怠区分。 */
+  allowedAttendanceKindIdsOf?: (staffId: string) => string[] | undefined;
   /**
    * スタッフ行のセルの勤務割当を変更する（確定時に呼ぶ）。選択の全セルぶんを1回で渡す
    * （1回の操作＝世界線の1ノード）。可能勤務帯の外の勤務帯も入れる（違反として出る。#216）。
@@ -221,6 +223,7 @@ export function useCellKeyboardEditing({
   days,
   shiftOptions,
   attendanceKinds,
+  allowedAttendanceKindIdsOf,
   onChangeCells,
   selection: controlledSelection,
   onSelectionChange,
@@ -283,10 +286,17 @@ export function useCellKeyboardEditing({
   const staffSelection = selection?.kind === "staff" ? selection : null;
 
   // 入力候補（前方一致）。スタッフ行のセルを編集しているときだけ出す
+  // 行政版: そのスタッフが入れる勤怠区分（出勤系）だけに絞る。休み系は常に出す。
+  const allowedIds = staffSelection && allowedAttendanceKindIdsOf
+    ? allowedAttendanceKindIdsOf(staffSelection.staffId)
+    : undefined;
+  const filteredKinds = attendanceKinds
+    ? attendanceKinds.filter((t) => t.isFullDay && (!t.present || !allowedIds || allowedIds.includes(t.id)))
+    : undefined;
   const suggestions: ShiftSuggestion[] =
     staffSelection && inputBuffer !== null
       ? (attendanceKinds && attendanceKinds.length > 0
-          ? suggestAttendanceInputs(inputBuffer, attendanceKinds.filter((t) => t.isFullDay))
+          ? suggestAttendanceInputs(inputBuffer, filteredKinds ?? [])
           : suggestShiftInputs(inputBuffer, shiftOptions))
       : [];
   // 候補が減ったときに範囲外を指さないようクランプ

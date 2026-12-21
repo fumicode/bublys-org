@@ -210,6 +210,8 @@ type ScheduleGridViewProps = {
   ) => boolean;
   /** 勤怠区分（行政用）。ドロップダウンの候補と希望表示に使う */
   attendanceKinds?: readonly AttendanceKind[];
+  /** 行政版: そのスタッフが入れる勤怠区分の ID。undefined なら全勤怠区分。 */
+  allowedAttendanceKindIdsOf?: (staffId: string) => string[] | undefined;
 };
 
 /**
@@ -288,6 +290,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
   isDeadCell,
   onApproveForced,
   attendanceKinds,
+  allowedAttendanceKindIdsOf,
 }) => {
   const days = schedule.workingDays();
 
@@ -534,6 +537,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     days,
     shiftOptions,
     attendanceKinds: attendanceKinds as AttendanceKind[] | undefined,
+    allowedAttendanceKindIdsOf,
     onChangeCells,
     selection,
     onSelectionChange,
@@ -566,9 +570,13 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
   const editingCell = kb.editing && kb.selection?.kind === "staff" ? kb.selection : null;
   const previewByOption = useMemo(() => {
     if (!editingCell || !constraints) return new Map<string, CellValuePreview>();
-    const cells: ShiftCell[] = attendanceKinds && attendanceKinds.length > 0
+    const allowedIds = allowedAttendanceKindIdsOf?.(editingCell.staffId);
+    const visibleKinds = attendanceKinds
+      ? attendanceKinds.filter((ak) => !ak.present || !allowedIds || allowedIds.includes(ak.id))
+      : undefined;
+    const cells: ShiftCell[] = visibleKinds && visibleKinds.length > 0
       ? [
-          ...attendanceKinds.map((dt): ShiftCell =>
+          ...visibleKinds.map((dt): ShiftCell =>
             dt.present
               ? { kind: "work", shiftId: dt.id }
               : { kind: "day-off", reason: dt.shortName }
@@ -589,7 +597,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     );
     return new Map(previews.map((p) => [optionKeyOf(p.cell), p]));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- セルは staffId と日で同定する
-  }, [editingCell?.staffId, editingCell?.day.key, constraints, schedule, shiftOptions, attendanceKinds]);
+  }, [editingCell?.staffId, editingCell?.day.key, constraints, schedule, shiftOptions, attendanceKinds, allowedAttendanceKindIdsOf]);
   const optionFaceFor = (s: ShiftSuggestion): ShiftOptionFace => {
     const cell = suggestionToCell(s);
     if (!editingCell) {
