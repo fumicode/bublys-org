@@ -74,13 +74,23 @@ export const PersonalConstraintView: FC<PersonalConstraintViewProps> = ({
     [onCommit]
   );
 
-  const handlePointerMove = useCallback(
-    (e: React.PointerEvent) => {
-      if (!drag) return;
+  const hoverRowRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!drag) return;
+    const cancel = () => {
+      setDrag(null);
+      setHoverRow(null);
+      hoverRowRef.current = null;
+    };
+
+    const onMove = (e: PointerEvent) => {
       const dx = e.clientX - drag.startX;
       const dy = e.clientY - drag.startY;
       const started = drag.started || Math.abs(dx) + Math.abs(dy) > DRAG_THRESHOLD;
-      setDrag({ ...drag, currentX: e.clientX, currentY: e.clientY, started });
+      setDrag((prev) =>
+        prev ? { ...prev, currentX: e.clientX, currentY: e.clientY, started } : null
+      );
 
       if (started) {
         let found: string | null = null;
@@ -97,39 +107,30 @@ export const PersonalConstraintView: FC<PersonalConstraintViewProps> = ({
           }
         }
         setHoverRow(found);
+        hoverRowRef.current = found;
       }
-    },
-    [drag]
-  );
+    };
 
-  const handlePointerUp = useCallback(
-    (e: React.PointerEvent) => {
-      if (!drag || !onCommit) {
-        setDrag(null);
-        setHoverRow(null);
-        return;
-      }
-      (e.target as HTMLElement).releasePointerCapture(e.pointerId);
-
-      if (drag.started && hoverRow !== null) {
-        const newOverride = hoverRow === defaultValue ? undefined : hoverRow;
+    const onUp = () => {
+      if (onCommit && drag.started && hoverRowRef.current !== null) {
+        const newOverride =
+          hoverRowRef.current === defaultValue ? undefined : hoverRowRef.current;
         onCommit.setOverride(drag.staffId, newOverride);
       }
       setDrag(null);
       setHoverRow(null);
-    },
-    [drag, hoverRow, defaultValue, onCommit]
-  );
-
-  useEffect(() => {
-    if (!drag) return;
-    const cancel = () => {
-      setDrag(null);
-      setHoverRow(null);
+      hoverRowRef.current = null;
     };
+
     window.addEventListener("keydown", cancel);
-    return () => window.removeEventListener("keydown", cancel);
-  }, [drag]);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    return () => {
+      window.removeEventListener("keydown", cancel);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+  }, [drag, defaultValue, onCommit]);
 
   const staffByChoice = hasStaff
     ? spec.choices.map((choice) => ({
@@ -150,11 +151,6 @@ export const PersonalConstraintView: FC<PersonalConstraintViewProps> = ({
 
   return (
     <StyledContainer>
-      <div
-        onPointerMove={drag ? handlePointerMove : undefined}
-        onPointerUp={drag ? handlePointerUp : undefined}
-        style={{ display: "contents" }}
-      >
       {hasStaff && (
         <div className="e-tabs">
           <button
@@ -279,7 +275,6 @@ export const PersonalConstraintView: FC<PersonalConstraintViewProps> = ({
           )}
         </div>
       )}
-      </div>
     </StyledContainer>
   );
 };

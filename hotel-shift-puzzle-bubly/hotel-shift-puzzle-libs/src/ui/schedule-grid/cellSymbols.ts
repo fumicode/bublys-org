@@ -22,6 +22,7 @@
  * | 日付の注記（六曜など） | 日付の見出しの下に小さな文字。吉日・友引・凶日だけ色（DAY_NOTE_COLOR）|
  * | 連勤（選んだ人の行）   | 下端の 2px の線。何日目かで 緑→黄緑→黄→濃い橙（RUN_TONE_COLOR） |
  * | 連休（選んだ人の行）   | 下端の 2px の点線。2連休＝水色 / 3連休以上＝青（OFF_RUN_COLOR） |
+ * | 休みの形に合わない配置 | 下端の 2px の点線。橙（DAY_OFF_STYLE_COLOR）。選んだ人の行だけ   |
  *
  * 赤（VIOLATION）は「制約に反している」だけに使う。破線は「唯一の提案」だけに使う
  * （希望の×の円の破線は、円という別の形の中の線種なので混同しない）。斜線は「詰み」だけに使う。
@@ -58,6 +59,9 @@ export const OFF_RUN_COLOR = {
   "off-2": "#4fc3f7",
   "off-long": "#1565c0",
 } as const;
+
+/** 休みの形に合わない配置の橙点線（選んだ人の行だけ） */
+export const DAY_OFF_STYLE_COLOR = "#ff9800" as const;
 
 /** 唯一の提案の破線 */
 export const PROPOSAL_BORDER = "1px dashed rgba(0, 0, 0, 0.35)";

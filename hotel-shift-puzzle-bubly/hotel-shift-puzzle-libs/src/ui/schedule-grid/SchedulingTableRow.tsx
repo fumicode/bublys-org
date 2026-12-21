@@ -18,6 +18,7 @@ import { ScheduleDataCell } from "./ScheduleDataCell.js";
 import { PrecedingStaffCells } from "./PrecedingCells.js";
 import { violationMarksOf } from "./violationMarkPlacement.js";
 import { isDayOffSecured, runMarksOf } from "./runMarkPlacement.js";
+import { dayOffStyleMarksOf } from "./dayOffStyleMarkPlacement.js";
 import { ProfileMarkGroups } from "../ProfileMarks.js";
 import type { WishEntry } from "./wishSummary.js";
 import type { CellSelection } from "./types.js";
@@ -157,6 +158,9 @@ export const SchedulingTableRow: FC<SchedulingTableRowProps> = ({
     selected && maxConsecutive !== undefined
       ? runMarksOf(schedule, staff.id, days, maxConsecutive, dayOffTarget)
       : [];
+  const dayOffStyleMarks = selected
+    ? dayOffStyleMarksOf(violations, staff.id, days)
+    : [];
   const priority = inheritedScores?.find((s) => s.staffId === staff.id);
   return (
     <>
@@ -249,6 +253,7 @@ export const SchedulingTableRow: FC<SchedulingTableRowProps> = ({
             wishEntries={getWishEntries(staff.id, day)}
             violationMarks={marks.filter((m) => m.anchorDay.equals(day))}
             runMarks={runMarks.filter((m) => m.anchorDay.equals(day))}
+            dayOffStyleMarks={dayOffStyleMarks.filter((m) => m.anchorDay.equals(day))}
             wishViolation={wishViolation}
             cellKey={`${staff.id}:${day.key}`}
             selected={isSelected}

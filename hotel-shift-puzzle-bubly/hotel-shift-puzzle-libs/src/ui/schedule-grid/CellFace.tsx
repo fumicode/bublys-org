@@ -12,6 +12,8 @@ import { ViolationMarks } from "./ViolationMarks.js";
 import type { ViolationMark } from "./violationMarkPlacement.js";
 import { RunMarks } from "./RunMarks.js";
 import type { RunMark } from "./runMarkPlacement.js";
+import { DayOffStyleMarks } from "./DayOffStyleMarks.js";
+import type { DayOffStyleMark } from "./dayOffStyleMarkPlacement.js";
 
 export type CellFaceProps = {
   /** セルの状態（出勤・休み・未定） */
@@ -27,6 +29,8 @@ export type CellFaceProps = {
   violationMarks?: readonly ViolationMark[];
   /** このセルを末尾とする連勤・連休の細い線（選択中のスタッフの行だけ。runMarkPlacement.ts）。 */
   runMarks?: readonly RunMark[];
+  /** このセルを末尾とする休みの形制約の橙点線（選択中のスタッフの行だけ。dayOffStyleMarkPlacement.ts）。 */
+  dayOffStyleMarks?: readonly DayOffStyleMark[];
   /** 希望の食い違い。希望の円をオレンジにして表す（旧: 右上の ⊿） */
   wishViolation?: ConstraintViolation;
   /**
@@ -90,6 +94,7 @@ export const CellFace: FC<CellFaceProps> = ({
   wishEntries,
   violationMarks = [],
   runMarks = [],
+  dayOffStyleMarks = [],
   wishViolation,
   candidateHint,
   dayOffReason,
@@ -263,6 +268,7 @@ export const CellFace: FC<CellFaceProps> = ({
       {wishMarks}
       {inputBuffer !== null && <span className="e-input">{inputBuffer}</span>}
       <RunMarks marks={runMarks} />
+      <DayOffStyleMarks marks={dayOffStyleMarks} />
       <ViolationMarks marks={violationMarks} violationUrl={violationUrl} />
     </div>
   );
