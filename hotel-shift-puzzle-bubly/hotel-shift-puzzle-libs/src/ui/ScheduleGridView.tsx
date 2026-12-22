@@ -40,7 +40,7 @@ import {
   DEMAND_CELL_KEY_PREFIX,
   requiredCellKey,
 } from "./schedule-grid/constants.js";
-import { DAY_NOTE_COLOR, type DayNote } from "./schedule-grid/cellSymbols.js";
+import { DAY_NOTE_COLOR, BUSY_DAY_BG, type DayNote } from "./schedule-grid/cellSymbols.js";
 import { StyledWrap } from "./schedule-grid/styles.js";
 import { wishEntriesFor } from "./schedule-grid/wishSummary.js";
 import { buildSummaryRows } from "./schedule-grid/summaryModel.js";
@@ -124,7 +124,11 @@ type ScheduleGridViewProps = {
    * 日付に添える注記（六曜など）。渡すと日付の見出しの下に小さく出す。何を添えるかは
    * feature 層が決める（表は中身を知らない）。省略すると何も添えない
    */
-  dayNoteOf?: (day: WorkingDay) => DayNote | undefined;
+  dayNotesOf?: (day: WorkingDay) => DayNote[];
+  /** その稼働日が繁忙日かどうか。渡すと日付ヘッダの背景色が変わる */
+  isBusyDay?: (day: WorkingDay) => boolean;
+  /** 繁忙日の設定をトグルする */
+  onToggleBusyDay?: (day: WorkingDay) => void;
   /** 前月の確定版から引き継いだ★。渡すと、スコアのある人の名前の横に出す（＝休みの優先度） */
   inheritedScores?: readonly StarEntry[];
   /**
@@ -283,7 +287,9 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
   clipboard,
   constraints,
   candidateHintOf,
-  dayNoteOf,
+  dayNotesOf,
+  isBusyDay,
+  onToggleBusyDay,
   dayOffReasonOf,
   profileOf,
   forcedCellOf,
@@ -819,27 +825,30 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
         {days.map((day) => {
           const wd = day.weekday; // 0=日 6=土
           const warns = dayWarnings.get(day.key);
-          const note = dayNoteOf?.(day);
+          const notes = dayNotesOf?.(day) ?? [];
+          const busy = isBusyDay?.(day) ?? false;
           const inner = (
             <span
               className="e-day-inner"
               // 違反マーク（⚠）は嵩張るのでヘッダ色だけで示し、理由は title で読めるようにする
               title={[
                 ...(warns ? warns.map((v) => v.message) : []),
-                ...(note?.title ? [note.title] : []),
+                ...notes.flatMap((n) => (n.title ? [n.title] : [])),
+                ...(busy ? ["繁忙日"] : []),
                 `${day.label} の詳細を開く（ダブルクリック）`,
               ].join("\n")}
             >
               <span className="e-day-num">{day.day}</span>
               <span className="e-day-wd">{["日", "月", "火", "水", "木", "金", "土"][wd]}</span>
-              {note && (
+              {notes.map((note, i) => (
                 <span
+                  key={i}
                   className="e-day-note"
                   style={note.tone ? { color: DAY_NOTE_COLOR[note.tone] } : undefined}
                 >
                   {note.label}
                 </span>
-              )}
+              ))}
             </span>
           );
           return (
@@ -847,11 +856,17 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
               key={day.key}
               className={`e-day-head${dayBubbleUrl ? " is-clickable" : ""}${
                 wd === 0 ? " is-sun" : wd === 6 ? " is-sat" : ""
-              }${warns ? " is-warn" : ""}`}
+              }${warns ? " is-warn" : ""}${busy ? " is-busy" : ""}${onToggleBusyDay ? " is-busy-mode" : ""}`}
+              style={busy ? { background: BUSY_DAY_BG } : undefined}
+              onClick={onToggleBusyDay ? (e) => {
+                e.stopPropagation();
+                onToggleBusyDay(day);
+              } : undefined}
             >
               {/* ObjectView がダブルクリックでの展開・data-url（origin-side で近くに出す）を担う。
-                  展開先 URL は app 層から注入される（dayBubbleUrl）。 */}
-              {dayBubbleUrl ? (
+                  展開先 URL は app 層から注入される（dayBubbleUrl）。
+                  繁忙日モード中はクリックをトグルに使うので ObjectView を外す。 */}
+              {dayBubbleUrl && !onToggleBusyDay ? (
                 <ObjectView
                   type={SCHEDULE_DAY_VIEW_TYPE}
                   url={dayBubbleUrl(day)}
