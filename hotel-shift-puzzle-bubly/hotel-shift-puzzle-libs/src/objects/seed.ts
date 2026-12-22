@@ -22,8 +22,16 @@ import {
   ENDGAME_MAX_DAY_OFF_PER_DAY,
   ENDGAME_SCHEDULE_ID,
   ALLOWED_SHIFT_IDS_BY_STAFF,
+  createGovernmentSampleStaffList,
+  createGovernmentSampleSchedule,
+  createGovernmentSampleWorkShiftSet,
+  createGovernmentSampleAttendanceKindSet,
+  createGovernmentSampleConstraintSet,
+  createGovernmentSampleWorkingStaffGroup,
+  GOV_STORE_ID_EXPORT,
 } from "../data/index.js";
 import {
+  GOVERNMENT_FORMAT,
   HOTEL_FORMAT,
   PeriodRule,
   Store,
@@ -37,8 +45,10 @@ import {
   WORKSHIFT_SET_TYPE,
   SCHEDULE_TYPE,
   CONSTRAINT_SET_TYPE,
+  ATTENDANCE_KIND_SET_TYPE,
   GLOBAL_CONSTRAINT_SET_ID,
   STAFF_SHIFT_WISH_TYPE,
+  getConstraintConfigDeserializer,
 } from "./hotelObjects.js";
 
 /**
@@ -130,18 +140,57 @@ export function buildSampleItems(): BundleItem[] {
 }
 
 /**
+ * 行政版の例データ一式を「世界線へ書き込める形」で組み立てる。
+ *
+ * 中身:
+ *   - 課（1つ）、スタッフ 19 人（正規11＋会計年度8）
+ *   - 勤務表 1 つ（12/20〜2027/1/16 の4週期）… 空。希望は Excel から読む
+ *   - 勤務表ごとの勤務帯セット・勤怠区分セット・勤務スタッフ群・制約
+ */
+export function buildGovernmentSampleItems(): BundleItem[] {
+  const items: BundleItem[] = [];
+
+  items.push({
+    type: STORE_TYPE,
+    obj: new Store({
+      id: GOV_STORE_ID_EXPORT,
+      name: "サンプル課",
+      format: GOVERNMENT_FORMAT,
+      periodRule: PeriodRule.fourWeek(
+        // 起算日: 2026/12/20 を含む週の日曜 = 12/20（日曜）
+        // 実際には期の起点そのもの
+        createGovernmentSampleSchedule().workingDays()[0],
+      ),
+    }),
+  });
+
+  for (const staff of createGovernmentSampleStaffList()) {
+    items.push({ type: STAFF_TYPE, obj: staff });
+  }
+
+  const schedule = createGovernmentSampleSchedule();
+  items.push({ type: SCHEDULE_TYPE, obj: schedule });
+  items.push({ type: WORKSHIFT_SET_TYPE, obj: createGovernmentSampleWorkShiftSet() });
+  items.push({ type: ATTENDANCE_KIND_SET_TYPE, obj: createGovernmentSampleAttendanceKindSet() });
+  items.push({ type: WORKING_STAFF_GROUP_TYPE, obj: createGovernmentSampleWorkingStaffGroup() });
+  items.push({ type: CONSTRAINT_SET_TYPE, obj: createGovernmentSampleConstraintSet(getConstraintConfigDeserializer()) });
+
+  return items;
+}
+
+/**
  * そのデプロイで選べる形態の例データ。例データを持つ形態が1つも無ければ undefined。
  *
  * **例データはデプロイの形態に合わせる。** 起動時の自動投入（`useSampleWhenEmpty`）と
- * ファイルのバブルの「例データ読み込み」は、どちらもここを通る。いま例データを持つのは
- * ホテルだけ（行政の例データは現場のヒアリング待ち）なので、行政版は空で始まり、
- * 「例データ読み込み」も出ない。
+ * ファイルのバブルの「例データ読み込み」は、どちらもここを通る。
  */
 export function sampleItemsFor(formats: readonly StoreFormat[]): BundleItem[] | undefined {
-  return hasSampleFor(formats) ? buildSampleItems() : undefined;
+  if (!hasSampleFor(formats)) return undefined;
+  if (formats.some((f) => f.id === GOVERNMENT_FORMAT.id)) return buildGovernmentSampleItems();
+  return buildSampleItems();
 }
 
 /** そのデプロイの形態に例データがあるか（例データを組み立てずに分かる） */
 export function hasSampleFor(formats: readonly StoreFormat[]): boolean {
-  return formats.some((f) => f.id === HOTEL_FORMAT.id);
+  return formats.some((f) => f.id === HOTEL_FORMAT.id || f.id === GOVERNMENT_FORMAT.id);
 }
