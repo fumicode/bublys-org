@@ -966,6 +966,9 @@ export const MODEL_GRAPH: ModelGraph = {
         "maxConsecutiveWorkdays",
         "useStarPriority",
         "checkShiftWish",
+        "checkDayOffPlacement",
+        "defaultDayOffStyle",
+        "dayOffStyleOverrides",
         "checkAllowedShift",
         "minMonthlyDayOff",
         "maxDayOffPerDay",
@@ -1011,6 +1014,24 @@ export const MODEL_GRAPH: ModelGraph = {
           "returns": "ConstraintSet",
           "isStatic": false,
           "returnsSelf": true
+        },
+        {
+          "name": "dayOffStyleOverrideOf",
+          "params": [
+            "staffId"
+          ],
+          "returns": "DayOffStyle | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "dayOffStyleOf",
+          "params": [
+            "staffId"
+          ],
+          "returns": "DayOffStyle",
+          "isStatic": false,
+          "returnsSelf": false
         },
         {
           "name": "shiftIntervalRule",
@@ -1089,6 +1110,34 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "withCheckShiftWish",
           "params": [
             "check"
+          ],
+          "returns": "ConstraintSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "withCheckDayOffPlacement",
+          "params": [
+            "check"
+          ],
+          "returns": "ConstraintSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "withDefaultDayOffStyle",
+          "params": [
+            "style"
+          ],
+          "returns": "ConstraintSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "withDayOffStyleOverride",
+          "params": [
+            "staffId",
+            "style"
           ],
           "returns": "ConstraintSet",
           "isStatic": false,
@@ -1401,6 +1450,139 @@ export const MODEL_GRAPH: ModelGraph = {
           "returns": "DailyReservationInfo",
           "isStatic": true,
           "returnsSelf": true
+        }
+      ]
+    },
+    {
+      "name": "DayOffPlacementConfig",
+      "file": "schedule/configs/DayOffPlacementConfig.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "optional": false
+        },
+        {
+          "name": "defaultStyle",
+          "type": "DayOffStyle",
+          "optional": true
+        },
+        {
+          "name": "overrides",
+          "type": "DayOffStyleOverride[]",
+          "optional": true
+        }
+      ],
+      "getters": [
+        "defaultDayOffStyle",
+        "overrides"
+      ],
+      "methods": [
+        {
+          "name": "build",
+          "params": [
+            "sources"
+          ],
+          "returns": "ScheduleConstraint[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "overrideOf",
+          "params": [
+            "staffId"
+          ],
+          "returns": "DayOffStyle | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "dayOffStyleOf",
+          "params": [
+            "staffId"
+          ],
+          "returns": "DayOffStyle",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "withEnabled",
+          "params": [
+            "enabled"
+          ],
+          "returns": "DayOffPlacementConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "withState",
+          "params": [
+            "state"
+          ],
+          "returns": "DayOffPlacementConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "withDefaultDayOffStyle",
+          "params": [
+            "style"
+          ],
+          "returns": "DayOffPlacementConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "withOverride",
+          "params": [
+            "staffId",
+            "style"
+          ],
+          "returns": "DayOffPlacementConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "statePlain",
+          "params": [],
+          "returns": "DayOffPlacementStatePlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "state"
+          ],
+          "returns": "DayOffPlacementConfig",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
+      "name": "DayOffPlacementConstraint",
+      "file": "schedule/DayOffPlacementConstraint.ts",
+      "kind": "value",
+      "fields": [],
+      "getters": [],
+      "methods": [
+        {
+          "name": "describe",
+          "params": [],
+          "returns": "string",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "check",
+          "params": [
+            "schedule"
+          ],
+          "returns": "ConstraintViolation[]",
+          "isStatic": false,
+          "returnsSelf": false
         }
       ]
     },
@@ -5087,6 +5269,14 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "id-naming"
     },
     {
+      "from": "DayOffPlacementConfig",
+      "to": "DayOffStyle",
+      "kind": "contains",
+      "via": "defaultStyle",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
       "from": "FourWeekPeriod",
       "to": "WorkingDay",
       "kind": "contains",
@@ -5361,10 +5551,11 @@ export const MODEL_GRAPH: ModelGraph = {
   ],
   "diagnostics": {
     "sourceRoot": "hotel-shift-puzzle-bubly/hotel-shift-puzzle-model/src/lib",
-    "fileCount": 80,
+    "fileCount": 82,
     "classesWithoutState": [
       "AllowedShiftConstraint",
       "CalendarMonthRule",
+      "DayOffPlacementConstraint",
       "MaxConsecutiveWorkdaysConstraint",
       "MaxDayOffPerDayConstraint",
       "MinMonthlyDayOffConstraint",
