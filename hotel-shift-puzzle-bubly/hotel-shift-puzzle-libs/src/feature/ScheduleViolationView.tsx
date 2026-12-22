@@ -54,7 +54,7 @@ const ScheduleViolationViewBody: FC<Props> = ({ scheduleId, violationKey }) => {
     const wishByStaff = wishesOfPeriod(allWishes, schedule.period);
     return schedule
       .checkConstraints(
-        scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, dutyTypes, staffList })
+        scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, attendanceKinds: dutyTypes, staffList })
       )
       .find((v) => v.key === violationKey);
   }, [schedule, allWishes, workShifts, constraints, staffGroup, staffList, dutyTypes, violationKey]);

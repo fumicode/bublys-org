@@ -13,7 +13,7 @@ export class MinMonthlyDayOffConfig
   constructor(readonly state: MinMonthlyDayOffState) {}
 
   build(sources: ConstraintSources): ScheduleConstraint[] {
-    return [new MinMonthlyDayOffConstraint(this.state.days, sources.dutyTypes)];
+    return [new MinMonthlyDayOffConstraint(this.state.days, sources.attendanceKinds)];
   }
 
   withState(state: MinMonthlyDayOffState): MinMonthlyDayOffConfig {

@@ -284,6 +284,338 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
+      "name": "AttendanceKind",
+      "file": "schedule/AttendanceKind.ts",
+      "kind": "part",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "shortName",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "category",
+          "type": "AttendanceCategory",
+          "optional": false
+        },
+        {
+          "name": "startMinute",
+          "type": "number",
+          "optional": true
+        },
+        {
+          "name": "endMinute",
+          "type": "number",
+          "optional": true
+        },
+        {
+          "name": "tallyContributions",
+          "type": "TallyContribution[]",
+          "optional": false
+        },
+        {
+          "name": "aliases",
+          "type": "string[]",
+          "optional": true
+        }
+      ],
+      "getters": [
+        "id",
+        "name",
+        "shortName",
+        "category",
+        "present",
+        "startMinute",
+        "startHour",
+        "startMinuteOfHour",
+        "endMinute",
+        "endHour",
+        "endMinuteOfHour",
+        "startTimeLabel",
+        "endTimeLabel",
+        "timeRangeLabel",
+        "tallyContributions",
+        "isFullDay",
+        "aliases"
+      ],
+      "methods": [
+        {
+          "name": "of",
+          "params": [
+            "id",
+            "name",
+            "shortName",
+            "opts"
+          ],
+          "returns": "AttendanceKind",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "rename",
+          "params": [
+            "name"
+          ],
+          "returns": "AttendanceKind",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeShortName",
+          "params": [
+            "shortName"
+          ],
+          "returns": "AttendanceKind",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeCategory",
+          "params": [
+            "category"
+          ],
+          "returns": "AttendanceKind",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeStart",
+          "params": [
+            "start"
+          ],
+          "returns": "AttendanceKind",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeEnd",
+          "params": [
+            "end"
+          ],
+          "returns": "AttendanceKind",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeTallyContributions",
+          "params": [
+            "tallyContributions"
+          ],
+          "returns": "AttendanceKind",
+          "isStatic": false,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
+      "name": "AttendanceKindSet",
+      "file": "schedule/AttendanceKindSet.ts",
+      "kind": "aggregate",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "kinds",
+          "type": "AttendanceKind[]",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "id",
+        "kinds"
+      ],
+      "methods": [
+        {
+          "name": "of",
+          "params": [
+            "id",
+            "kinds"
+          ],
+          "returns": "AttendanceKindSet",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "findById",
+          "params": [
+            "id"
+          ],
+          "returns": "AttendanceKind | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "findByShortName",
+          "params": [
+            "shortName"
+          ],
+          "returns": "AttendanceKind | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "workKinds",
+          "params": [],
+          "returns": "AttendanceKind[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "dayOffKinds",
+          "params": [],
+          "returns": "AttendanceKind[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "leaveKinds",
+          "params": [],
+          "returns": "AttendanceKind[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "presentKinds",
+          "params": [],
+          "returns": "AttendanceKind[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "absentKinds",
+          "params": [],
+          "returns": "AttendanceKind[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "byCategory",
+          "params": [
+            "category"
+          ],
+          "returns": "AttendanceKind[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "add",
+          "params": [
+            "kind"
+          ],
+          "returns": "AttendanceKindSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "remove",
+          "params": [
+            "kindId"
+          ],
+          "returns": "AttendanceKindSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "withId",
+          "params": [
+            "newId"
+          ],
+          "returns": "AttendanceKindSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "rename",
+          "params": [
+            "kindId",
+            "name"
+          ],
+          "returns": "AttendanceKindSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeShortName",
+          "params": [
+            "kindId",
+            "shortName"
+          ],
+          "returns": "AttendanceKindSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeCategory",
+          "params": [
+            "kindId",
+            "category"
+          ],
+          "returns": "AttendanceKindSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeStart",
+          "params": [
+            "kindId",
+            "start"
+          ],
+          "returns": "AttendanceKindSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeEnd",
+          "params": [
+            "kindId",
+            "end"
+          ],
+          "returns": "AttendanceKindSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeTallyContributions",
+          "params": [
+            "kindId",
+            "contributions"
+          ],
+          "returns": "AttendanceKindSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "AttendanceKindSetPlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "AttendanceKindSet",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
       "name": "CalendarMonthPeriod",
       "file": "schedule/SchedulePeriod.ts",
       "kind": "value",
@@ -645,7 +977,8 @@ export const MODEL_GRAPH: ModelGraph = {
         {
           "name": "empty",
           "params": [
-            "id"
+            "id",
+            "deserializer"
           ],
           "returns": "ConstraintSet",
           "isStatic": true,
@@ -1276,7 +1609,7 @@ export const MODEL_GRAPH: ModelGraph = {
     {
       "name": "DutyTypeSet",
       "file": "schedule/DutyTypeSet.ts",
-      "kind": "aggregate",
+      "kind": "part",
       "fields": [
         {
           "name": "id",
@@ -4195,29 +4528,11 @@ export const MODEL_GRAPH: ModelGraph = {
           "returnsSelf": false
         },
         {
-          "name": "isConfirmedDayOff",
-          "params": [
-            "symbol"
-          ],
-          "returns": "boolean",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
           "name": "isEmpty",
           "params": [
             "symbol"
           ],
           "returns": "boolean",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "symbolForDayOff",
-          "params": [
-            "reason"
-          ],
-          "returns": "string | undefined",
           "isStatic": false,
           "returnsSelf": false
         },
@@ -4978,6 +5293,14 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
+      "from": "AttendanceKindSet",
+      "to": "AttendanceKind",
+      "kind": "contains",
+      "via": "kinds",
+      "many": true,
+      "foundBy": "type"
+    },
+    {
       "from": "ConfirmedSchedule",
       "to": "SchedulePeriod",
       "kind": "contains",
@@ -5324,7 +5647,7 @@ export const MODEL_GRAPH: ModelGraph = {
   ],
   "diagnostics": {
     "sourceRoot": "hotel-shift-puzzle-bubly/hotel-shift-puzzle-model/src/lib",
-    "fileCount": 80,
+    "fileCount": 82,
     "classesWithoutState": [
       "AllowedShiftConstraint",
       "CalendarMonthRule",

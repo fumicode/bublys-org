@@ -27,7 +27,7 @@ import type {
   StaffEntry,
   LegendSection,
 } from "./GovernmentShiftParser.js";
-import type { SymbolMapping } from "./SymbolMapping.js";
+import type { SymbolMapping, ConfirmedDayOffReason } from "./SymbolMapping.js";
 import type { WorkShiftSet } from "../schedule/WorkShiftSet.js";
 
 // ========== 変換結果 ==========
@@ -98,6 +98,7 @@ function convertStaffEntry(
   mapping: SymbolMapping,
   staffId: string,
 ): StaffImportResult {
+  const confirmedDaysOff = new Map<string, ConfirmedDayOffReason>();
   const unknownSymbols = new Map<string, string>();
   const byDay: Record<string, Record<string, ShiftWishPreference>> = {};
 
@@ -111,12 +112,18 @@ function convertStaffEntry(
       continue;
     }
 
-    if (interpretation.kind === "wish") {
-      const dayMap: Record<string, ShiftWishPreference> = {};
-      for (const opt of interpretation.options) {
-        dayMap[opt.optionKey] = opt.preference;
+    switch (interpretation.kind) {
+      case "confirmed-day-off":
+        confirmedDaysOff.set(day.key, interpretation.reason);
+        break;
+      case "wish": {
+        const dayMap: Record<string, ShiftWishPreference> = {};
+        for (const opt of interpretation.options) {
+          dayMap[opt.optionKey] = opt.preference;
+        }
+        byDay[day.key] = dayMap;
+        break;
       }
-      byDay[day.key] = dayMap;
     }
   }
 
@@ -135,6 +142,7 @@ function convertStaffEntry(
     rowNumber: entry.rowNumber,
     subNumber: entry.subNumber,
     wish,
+    confirmedDaysOff,
     unknownSymbols,
   };
 }

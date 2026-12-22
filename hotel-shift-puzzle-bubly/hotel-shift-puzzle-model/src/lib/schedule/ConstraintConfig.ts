@@ -1,7 +1,7 @@
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import type { StaffPeriodShiftWish } from "./StaffPeriodShiftWish.js";
 import type { WorkingStaffGroup } from "../staff/WorkingStaffGroup.js";
-import type { DutyType } from "./DutyType.js";
+import type { AttendanceKind } from "./AttendanceKind.js";
 
 /**
  * allConstraints / build に渡す外のデータ。
@@ -19,7 +19,7 @@ export type ConstraintSources = {
   /** スタッフID → 表示名（違反メッセージに名前を入れる制約が使う） */
   staffNameById?: ReadonlyMap<string, string>;
   /** 勤務区分（行政版。月最低休日の集計に使う） */
-  dutyTypes?: readonly DutyType[];
+  attendanceKinds?: readonly AttendanceKind[];
 };
 
 /**

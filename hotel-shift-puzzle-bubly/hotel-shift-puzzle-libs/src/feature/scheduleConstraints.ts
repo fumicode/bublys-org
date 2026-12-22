@@ -46,10 +46,10 @@ export const scheduleConstraintsOf = (args: {
   workShifts: WorkShift[];
   wishByStaff: Map<string, StaffPeriodShiftWish>;
   staffGroup: WorkingStaffGroup | undefined;
-  dutyTypes?: readonly AttendanceKind[];
+  attendanceKinds?: readonly AttendanceKind[];
   staffList?: readonly Staff[];
 }): ScheduleConstraint[] => {
-  const { constraintSet, workShifts, wishByStaff, staffGroup, dutyTypes, staffList } = args;
+  const { constraintSet, workShifts, wishByStaff, staffGroup, attendanceKinds, staffList } = args;
   const set = constraintSet ?? ConstraintSet.empty("fallback");
   const { shiftIdsOf, shiftNameById } = buildShiftLookups(workShifts);
   const staffNameById = staffList
@@ -60,7 +60,7 @@ export const scheduleConstraintsOf = (args: {
     shiftNameById,
     wishByStaff,
     staffGroup,
-    dutyTypes,
+    attendanceKinds,
     staffNameById,
   });
 };
