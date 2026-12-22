@@ -1,12 +1,12 @@
 /**
  * candidateRequest — 候補集合の計算依頼（plain）と、その実行
  *
- * 候補集合の計算は制約オブジェクト（メソッドを持つクラス）を必要とするが、worker へは
- * plain しか送れない。そこで「制約を組み立て直すのに必要な素材」だけを plain で運び、
- * 受け取った側（worker でも main thread でも）で組み立て直して計算する。
+ * worker へは plain しか送れないので、「制約を組み立て直すのに必要な素材」だけを
+ * plain で運び、worker 側で組み立て直して計算する。
  *
- * 同期フォールバックと worker が同じ computeCandidatesFor を通るので、どちらで走っても
- * 結果は同じになる。
+ * 同期パス（worker が無い環境）は useScheduleCandidates が ScheduleContext を
+ * 直接組んで computeAllCandidates / recomputeCandidates を呼ぶので、
+ * ここの関数は worker 専用。
  */
 import {
   SchedulingTable,
@@ -20,7 +20,7 @@ import {
   deadCellDiagnosisToPlain,
   findRepairsForDeadCell,
   recomputeCandidates,
-  type CandidateComputationInput,
+  type ScheduleContext,
   type SchedulingTablePlain,
   type DeadCellDiagnosisPlain,
   type ScheduleCandidatesPlain,
@@ -29,7 +29,7 @@ import {
   type WorkShiftState,
   type WorkingStaffGroupPlain,
 } from "@bublys-org/hotel-shift-puzzle-model";
-import { buildScheduleConstraints } from "../scheduleConstraints.js";
+import { buildShiftLookups } from "../scheduleConstraints.js";
 
 /** セル座標の plain 形（WorkingDay はキー文字列で運ぶ） */
 export type CandidateCellRefPlain = {
@@ -44,8 +44,6 @@ export type CandidateRequest = {
   workShifts: WorkShiftState[];
   /** 勤務表ごとの制約集約。未作成なら null（希望チェックだけになる） */
   constraints: ConstraintSetPlain | null;
-  /** 希望との食い違いも制約として見るか */
-  checkShiftWish: boolean;
   wishes: StaffPeriodShiftWishPlain[];
   /**
    * 勤務スタッフ群。可能勤務帯の制約（入れない勤務帯は、入れたら違反になる値）を組むのに使う。
@@ -62,13 +60,10 @@ export type CandidateRequest = {
   changed?: CandidateCellRefPlain[];
 };
 
-/** plain の素材から、計算に使うドメインオブジェクト一式を組み立て直す。 */
-function rebuildInput(request: CandidateRequest): CandidateComputationInput {
+/** plain の素材からドメインオブジェクト一式を組み立て直す（worker 用）。 */
+function rebuildContext(request: CandidateRequest): ScheduleContext {
   const schedule = SchedulingTable.fromPlain(request.schedule);
   const workShifts = request.workShifts.map((state) => new WorkShift(state));
-  const shiftIdsOf = (shiftName: string) =>
-    workShifts.filter((w) => w.name === shiftName).map((w) => w.id);
-  const shiftNameById = new Map(workShifts.map((w) => [w.id, w.name]));
 
   const wishByStaff = new Map<string, StaffPeriodShiftWish>();
   for (const plain of request.wishes) {
@@ -76,39 +71,39 @@ function rebuildInput(request: CandidateRequest): CandidateComputationInput {
     wishByStaff.set(wish.staffId, wish);
   }
 
-  const aggregate = request.constraints
+  const constraintSet = request.constraints
     ? ConstraintSet.fromPlain(request.constraints)
-    : undefined;
+    : ConstraintSet.empty("fallback");
   const staffGroup = request.staffGroup
     ? WorkingStaffGroup.fromPlain(request.staffGroup)
     : undefined;
+
+  const { shiftIdsOf, shiftNameById } = buildShiftLookups(workShifts);
 
   return {
     schedule,
     workShifts,
     staffIds: request.staffIds,
     dayOffReasons: request.dayOffReasons,
-    constraints: buildScheduleConstraints({
-      modelConstraints: aggregate?.modelConstraints(shiftIdsOf),
-      wish: request.checkShiftWish ? { wishByStaff, shiftNameById } : undefined,
-      allowedShift:
-        staffGroup && (aggregate?.checkAllowedShift ?? true)
-          ? { staffGroup, shiftNameById }
-          : undefined,
+    constraints: constraintSet.allConstraints({
+      shiftIdsOf,
+      shiftNameById,
+      wishByStaff,
+      staffGroup,
     }),
   };
 }
 
-/** 依頼を実行して候補集合を返す（worker でも main thread でも同じ経路を通る） */
+/** 依頼を実行して候補集合を返す（worker 用。同期パスは useScheduleCandidates が直接呼ぶ） */
 export function computeCandidatesFor(
   request: CandidateRequest
 ): ScheduleCandidatesPlain {
-  const input = rebuildInput(request);
+  const ctx = rebuildContext(request);
 
   if (request.previous && request.changed) {
     return recomputeCandidates(
       ScheduleCandidates.fromPlain(request.previous),
-      input,
+      ctx,
       request.changed.map((cell) => ({
         staffId: cell.staffId,
         day: WorkingDay.fromKey(cell.dayKey),
@@ -116,20 +111,19 @@ export function computeCandidatesFor(
     ).toPlain();
   }
 
-  return computeAllCandidates(input).toPlain();
+  return computeAllCandidates(ctx).toPlain();
 }
 
 /**
- * 詰みセルの診断（なぜどの値も入らないのか・どこを書き換えれば入るのか）を実行する。
- * 候補集合の計算と同じ素材（CandidateRequest）から文脈を組み立て直すので、
- * worker でも main thread でも同じ結果になる。
+ * 詰みセルの診断を実行する（worker 用）。
+ * 同期パスは useScheduleCandidates が ScheduleContext から直接呼ぶ。
  */
 export function diagnoseDeadCellFor(
   request: CandidateRequest,
   deadCell: CandidateCellRefPlain
 ): DeadCellDiagnosisPlain {
   return deadCellDiagnosisToPlain(
-    findRepairsForDeadCell(rebuildInput(request), {
+    findRepairsForDeadCell(rebuildContext(request), {
       staffId: deadCell.staffId,
       day: WorkingDay.fromKey(deadCell.dayKey),
     })
