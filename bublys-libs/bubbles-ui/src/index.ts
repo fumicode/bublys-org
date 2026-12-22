@@ -70,6 +70,10 @@ export * from './lib/ui/UniverseView.js';
 // Pocket
 export * from './lib/pocket/index.js';
 
+// URL に付けるもの（右クリックの 8 方向メニュー・コメント）
+export * from './lib/url-menu/index.js';
+export * from './lib/comment/index.js';
+
 // 岸（Showre）: 辺に着いたバブル
 export * from './lib/showre/index.js';
 

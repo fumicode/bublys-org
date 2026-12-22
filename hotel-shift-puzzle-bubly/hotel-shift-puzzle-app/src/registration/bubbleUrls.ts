@@ -102,6 +102,19 @@ export const scheduleWorldLineTreeUrl = (scheduleId: string): string =>
 export const scheduleExtractUrl = (scheduleId: string, staffIds: string[]): string =>
   `hotel-shift-puzzle/schedules/${scheduleId}/extract/${staffIds.join(",")}`;
 
+/**
+ * 勤務表の 1 セル（スタッフ×日）の URL。開くバブルは無く、**名乗るだけ**の住所
+ * （右クリックでコメントを付ける・Excel に書き出すときにセルのコメントへ写す）。
+ */
+export const scheduleCellUrl = (scheduleId: string, staffId: string, dayKey: string): string =>
+  `hotel-shift-puzzle/schedules/${scheduleId}/staffs/${staffId}/days/${dayKey}`;
+
+/**
+ * このバブリの URL の頭。勤務表ファイルには、ここから始まる URL のコメントだけを入れる
+ * （同じ OS に載っているほかのバブリのコメントは、その書類のものではない）。
+ */
+export const HOTEL_URL_PREFIX = "hotel-shift-puzzle/";
+
 /** 稼働日詳細バブル（勤務表の日付ヘッダから開く） */
 export const scheduleDayUrl = (scheduleId: string, dayKey: string): string =>
   `hotel-shift-puzzle/schedules/${scheduleId}/days/${dayKey}`;

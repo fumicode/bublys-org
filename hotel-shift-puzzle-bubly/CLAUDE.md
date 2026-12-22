@@ -631,6 +631,10 @@ Staff は焼き付け（pinned）なので、既定値を変えても、すで�
   エディタで開いて 1 箇所だけ書き換えて読み直す・git で差分を見る、という使い方ができる。
 - **入れる範囲**: `hotel` スコープと `Schedule:<id>` スコープの**履歴・分岐すべて**。
   `root`（バブル配置）と他バブリのスコープは入れない（`world-file/documentScopes.ts`）。
+- **コメントも入れる**（OS の機能。`comments`）。入れるのは `hotel-shift-puzzle/` で始まる URL のものだけ
+  （URL の頭は app 層の `HOTEL_URL_PREFIX` を `WorldFilePanel` へ渡す）。世界線には載せない ── 勤務表の中身ではなく
+  書類に添える付箋なので、書いても世界は進まない。開く・白紙・例データでは一緒に置き換わる。
+  勤務表のセルは `schedules/:scheduleId/staffs/:staffId/days/:dayKey` を名乗る（開くバブルは無い）
 - **読み込みは全置き換え**。ファイルに無いスコープは空グラフで上書きする。
   `deleteScope` は使わない（キーごと消すと `useCasScope` の initialObjects 経路で
   新しい世界が生えうるため）。

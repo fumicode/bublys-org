@@ -1,4 +1,4 @@
-import { FC, HTMLAttributes, useContext } from "react";
+import { FC, HTMLAttributes, ReactNode, useContext } from "react";
 import {
   urlProps,
   BubblesContext,
@@ -64,6 +64,8 @@ export type CellFaceProps = {
   violationUrl?: (violation: ConstraintViolation) => string;
   /** 追加クラス（選択モード時の is-focused / is-dimmed、ドロップダウンの縮小表示など）。 */
   cellClassName?: string;
+  /** セルの中に足す飾り（勤務表のセルのコメントの印など。選択肢には出さない） */
+  accessory?: ReactNode;
 } & Omit<HTMLAttributes<HTMLDivElement>, "className" | "style" | "title">;
 
 
@@ -102,6 +104,7 @@ export const CellFace: FC<CellFaceProps> = ({
   cutSource = false,
   violationUrl,
   cellClassName,
+  accessory,
   ...divProps
 }) => {
   // 希望の円から違反バブルを開くため（ObjectView で包むと円が remount してアニメが消えるので、
@@ -264,6 +267,7 @@ export const CellFace: FC<CellFaceProps> = ({
       {inputBuffer !== null && <span className="e-input">{inputBuffer}</span>}
       <RunMarks marks={runMarks} />
       <ViolationMarks marks={violationMarks} violationUrl={violationUrl} />
+      {accessory}
     </div>
   );
 };

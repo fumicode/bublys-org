@@ -41,6 +41,7 @@ import {
   type ShowreSide,
   type TubeSea,
   type TubeJoin,
+  CommentMark,
 } from "@bublys-org/bubbles-ui";
 import { ShowreLayer, resolveDock, seaCornerRadius, type Docked } from "./ShowreLayer.js";
 import { ShoreLockButton, useShoreLock } from "./ShoreLock.js";
@@ -404,6 +405,12 @@ export const ShoreSpace: FC<ShoreSpaceProps> = ({
     );
   }, [vp, locked]);
 
+  /** 泡の角の印 ── その泡の url にコメントがあれば出る（OS の機能） */
+  const bubbleMarks = useCallback(
+    (bubble: RoutedBubble) => <CommentMark url={bubble.url} className="bl-comment-mark" />,
+    [],
+  );
+
   /**
    * ステータスバーに出すロックの口 ── **窓（自分の中に岸を持てる泡）にだけ**。
    * 名前は url。その窓の中の岸が、同じ名前で自分のロックを読む。
@@ -723,6 +730,7 @@ export const ShoreSpace: FC<ShoreSpaceProps> = ({
         onTakeOut={takeOut}
         onTakeOutPreview={previewTakeOut}
         headerTools={headerTools}
+        bubbleMarks={bubbleMarks}
         /**
          * ★ **窓には見え方の口を出す。** 渡された口が先（外から差せる）で、
          *   渡されていなければ「窓なら出す」が既定 ── 器の仕事として持っておく。

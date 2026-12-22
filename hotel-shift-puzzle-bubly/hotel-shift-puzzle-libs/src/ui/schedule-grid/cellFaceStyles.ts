@@ -289,6 +289,23 @@ export const cellFaceStyles = css`
     }
   }
 
+  /* コメントの貼り場所（OS の機能。bubbles-ui の CommentMark）。角は左上＝希望の円、右上＝違反の角、
+     下端＝帯で埋まっているので、左下の内側に小さく置く（帯の上）。開いた付箋もここから右下へ出て、
+     隣のセルの上に貼られる（違反の印・制約のオーバーレイより手前、固定の列・行よりは奥）。 */
+  .e-cell .e-cell-comment-mark {
+    --comment-pin-size: 10px;
+    left: 1px;
+    top: auto;
+    bottom: 15px;
+    z-index: 5;
+  }
+  /* 開いた付箋は、セルの右上の角から貼る（セルの値を付箋で隠さない） */
+  .e-cell .e-cell-comment-mark:has(.e-sticky) {
+    left: calc(100% - 3px);
+    top: 3px;
+    bottom: auto;
+  }
+
   /* 1セルで完結する違反（可能勤務帯の外に入れた、など）: 右上の角の赤い三角。
      日をまたぐ違反（下端の赤帯）とは場所を分けて、同じセルに両方かかっても見分けられるようにする。
 

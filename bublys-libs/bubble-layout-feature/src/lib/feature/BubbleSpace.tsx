@@ -334,6 +334,11 @@ export interface BubbleSpaceProps {
    *   （窓の口は、窓が立ち上がって口を出すまで何も出せない）。
    */
   readonly frameTools?: (bubble: RoutedBubble, route: BubbleRoute) => ReactNode;
+  /**
+   * **泡の角に付く印**（OS が URL に付けたもの ── いまはコメント）。泡ごとに呼ばれ、
+   * 泡の箱（`position` を持つ）の中に置かれる。何を付けるかは外が知っているので外から渡す。
+   */
+  readonly bubbleMarks?: (bubble: RoutedBubble) => ReactNode;
 }
 
 export function BubbleSpace(props: BubbleSpaceProps) {
@@ -1272,6 +1277,7 @@ export function BubbleSpace(props: BubbleSpaceProps) {
 
   const headerTools = props.headerTools;
   const frameTools = props.frameTools;
+  const bubbleMarks = props.bubbleMarks;
   const renderBubble = useCallback(
     (id: BubbleId, draw: BubbleDraw) => {
       const url = urls.get(id)?.url;
@@ -1427,7 +1433,14 @@ export function BubbleSpace(props: BubbleSpaceProps) {
             onPointerDown={(e) => e.stopPropagation()}
             onClick={() => closeBubble(id)}
           >×</button>
+          {r && bubbleMarks?.(r.bubble)}
           <div
+            /**
+             * ★ 泡は自分の url を名乗る（右クリックでコメントを付けられる。bubbles-ui の
+             *   `BUBBLE_URL_ATTR` と同じ名前）。`data-url` にしないのは、中の要素の
+             *   「data-url の上で押したか」の判定を巻き込まないため。
+             */
+            data-bubble-url={url}
             className={
               'bl-body' +
               (r?.route.ground === 'clear' ? ' bl-clear' : r?.route.ground === 'none' ? ' bl-none' : '') +
@@ -1449,7 +1462,7 @@ export function BubbleSpace(props: BubbleSpaceProps) {
         </>
       );
     },
-    [routes, urls, closeBubble, closeRow, world, chrome, headerTools, frameTools, viewChoice, listHosts, spaceHosts],
+    [routes, urls, closeBubble, closeRow, world, chrome, headerTools, frameTools, bubbleMarks, viewChoice, listHosts, spaceHosts],
   );
 
   /** 宇宙に落とす ── ダブルクリックと同じ道（`openBubble` の元が違うだけ） */

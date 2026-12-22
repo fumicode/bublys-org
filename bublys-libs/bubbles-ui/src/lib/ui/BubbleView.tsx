@@ -19,6 +19,8 @@ import { useHeaderShift } from "../hooks/useHeaderShift.js";
 import { useShowreEdges } from "../showre/ShowreContext.js";
 import { TUBE_THICKNESS } from "../showre/tube.js";
 import { isSmallScreen } from '../utils/narrow-screen.js';
+import { BUBBLE_URL_ATTR, OPENING_URL_SELECTOR } from "../url-menu/urlTarget.js";
+import { CommentMark } from "../comment/CommentMark.js";
 
 /**
  * 長いslug（UUIDなど）を省略表示する
@@ -226,7 +228,8 @@ const BubbleViewInner: FC<BubbleProps> = ({
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     // UrledPlace内のクリックはpopChildがフォーカスを担うためスキップ
-    if ((e.target as Element).closest('[data-url]')) return;
+    // （名乗るだけで開かない場所＝勤務表のセルなどは、ふつうに押したのと同じ）
+    if ((e.target as Element).closest(OPENING_URL_SELECTOR)) return;
     // ドラッグ&ドロップ（ObjectView の draggable 要素）の mousedown はフォーカスさせない。
     // ここでフォーカスすると（フォーカス中バブルを同レイヤー最前面へ移動する処理により）
     // ドラッグ中のバブルがドロップ先の上に重なってしまい、ドロップ先が隠れてしまうため。
@@ -264,7 +267,7 @@ const BubbleViewInner: FC<BubbleProps> = ({
       // フォーカスが移り、focusin がバブリングしてここに届いてしまう
       // （handleMouseDown 側のガードは mousedown イベントにしか効かないため素通りする）。
       // ドラッグ中はここでもフォーカスさせない。
-      if ((e.target as Element).closest('[data-url]')) return;
+      if ((e.target as Element).closest(OPENING_URL_SELECTOR)) return;
       if ((e.target as Element).closest('[draggable="true"]')) return;
       dispatch(focusBubble(bubble.id, universeId));
     },
@@ -287,6 +290,9 @@ const BubbleViewInner: FC<BubbleProps> = ({
     <StyledBubble
       ref={ref}
       data-bubble-id={bubble.id}
+      // バブル自身も URL を名乗る（右クリックでコメントを付けられる）。data-url にしないのは
+      // 中の要素の「data-url の上で押したか」の判定（handleMouseDown）を巻き込まないため
+      {...{ [BUBBLE_URL_ATTR]: bubble.url }}
       style={docked ? undefined : { left: position ? `${position.x}px` : 0, top: position ? `${position.y}px` : 0 }}
       $docked={docked}
       colorHue={bubble.colorHue}
@@ -382,6 +388,9 @@ const BubbleViewInner: FC<BubbleProps> = ({
         </div>
       </header>
       )}
+
+      {/* バブルの URL にコメントがあれば、箱の右上の角に印が出る */}
+      <CommentMark url={bubble.url} className="e-bubble-comment-mark" />
 
       <main className="e-bubble-content">
         {isTooSmallToRead(layerIndex ?? 0) && !isFocused ? <BubbleSkeleton bubble={bubble} /> : children}<br />
@@ -780,6 +789,13 @@ const StyledBubble = styled.div<StyledBubbleProp>`
       opacity: 1;
       visibility: visible;
     }
+  }
+
+  /* バブルのコメントの貼り場所。角が大きく丸いので、角の外ではなく丸みの肩に置く */
+  >.e-bubble-comment-mark {
+    --comment-pin-size: 18px;
+    left: calc(100% - 14px);
+    top: 2px;
   }
 
   >.e-bubble-content {

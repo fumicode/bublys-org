@@ -34,6 +34,7 @@ import {
 import type { WorldLineGraphJson } from "@bublys-org/world-line-graph";
 import type { HotelWorldFile } from "./worldFileFormat.js";
 import { isDocumentScope } from "./documentScopes.js";
+import { replaceCommentsUnder } from "@bublys-org/state-management";
 
 type StoreLike = {
   getState: () => {
@@ -53,13 +54,17 @@ const EMPTY_GRAPH: WorldLineGraphJson = WorldLineGraph.empty().toJSON();
  * `deleteScope` ではなく空グラフで上書きするのは applyWorldFile と同じ理由
  * （キーごと消すと initialObjects 経路で新しい世界が生えうる）。
  * 「白紙から始める」と「例データ読み込み」の前処理として使う。
+ * `commentUrlPrefix` を渡すと、その頭の URL に付いたコメントも消す（書類に添えた付箋ごと白紙）。
  */
-export function clearDocumentScopes(store: StoreLike): void {
+export function clearDocumentScopes(store: StoreLike, commentUrlPrefix?: string): void {
   const graphs = store.getState().worldLineGraph?.graphs ?? {};
   for (const scopeId of Object.keys(graphs)) {
     if (isDocumentScope(scopeId)) {
       store.dispatch(setGraph({ scopeId, graph: EMPTY_GRAPH }));
     }
+  }
+  if (commentUrlPrefix !== undefined) {
+    store.dispatch(replaceCommentsUnder({ prefixes: [commentUrlPrefix], comments: [] }));
   }
 }
 
@@ -75,10 +80,13 @@ export interface ApplyResult {
 /**
  * ファイルの内容で世界を全置き換えする。
  * 呼ぶ前に `validateWorldFile` を通しておくこと（壊れたグラフはレンダー中に例外を投げる）。
+ * `commentUrlPrefix` を渡すと、その頭の URL のコメントもファイルの中身に置き換える
+ * （ファイルにコメントが無ければ、その頭のコメントは無くなる ── 全置き換えなので）。
  */
 export async function applyWorldFile(
   store: StoreLike,
-  file: HotelWorldFile
+  file: HotelWorldFile,
+  commentUrlPrefix?: string
 ): Promise<ApplyResult> {
   const entries = Object.entries(file.cas).map(([hash, data]) => ({ hash, data }));
 
@@ -112,6 +120,11 @@ export async function applyWorldFile(
   }
   for (const [scopeId, graph] of Object.entries(file.graphs)) {
     store.dispatch(setGraph({ scopeId, graph }));
+  }
+  if (commentUrlPrefix !== undefined) {
+    store.dispatch(
+      replaceCommentsUnder({ prefixes: [commentUrlPrefix], comments: file.comments ?? [] })
+    );
   }
 
   return {

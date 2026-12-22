@@ -50,6 +50,8 @@ type StaffScheduleRowProps = {
   onOpenEditor: (staffId: string, day: WorkingDay) => void;
   /** 違反バブルの URL を作る。ObjectView がこれで開く（origin-side でマーカーの近くに出す） */
   violationUrl?: (violation: ConstraintViolation) => string;
+  /** セルが名乗る URL（右クリックでコメントを付けられる）。無ければ名乗らない */
+  cellUrl?: (staffId: string, day: WorkingDay) => string;
   /** このスタッフが抽出対象に選択されているか（onToggleSelected があるときだけ表示） */
   selected?: boolean;
   /** スタッフの選択をトグルする。渡されたときだけ名前左にチェックボックスを出す */
@@ -111,6 +113,7 @@ export const StaffScheduleRow: FC<StaffScheduleRowProps> = ({
   isCutSource,
   onOpenEditor,
   violationUrl,
+  cellUrl,
   selected,
   onToggleSelected,
   profile,
@@ -233,6 +236,7 @@ export const StaffScheduleRow: FC<StaffScheduleRowProps> = ({
             runMarks={runMarks.filter((m) => m.anchorDay.equals(day))}
             wishViolation={wishViolation}
             cellKey={`${staff.id}:${day.key}`}
+            url={cellUrl?.(staff.id, day)}
             selected={isSelected}
             inputBuffer={isSelected ? inputBuffer : null}
             inRange={isInRange?.(here) ?? false}
