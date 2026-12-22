@@ -1,6 +1,7 @@
 'use client';
 
 import { FC, useMemo } from "react";
+import { BubbleHeader } from "@bublys-org/bubbles-ui";
 import styled from "styled-components";
 import {
   MonthlyStaffSchedule,
@@ -101,7 +102,7 @@ export const ScheduleCollection: FC<{
   return (
     <StyledContainer>
       <div className="e-header">
-        <h3>勤務表一覧 ({schedules.length})</h3>
+        <BubbleHeader title={`勤務表一覧 (${schedules.length})`} />
       </div>
       <ScheduleListView
         schedules={schedules}

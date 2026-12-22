@@ -31,6 +31,12 @@
   "include": ["src/**/*.js", "src/**/*.jsx", "src/**/*.ts", "src/**/*.tsx"],
   "references": [
     {
+      "path": "../../bublys-libs/domain-registry/tsconfig.lib.json"
+    },
+    {
+      "path": "../../bublys-libs/bubble-mandara-feature/tsconfig.lib.json"
+    },
+    {
       "path": "../../bublys-libs/world-line-graph/tsconfig.lib.json"
     },
     {

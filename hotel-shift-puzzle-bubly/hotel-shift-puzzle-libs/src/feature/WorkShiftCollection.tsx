@@ -1,6 +1,7 @@
 'use client';
 
 import { FC, useEffect } from "react";
+import { BubbleHeader } from "@bublys-org/bubbles-ui";
 import styled from "styled-components";
 import {
   WorkShift,
@@ -75,7 +76,7 @@ export const WorkShiftCollection: FC<WorkShiftCollectionProps> = ({ formatId = "
   return (
     <StyledContainer>
       <div className="e-header">
-        <h3>勤務帯 ({shifts.length})</h3>
+        <BubbleHeader title={`勤務帯 (${shifts.length})`} />
       </div>
       <WorkShiftListView
         workShifts={shifts}

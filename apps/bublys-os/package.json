@@ -28,7 +28,8 @@
     "@mui/material": "^7.3.2",
     "next": "~16.1.1",
     "react": "19.0.0",
-    "react-dom": "19.0.0"
+    "react-dom": "19.0.0",
+    "@bublys-org/bubble-mandara-feature": "0.0.1"
   },
   "nx": {
     "targets": {

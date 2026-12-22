@@ -2,7 +2,7 @@
 
 import { FC } from "react";
 import styled from "styled-components";
-import { ObjectView } from "@bublys-org/bubbles-ui";
+import { BubbleHeader, ObjectView } from "@bublys-org/bubbles-ui";
 import type { SchedulePeriod } from "../domain/index.js";
 import type { ShiftWishPeriodProgress } from "./shiftWishStatus.js";
 import { SHIFT_WISH_MONTH_VIEW_TYPE } from "./viewObjectTypes.js";
@@ -30,7 +30,7 @@ export const ShiftWishMonthListView: FC<ShiftWishMonthListViewProps> = ({
 }) => (
   <StyledContainer>
     <div className="e-header">
-      <h3>シフト希望</h3>
+      <BubbleHeader title="シフト希望" />
       <p className="e-note">
         勤務表がある月が並びます。月をダブルクリックすると、その月のスタッフ全員の
         回収状況を確認・入力できます。
@@ -81,7 +81,7 @@ export const ShiftWishMonthListView: FC<ShiftWishMonthListViewProps> = ({
 );
 
 const StyledContainer = styled.div`
-  padding: 8px;
+  /* 余白は器（バブル）が持つ（曼荼羅UI 決まり35）。中身は余白を持たない */
   min-width: 260px;
 
   .e-header {

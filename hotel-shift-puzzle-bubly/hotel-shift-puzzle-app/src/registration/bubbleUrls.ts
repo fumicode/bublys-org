@@ -137,6 +137,14 @@ export const scheduleViolationUrl = (
 export const shiftExcelUrl = (scheduleId: string): string =>
   `hotel-shift-puzzle/schedules/${scheduleId}/excel`;
 
+/** 勤務表に効く制約の泡（曼荼羅UIで勤務表のまわりに座る） */
+export const scheduleConstraintsUrl = (scheduleId: string): string =>
+  `hotel-shift-puzzle/schedules/${scheduleId}/constraints`;
+
+/** 勤務表に打つシフトコマンドの泡（曼荼羅UIで勤務表のまわりに座る） */
+export const scheduleCommandsUrl = (scheduleId: string): string =>
+  `hotel-shift-puzzle/schedules/${scheduleId}/commands`;
+
 /**
  * 勤務表ファイルバブル（ローカルファイルへの保存・読み込み）。
  * 特定の勤務表ではなく世界全体を扱うので、勤務表の下ではなくトップレベルに置く。

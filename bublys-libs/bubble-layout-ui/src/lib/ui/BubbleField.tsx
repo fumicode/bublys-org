@@ -22,6 +22,8 @@ export interface BubbleFieldProps {
   /** 短辺がこれ（画面 px）を切った泡は描かない。0 で「なし」。既定 5.0 ── 未決 */
   readonly drawMin?: number;
   readonly selectedId?: BubbleId | null;
+  /** その場で大きく見せる泡（一覧の中で選んだ札。`draw.ts` の註） */
+  readonly magnifyId?: BubbleId | null;
   readonly hoverRing?: BubbleId | null;
   readonly skipGrab?: ReadonlySet<BubbleId> | null;
   /** 掴んでいる泡そのもの（箱の縁で切らないのはこれだけ） */
@@ -66,7 +68,7 @@ export interface BubbleFieldProps {
 
 export function BubbleField(props: BubbleFieldProps) {
   const {
-    world, layout, viewport, drawMin, selectedId, hoverRing, skipGrab, grabbedId, noTween, dragging,
+    world, layout, viewport, drawMin, selectedId, magnifyId, hoverRing, skipGrab, grabbedId, noTween, dragging,
     renderBubble, measureText, layerRef, marks, openerOf, originOf, originSpotOf, bandDisplay = 'hover',
     className, style, ...handlers
   } = props;
@@ -85,10 +87,10 @@ export function BubbleField(props: BubbleFieldProps) {
     () =>
       drawField({
         world, layout, viewport, drawMin,
-        selectedId, hoverRing, skipGrab, grabbedId, noTween, openerOf, originOf, originSpotOf, hoveredId,
+        selectedId, magnifyId, hoverRing, skipGrab, grabbedId, noTween, openerOf, originOf, originSpotOf, hoveredId,
         measureText: measureText ?? measureTextInDom,
       }),
-    [world, layout, viewport, drawMin, selectedId, hoverRing, skipGrab, grabbedId, noTween, openerOf, originOf, originSpotOf, hoveredId, measureText],
+    [world, layout, viewport, drawMin, selectedId, magnifyId, hoverRing, skipGrab, grabbedId, noTween, openerOf, originOf, originSpotOf, hoveredId, measureText],
   );
 
   /**

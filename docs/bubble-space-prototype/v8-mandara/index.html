@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="ja" data-skin="bubble">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v8 曼荼羅UI</title>
+<style>
+/* ───────── 皮（色・角丸・影はここだけ） ───────── */
+:root[data-skin="bubble"]{
+  --mn-bg:linear-gradient(160deg,#f3f6fd 0%,#f7f3fb 55%,#fdf3f8 100%);
+  --mn-ink:#2c3150; --mn-sub:#7a80a0;
+  --mn-panel:#ffffff; --mn-line:#e3e6f3;
+  --mn-film:linear-gradient(135deg,rgba(255,158,214,.34),rgba(190,173,255,.28) 50%,rgba(138,219,255,.32));
+  --mn-film-edge:rgba(170,160,235,.55);
+  --mn-film-rest:.42;
+  --mn-ring:hsl(200 92% 58%); --mn-open:hsl(325 85% 62%);
+  --mn-band:rgba(170,160,235,.22);
+  --mn-slot:rgba(150,160,220,.35);
+  --mn-accent:hsl(200 92% 46%); --mn-chip:#eef3ff;
+  --mn-radius:18px; --mn-shadow:0 6px 18px rgba(80,90,150,.12);
+  --mn-hud:#ffffffee;
+}
+:root[data-skin="mono"]{
+  --mn-bg:#fff; --mn-ink:#111; --mn-sub:#666;
+  --mn-panel:#fff; --mn-line:#bbb;
+  --mn-film:repeating-linear-gradient(135deg,rgba(0,0,0,.07) 0 2px,transparent 2px 7px);
+  --mn-film-edge:#111; --mn-film-rest:.7;
+  --mn-ring:#111; --mn-open:#111;
+  --mn-band:rgba(0,0,0,.09); --mn-slot:rgba(0,0,0,.3);
+  --mn-accent:#111; --mn-chip:#eee;
+  --mn-radius:3px; --mn-shadow:none; --mn-hud:#fff;
+}
+
+/* ───────── 構造（色を持たない） ───────── */
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--mn-bg);color:var(--mn-ink);overflow:hidden;
+  font:13px/1.5 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+#stage{position:fixed;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#bands{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#bands path{fill:var(--mn-band);opacity:.38}
+#bands path.on{opacity:1}
+
+.mn-b{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;
+  border-radius:var(--mn-radius);animation:mn-born .28s ease-out}
+@keyframes mn-born{from{opacity:0}to{opacity:1}}
+.mn-body{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;
+  background:var(--mn-panel);border:1px solid var(--mn-line);box-shadow:var(--mn-shadow);
+  display:flex;flex-direction:column}
+.mn-film{position:absolute;inset:0;border-radius:inherit;cursor:pointer;
+  background:var(--mn-film);border:1.5px solid var(--mn-film-edge);
+  opacity:var(--mn-film-rest);transition:opacity .16s}
+.mn-b:hover>.mn-film,.is-wind .mn-film,.is-needle .mn-film{opacity:1}
+.is-wind .mn-film{cursor:grab}
+.is-needle .mn-film{cursor:crosshair}
+.mn-tag{position:absolute;left:0;top:0;width:100%;padding:.3em .6em;background:var(--mn-panel);border-radius:var(--mn-radius) var(--mn-radius) 0 0;
+  font-size:calc(12px*var(--inv,1));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  opacity:0;pointer-events:none}
+.mn-b.small .mn-tag{opacity:1}
+.mn-x{position:absolute;right:0;top:0;width:calc(22px*var(--inv,1));height:calc(22px*var(--inv,1));
+  font-size:calc(14px*var(--inv,1));line-height:1;border:0;background:none;color:var(--mn-ink);
+  cursor:pointer;opacity:0;padding:0}
+.mn-b:hover>.mn-film .mn-x,.is-needle .mn-x{opacity:.75}
+/* 膜が開いた泡：膜は無く、中身が受ける */
+.mn-b.is-open>.mn-film{display:none}
+.mn-b.is-open>.mn-body{pointer-events:auto;user-select:text;-webkit-user-select:text;
+  outline:2px solid var(--mn-open);outline-offset:1px}
+/* 読めない大きさ：中身は描かず札だけ */
+.mn-b.lite>.mn-body{visibility:hidden}
+.mn-b.lite>.mn-film{opacity:1}
+.mn-b.lite .mn-tag{inset:0;height:100%;display:flex;align-items:center;justify-content:center;background:none;font-size:calc(var(--w)*.1)}
+.mn-b.dragging{z-index:50;opacity:.9}
+
+.mn-slot{position:absolute;left:0;top:0;border:1.5px dashed var(--mn-slot);border-radius:var(--mn-radius);
+  display:flex;align-items:center;justify-content:center;color:var(--mn-slot);font-size:18px;font-weight:700;
+  pointer-events:none;transform-origin:0 0}
+.mn-g{position:absolute;left:0;top:0;border:1.5px dashed var(--mn-film-edge);border-radius:calc(var(--mn-radius) + 6px);pointer-events:none}
+.mn-g span{position:absolute;left:10px;top:-10px;padding:0 8px;border-radius:999px;background:var(--mn-chip);font-size:11px;font-weight:600;pointer-events:auto;cursor:pointer}
+.mn-ring{position:absolute;left:0;top:0;border:2px solid var(--mn-ring);border-radius:calc(var(--mn-radius) + 4px);
+  pointer-events:none;z-index:40}
+.mn-ring.open{border-color:transparent}
+.mn-drop{position:absolute;left:0;top:0;border:3px solid var(--mn-accent);border-radius:var(--mn-radius);
+  pointer-events:none;z-index:45;display:none}
+.mn-drop.nest{border-style:double;border-width:6px}
+.mn-pop{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;border:2px solid var(--mn-open);
+  pointer-events:none;z-index:60;animation:mn-pop .35s ease-out forwards}
+@keyframes mn-pop{to{transform:scale(6);opacity:0}}
+.mn-ghost{position:fixed;z-index:70;pointer-events:none;padding:4px 10px;border-radius:999px;
+  background:var(--mn-accent);color:#fff;font-weight:600;transform:translate(-50%,-140%)}
+
+/* HUD */
+.hud{position:fixed;z-index:80;background:var(--mn-hud);border:1px solid var(--mn-line);border-radius:12px;padding:6px 10px}
+#crumb{left:12px;top:10px;display:flex;gap:4px;align-items:center;flex-wrap:wrap;max-width:60vw}
+#crumb button,#tools button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:2px 6px;border-radius:8px}
+#crumb button:hover,#tools button:hover{background:var(--mn-chip)}
+#crumb b{color:var(--mn-open)}
+#tools{right:12px;top:10px;display:flex;gap:6px;align-items:center}
+#mode{font-weight:700;padding:2px 8px;border-radius:8px;background:var(--mn-chip)}
+#pad{right:12px;bottom:12px;display:grid;grid-template-columns:repeat(3,54px);gap:3px;padding:6px}
+#pad button{height:32px;font:inherit;font-size:10px;line-height:1.15;color:var(--mn-ink);background:var(--mn-chip);
+  border:1.5px solid transparent;border-radius:8px;cursor:pointer;overflow:hidden;padding:1px 3px}
+#pad button i{display:block;font-style:normal;font-weight:700;font-size:11px;color:var(--mn-sub)}
+#pad button.cur{border-color:var(--mn-ring)}
+#pad button.empty{background:none;border:1.5px dashed var(--mn-line)}
+#pad .zero{grid-column:1/4;height:20px}
+#help{left:50%;top:10px;transform:translateX(-50%);max-width:calc(100vw - 560px);color:var(--mn-sub);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#help kbd{font:inherit;font-weight:700;color:var(--mn-ink);background:var(--mn-chip);border-radius:4px;padding:0 4px}
+
+/* ───────── 中身（e-） ───────── */
+.e-h{margin:0;padding:10px 14px 6px;font-size:15px}
+.e-scroll{flex:1;overflow:auto;padding:0 10px 10px}
+.e-row{display:flex;gap:8px;align-items:center;padding:7px 8px;border-radius:10px;cursor:pointer}
+.e-row:hover{background:var(--mn-chip)}
+.e-row small{color:var(--mn-sub);margin-left:auto}
+.e-dot{width:22px;height:22px;border-radius:50%;background:var(--mn-film);border:1px solid var(--mn-film-edge);flex:none}
+.e-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 12px 12px}
+.e-btn{padding:12px 8px;border-radius:12px;background:var(--mn-chip);text-align:center;cursor:pointer;font-weight:600}
+.e-btn:hover{outline:1.5px solid var(--mn-accent)}
+.e-p{padding:0 14px;margin:2px 0;color:var(--mn-sub)}
+.e-table{border-collapse:collapse;font-size:12px}
+.e-table th,.e-table td{border:1px solid var(--mn-line);padding:3px 7px;text-align:center;white-space:nowrap}
+.e-table thead th{position:sticky;top:0;background:var(--mn-panel)}
+.e-table td.e-name{text-align:left;cursor:pointer;font-weight:600;position:sticky;left:0;background:var(--mn-panel)}
+.e-table td.e-name:hover{color:var(--mn-accent)}
+.e-s0{background:rgba(255,158,214,.25)}.e-s1{background:rgba(138,219,255,.25)}.e-s2{background:rgba(190,173,255,.28)}.e-s3{background:rgba(60,70,120,.16)}.e-s4{color:var(--mn-sub)}
+.e-map{flex:1;margin:0 10px 10px;border:1px solid var(--mn-line);border-radius:10px;overflow:hidden;cursor:grab;touch-action:none}
+.e-map svg{width:100%;height:100%;display:block}
+.e-memo{flex:1;margin:0 10px 10px;border:1px solid var(--mn-line);border-radius:10px;padding:8px;font:inherit;resize:none;outline:none;color:inherit;background:transparent}
+.dragging-obj,.dragging-obj *{cursor:grabbing!important;user-select:none!important}
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="bands"></svg>
+  <div class="mn-ring" id="ring"></div>
+  <div class="mn-drop" id="drop"></div>
+</div>
+<div class="hud" id="crumb"></div>
+<div class="hud" id="tools">
+  <span id="mode">使う</span>
+  <button id="bWind" title="W">風</button>
+  <button id="bNeedle" title="X">針</button>
+  <button id="bSkin" title="T">皮</button>
+</div>
+<div class="hud" id="pad"></div>
+<div class="hud" id="help">
+  <kbd>1</kbd>–<kbd>9</kbd> 送る　<kbd>5</kbd> 入る・膜を開く　<kbd>0</kbd> 閉じる・出る　膜を引く＝風　×を引く＝針　ホイール＝送る　ピンチ＝出入り
+</div>
+
+<script>
+'use strict';
+/* ═════════ 偽データと道筋 ═════════ */
+const STAFF=[['s1','佐藤 葵','フロント'],['s2','鈴木 蓮','フロント'],['s3','高橋 陽菜','客室'],['s4','田中 湊','客室'],
+  ['s5','伊藤 結衣','レストラン'],['s6','渡辺 樹','レストラン'],['s7','山本 凛','夜勤'],['s8','中村 颯','夜勤']];
+const staffOf=id=>STAFF.find(s=>s[0]===id);
+const SHIFT=['早','日','遅','夜','休'];
+const shiftAt=(i,d)=>(i*7+d*3+((i*d)%4))%5;
+const NO_HISTORY=new Set(['s7','s8']);   // 新人には履歴が無い（マスが空く例）
+
+function resolve(url){
+  const p=url.split('/');
+  if(url==='home') return {title:'ホーム',pattern:'home',W:340,H:300,render:()=>
+    `<h3 class="e-h">ホーム</h3><p class="e-p">押すと開く。掴んでマスへ落としても開く。</p><div class="e-btns">
+     <div class="e-btn" data-open="staff">スタッフ一覧</div><div class="e-btn" data-open="schedule">勤務表</div>
+     <div class="e-btn" data-open="map">地図</div><div class="e-btn" data-open="memo">メモ</div></div>`};
+  if(url==='staff') return {title:'スタッフ一覧',pattern:'staff',W:290,H:420,render:()=>
+    `<h3 class="e-h">スタッフ一覧</h3><div class="e-scroll">${STAFF.map(s=>
+     `<div class="e-row" data-open="staff/${s[0]}"><span class="e-dot"></span>${s[1]}<small>${s[2]}</small></div>`).join('')}</div>`};
+  if(p[0]==='staff'&&p.length===2&&staffOf(p[1])){const s=staffOf(p[1]);
+    return {title:s[1],pattern:'staff/:id',W:300,H:290,render:()=>
+    `<h3 class="e-h">${s[1]}</h3><p class="e-p">${s[2]}　／　${s[0]}</p><div class="e-scroll" style="margin-top:6px">
+     <div class="e-row" data-open="staff/${s[0]}/wishes">希望シフト<small>›</small></div>
+     <div class="e-row" data-open="staff/${s[0]}/history">履歴<small>${NO_HISTORY.has(s[0])?'なし':'›'}</small></div>
+     <div class="e-row" data-open="staff/${s[0]}/skills">スキル<small>›</small></div></div>`};}
+  if(p[0]==='staff'&&p.length===3&&staffOf(p[1])){const s=staffOf(p[1]),i=STAFF.indexOf(s);
+    if(p[2]==='wishes') return {title:s[1]+' の希望',pattern:'staff/:id/wishes',W:250,H:330,render:()=>
+      `<h3 class="e-h">${s[1]} の希望</h3><div class="e-scroll">${Array.from({length:14},(_,d)=>
+      `<div class="e-row">12/${d+1}<small>${SHIFT[shiftAt(i+2,d+1)]}</small></div>`).join('')}</div>`};
+    if(p[2]==='history'&&!NO_HISTORY.has(s[0])) return {title:s[1]+' の履歴',pattern:'staff/:id/history',W:260,H:250,render:()=>
+      `<h3 class="e-h">${s[1]} の履歴</h3><div class="e-scroll">${['11月 夜勤4回','10月 早番8回','9月 入社'].map(t=>
+      `<div class="e-row">${t}</div>`).join('')}</div>`};
+    if(p[2]==='skills') return {title:s[1]+' のスキル',pattern:'staff/:id/skills',W:240,H:210,render:()=>
+      `<h3 class="e-h">${s[1]} のスキル</h3><div class="e-scroll">${['英語','責任者','レジ'].filter((_,k)=>(i+k)%3!==0).map(t=>
+      `<div class="e-row"><span class="e-dot"></span>${t}</div>`).join('')}</div>`};
+    return null;}
+  if(url==='schedule') return {title:'勤務表',pattern:'schedule',W:620,H:330,render:()=>
+    `<h3 class="e-h">勤務表　12月</h3><div class="e-scroll"><table class="e-table"><thead><tr><th></th>${
+     Array.from({length:21},(_,d)=>`<th>${d+1}</th>`).join('')}</tr></thead><tbody>${STAFF.map((s,i)=>
+     `<tr><td class="e-name" data-open="staff/${s[0]}">${s[1]}</td>${Array.from({length:21},(_,d)=>{const k=shiftAt(i,d+1);
+     return `<td class="e-s${k}">${SHIFT[k]}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`};
+  if(url==='map') return {title:'地図',pattern:'map',W:420,H:340,render:()=>
+    `<h3 class="e-h">地図</h3><div class="e-map"><svg viewBox="0 0 400 280"><g>
+     <rect width="400" height="280" fill="rgba(138,219,255,.18)"/>
+     <path d="M0 190 Q120 150 200 200 T400 170 V280 H0Z" fill="rgba(178,255,231,.5)"/>
+     <path d="M30 0 L90 280 M0 90 H400 M250 0 L210 280 M0 40 L400 130" stroke="rgba(120,125,170,.5)" stroke-width="5" fill="none"/>
+     ${[[80,70,'本館'],[230,110,'別館'],[150,210,'駐車場'],[330,60,'駅']].map(([x,y,t])=>
+     `<circle cx="${x}" cy="${y}" r="7" fill="hsl(325 85% 62%)"/><text x="${x+11}" y="${y+4}" font-size="12" fill="currentColor">${t}</text>`).join('')}
+     </g></svg></div>`,mount:mountMap};
+  if(url==='memo') return {title:'メモ',pattern:'memo',W:280,H:240,render:()=>
+    `<h3 class="e-h">メモ</h3><textarea class="e-memo" placeholder="膜を開くと書ける">12月の責任者の割り当てを確認する。</textarea>`};
+  if(p[0]==='group') return {title:'その他',pattern:'group',group:true};
+  return null;
+}
+// 地図は自分でホイールを食べる。膜が閉じていれば、そもそも届かない
+function mountMap(body){
+  const box=body.querySelector('.e-map'),g=box.querySelector('g');let k=1,tx=0,ty=0,d=null;
+  const put=()=>g.setAttribute('transform',`translate(${tx} ${ty}) scale(${k})`);
+  box.addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();k=Math.max(.5,Math.min(5,k*Math.exp(-e.deltaY/300)));put()},{passive:false});
+  box.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY};box.setPointerCapture(e.pointerId);e.stopPropagation()});
+  box.addEventListener('pointermove',e=>{if(!d)return;tx+=(e.clientX-d.x);ty+=(e.clientY-d.y);d={x:e.clientX,y:e.clientY};put()});
+  box.addEventListener('pointerup',()=>d=null);
+}
+
+/* ═════════ ドメイン：泡の木（1泡=9マス） ═════════ */
+const COL=c=>(c-1)%3, ROW=c=>2-Math.floor((c-1)/3), CELL=(col,row)=>(2-row)*3+col+1;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const nodes=new Map(); let seq=0, clock=0;
+const stage=document.getElementById('stage');
+const N=id=>nodes.get(id);
+const kids=p=>[...nodes.values()].filter(n=>n.parent===p.id);
+const at=(p,cell)=>kids(p).find(n=>n.cell===cell);
+const ancestors=n=>{const a=[];while(n){a.push(n);n=N(n.parent)}return a};   // 自分から根へ
+const inSubtree=(n,root)=>ancestors(n).includes(root);
+
+function create(url){
+  const r=resolve(url); const id='b'+(++seq);
+  const n={id,url,parent:null,cell:0,opener:null,off:{x:0,y:0},prec:{},touched:++clock,
+    g:1,fx:1,fy:1,bc:[0,0,0],br:[0,0,0],ox:0,oy:0,vis:false,box:null,fresh:true};
+  nodes.set(id,n); dress(n,r); return n;
+}
+function dress(n,r){                      // 道筋から名前・大きさ・中身を着せる
+  n.title=r.title;n.pattern=r.pattern;n.hasSelf=!r.group;n.W=r.W||0;n.H=r.H||0;
+  if(!n.hasSelf){ if(!n.gel){n.gel=document.createElement('div');n.gel.className='mn-g';n.gel.innerHTML=`<span data-g="${n.id}">${n.title}</span>`;stage.appendChild(n.gel)} return; }
+  if(!n.el){
+    n.el=document.createElement('div');n.el.className='mn-b';n.el.dataset.id=n.id;
+    n.el.innerHTML=`<div class="mn-body"></div><div class="mn-film"><button class="mn-x" title="閉じる（押したまま引くと針）">×</button></div><div class="mn-tag"></div>`;
+    stage.appendChild(n.el);
+  }
+  n.el.style.setProperty('--w',n.W+'px');n.el.style.width=n.W+'px';n.el.style.height=n.H+'px';
+  const body=n.el.firstChild; body.innerHTML=r.render(n); n.el.querySelector('.mn-tag').textContent=n.title;
+  if(r.mount) r.mount(body,n);
+}
+function freeCell(p,near=6){
+  const used=new Set(kids(p).map(n=>n.cell));
+  return [6,2,4,8,3,1,9,7].filter(c=>!used.has(c))
+    .sort((a,b)=>Math.hypot(COL(a)-COL(near),ROW(a)-ROW(near))-Math.hypot(COL(b)-COL(near),ROW(b)-ROW(near)))[0]||0;
+}
+function attach(p,n,cell){ if(!cell) cell=freeCell(p,n.cell||6)||makeRoom(p); n.parent=p.id;n.cell=cell; }
+// 9つ目から：いちばん古く触った泡を「その他」へ畳む。空いたマスを返す
+function makeRoom(p){
+  let g=kids(p).find(c=>!c.hasSelf&&c.pattern==='group');
+  const old=kids(p).filter(c=>c!==g).sort((a,b)=>a.touched-b.touched);
+  if(!g){const a=old[0],b=old[1],ca=a.cell,cb=b.cell; g=create('group/'+seq);
+    a.parent=b.parent=null; attach(p,g,ca); attach(g,a); attach(g,b); return cb;}
+  const a=old[0],ca=a.cell; a.parent=null; attach(g,a); return ca;
+}
+function precedent(p,pat){ for(const a of ancestors(p)) if(a.prec[pat]) return a.prec[pat]; return 0; }
+// 中心の差し替え：子は url の id を差し替えてたどり直す。解けない子は消える
+function retarget(n,url){
+  const o=n.url.split('/'),w=url.split('/'); const map=new Map();
+  o.forEach((seg,i)=>{if(seg!==w[i]) map.set(seg,w[i])});
+  n.url=url; dress(n,resolve(url)); n.touched=++clock;
+  for(const c of kids(n)){
+    const nu=c.url.split('/').map(s=>map.has(s)?map.get(s):s).join('/');
+    if(nu===c.url) continue;                 // 中心と関係のない子は動かない
+    if(resolve(nu)) retarget(c,nu); else remove(c,false);
+  }
+}
+function remove(n,burst=true){
+  for(const c of kids(n)) remove(c,burst);
+  if(burst&&n.box&&n.vis){const b=document.createElement('div');b.className='mn-pop';
+    b.style.left=n.box.x+n.box.w/2+'px';b.style.top=n.box.y+n.box.h/2+'px';stage.appendChild(b);setTimeout(()=>b.remove(),400);}
+  if(n.el) n.el.remove(); if(n.gel) n.gel.remove(); nodes.delete(n.id);
+}
+
+/* ═════════ 視点（泡の位置は書かない） ═════════ */
+let cur, cursor=5, open=false, mode='use', pan=null;
+function openBubble(url,opener,opt={}){
+  const r=resolve(url); if(!r) return;
+  const ex=[...nodes.values()].find(n=>n.url===url&&n.parent);
+  if(ex&&!opt.cell){goTo(ex);return}
+  if(ex) remove(ex,false);
+  const pat=r.pattern; let cell=opt.cell||precedent(opener,pat), n;
+  const same=!opt.keep&&kids(opener).find(c=>c.pattern===pat&&(!opt.cell||c.cell===opt.cell));
+  if(same){ retarget(same,url); n=same; cell=same.cell; }
+  else{
+    const m=cell&&at(opener,cell);
+    if(m){ if(opt.cell){const f=freeCell(opener,cell)||makeRoom(opener); if(m.parent===opener.id&&m.cell===cell) m.cell=f;} else cell=0; }
+    if(!cell) cell=freeCell(opener,opt.near||6)||makeRoom(opener);
+    n=create(url); n.opener=opener.id; attach(opener,n,cell);
+  }
+  opener.prec[pat]=cell; cur=opener; cursor=cell; open=false; n.touched=++clock; sync();
+}
+function goTo(n){ if(!n.parent){cur=n;cursor=5} else {cur=N(n.parent);cursor=n.cell} open=false; n.touched=++clock; sync(); }
+function enter(){
+  if(open) return;
+  if(cursor===5){ if(cur.hasSelf) open=true; }
+  else{ const c=at(cur,cursor); if(!c) return; cur=c; cursor=5; c.touched=++clock; }
+  sync();
+}
+function exit(){
+  if(open) open=false; else if(cur.parent){cursor=cur.cell;cur=N(cur.parent)} else cursor=5;
+  sync();
+}
+function move(dx,dy){ open=false; cursor=CELL(clamp(COL(cursor)+dx,0,2),clamp(ROW(cursor)+dy,0,2)); sync(); }
+function tap(n){                                    // 膜を押した
+  if(mode!=='use'){setMode('use');return}
+  n.touched=++clock;
+  if(n===cur){cursor=5;open=true}
+  else if(n.parent===cur.id&&n.cell===cursor){cur=n;cursor=5;open=true}
+  else if(n.parent===cur.id){cursor=n.cell;open=false}
+  else if(ancestors(cur).includes(n)){cur=n;cursor=5;open=false}
+  else{cur=N(n.parent);cursor=n.cell;open=false}
+  sync();
+}
+function pop(n){
+  if(!n.parent) return; const p=N(n.parent),cell=n.cell;
+  if(inSubtree(cur,n)){cur=p;cursor=cell;open=false}
+  remove(n); sync();
+}
+function setMode(m){ mode=m; sync(); }
+
+/* ═════════ 配置：列幅・行幅の比だけで決まる ═════════ */
+const bump=d=>{d=Math.abs(d);if(d>=1)return 0;const t=1-d;return t*t*(3-2*t)};
+function targets(){
+  const path=ancestors(cur);
+  for(const n of nodes.values()){
+    const d=path.indexOf(n); let fc=1,fr=1; n.tg=1;
+    if(d===0){ n.tg=open?5:2.2; fc=pan?pan.x:COL(cursor); fr=pan?pan.y:ROW(cursor); }
+    else if(d>0){ n.tg=[14,40,200][Math.min(d-1,2)]; fc=COL(path[d-1].cell); fr=ROW(path[d-1].cell); }
+    n.tfx=fc;n.tfy=fr;
+    const e=d===0?.14:0, tc=[e,e,e], tr=[e,e,e];
+    for(const c of kids(n)){tc[COL(c.cell)]=1;tr[ROW(c.cell)]=1}
+    if(n.hasSelf){tc[1]=1.5;tr[1]=1.5}
+    if(d>=0){const j=Math.round(fc),i=Math.round(fr);tc[j]=Math.max(tc[j],1);tr[i]=Math.max(tr[i],1)}
+    n.tbc=tc;n.tbr=tr;
+    if(n.fresh){n.bc=tc.slice();n.br=tr.slice();n.fresh=false}
+  }
+}
+// cap: 自分の中身のマスは、中身が要る分より広げない。余りは周りのマスへ回す（周りが読めるようになる）
+function split(o,len,b,g,f,cap){
+  const w=[0,1,2].map(j=>b[j]*(1+(g-1)*bump(j-f))), sum=w[0]+w[1]+w[2]||1, z=w.map(x=>len*x/sum), rest=w[0]+w[2];
+  if(cap&&z[1]>cap&&rest>0){const extra=z[1]-cap; z[1]=cap; z[0]+=extra*w[0]/rest; z[2]+=extra*w[2]/rest}
+  return [o,o+z[0],o+z[0]+z[1],o+len];
+}
+const MAX_S=1.25, need=v=>v*MAX_S/.92+24;
+const cellR=(n,c)=>({x:n.xs[COL(c)],y:n.ys[ROW(c)],w:n.xs[COL(c)+1]-n.xs[COL(c)],h:n.ys[ROW(c)+1]-n.ys[ROW(c)]});
+function hide(n){n.vis=false;n.box=null;for(const c of kids(n))hide(c)}
+function lay(n,R){
+  n.R=R; if(R.w<5||R.h<5){hide(n);return} n.vis=true;
+  n.xs=split(R.x,R.w,n.bc,n.g,n.fx,n.hasSelf&&need(n.W)); n.ys=split(R.y,R.h,n.br,n.g,n.fy,n.hasSelf&&need(n.H));
+  if(n.hasSelf){                                    // 自分の中身は中心のマスへ。寄りはマスの余りの中で効く
+    const C=cellR(n,5), pad=Math.min(10,.06*Math.min(C.w,C.h)), aw=C.w-2*pad, ah=C.h-2*pad;
+    const s=Math.max(0,Math.min(MAX_S,.92*aw/n.W,.92*ah/n.H)), w=n.W*s, h=n.H*s;
+    n.box={x:C.x+C.w/2-w/2+n.off.x*(aw-w)/2, y:C.y+C.h/2-h/2+n.off.y*(ah-h)/2, w,h,s};
+  } else n.box=null;
+  for(const c of kids(n)) lay(c,cellR(n,c.cell));
+}
+
+/* ═════════ 描画：泡1つにつき transform 1行 ═════════ */
+const root=()=>[...nodes.values()].find(n=>!n.parent);
+const ring=document.getElementById('ring'), dropEl=document.getElementById('drop'), bands=document.getElementById('bands');
+const slots=[1,2,3,4,6,7,8,9].map(c=>{const d=document.createElement('div');d.className='mn-slot';d.textContent=c;stage.appendChild(d);return {c,d}});
+const putRect=(el,r,inset=0)=>{el.style.transform=`translate(${r.x+inset}px,${r.y+inset}px)`;el.style.width=Math.max(0,r.w-2*inset)+'px';el.style.height=Math.max(0,r.h-2*inset)+'px'};
+let drag=null, hover=null;
+stage.addEventListener('pointerover',e=>{const n=nodeOf(e.target);if(n!==hover){hover=n;kick()}});
+function draw(){
+  lay(root(),{x:10,y:48,w:innerWidth-20,h:innerHeight-58});
+  let d='',dOn=''; const cc0=pan?0:cursor, hot=at(cur,cc0);
+  for(const n of nodes.values()){
+    if(n.gel){ if(n.vis&&Math.min(n.R.w,n.R.h)>30){n.gel.style.display='';putRect(n.gel,n.R,3)} else n.gel.style.display='none' }
+    if(!n.el) continue; const b=n.box;
+    if(!n.vis||!b||Math.min(b.w,b.h)<5){n.el.style.display='none';continue}
+    let x=b.x,y=b.y;
+    if(drag&&drag.n===n&&drag.on){x=drag.x;y=drag.y}
+    else{ if(n.settle){n.ox=n.settle.x-x;n.oy=n.settle.y-y;n.settle=null} x+=n.ox;y+=n.oy }
+    n.sx=x;n.sy=y;
+    const st=n.el.style; st.display=''; st.transform=`translate(${x}px,${y}px) scale(${b.s})`;
+    st.setProperty('--inv',Math.min(1/b.s,7).toFixed(2));
+    n.el.classList.toggle('lite',b.s<.22); n.el.classList.toggle('small',b.s<.6);
+    n.el.classList.toggle('is-open',open&&n===cur);
+    const o=N(n.opener);                           // 帯は「開いた元」から。親が誰でも引く
+    if(o&&o.vis&&o.box&&Math.min(b.w,b.h)>14){const bp=bandPath({x:o.sx,y:o.sy,w:o.box.w,h:o.box.h},{x,y,w:b.w,h:b.h});
+      if(n===hot||n===hover||(o===hover&&o!==root())) dOn+=bp; else d+=bp}
+  }
+  bands.innerHTML=(d?`<path d="${d}"/>`:'')+(dOn?`<path class="on" d="${dOn}"/>`:'');
+  const cc=pan?CELL(Math.round(pan.x),Math.round(pan.y)):cursor;
+  if(cur.vis){putRect(ring,cellR(cur,cc),3);ring.style.display='';ring.classList.toggle('open',open)} else ring.style.display='none';
+  for(const {c,d:el} of slots){ const r=cur.vis&&!at(cur,c)?cellR(cur,c):null;
+    if(!r||Math.min(r.w,r.h)<26){el.style.display='none';continue} el.style.display='';putRect(el,r,5); }
+}
+function bandPath(a,b){
+  const cx=b.x+b.w/2, cy=b.y+b.h/2, t=5;
+  if(b.x>=a.x+a.w){const y=clamp(cy,a.y+t,a.y+a.h-t),x=a.x+a.w;return `M${x} ${y-t}L${b.x} ${b.y+b.h*.2}V${b.y+b.h*.8}L${x} ${y+t}Z`}
+  if(b.x+b.w<=a.x){const y=clamp(cy,a.y+t,a.y+a.h-t),x=a.x;return `M${x} ${y-t}L${b.x+b.w} ${b.y+b.h*.2}V${b.y+b.h*.8}L${x} ${y+t}Z`}
+  if(b.y>=a.y+a.h){const x=clamp(cx,a.x+t,a.x+a.w-t),y=a.y+a.h;return `M${x-t} ${y}L${b.x+b.w*.2} ${b.y}H${b.x+b.w*.8}L${x+t} ${y}Z`}
+  if(b.y+b.h<=a.y){const x=clamp(cx,a.x+t,a.x+a.w-t),y=a.y;return `M${x-t} ${y}L${b.x+b.w*.2} ${b.y+b.h}H${b.x+b.w*.8}L${x+t} ${y}Z`}
+  return '';
+}
+// 動きは比の補間。落ち着いたら止まる
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let raf=0,last=0;
+function kick(){ if(!raf){last=performance.now();raf=requestAnimationFrame(tick)} }
+function tick(t){
+  const k=still?1:1-Math.exp(-Math.min(50,t-last)/95); last=t; let moving=false;
+  const go=(o,key,to)=>{const d=to-o[key]; if(Math.abs(d)>.002){o[key]+=d*k;moving=true} else o[key]=to};
+  for(const n of nodes.values()){
+    go(n,'g',n.tg);go(n,'fx',n.tfx);go(n,'fy',n.tfy);
+    for(let j=0;j<3;j++){go(n.bc,j,n.tbc[j]);go(n.br,j,n.tbr[j])}
+    if(Math.abs(n.ox)>.4||Math.abs(n.oy)>.4){n.ox*=1-k;n.oy*=1-k;moving=true} else n.ox=n.oy=0;
+    if(n.settle) moving=true;
+  }
+  draw(); raf=0; if(moving||drag) kick();
+}
+
+/* ═════════ HUD ═════════ */
+const crumb=document.getElementById('crumb'), pad=document.getElementById('pad'), modeEl=document.getElementById('mode');
+function sync(){
+  if(cursor!==5) open=false;
+  targets();
+  stage.classList.toggle('is-wind',mode==='wind'); stage.classList.toggle('is-needle',mode==='needle');
+  modeEl.textContent=mode==='wind'?'風：並べる':mode==='needle'?'針：消す':open?'膜が開いている':'使う';
+  crumb.innerHTML=ancestors(cur).reverse().map(n=>n===cur?`<b>${n.title}</b>`:`<button data-go="${n.id}">${n.title}</button>`).join('›');
+  pad.innerHTML=[7,8,9,4,5,6,1,2,3].map(c=>{const n=c===5?(cur.hasSelf?cur:null):at(cur,c);
+    return `<button data-c="${c}" class="${c===cursor?'cur':''} ${n?'':'empty'}"><i>${c}</i>${n?n.title:''}</button>`}).join('')
+    +`<button class="zero" data-c="0"><i style="display:inline">0</i>　${open?'膜を閉じる':cur.parent?'外へ':''}</button>`;
+  kick();
+}
+crumb.onclick=e=>{const b=e.target.closest('[data-go]');if(b){cur=N(b.dataset.go);cursor=5;open=false;sync()}};
+pad.onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=+b.dataset.c;
+  if(c===0)exit();else if(c===cursor)enter();else{cursor=c;open=false;sync()}};
+document.getElementById('bWind').onclick=()=>setMode(mode==='wind'?'use':'wind');
+document.getElementById('bNeedle').onclick=()=>setMode(mode==='needle'?'use':'needle');
+const skin=()=>{const r=document.documentElement;r.dataset.skin=r.dataset.skin==='bubble'?'mono':'bubble'};
+document.getElementById('bSkin').onclick=skin;
+
+/* ═════════ 入力 ═════════ */
+addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey) return;
+  const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable;
+  if(e.key==='Escape'){ if(mode!=='use')setMode('use'); else exit(); e.target.blur&&e.target.blur(); e.preventDefault(); return; }
+  if(typing) return;
+  const arrows={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+  if(arrows[e.key]){ if(open) return; move(...arrows[e.key]); e.preventDefault(); return; }
+  if(e.key==='Enter'){enter();e.preventDefault();return}
+  if(/^[0-9]$/.test(e.key)){ const d=+e.key; e.preventDefault();
+    if(d===0)exit(); else if(d===5)enter(); else move(COL(d)-1,ROW(d)-1); return; }
+  const k=e.key.toLowerCase();
+  if(k==='t')skin(); else if(k==='w')setMode(mode==='wind'?'use':'wind'); else if(k==='x')setMode(mode==='needle'?'use':'needle');
+  else if((e.key==='Backspace'||e.key==='Delete')&&!open){const c=at(cur,cursor);if(c)pop(c)}
+});
+
+// ホイール：膜が閉じていれば海が受ける。開いた中身の上なら中身が受ける
+let panTimer=0, zoomAcc=0;
+stage.addEventListener('wheel',e=>{
+  if(open&&e.target.closest('.mn-b.is-open')) return;
+  e.preventDefault();
+  if(e.ctrlKey){ zoomAcc-=e.deltaY; if(zoomAcc>50){zoomAcc=0;enter()} else if(zoomAcc<-50){zoomAcc=0;exit()} return; }
+  if(!pan) pan={x:COL(cursor),y:ROW(cursor)};
+  const dx=e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX, dy=e.shiftKey&&!e.deltaX?0:e.deltaY;
+  pan.x=clamp(pan.x+dx/240,0,2); pan.y=clamp(pan.y+dy/240,0,2);
+  open=false; targets(); kick();
+  clearTimeout(panTimer); panTimer=setTimeout(()=>{cursor=CELL(Math.round(pan.x),Math.round(pan.y));pan=null;sync()},170);
+},{passive:false});
+
+const nodeOf=el=>{const b=el&&el.closest&&el.closest('.mn-b');return b?N(b.dataset.id):null};
+function cellAt(p,x,y){ if(!p.vis)return 0; for(const c of [1,2,3,4,5,6,7,8,9]){const r=cellR(p,c);
+  if(x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h)return c} return 0; }
+let press=null;
+stage.addEventListener('pointerdown',e=>{
+  if(e.button!==0) return;
+  const n=nodeOf(e.target), base={sx:e.clientX,sy:e.clientY,moved:false};
+  if(e.target.dataset.g){const g=N(e.target.dataset.g);cur=g;cursor=kids(g)[0]?.cell||5;open=false;sync();return}
+  if(e.target.closest('.mn-x')) press={...base,kind:'x',n,fromX:true};
+  else if(mode==='needle') press={...base,kind:'needle',moved:true};
+  else if(e.target.closest('.mn-film')) press={...base,kind:'film',n,gx:e.clientX-n.sx,gy:e.clientY-n.sy};
+  else if(e.target.closest('[data-open]')){const el=e.target.closest('[data-open]');press={...base,kind:'obj',n,el,url:el.dataset.open,shift:e.shiftKey}}
+  else if(!n) press={...base,kind:'bg'};
+});
+addEventListener('pointermove',e=>{
+  if(!press) return;
+  const far=Math.hypot(e.clientX-press.sx,e.clientY-press.sy);
+  if(press.kind==='x'&&far>3){press.kind='needle';press.moved=true;setMode('needle')}
+  if(press.kind==='needle'){const n=nodeOf(document.elementFromPoint(e.clientX,e.clientY));if(n&&n.parent)pop(n);return}
+  if(press.kind==='film'){
+    const n=press.n; if(!n.parent) return;
+    if(!press.moved&&far>5){press.moved=true;drag={n,on:true,x:n.sx,y:n.sy};n.el.classList.add('dragging');if(mode!=='wind')setMode('wind')}
+    if(!press.moved) return;
+    drag.x=e.clientX-press.gx; drag.y=e.clientY-press.gy;
+    drag.t=windTarget(n,e.clientX,e.clientY); showDrop(drag.t); kick();
+  }
+  if(press.kind==='obj'){
+    if(!press.moved&&far>6){press.moved=true;press.ghost=document.createElement('div');press.ghost.className='mn-ghost';
+      press.ghost.textContent=(resolve(press.url)||{title:'開けない'}).title;document.body.append(press.ghost);document.body.classList.add('dragging-obj')}
+    if(!press.moved) return;
+    press.ghost.style.left=e.clientX+'px';press.ghost.style.top=e.clientY+'px';
+    const c=cellAt(cur,e.clientX,e.clientY); press.cell=c&&c!==5?c:0;
+    showDrop(press.cell?{rect:cellR(cur,press.cell)}:null);
+  }
+});
+addEventListener('pointerup',e=>{
+  const p=press; press=null; if(!p) return; showDrop(null);
+  if(p.kind==='x'){ if(p.n) pop(p.n); return; }
+  if(p.kind==='needle'){ if(p.fromX) setMode('use'); return; }   // × から始めた針は、離したら終わる
+  if(p.kind==='bg'){ if(mode!=='use')setMode('use'); else if(open){open=false;sync()} return; }
+  if(p.kind==='film'){
+    if(!p.moved){tap(p.n);return}
+    const n=p.n,t=drag.t; n.el.classList.remove('dragging'); n.settle={x:drag.x,y:drag.y}; drag=null;
+    if(t) applyWind(n,t,e.clientX,e.clientY);
+    sync(); return;
+  }
+  if(p.kind==='obj'){
+    if(p.ghost){p.ghost.remove();document.body.classList.remove('dragging-obj')}
+    const owner=p.n; if(!owner) return;
+    if(p.moved){ if(p.cell) openBubble(p.url,cur,{cell:p.cell,keep:true}); return; }
+    const r=p.el.getBoundingClientRect(),b=owner.box;          // 前例が無ければ、押した所に近い側の空きマスへ
+    const dx=(r.x+r.width/2-(owner.sx+b.w/2))/b.w, dy=(r.y+r.height/2-(owner.sy+b.h/2))/b.h;
+    const near=Math.abs(dx)<.2&&Math.abs(dy)<.2?6:CELL(dx>.2?2:dx<-.2?0:1,dy>.2?2:dy<-.2?0:1);
+    openBubble(p.url,owner,{keep:p.shift,near:near===5?6:near});
+  }
+});
+// 風：マスの中なら寄り、別のマスなら入れ替え、泡の真ん中へ落とすと中へ入れる
+function windTarget(n,x,y){
+  const p=N(n.parent), c=cellAt(p,x,y); if(!c||c===5) return null;
+  const rect=cellR(p,c); if(c===n.cell) return {kind:'lean',cell:c,rect};
+  const m=at(p,c);
+  if(m&&m.box&&m.vis){const b=m.box,cx=m.sx+b.w/2,cy=m.sy+b.h/2;
+    if(Math.abs(x-cx)<b.w*.22&&Math.abs(y-cy)<b.h*.22) return {kind:'nest',m,rect:{x:m.sx,y:m.sy,w:b.w,h:b.h}}}
+  return {kind:m?'swap':'move',cell:c,m,rect};
+}
+function applyWind(n,t,x,y){
+  const p=N(n.parent);
+  if(t.kind==='nest'){ n.parent=null; attach(t.m,n,0); n.off={x:0,y:0}; t.m.prec[n.pattern]=n.cell; return; }
+  if(t.kind==='swap') t.m.cell=n.cell;
+  n.cell=t.cell; p.prec[n.pattern]=t.cell;                    // 並べ替えが新しい前例になる
+  const r=t.rect;
+  n.off={x:clamp(((x-r.x)/r.w)*2-1,-1,1), y:clamp(((y-r.y)/r.h)*2-1,-1,1)};
+  if(Math.abs(n.off.x)<.25) n.off.x=0; if(Math.abs(n.off.y)<.25) n.off.y=0;   // 真ん中あたりは真ん中に吸う
+}
+function showDrop(t){ if(!t){dropEl.style.display='none';return} dropEl.style.display='block';
+  dropEl.classList.toggle('nest',t.kind==='nest'); putRect(dropEl,t.rect,t.kind==='nest'?-4:4); }
+addEventListener('resize',kick);
+
+/* ═════════ はじめの海 ═════════ */
+{
+  const home=create('home');
+  const put=(p,url,cell)=>{const n=create(url);n.opener=p.id;attach(p,n,cell);p.prec[n.pattern]=cell;return n};
+  const list=put(home,'staff',4); put(home,'schedule',6); put(home,'map',8); const memo=put(home,'memo',2); memo.off={x:-.8,y:0};
+  const s=put(list,'staff/s1',6); put(s,'staff/s1/wishes',6); put(s,'staff/s1/history',2);
+  cur=home; sync();
+}
+</script>
+</body>
+</html>
