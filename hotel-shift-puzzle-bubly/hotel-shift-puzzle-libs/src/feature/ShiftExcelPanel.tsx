@@ -38,7 +38,7 @@ import {
   WORKING_STAFF_GROUP_TYPE,
   STAFF_SHIFT_WISH_TYPE,
   WORKSHIFT_SET_TYPE,
-  DUTY_TYPE_SET_TYPE,
+  ATTENDANCE_KIND_SET_TYPE,
 } from "../objects/hotelObjects.js";
 
 export const ShiftExcelPanel: FC<{
@@ -58,7 +58,7 @@ const ShiftExcelPanelInner: FC<{
   const staffGroup = useObject<WorkingStaffGroup>(WORKING_STAFF_GROUP_TYPE, scheduleId);
   const allWishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
-  const attendanceKindSet = useObject<AttendanceKindSet>(DUTY_TYPE_SET_TYPE, scheduleId);
+  const attendanceKindSet = useObject<AttendanceKindSet>(ATTENDANCE_KIND_SET_TYPE, scheduleId);
   const resolvedStore = useStore(schedule?.storeId);
   const isGovernment = resolvedStore?.format.id === "government";
 

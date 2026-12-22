@@ -42,13 +42,13 @@ import {
 import {
   SCHEDULE_TYPE,
   WORKSHIFT_SET_TYPE,
-  DUTY_TYPE_SET_TYPE,
+  ATTENDANCE_KIND_SET_TYPE,
   WORKING_STAFF_GROUP_TYPE,
   CONSTRAINT_SET_TYPE,
   GLOBAL_WORKSHIFT_SET_ID,
   GLOBAL_CONSTRAINT_SET_ID,
   globalWorkShiftSetId,
-  globalDutyTypeSetId,
+  globalAttendanceKindSetId,
   getConstraintConfigDeserializer,
 } from "../objects/hotelObjects.js";
 
@@ -99,11 +99,11 @@ export function createSchedule(
     ?? (formatId !== "government" ? adoptWith("global") : undefined)
     ?? (formatId === "government" ? createGovernmentWorkShiftSet(id) : createDefaultWorkShiftSet(id));
 
-  // 行政版では勤務区分セットも同じ形でコピーする。
+  // 行政版では勤怠区分セットも同じ形でコピーする。
   // ホテル版では使わない（WorkShiftSet で足りる）。
-  const dutyTypeSet = formatId === "government"
+  const attendanceKindSet = formatId === "government"
     ? (adoptGlobalValue<AttendanceKindSet>(
-        store, DUTY_TYPE_SET_TYPE, (g) => g.withId(id), globalDutyTypeSetId("government"),
+        store, ATTENDANCE_KIND_SET_TYPE, (g) => g.withId(id), globalAttendanceKindSetId("government"),
       ) ?? createGovernmentAttendanceKindSet(id))
     : undefined;
 
@@ -128,7 +128,7 @@ export function createSchedule(
   const seed: BundleItem[] = [
     { type: SCHEDULE_TYPE, obj: schedule },
     { type: WORKSHIFT_SET_TYPE, obj: workShiftSet },
-    ...(dutyTypeSet ? [{ type: DUTY_TYPE_SET_TYPE, obj: dutyTypeSet }] : []),
+    ...(attendanceKindSet ? [{ type: ATTENDANCE_KIND_SET_TYPE, obj: attendanceKindSet }] : []),
     { type: WORKING_STAFF_GROUP_TYPE, obj: staffGroup },
     { type: CONSTRAINT_SET_TYPE, obj: constraintSet },
   ];

@@ -92,7 +92,7 @@ type SchedulingTableRowProps = {
   forcedCellOf?: (staffId: string, day: WorkingDay) => ShiftCell | undefined;
   /** そのセルが詰み（候補が1つも無い＝何を入れても制約に反する）か。 */
   isDeadCell?: (staffId: string, day: WorkingDay) => boolean;
-  /** 勤務区分ベースのカテゴリ別集計値（行政用）。カテゴリ名 → 寄与量 */
+  /** 勤怠区分ベースのカテゴリ別集計値（行政用）。カテゴリ名 → 寄与量 */
   tallyCounts?: ReadonlyMap<string, number>;
   /** 「計」列の値（countsTowardTotal なカテゴリの合算） */
   tallyTotal?: number;

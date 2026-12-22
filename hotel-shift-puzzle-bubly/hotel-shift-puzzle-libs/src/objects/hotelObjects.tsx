@@ -66,15 +66,15 @@ export const globalWorkShiftSetId = (formatId: string): string =>
 export const isGlobalWorkShiftSetId = (id: string): boolean =>
   id.startsWith("global-") || id === "global";
 
-/** 勤務区分セット（行政版の統一モデル。勤務帯も休暇も不在勤務もすべて DutyType で表す） */
-export const DUTY_TYPE_SET_TYPE = "DutyTypeSet";
+/** 勤怠区分セット（行政版の統一モデル。勤務帯も休暇も不在勤務もすべて AttendanceKind で表す） */
+export const ATTENDANCE_KIND_SET_TYPE = "AttendanceKindSet";
 
-/** 形態ごとのグローバル勤務区分セットID（WorkShiftSet と同じ命名規則） */
-export const globalDutyTypeSetId = (formatId: string): string =>
+/** 形態ごとのグローバル勤怠区分セットID（WorkShiftSet と同じ命名規則） */
+export const globalAttendanceKindSetId = (formatId: string): string =>
   `global-dutytype-${formatId}`;
 
-/** そのIDがグローバル勤務区分セット（テンプレート）のものか */
-export const isGlobalDutyTypeSetId = (id: string): boolean =>
+/** そのIDがグローバル勤怠区分セット（テンプレート）のものか */
+export const isGlobalAttendanceKindSetId = (id: string): boolean =>
   id.startsWith("global-dutytype-");
 
 export const SCHEDULE_TYPE = "Schedule";
@@ -188,10 +188,10 @@ export const HOTEL_OBJECTS = defineObjects({
         isGlobalWorkShiftSetId(id) ? undefined : localScopeId(SCHEDULE_TYPE, id),
     },
   },
-  DutyTypeSet: {
+  AttendanceKindSet: {
     class: AttendanceKindSet,
     getId: (s: AttendanceKindSet) => s.id,
-    // 行政版の勤務区分セット。WorkShiftSet と同じ2通りの使われ方:
+    // 行政版の勤怠区分セット。WorkShiftSet と同じ2通りの使われ方:
     //   - グローバルのテンプレート（id="global-dutytype-government"）… ローカル世界線を持たない
     //   - 勤務表ごとの独自セット（id=scheduleId）… 親 Schedule の世界線に束ねる（case B）
     // 入れ子にインスタンス（AttendanceKind）を持つので codec を明示。
@@ -202,7 +202,7 @@ export const HOTEL_OBJECTS = defineObjects({
     membership: {
       kind: "live",
       homeScope: (id: string) =>
-        isGlobalDutyTypeSetId(id) ? undefined : localScopeId(SCHEDULE_TYPE, id),
+        isGlobalAttendanceKindSetId(id) ? undefined : localScopeId(SCHEDULE_TYPE, id),
     },
   },
   Schedule: {

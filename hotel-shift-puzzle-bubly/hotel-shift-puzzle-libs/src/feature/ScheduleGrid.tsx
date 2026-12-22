@@ -89,7 +89,7 @@ import {
 } from "./recordScheduleEdit.js";
 import {
   WORKSHIFT_SET_TYPE,
-  DUTY_TYPE_SET_TYPE,
+  ATTENDANCE_KIND_SET_TYPE,
   SCHEDULE_TYPE,
   WORKING_STAFF_GROUP_TYPE,
   SCHEDULE_RESERVATION_INFO_TYPE,
@@ -235,9 +235,9 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   // storeId は人に見せない。見せるのは店舗の名前（記録が無ければ ID のまま）
   const resolvedStore = useStore(schedule?.storeId);
   const storeName = resolvedStore?.name ?? "";
-  // この勤務表の勤務区分セット（行政版で使う。DutyTypeSet から希望表示・ドロップダウンを導出）
-  const dutyTypeSet = useObject<AttendanceKindSet>(DUTY_TYPE_SET_TYPE, scheduleId);
-  const dutyTypes = useMemo(() => dutyTypeSet?.kinds, [dutyTypeSet]);
+  // この勤務表の勤怠区分セット（行政版で使う。AttendanceKindSet から希望表示・ドロップダウンを導出）
+  const attendanceKindSet = useObject<AttendanceKindSet>(ATTENDANCE_KIND_SET_TYPE, scheduleId);
+  const attendanceKinds = useMemo(() => attendanceKindSet?.kinds, [attendanceKindSet]);
 
   // ----- 部署フィルタ / グルーピング状態 -----
   const [groupByDept, setGroupByDept] = useState(false);
@@ -382,8 +382,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   // 自動シフトも同じリストを使う（置くたびに、これに新しい違反が出ないかを見る）。
   const allConstraints = useMemo(
     () =>
-      scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, attendanceKinds: dutyTypes, staffList }),
-    [workShifts, constraints, wishByStaff, staffGroup, dutyTypes, staffList]
+      scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, attendanceKinds, staffList }),
+    [workShifts, constraints, wishByStaff, staffGroup, attendanceKinds, staffList]
   );
 
   /**
@@ -649,7 +649,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     store,
     schedule,
     workShifts,
-    dutyTypes,
+    dutyTypes: attendanceKinds,
     onMessage: setAutoMessage,
   });
 
@@ -846,7 +846,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
       workShifts,
       wishByStaff: wishByStaffForApex,
       staffGroup,
-      attendanceKinds: dutyTypes,
+      attendanceKinds,
       staffList,
     });
 
@@ -1146,7 +1146,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           forcedCellOf={forcedCellOf}
           isDeadCell={isDeadCell}
           onApproveForced={handleApproveForced}
-          dutyTypes={dutyTypes}
+          dutyTypes={attendanceKinds}
         />
       </div>
 

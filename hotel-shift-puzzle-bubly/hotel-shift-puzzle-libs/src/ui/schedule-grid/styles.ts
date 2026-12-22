@@ -357,7 +357,7 @@ export const StyledWrap = styled.div`
     border-top: 2px solid #b0bec5;
   }
 
-  /* 勤務区分ベースのカテゴリ別集計列（行政用） */
+  /* 勤怠区分ベースのカテゴリ別集計列（行政用） */
   .e-tally-head {
     position: sticky;
     top: 0;

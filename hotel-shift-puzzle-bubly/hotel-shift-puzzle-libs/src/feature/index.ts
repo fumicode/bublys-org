@@ -8,7 +8,7 @@ export * from "./storesForNewSchedule.js";
 export * from "./StaffCollection.js";
 export * from "./StaffDetail.js";
 export * from "./WorkShiftCollection.js";
-export * from "./DutyTypeCollection.js";
+export * from "./AttendanceKindCollection.js";
 export * from "./ConstraintSetCollection.js";
 export * from "./ConstraintSetWorld.js";
 export * from "./useConstraintSetEditor.js";

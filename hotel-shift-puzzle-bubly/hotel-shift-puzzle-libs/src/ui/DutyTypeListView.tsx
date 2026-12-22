@@ -423,7 +423,7 @@ export const DutyTypeListView: FC<DutyTypeListViewProps> = ({
           startIcon={<AddIcon />}
           onClick={() => setDraft(emptyDraft())}
         >
-          勤務区分を追加
+          勤怠区分を追加
         </Button>
       )}
     </StyledContainer>

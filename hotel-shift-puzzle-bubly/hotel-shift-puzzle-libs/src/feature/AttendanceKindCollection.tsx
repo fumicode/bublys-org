@@ -15,31 +15,31 @@ import {
   useObjectsPending,
 } from "../objects/repository.js";
 import {
-  DUTY_TYPE_SET_TYPE,
-  globalDutyTypeSetId,
+  ATTENDANCE_KIND_SET_TYPE,
+  globalAttendanceKindSetId,
 } from "../objects/hotelObjects.js";
 
-const newDutyTypeId = (): string =>
+const newAttendanceKindId = (): string =>
   globalThis.crypto?.randomUUID?.() ?? `duty-${Date.now()}`;
 
-type DutyTypeCollectionProps = {
+type AttendanceKindCollectionProps = {
   formatId?: string;
 };
 
 /**
- * グローバルの勤務区分セット（テンプレート）を編集するバブル。
+ * グローバルの勤怠区分セット（テンプレート）を編集するバブル。
  * WorkShiftCollection と同じパターン。形態に応じたプリセットで初期化し、
  * 以後はバブルの中で自由に編集できる。
  */
-export const DutyTypeCollection: FC<DutyTypeCollectionProps> = ({
+export const AttendanceKindCollection: FC<AttendanceKindCollectionProps> = ({
   formatId = "government",
 }) => {
-  const globalId = globalDutyTypeSetId(formatId);
+  const globalId = globalAttendanceKindSetId(formatId);
   const { object: set, update } = useObjectShell<AttendanceKindSet>(
-    DUTY_TYPE_SET_TYPE,
+    ATTENDANCE_KIND_SET_TYPE,
     globalId,
   );
-  const repo = useObjectRepo<AttendanceKindSet>(DUTY_TYPE_SET_TYPE);
+  const repo = useObjectRepo<AttendanceKindSet>(ATTENDANCE_KIND_SET_TYPE);
 
   const pending = useObjectsPending();
   useEffect(() => {
@@ -76,8 +76,8 @@ export const DutyTypeCollection: FC<DutyTypeCollectionProps> = ({
 
     if (id === null) {
       const dt = AttendanceKind.of(
-        newDutyTypeId(),
-        draft.name.trim() || "新しい勤務区分",
+        newAttendanceKindId(),
+        draft.name.trim() || "新しい勤怠区分",
         draft.shortName.trim() || "?",
         {
           category: draft.present ? "work" : "dayOff",
@@ -92,7 +92,7 @@ export const DutyTypeCollection: FC<DutyTypeCollectionProps> = ({
       update((s) => {
         const dt = AttendanceKind.of(
           id,
-          draft.name.trim() || "勤務区分",
+          draft.name.trim() || "勤怠区分",
           draft.shortName.trim() || "?",
           {
             category: draft.present ? "work" : "dayOff",
@@ -116,7 +116,7 @@ export const DutyTypeCollection: FC<DutyTypeCollectionProps> = ({
   return (
     <StyledContainer>
       <div className="e-header">
-        <h3>勤務区分 ({types.length})</h3>
+        <h3>勤怠区分 ({types.length})</h3>
       </div>
       <DutyTypeListView
         dutyTypes={types}

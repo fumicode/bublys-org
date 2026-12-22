@@ -22,7 +22,7 @@ import {
   SCHEDULE_TYPE,
   CONSTRAINT_SET_TYPE,
   STAFF_SHIFT_WISH_TYPE,
-  DUTY_TYPE_SET_TYPE,
+  ATTENDANCE_KIND_SET_TYPE,
 } from "../objects/hotelObjects.js";
 import { scheduleConstraintsOf } from "./scheduleConstraints.js";
 import { ScheduleWorld } from "./ScheduleWorld.js";
@@ -44,8 +44,8 @@ const ScheduleViolationViewBody: FC<Props> = ({ scheduleId, violationKey }) => {
     CONSTRAINT_SET_TYPE,
     scheduleId
   );
-  const dutyTypeSet = useObject<AttendanceKindSet>(DUTY_TYPE_SET_TYPE, scheduleId);
-  const dutyTypes = useMemo(() => dutyTypeSet?.kinds, [dutyTypeSet]);
+  const attendanceKindSet = useObject<AttendanceKindSet>(ATTENDANCE_KIND_SET_TYPE, scheduleId);
+  const attendanceKinds = useMemo(() => attendanceKindSet?.kinds, [attendanceKindSet]);
 
   // グリッドと同じ制約セットで再計算して、key で該当違反を引く。
   // 集約から解決するので、責任者の日単位違反も同じ key で復元できる。
@@ -54,10 +54,10 @@ const ScheduleViolationViewBody: FC<Props> = ({ scheduleId, violationKey }) => {
     const wishByStaff = wishesOfPeriod(allWishes, schedule.period);
     return schedule
       .checkConstraints(
-        scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, attendanceKinds: dutyTypes, staffList })
+        scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, attendanceKinds, staffList })
       )
       .find((v) => v.key === violationKey);
-  }, [schedule, allWishes, workShifts, constraints, staffGroup, staffList, dutyTypes, violationKey]);
+  }, [schedule, allWishes, workShifts, constraints, staffGroup, staffList, attendanceKinds, violationKey]);
 
   if (!schedule) {
     return <div style={{ padding: 16, color: "#666" }}>勤務表を読み込み中…</div>;

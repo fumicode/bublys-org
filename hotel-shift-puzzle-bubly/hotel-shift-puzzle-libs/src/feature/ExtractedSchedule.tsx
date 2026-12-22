@@ -35,7 +35,7 @@ import { prioritizeStaffByStars } from "./starPriority.js";
 import { recordSetCells, recordScheduleMutation } from "./recordScheduleEdit.js";
 import {
   WORKSHIFT_SET_TYPE,
-  DUTY_TYPE_SET_TYPE,
+  ATTENDANCE_KIND_SET_TYPE,
   SCHEDULE_TYPE,
   CONSTRAINT_SET_TYPE,
   CONFIRMED_SCHEDULE_TYPE,
@@ -76,8 +76,8 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
   const { staffList: allStaff, group: staffGroup } = useWorkingStaff(scheduleId);
   const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
-  const dutyTypeSet = useObject<AttendanceKindSet>(DUTY_TYPE_SET_TYPE, scheduleId);
-  const dutyTypes = useMemo(() => dutyTypeSet?.kinds, [dutyTypeSet]);
+  const attendanceKindSet = useObject<AttendanceKindSet>(ATTENDANCE_KIND_SET_TYPE, scheduleId);
+  const attendanceKinds = useMemo(() => attendanceKindSet?.kinds, [attendanceKindSet]);
   const allWishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, scheduleId);
 
@@ -138,8 +138,8 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
   // 表示用の violations（抽出ビュー向けに絞った一覧）とは別物。
   const allConstraints = useMemo(
     () =>
-      scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, attendanceKinds: dutyTypes, staffList: allStaff }),
-    [constraints, workShifts, wishByStaff, staffGroup, allStaff, dutyTypes]
+      scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, attendanceKinds, staffList: allStaff }),
+    [constraints, workShifts, wishByStaff, staffGroup, allStaff, attendanceKinds]
   );
 
   // 自動シフトコマンド（抽出ビュー）。相方裏コマンドは廃止したので「希望を叶える」のみ。
@@ -172,7 +172,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
     store,
     schedule,
     workShifts,
-    dutyTypes,
+    dutyTypes: attendanceKinds,
     onMessage: setAutoMessage,
   });
 
@@ -252,7 +252,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
       );
       s = runOn(
         s,
-        makeMinDayOffStep(minDayOff, { maxPerDay, phase, govWeeklyRestReason: dutyTypes ? defaultWeeklyRestReason(dutyTypes) : undefined })
+        makeMinDayOffStep(minDayOff, { maxPerDay, phase, govWeeklyRestReason: attendanceKinds ? defaultWeeklyRestReason(attendanceKinds) : undefined })
       );
       return s;
     };
@@ -279,7 +279,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
         schedule={schedule}
         staffList={subset}
         workShifts={workShifts}
-        dutyTypes={dutyTypes}
+        dutyTypes={attendanceKinds}
         wishByStaff={wishByStaff}
         violations={violations}
         constraints={displayConstraints}

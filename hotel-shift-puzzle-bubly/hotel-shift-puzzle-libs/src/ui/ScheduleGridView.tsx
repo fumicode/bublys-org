@@ -208,7 +208,7 @@ type ScheduleGridViewProps = {
     cell: ShiftCell,
     direction: ApproveDirection
   ) => boolean;
-  /** 勤務区分（行政用）。ドロップダウンの候補と希望表示に使う */
+  /** 勤怠区分（行政用）。ドロップダウンの候補と希望表示に使う */
   dutyTypes?: readonly AttendanceKind[];
 };
 
@@ -329,7 +329,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     [workShifts]
   );
 
-  // 勤務区分ベースのカテゴリ別集計（行政用）
+  // 勤怠区分ベースのカテゴリ別集計（行政用）
   const tallyCats = useMemo<TallyCategory[]>(
     () => (dutyTypes && dutyTypes.length > 0 ? computeTallyCategories(dutyTypes) : []),
     [dutyTypes],
