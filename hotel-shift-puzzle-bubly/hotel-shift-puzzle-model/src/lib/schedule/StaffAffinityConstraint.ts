@@ -6,7 +6,7 @@
  * ルールは AffinityRulesConfig が持ち、ConstraintSet の中で管理する。
  * ShiftLeaderConstraint と同じパターン。
  */
-import { StaffSchedule } from "./StaffSchedule.js";
+import { SchedulingTable } from "./SchedulingTable.js";
 import { ConstraintViolation } from "./ConstraintViolation.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import type { AffinityRule } from "./AffinityRule.js";
@@ -37,7 +37,7 @@ export class StaffAffinityConstraint implements ScheduleConstraint {
     return "相性の合わない人は同じ勤務帯を避ける";
   }
 
-  check(schedule: StaffSchedule): ConstraintViolation[] {
+  check(schedule: SchedulingTable): ConstraintViolation[] {
     if (this.rules.length === 0) return [];
 
     const staffIds = new Set(schedule.assignments.map((a) => a.staffId));
