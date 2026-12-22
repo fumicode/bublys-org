@@ -36,8 +36,9 @@ describe('scheduleConstraintsOf（その勤務表に効く制約リスト）', (
     expect(typesOf(on)).toHaveLength(typesOf(off).length + 1);
   });
 
-  test('制約セットがまだ読めていないときは、希望チェックだけ（既定の入）', () => {
-    expect(typesOf(undefined)).toHaveLength(1);
+  test('制約セットがまだ読めていないときは、既定の入で全制約が入る', () => {
+    // ConstraintSet.empty() の既定 ON と同じ顔ぶれになる
+    expect(typesOf(undefined)).toEqual(typesOf(ConstraintSet.empty('fallback')));
   });
 
   test('可能勤務帯チェックが入なら可能勤務帯を足し、切なら足さない（#216）', () => {

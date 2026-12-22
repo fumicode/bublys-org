@@ -2308,6 +2308,324 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
+      "name": "SchedulingTable",
+      "file": "schedule/SchedulingTable.ts",
+      "kind": "aggregate",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "storeId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "period",
+          "type": "SchedulePeriod",
+          "optional": false
+        },
+        {
+          "name": "workingStaffGroupId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "constraintSetId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "assignments",
+          "type": "ShiftAssignment[]",
+          "optional": false
+        },
+        {
+          "name": "requiredStaffing",
+          "type": "RequiredStaffing",
+          "optional": false
+        },
+        {
+          "name": "precedingTail",
+          "type": "PrecedingPeriodTail",
+          "optional": true
+        }
+      ],
+      "getters": [
+        "id",
+        "storeId",
+        "period",
+        "workingStaffGroupId",
+        "constraintSetId",
+        "precedingTail",
+        "assignments",
+        "index",
+        "requiredStaffing"
+      ],
+      "methods": [
+        {
+          "name": "create",
+          "params": [
+            "params"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "withPrecedingTail",
+          "params": [
+            "tail"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "workingDays",
+          "params": [],
+          "returns": "WorkingDay[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "getAssignment",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "ShiftAssignment | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "assignShift",
+          "params": [
+            "staffId",
+            "day",
+            "shiftId"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "assignDayOff",
+          "params": [
+            "staffId",
+            "day",
+            "reason"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "markUndecided",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "clearAssignment",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "clearStaff",
+          "params": [
+            "staffId"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "setCell",
+          "params": [
+            "staffId",
+            "day",
+            "to"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "statusOf",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "ShiftCell",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "getShiftIdFor",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "string | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "isWorking",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "isDayOff",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "isUndecided",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "assignmentsOn",
+          "params": [
+            "day"
+          ],
+          "returns": "ShiftAssignment[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "assignmentsForStaff",
+          "params": [
+            "staffId"
+          ],
+          "returns": "ShiftAssignment[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "countWorkingByShift",
+          "params": [
+            "day"
+          ],
+          "returns": "Map<string, number>",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "countDayOffOn",
+          "params": [
+            "day"
+          ],
+          "returns": "number",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "countDayOffForStaff",
+          "params": [
+            "staffId"
+          ],
+          "returns": "number",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "countWorkingForStaff",
+          "params": [
+            "staffId",
+            "shiftIds"
+          ],
+          "returns": "number",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "requiredFor",
+          "params": [
+            "day",
+            "shiftName"
+          ],
+          "returns": "number",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "setRequired",
+          "params": [
+            "day",
+            "shiftName",
+            "count"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "setRequiredForAllDays",
+          "params": [
+            "shiftName",
+            "count"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "checkConstraints",
+          "params": [
+            "constraints"
+          ],
+          "returns": "ConstraintViolation[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "SchedulingTablePlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
       "name": "ShiftAssignment",
       "file": "schedule/ShiftAssignment.ts",
       "kind": "value",
@@ -2971,324 +3289,6 @@ export const MODEL_GRAPH: ModelGraph = {
             "plain"
           ],
           "returns": "StaffProfileDictionary",
-          "isStatic": true,
-          "returnsSelf": true
-        }
-      ]
-    },
-    {
-      "name": "SchedulingTable",
-      "file": "schedule/SchedulingTable.ts",
-      "kind": "aggregate",
-      "fields": [
-        {
-          "name": "id",
-          "type": "string",
-          "optional": false
-        },
-        {
-          "name": "storeId",
-          "type": "string",
-          "optional": false
-        },
-        {
-          "name": "period",
-          "type": "SchedulePeriod",
-          "optional": false
-        },
-        {
-          "name": "workingStaffGroupId",
-          "type": "string",
-          "optional": false
-        },
-        {
-          "name": "constraintSetId",
-          "type": "string",
-          "optional": false
-        },
-        {
-          "name": "assignments",
-          "type": "ShiftAssignment[]",
-          "optional": false
-        },
-        {
-          "name": "requiredStaffing",
-          "type": "RequiredStaffing",
-          "optional": false
-        },
-        {
-          "name": "precedingTail",
-          "type": "PrecedingPeriodTail",
-          "optional": true
-        }
-      ],
-      "getters": [
-        "id",
-        "storeId",
-        "period",
-        "workingStaffGroupId",
-        "constraintSetId",
-        "precedingTail",
-        "assignments",
-        "index",
-        "requiredStaffing"
-      ],
-      "methods": [
-        {
-          "name": "create",
-          "params": [
-            "params"
-          ],
-          "returns": "SchedulingTable",
-          "isStatic": true,
-          "returnsSelf": true
-        },
-        {
-          "name": "withPrecedingTail",
-          "params": [
-            "tail"
-          ],
-          "returns": "SchedulingTable",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "workingDays",
-          "params": [],
-          "returns": "WorkingDay[]",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "getAssignment",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "ShiftAssignment | undefined",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "assignShift",
-          "params": [
-            "staffId",
-            "day",
-            "shiftId"
-          ],
-          "returns": "SchedulingTable",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "assignDayOff",
-          "params": [
-            "staffId",
-            "day",
-            "reason"
-          ],
-          "returns": "SchedulingTable",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "markUndecided",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "SchedulingTable",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "clearAssignment",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "SchedulingTable",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "clearStaff",
-          "params": [
-            "staffId"
-          ],
-          "returns": "SchedulingTable",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "setCell",
-          "params": [
-            "staffId",
-            "day",
-            "to"
-          ],
-          "returns": "SchedulingTable",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "statusOf",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "ShiftCell",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "getShiftIdFor",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "string | undefined",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "isWorking",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "boolean",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "isDayOff",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "boolean",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "isUndecided",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "boolean",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "assignmentsOn",
-          "params": [
-            "day"
-          ],
-          "returns": "ShiftAssignment[]",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "assignmentsForStaff",
-          "params": [
-            "staffId"
-          ],
-          "returns": "ShiftAssignment[]",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "countWorkingByShift",
-          "params": [
-            "day"
-          ],
-          "returns": "Map<string, number>",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "countDayOffOn",
-          "params": [
-            "day"
-          ],
-          "returns": "number",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "countDayOffForStaff",
-          "params": [
-            "staffId"
-          ],
-          "returns": "number",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "countWorkingForStaff",
-          "params": [
-            "staffId",
-            "shiftIds"
-          ],
-          "returns": "number",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "requiredFor",
-          "params": [
-            "day",
-            "shiftName"
-          ],
-          "returns": "number",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "setRequired",
-          "params": [
-            "day",
-            "shiftName",
-            "count"
-          ],
-          "returns": "SchedulingTable",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "setRequiredForAllDays",
-          "params": [
-            "shiftName",
-            "count"
-          ],
-          "returns": "SchedulingTable",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "checkConstraints",
-          "params": [
-            "constraints"
-          ],
-          "returns": "ConstraintViolation[]",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "toPlain",
-          "params": [],
-          "returns": "SchedulingTablePlain",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "fromPlain",
-          "params": [
-            "plain"
-          ],
-          "returns": "SchedulingTable",
           "isStatic": true,
           "returnsSelf": true
         }
@@ -4450,6 +4450,62 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "id-naming"
     },
     {
+      "from": "SchedulingTable",
+      "to": "ShiftAssignment",
+      "kind": "contains",
+      "via": "assignments",
+      "many": true,
+      "foundBy": "type"
+    },
+    {
+      "from": "SchedulingTable",
+      "to": "ConstraintSet",
+      "kind": "references",
+      "via": "constraintSetId",
+      "many": false,
+      "foundBy": "id-naming"
+    },
+    {
+      "from": "SchedulingTable",
+      "to": "SchedulePeriod",
+      "kind": "contains",
+      "via": "period",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "SchedulingTable",
+      "to": "PrecedingPeriodTail",
+      "kind": "contains",
+      "via": "precedingTail",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "SchedulingTable",
+      "to": "RequiredStaffing",
+      "kind": "contains",
+      "via": "requiredStaffing",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "SchedulingTable",
+      "to": "Store",
+      "kind": "references",
+      "via": "storeId",
+      "many": false,
+      "foundBy": "id-naming"
+    },
+    {
+      "from": "SchedulingTable",
+      "to": "WorkingStaffGroup",
+      "kind": "references",
+      "via": "workingStaffGroupId",
+      "many": false,
+      "foundBy": "id-naming"
+    },
+    {
       "from": "ShiftAssignment",
       "to": "WorkingDay",
       "kind": "contains",
@@ -4512,62 +4568,6 @@ export const MODEL_GRAPH: ModelGraph = {
       "via": "items",
       "many": true,
       "foundBy": "type"
-    },
-    {
-      "from": "SchedulingTable",
-      "to": "ShiftAssignment",
-      "kind": "contains",
-      "via": "assignments",
-      "many": true,
-      "foundBy": "type"
-    },
-    {
-      "from": "SchedulingTable",
-      "to": "ConstraintSet",
-      "kind": "references",
-      "via": "constraintSetId",
-      "many": false,
-      "foundBy": "id-naming"
-    },
-    {
-      "from": "SchedulingTable",
-      "to": "SchedulePeriod",
-      "kind": "contains",
-      "via": "period",
-      "many": false,
-      "foundBy": "type"
-    },
-    {
-      "from": "SchedulingTable",
-      "to": "PrecedingPeriodTail",
-      "kind": "contains",
-      "via": "precedingTail",
-      "many": false,
-      "foundBy": "type"
-    },
-    {
-      "from": "SchedulingTable",
-      "to": "RequiredStaffing",
-      "kind": "contains",
-      "via": "requiredStaffing",
-      "many": false,
-      "foundBy": "type"
-    },
-    {
-      "from": "SchedulingTable",
-      "to": "Store",
-      "kind": "references",
-      "via": "storeId",
-      "many": false,
-      "foundBy": "id-naming"
-    },
-    {
-      "from": "SchedulingTable",
-      "to": "WorkingStaffGroup",
-      "kind": "references",
-      "via": "workingStaffGroupId",
-      "many": false,
-      "foundBy": "id-naming"
     },
     {
       "from": "Store",
