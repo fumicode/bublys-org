@@ -26,7 +26,7 @@ export * from './schedule/WorkShiftSet.js';
 // 勤怠区分（勤務帯・休日・休暇を統一的に表す。category: work/dayOff/leave で分類）
 export * from './schedule/AttendanceKind.js';
 export * from './schedule/AttendanceKindSet.js';
-// 勤務区分ベースの休み集計（カテゴリ別寄与量の合算）
+// 勤怠区分ベースの休み集計（カテゴリ別寄与量の合算）
 export * from './schedule/dutyTally.js';
 export * from './schedule/ShiftAssignment.js';
 export * from './schedule/resolveShiftInput.js';

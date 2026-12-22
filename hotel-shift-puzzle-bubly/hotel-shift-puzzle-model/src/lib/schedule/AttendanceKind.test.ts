@@ -61,7 +61,7 @@ describe("AttendanceKindSet", () => {
     expect(gov.kinds.length).toBeGreaterThan(0);
   });
 
-  it("workKinds: 勤務区分だけ返す", () => {
+  it("workKinds: 勤怠区分だけ返す", () => {
     const works = gov.workKinds();
     expect(works.every((k) => k.category === "work")).toBe(true);
     expect(works.some((k) => k.shortName === "A")).toBe(true);

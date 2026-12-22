@@ -48,7 +48,7 @@ export class AttendanceKindSet {
     return this.state.kinds.find((k) => k.shortName === shortName);
   }
 
-  /** 勤務区分だけ返す */
+  /** 勤怠区分のうち勤務（work）だけ返す */
   workKinds(): AttendanceKind[] {
     return this.state.kinds.filter((k) => k.category === "work");
   }
@@ -63,12 +63,12 @@ export class AttendanceKindSet {
     return this.state.kinds.filter((k) => k.category === "leave");
   }
 
-  /** 在席する勤務区分（= workKinds）。DutyTypeSet.presentTypes の後継 */
+  /** 在席する勤怠区分（= workKinds）。DutyTypeSet.presentTypes の後継 */
   presentKinds(): AttendanceKind[] {
     return this.workKinds();
   }
 
-  /** 不在の勤務区分（dayOff + leave）。DutyTypeSet.absentTypes の後継 */
+  /** 不在の勤怠区分（dayOff + leave）。DutyTypeSet.absentTypes の後継 */
   absentKinds(): AttendanceKind[] {
     return this.state.kinds.filter((k) => k.category !== "work");
   }

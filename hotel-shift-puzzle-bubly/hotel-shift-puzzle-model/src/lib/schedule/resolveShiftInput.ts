@@ -113,7 +113,7 @@ export function resolveDutyInput(
   const input = trimmed.toLowerCase();
   if (input === "") return undefined;
 
-  // 数字 → 開始時刻(時)が一致する勤務区分（在席のみ）
+  // 数字 → 開始時刻(時)が一致する勤怠区分（在席のみ）
   if (/^\d{1,2}$/.test(input)) {
     const hour = Number(input);
     const byHour = dutyTypes.find((dt) => dt.present && dt.startHour === hour);

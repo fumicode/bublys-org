@@ -18,7 +18,7 @@ export type ConstraintSources = {
   staffGroup?: WorkingStaffGroup;
   /** スタッフID → 表示名（違反メッセージに名前を入れる制約が使う） */
   staffNameById?: ReadonlyMap<string, string>;
-  /** 勤務区分（行政版。月最低休日の集計に使う） */
+  /** 勤怠区分（行政版。月最低休日の集計に使う） */
   attendanceKinds?: readonly AttendanceKind[];
 };
 
