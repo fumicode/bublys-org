@@ -135,7 +135,7 @@ describe('PrecedingPeriodTail（前月の末尾）の使い方', () => {
 
   test('前月を丸ごと写しても trailingWorkdays は正しく数える（#233）', () => {
     // 5月の全31日を出勤にする
-    let sched = StaffSchedule.create({ id: 'may-full', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 5) });
+    let sched = SchedulingTable.create({ id: 'may-full', storeId: 'store-1', period: CalendarMonthPeriod.of(2026, 5) });
     for (let d = 1; d <= 31; d++) {
       sched = sched.assignShift('A', WorkingDay.of(2026, 5, d), 'e1');
     }

@@ -244,14 +244,14 @@ describe('MaxConsecutiveWorkdaysConstraint：前月を丸ごと写したとき�
   const MONTH = 6;
   const SHIFT = 'early';
   const emptySchedule = () =>
-    StaffSchedule.create({
+    SchedulingTable.create({
       id: 'sched-1',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(YEAR, MONTH),
     });
   const day = (d: number) => WorkingDay.of(YEAR, MONTH, d);
   const workRange = (
-    schedule: StaffSchedule,
+    schedule: SchedulingTable,
     staffId: string,
     from: number,
     to: number
@@ -260,12 +260,12 @@ describe('MaxConsecutiveWorkdaysConstraint：前月を丸ごと写したとき�
     for (let d = from; d <= to; d++) s = s.assignShift(staffId, day(d), SHIFT);
     return s;
   };
-  const check = (schedule: StaffSchedule, max = 5) =>
+  const check = (schedule: SchedulingTable, max = 5) =>
     new MaxConsecutiveWorkdaysConstraint(max).check(schedule);
 
   /** 前月（5月）を丸ごと出勤にして全日写し取る */
   const fullMonthTail = (staffId: string) => {
-    let may = StaffSchedule.create({
+    let may = SchedulingTable.create({
       id: 'may',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(YEAR, 5),
@@ -301,7 +301,7 @@ describe('MaxConsecutiveWorkdaysConstraint：前月を丸ごと写したとき�
   });
 
   test('前月の途中に休みがあれば「以上」は付かない', () => {
-    let may = StaffSchedule.create({
+    let may = SchedulingTable.create({
       id: 'may',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(YEAR, 5),

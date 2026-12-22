@@ -1,4 +1,4 @@
-import { StaffSchedule } from "./StaffSchedule.js";
+import { SchedulingTable } from "./SchedulingTable.js";
 import { WorkingDay } from "./WorkingDay.js";
 import { DayOffStyle } from "../staff/DayOffStyle.js";
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
@@ -13,7 +13,7 @@ describe("DayOffPlacementConstraint（休みの配置制約）", () => {
   const SHIFT = "early";
 
   const emptySchedule = () =>
-    StaffSchedule.create({
+    SchedulingTable.create({
       id: "sched-1",
       storeId: "store-1",
       period: CalendarMonthPeriod.of(YEAR, MONTH),
@@ -22,11 +22,11 @@ describe("DayOffPlacementConstraint（休みの配置制約）", () => {
   const day = (d: number) => WorkingDay.of(YEAR, MONTH, d);
 
   const assignShift = (
-    s: StaffSchedule,
+    s: SchedulingTable,
     staffId: string,
     from: number,
     to: number,
-  ): StaffSchedule => {
+  ): SchedulingTable => {
     let result = s;
     for (let d = from; d <= to; d++) {
       result = result.assignShift(staffId, day(d), SHIFT);
@@ -35,10 +35,10 @@ describe("DayOffPlacementConstraint（休みの配置制約）", () => {
   };
 
   const assignDayOff = (
-    s: StaffSchedule,
+    s: SchedulingTable,
     staffId: string,
     ...dayNums: number[]
-  ): StaffSchedule => {
+  ): SchedulingTable => {
     let result = s;
     for (const d of dayNums) {
       result = result.assignDayOff(staffId, day(d));
@@ -47,7 +47,7 @@ describe("DayOffPlacementConstraint（休みの配置制約）", () => {
   };
 
   describe("分散型", () => {
-    const check = (s: StaffSchedule) =>
+    const check = (s: SchedulingTable) =>
       new DayOffPlacementConstraint(() => DayOffStyle.spread()).check(s);
 
     test("散らした休みは違反なし", () => {
@@ -77,7 +77,7 @@ describe("DayOffPlacementConstraint（休みの配置制約）", () => {
   });
 
   describe("連休型", () => {
-    const check = (s: StaffSchedule) =>
+    const check = (s: SchedulingTable) =>
       new DayOffPlacementConstraint(() => DayOffStyle.clustered()).check(s);
 
     test("2連休は違反なし", () => {
@@ -107,7 +107,7 @@ describe("DayOffPlacementConstraint（休みの配置制約）", () => {
   });
 
   describe("人ごとに形が違う", () => {
-    const check = (s: StaffSchedule) =>
+    const check = (s: SchedulingTable) =>
       new DayOffPlacementConstraint((staffId) =>
         staffId === "A" ? DayOffStyle.spread() : DayOffStyle.clustered(),
       ).check(s);

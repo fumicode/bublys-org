@@ -1,6 +1,6 @@
 import { DayOffStyle } from "../staff/DayOffStyle.js";
 import { ConstraintViolation } from "./ConstraintViolation.js";
-import type { StaffSchedule } from "./StaffSchedule.js";
+import type { SchedulingTable } from "./SchedulingTable.js";
 import type { PrecedingPeriodTail } from "./PrecedingPeriodTail.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import type { WorkingDay } from "./WorkingDay.js";
@@ -20,7 +20,7 @@ export class DayOffPlacementConstraint implements ScheduleConstraint {
     return "休みの配置が各人の形（分散型/連休型）に合っている";
   }
 
-  check(schedule: StaffSchedule): ConstraintViolation[] {
+  check(schedule: SchedulingTable): ConstraintViolation[] {
     const violations: ConstraintViolation[] = [];
     const days = schedule.workingDays();
     const staffIds = [...new Set(schedule.assignments.map((a) => a.staffId))];
