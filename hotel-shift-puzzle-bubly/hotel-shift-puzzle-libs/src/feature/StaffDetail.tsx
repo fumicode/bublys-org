@@ -4,6 +4,9 @@ import { FC, useCallback, useMemo } from "react";
 import {
   Staff,
   ConfirmedSchedule,
+  ConstraintSet,
+  AffinityRulesConfig,
+  AffinityRule,
   EmojiTag,
   SchedulingTable,
   StaffPeriodShiftWish,
@@ -17,6 +20,7 @@ import {
   CONFIRMED_SCHEDULE_TYPE,
   SCHEDULE_TYPE,
   STAFF_SHIFT_WISH_TYPE,
+  CONSTRAINT_SET_TYPE,
 } from "../objects/hotelObjects.js";
 import { staffReviewSummaries } from "./staffReviews.js";
 import { precedingConfirmedOf } from "./precedingMonth.js";
@@ -45,6 +49,31 @@ export const StaffDetail: FC<StaffDetailProps> = ({ staffId, scheduleId, shiftWi
     () => periodSummariesOf(schedules, wishes, staffId ?? ""),
     [schedules, wishes, staffId]
   );
+
+  // この人に関わる斥力ルール（全制約セットから集める）
+  const allStaff = useObjects<Staff>(STAFF_TYPE);
+  const constraintSets = useObjects<ConstraintSet>(CONSTRAINT_SET_TYPE);
+  const affinityRules = useMemo(() => {
+    if (!staffId) return [];
+    const seen = new Set<string>();
+    const result: AffinityRule[] = [];
+    for (const cs of constraintSets) {
+      const config = cs.getConfig<AffinityRulesConfig>(AffinityRulesConfig.KEY);
+      if (!config) continue;
+      for (const r of config.rules) {
+        if (r.involves(staffId) && !seen.has(r.key)) {
+          seen.add(r.key);
+          result.push(r);
+        }
+      }
+    }
+    return result;
+  }, [constraintSets, staffId]);
+
+  const staffOf = useMemo(() => {
+    const m = new Map(allStaff.map((s) => [s.id, s]));
+    return (id: string) => m.get(id);
+  }, [allStaff]);
 
   // 開いた勤務表が引き継いだ前月の確定版の振り返りから、このスタッフに関係する分だけを取り出す
   // （★・譲歩/繁忙日・配慮メモ）。引き継いだ版と違う版（取り込んでいない新しい確定版）は
@@ -96,6 +125,8 @@ export const StaffDetail: FC<StaffDetailProps> = ({ staffId, scheduleId, shiftWi
       onChangeDayOffStyle={handleChangeDayOffStyle}
       onAddTag={handleAddTag}
       onRemoveTag={handleRemoveTag}
+      affinityRules={affinityRules}
+      staffOf={staffOf}
       shiftWishMonths={shiftWishMonths}
       shiftWishUrl={shiftWishUrl}
       reviewSummaries={reviewSummaries}

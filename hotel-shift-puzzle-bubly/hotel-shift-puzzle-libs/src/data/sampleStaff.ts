@@ -8,6 +8,7 @@ import { EmojiTag, Staff } from "@bublys-org/hotel-shift-puzzle-model";
  * ようにしてある（土屋＝夜責 → 早責3人 → …）。
  *
  * 絵文字タグ（#236）は例として2人だけ付ける：伊藤＝🔰（新人）、土屋＝⭐（ベテラン）。
+ * 相性（#239）は ConstraintSet 側（sampleConstraints.ts）で管理する。
  */
 export function createSampleStaffList(): Staff[] {
   return [

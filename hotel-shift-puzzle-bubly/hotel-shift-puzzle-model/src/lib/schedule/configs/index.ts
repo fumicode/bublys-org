@@ -14,4 +14,7 @@ export { LeaderRulesConfig } from "./LeaderRulesConfig.js";
 export type { LeaderRulesState, LeaderRulesPlain } from "./LeaderRulesConfig.js";
 export { ShiftIntervalConfig } from "./ShiftIntervalConfig.js";
 export type { ShiftIntervalState, ShiftIntervalPlain } from "./ShiftIntervalConfig.js";
+export { AffinityRulesConfig } from "./AffinityRulesConfig.js";
+export type { AffinityRulesState, AffinityRulesPlain, AffinityGroup } from "./AffinityRulesConfig.js";
 export { hotelConfigDeserializer } from "./hotelConfigDeserializer.js";
+export { governmentConfigDeserializer } from "./governmentConfigDeserializer.js";

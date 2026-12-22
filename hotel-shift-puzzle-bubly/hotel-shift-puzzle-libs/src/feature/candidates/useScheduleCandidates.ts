@@ -27,6 +27,7 @@ import {
   ScheduleCandidates,
   ConstraintSet,
   StaffPeriodShiftWish,
+  Staff,
   WorkShift,
   WorkingDay,
   WorkingStaffGroup,
@@ -59,6 +60,8 @@ export type UseScheduleCandidatesParams = {
   staffIds: string[];
   /** 勤務スタッフ群（可能勤務帯で候補を絞る）。群がまだ無い勤務表なら省略 */
   staffGroup?: WorkingStaffGroup;
+  /** スタッフ一覧（違反メッセージの名前解決に使う） */
+  staffList?: readonly Staff[];
   /** 候補集合 worker を作る（app 層から注入）。省略時は main thread で同期計算する */
   createWorker?: () => Worker;
 };
@@ -103,7 +106,7 @@ function buildScheduleContext(
   params: Required<Pick<UseScheduleCandidatesParams,
     "schedule" | "workShifts" | "staffIds" | "wishByStaff"
   >> & Pick<UseScheduleCandidatesParams,
-    "constraints" | "staffGroup"
+    "constraints" | "staffGroup" | "staffList"
   >,
   dayOffReasons: string[] | undefined
 ): ScheduleContext {
@@ -117,6 +120,7 @@ function buildScheduleContext(
       workShifts: params.workShifts,
       wishByStaff: params.wishByStaff,
       staffGroup: params.staffGroup,
+      staffList: params.staffList,
     }),
   };
 }
@@ -156,6 +160,7 @@ export function useScheduleCandidates({
   workShifts,
   staffIds,
   staffGroup,
+  staffList,
   createWorker,
 }: UseScheduleCandidatesParams): ScheduleCandidatesResult {
   const [candidates, setCandidates] = useState(() => ScheduleCandidates.empty(""));
@@ -284,7 +289,7 @@ export function useScheduleCandidates({
     } else {
       // --- 同期パス: ScheduleContext を直接組んで計算（plain 迂回なし） ---
       const ctx = buildScheduleContext(
-        { schedule, workShifts, staffIds, wishByStaff, constraints, staffGroup },
+        { schedule, workShifts, staffIds, wishByStaff, constraints, staffGroup, staffList },
         dayOffReasons
       );
 

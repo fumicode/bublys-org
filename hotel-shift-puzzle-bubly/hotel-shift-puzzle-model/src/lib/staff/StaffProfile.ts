@@ -11,6 +11,7 @@
  *
  * React も store も触らない純粋な組み立て。
  */
+import type { AffinityRule } from "../schedule/AffinityRule.js";
 import type { ShiftLeaderRule } from "../schedule/ShiftLeaderRule.js";
 import type { DayOffStyle } from "./DayOffStyle.js";
 // EmojiTag is used via Staff.tags
@@ -22,11 +23,13 @@ import type { WorkingStaffMember } from "./WorkingStaffMember.js";
  *   - emojiTag    … 絵文字タグ（🔰 など。フリーフォーム）
  *   - leader      … 責任者（早責など。役割ごとの色で描く）。staffIds はそのルールの担当者全員
  *   - dayOffStyle … 休みの形（分散型・連休型のアイコン）
+ *   - affinity    … 相性がある人（🧲）。ホバーで相手と関係の種類を出す
  */
 export type ProfileMark =
   | { kind: "emojiTag"; emoji: string; label?: string }
   | { kind: "leader"; ruleKey: string; label: string; shiftName: string; staffIds: readonly string[] }
-  | { kind: "dayOffStyle"; style: DayOffStyle };
+  | { kind: "dayOffStyle"; style: DayOffStyle }
+  | { kind: "affinity"; staffId: string; tooltip: string };
 
 export class StaffProfile {
   constructor(readonly marks: readonly ProfileMark[]) {}
@@ -46,6 +49,10 @@ export type StaffProfileSources = {
   staff?: Staff;
   member?: WorkingStaffMember;
   leaderRules?: readonly ShiftLeaderRule[];
+  /** 相性ルール（ConstraintSet から。省略時は相性マークを出さない） */
+  affinityRules?: readonly AffinityRule[];
+  /** 相手の名前を引く関数（相性の🧲ツールチップ用） */
+  staffNameOf?: (staffId: string) => string | undefined;
 };
 
 /**
@@ -54,13 +61,26 @@ export type StaffProfileSources = {
  */
 export function staffProfileOf(
   staffId: string,
-  { staff, member, leaderRules = [] }: StaffProfileSources
+  { staff, member, leaderRules = [], affinityRules = [], staffNameOf }: StaffProfileSources
 ): StaffProfile {
   const marks: ProfileMark[] = [];
 
   // 絵文字タグ
   for (const tag of staff?.tags ?? []) {
     marks.push({ kind: "emojiTag", emoji: tag.emoji, ...(tag.label ? { label: tag.label } : {}) });
+  }
+
+  // 相性（🧲）。この人が関わるルールがあれば1つだけ出し、ホバーで全相手を列挙する
+  const myRules = affinityRules.filter((r) => r.involves(staffId));
+  if (myRules.length > 0 && staffNameOf) {
+    const lines: string[] = [];
+    for (const rule of myRules) {
+      const peerId = rule.peerOf(staffId)!;
+      const name = staffNameOf(peerId) ?? peerId;
+      const reason = rule.state.reason ? `（${rule.state.reason}）` : "";
+      lines.push(`斥力: ${name}${reason}`);
+    }
+    marks.push({ kind: "affinity", staffId, tooltip: `🧲 ${lines.join("、")}` });
   }
 
   // 責任者（勤務表の制約セットが担当者を決めている）

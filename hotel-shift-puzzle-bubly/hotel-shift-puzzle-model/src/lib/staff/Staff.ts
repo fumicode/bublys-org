@@ -9,7 +9,6 @@
  */
 import { DayOffStyle, type DayOffStylePlain } from "./DayOffStyle.js";
 import { EmojiTag, EmojiTags, type EmojiTagPlain } from "./EmojiTag.js";
-
 export type StaffState = {
   id: string;
   name: string;

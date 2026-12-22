@@ -11,6 +11,205 @@ import type { ModelGraph } from '@bublys-org/model-graph';
 export const MODEL_GRAPH: ModelGraph = {
   "classes": [
     {
+      "name": "AffinityRule",
+      "file": "schedule/AffinityRule.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "staffIdA",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "staffIdB",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "optional": true
+        }
+      ],
+      "getters": [
+        "staffIdA",
+        "staffIdB",
+        "reason",
+        "key"
+      ],
+      "methods": [
+        {
+          "name": "involves",
+          "params": [
+            "staffId"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "peerOf",
+          "params": [
+            "staffId"
+          ],
+          "returns": "string | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "withReason",
+          "params": [
+            "reason"
+          ],
+          "returns": "AffinityRule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "samePair",
+          "params": [
+            "other"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "AffinityRule",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
+      "name": "AffinityRulesConfig",
+      "file": "schedule/configs/AffinityRulesConfig.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "rules",
+          "type": "AffinityRule[]",
+          "optional": false
+        },
+        {
+          "name": "anchors",
+          "type": "string[]",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "rules",
+        "anchors",
+        "groups"
+      ],
+      "methods": [
+        {
+          "name": "build",
+          "params": [
+            "sources"
+          ],
+          "returns": "ScheduleConstraint[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "withState",
+          "params": [
+            "state"
+          ],
+          "returns": "AffinityRulesConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "statePlain",
+          "params": [],
+          "returns": "AffinityRulesPlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "addAnchor",
+          "params": [
+            "staffId"
+          ],
+          "returns": "AffinityRulesConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "removeAnchor",
+          "params": [
+            "staffId"
+          ],
+          "returns": "AffinityRulesConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "addPartner",
+          "params": [
+            "anchorStaffId",
+            "partnerStaffId"
+          ],
+          "returns": "AffinityRulesConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "removePartner",
+          "params": [
+            "anchorStaffId",
+            "partnerStaffId"
+          ],
+          "returns": "AffinityRulesConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "addRule",
+          "params": [
+            "rule"
+          ],
+          "returns": "AffinityRulesConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "removeRule",
+          "params": [
+            "staffIdA",
+            "staffIdB"
+          ],
+          "returns": "AffinityRulesConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "removeStaff",
+          "params": [
+            "staffId"
+          ],
+          "returns": "AffinityRulesConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "state"
+          ],
+          "returns": "AffinityRulesConfig",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
       "name": "AllowedShiftConfig",
       "file": "schedule/configs/AllowedShiftConfig.ts",
       "kind": "value",
@@ -439,7 +638,8 @@ export const MODEL_GRAPH: ModelGraph = {
         "minMonthlyDayOff",
         "maxDayOffPerDay",
         "shiftIntervalRules",
-        "leaderRules"
+        "leaderRules",
+        "affinityRules"
       ],
       "methods": [
         {
@@ -496,6 +696,25 @@ export const MODEL_GRAPH: ModelGraph = {
           "returns": "ShiftLeaderRule | undefined",
           "isStatic": false,
           "returnsSelf": false
+        },
+        {
+          "name": "addAffinityRule",
+          "params": [
+            "rule"
+          ],
+          "returns": "ConstraintSet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "removeAffinityRule",
+          "params": [
+            "staffIdA",
+            "staffIdB"
+          ],
+          "returns": "ConstraintSet",
+          "isStatic": false,
+          "returnsSelf": true
         },
         {
           "name": "allConstraints",
@@ -3410,6 +3629,31 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
+      "name": "StaffAffinityConstraint",
+      "file": "schedule/StaffAffinityConstraint.ts",
+      "kind": "value",
+      "fields": [],
+      "getters": [],
+      "methods": [
+        {
+          "name": "describe",
+          "params": [],
+          "returns": "string",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "check",
+          "params": [
+            "schedule"
+          ],
+          "returns": "ConstraintViolation[]",
+          "isStatic": false,
+          "returnsSelf": false
+        }
+      ]
+    },
+    {
       "name": "StaffPeriodShiftWish",
       "file": "schedule/StaffPeriodShiftWish.ts",
       "kind": "aggregate",
@@ -4726,6 +4970,14 @@ export const MODEL_GRAPH: ModelGraph = {
   ],
   "relations": [
     {
+      "from": "AffinityRulesConfig",
+      "to": "AffinityRule",
+      "kind": "contains",
+      "via": "rules",
+      "many": true,
+      "foundBy": "type"
+    },
+    {
       "from": "ConfirmedSchedule",
       "to": "SchedulePeriod",
       "kind": "contains",
@@ -5072,7 +5324,7 @@ export const MODEL_GRAPH: ModelGraph = {
   ],
   "diagnostics": {
     "sourceRoot": "hotel-shift-puzzle-bubly/hotel-shift-puzzle-model/src/lib",
-    "fileCount": 76,
+    "fileCount": 80,
     "classesWithoutState": [
       "AllowedShiftConstraint",
       "CalendarMonthRule",
@@ -5085,6 +5337,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "ShiftIntervalConstraint",
       "ShiftLeaderConstraint",
       "ShiftWishConstraint",
+      "StaffAffinityConstraint",
       "StaffProfile"
     ],
     "unresolvedTypes": [],

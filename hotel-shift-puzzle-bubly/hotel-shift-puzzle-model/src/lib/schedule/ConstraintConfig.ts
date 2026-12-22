@@ -16,6 +16,8 @@ export type ConstraintSources = {
   wishByStaff?: Map<string, StaffPeriodShiftWish>;
   /** 勤務スタッフ群（可能勤務帯チェックに使う。省略時は可能勤務帯チェックしない） */
   staffGroup?: WorkingStaffGroup;
+  /** スタッフID → 表示名（違反メッセージに名前を入れる制約が使う） */
+  staffNameById?: ReadonlyMap<string, string>;
   /** 勤務区分（行政版。月最低休日の集計に使う） */
   dutyTypes?: readonly DutyType[];
 };

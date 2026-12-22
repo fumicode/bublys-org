@@ -20,7 +20,7 @@ import {
   CONSTRAINT_LIMIT_VIEW_TYPE,
   SHIFT_INTERVAL_RULE_VIEW_TYPE,
 } from "./viewObjectTypes.js";
-import { ShiftIntervalRule, ShiftLeaderRule, ConstraintSet } from "../domain/index.js";
+import { ShiftIntervalRule, ShiftLeaderRule, ConstraintSet, AffinityRulesConfig } from "../domain/index.js";
 import { leaderRoleColor } from "./leaderRoleColors.js";
 import { SHIFT_BG, SHIFT_FG } from "./schedule-grid/constants.js";
 import { IconColor, IconFrame, IconCaption } from "./constraint-icons/common.js";
@@ -31,6 +31,7 @@ import {
   type LimitSpec,
 } from "./constraint-icons/limitSpecs.js";
 import { ShiftIntervalIcon } from "./constraint-icons/ShiftIntervalIcon.js";
+import { AffinityIcon } from "./constraint-icons/AffinityIcon.js";
 
 type ScheduleConstraintsBarProps = {
   /**
@@ -60,11 +61,13 @@ type ScheduleConstraintsBarProps = {
    * 制約が増えても prop は増えない。
    */
   bubbleUrlOf?: (
-    kind: "leaderRule" | "shiftInterval" | "limit",
+    kind: "leaderRule" | "shiftInterval" | "limit" | "affinity",
     key: string
   ) => string;
   /** 責任者ルールを新規追加する。渡すと「＋」が出る。 */
   onAddRule?: () => void;
+  /** 相性アイコンの単クリック: 相性ペアの関係者を選択。 */
+  onSelectAffinity?: (staffId: string) => void;
 };
 
 const DEFAULT_SHIFT_COLOR: IconColor = { bg: "#eceff1", fg: "#455a64" };
@@ -99,6 +102,7 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
   selectedStaffIds,
   bubbleUrlOf,
   onAddRule,
+  onSelectAffinity,
 }) => {
   /**
    * アイコンを「開けるもの」にする。URL を作れないときは素の図のまま返す。
@@ -234,6 +238,8 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
 
   const leaderRules = constraintSet.leaderRules;
   const intervalRules = constraintSet.shiftIntervalRules;
+  const hasAffinityConfig = !!constraintSet.getConfig(AffinityRulesConfig.KEY);
+  const affinityRules = constraintSet.affinityRules;
 
   const renderLimits = (group: LimitGroup): ReactNode[] =>
     limitSpecsIn(group).map(renderLimit);
@@ -265,6 +271,34 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
         <div className="e-icons">
           {renderLimits("per-person")}
           {intervalRules.map(renderInterval)}
+          {hasAffinityConfig && (() => {
+            const frame = (
+              <IconFrame
+                className={onSelectAffinity && affinityRules.length > 0 ? "is-clickable" : ""}
+                title={affinityRules.length > 0 ? `相性制約: ${affinityRules.length}組の斥力ペア` : "相性制約"}
+                role={onSelectAffinity && affinityRules.length > 0 ? "button" : undefined}
+                onClick={onSelectAffinity && affinityRules.length > 0 ? (e) => {
+                  e.stopPropagation();
+                  const firstRule = affinityRules[0];
+                  if (firstRule) onSelectAffinity(firstRule.state.staffIdA);
+                } : undefined}
+              >
+                <AffinityIcon pairCount={affinityRules.length} />
+                <IconCaption>相性</IconCaption>
+              </IconFrame>
+            );
+            const affinityUrl = bubbleUrlOf?.("affinity", "");
+            return affinityUrl ? (
+              <ObjectView
+                type="constraint-affinity-rules"
+                url={affinityUrl}
+                label={affinityRules.length > 0 ? `相性制約: ${affinityRules.length}組の斥力ペア` : "相性制約"}
+                openingPosition="origin-side"
+              >
+                {frame}
+              </ObjectView>
+            ) : frame;
+          })()}
         </div>
       </div>
 

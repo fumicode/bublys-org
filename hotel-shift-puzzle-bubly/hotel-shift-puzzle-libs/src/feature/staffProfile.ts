@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import {
   Staff,
   staffProfileOf,
+  type AffinityRule,
   type ShiftLeaderRule,
   type StaffProfile,
   type WorkingStaffGroup,
@@ -15,6 +16,7 @@ import { STAFF_TYPE } from "../objects/hotelObjects.js";
  *
  * - 絵文字タグ … Staff.tags（フリーフォーム）
  * - 責任者     … 勤務表の制約セット（leaderRules）
+ * - 相性       … 制約セットの AffinityRule[]
  * - 休みの形   … Staff の既定 → WorkingStaffMember で上書き
  *
  * globalStaffById: タグは pinned の焼き付けが古い可能性があるので、
@@ -24,11 +26,13 @@ export const staffProfileResolver = ({
   staffList,
   staffGroup,
   leaderRules,
+  affinityRules,
   globalStaffById,
 }: {
   staffList: readonly Staff[];
   staffGroup?: WorkingStaffGroup;
   leaderRules?: readonly ShiftLeaderRule[];
+  affinityRules?: readonly AffinityRule[];
   globalStaffById?: ReadonlyMap<string, Staff>;
 }): ((staffId: string) => StaffProfile) => {
   const byId = new Map(staffList.map((s) => [s.id, s]));
@@ -37,7 +41,7 @@ export const staffProfileResolver = ({
     const cached = cache.get(staffId);
     if (cached) return cached;
     let staff = byId.get(staffId);
-    // タグだけ APP スコープの最新値を使う（pinned の焼き付けは古い可能性がある）
+    // タグは APP スコープの最新値を使う（pinned の焼き付けは古い可能性がある）
     if (staff && globalStaffById) {
       const global = globalStaffById.get(staffId);
       if (global && global.tags !== staff.tags) {
@@ -47,10 +51,15 @@ export const staffProfileResolver = ({
         });
       }
     }
+    const staffNameOf = globalStaffById
+      ? (id: string) => globalStaffById.get(id)?.name ?? byId.get(id)?.name
+      : (id: string) => byId.get(id)?.name;
     const profile = staffProfileOf(staffId, {
       staff,
       member: staffGroup?.memberOf(staffId),
       leaderRules,
+      affinityRules,
+      staffNameOf,
     });
     cache.set(staffId, profile);
     return profile;

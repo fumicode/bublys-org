@@ -85,6 +85,8 @@ export * from './schedule/RequiredStaffingConstraint.js';
 export * from './schedule/AllowedShiftConstraint.js';
 // 希望違反の制約（希望キー規約を使ってチェックする）
 export * from './schedule/ShiftWishConstraint.js';
+export * from './schedule/StaffAffinityConstraint.js';
+export * from './schedule/AffinityRule.js';
 
 // 候補集合（まだ決まっていないセルに入れられる値を、制約から絞り込んで持つ）
 export * from './schedule/cellCandidates.js';

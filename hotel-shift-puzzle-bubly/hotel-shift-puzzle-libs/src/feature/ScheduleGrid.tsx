@@ -145,7 +145,7 @@ type ScheduleGridProps = {
    * URL スキームは app 層の関心事なので、種類とキーだけ渡して作ってもらう。
    */
   bubbleUrlOf?: (
-    kind: "leaderRule" | "shiftInterval" | "limit",
+    kind: "leaderRule" | "shiftInterval" | "limit" | "affinity",
     key: string
   ) => string;
   /**
@@ -361,6 +361,9 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     return (id: string) => map.get(id) ?? id;
   }, [staffList]);
 
+  // グローバル名簿（相性・タグの最新値を持つ）。pinned の焼き付けは古い可能性があるので
+  // APP スコープの最新値を使う。制約（相性チェック）とプロファイル（タグ表示）の両方が参照する。
+  const globalStaffById = useGlobalStaffById();
   // この勤務表と同じ年月のシフト希望を staffId 別に引けるようにする
   const wishByStaff = useMemo(
     () =>
@@ -379,8 +382,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   // 自動シフトも同じリストを使う（置くたびに、これに新しい違反が出ないかを見る）。
   const allConstraints = useMemo(
     () =>
-      scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, dutyTypes }),
-    [workShifts, constraints, wishByStaff, staffGroup, dutyTypes]
+      scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, dutyTypes, staffList }),
+    [workShifts, constraints, wishByStaff, staffGroup, dutyTypes, staffList]
   );
 
   /**
@@ -468,6 +471,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     workShifts,
     staffIds,
     staffGroup,
+    staffList,
     createWorker: createCandidatesWorker,
   });
 
@@ -505,17 +509,63 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
 
   // 名前の横の記号（🔰・責任者・休みの形…）＝スタッフプロファイル（#236）。
   // 休みの形は上の dayOffStyleOf と同じ引き方（メンバーの上書き → その人の既定値）で読む。
-  // タグは APP スコープの最新値を使う（pinned の焼き付けは古い可能性がある）。
-  const globalStaffById = useGlobalStaffById();
+  // タグ・相性は APP スコープの最新値を使う（pinned の焼き付けは古い可能性がある）。
+  const affinityRules = barConstraintSet.affinityRules;
   const profileOf = useMemo(
     () =>
       staffProfileResolver({
         staffList,
         staffGroup,
         leaderRules,
+        affinityRules,
         globalStaffById,
       }),
-    [staffList, staffGroup, leaderRules, globalStaffById]
+    [staffList, staffGroup, leaderRules, affinityRules, globalStaffById]
+  );
+
+  // 絵文字タグのクリック: 同じタグを持つ人を選択に足す（全員入っていれば外す＝トグル）。
+  const selectTagStaff = useCallback(
+    (emoji: string) => {
+      const ids = staffList
+        .filter((s) => {
+          const global = globalStaffById.get(s.id);
+          return global?.tags.some((t) => t.emoji === emoji);
+        })
+        .map((s) => s.id);
+      if (ids.length === 0) return;
+      setSelectedStaffIds((prev) => {
+        const next = new Set(prev);
+        const allIn = ids.every((id) => next.has(id));
+        if (allIn) ids.forEach((id) => next.delete(id));
+        else ids.forEach((id) => next.add(id));
+        return next;
+      });
+    },
+    [staffList, globalStaffById]
+  );
+
+  // 🧲クリック: その人の相性ペア全員を選択に足す（全員入っていれば外す＝トグル）。
+  const selectAffinityStaff = useCallback(
+    (staffId: string) => {
+      const rules = barConstraintSet.affinityRules;
+      const visible = new Set(staffList.map((s) => s.id));
+      const peerIds = new Set<string>();
+      for (const rule of rules) {
+        if (!rule.involves(staffId)) continue;
+        const peerId = rule.peerOf(staffId);
+        if (peerId && visible.has(peerId)) peerIds.add(peerId);
+      }
+      if (peerIds.size === 0) return;
+      const ids = [staffId, ...peerIds];
+      setSelectedStaffIds((prev) => {
+        const next = new Set(prev);
+        const allIn = ids.every((id) => next.has(id));
+        if (allIn) ids.forEach((id) => next.delete(id));
+        else ids.forEach((id) => next.add(id));
+        return next;
+      });
+    },
+    [staffList, barConstraintSet]
   );
 
   // 休みのセルに触れたときの説明：その休みがいまの表で何の役目を果たしているか。
@@ -797,6 +847,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
       wishByStaff: wishByStaffForApex,
       staffGroup,
       dutyTypes,
+      staffList,
     });
 
     const draft = buildReview({
@@ -1030,6 +1081,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           selectedStaffIds={selectedStaffIds}
           bubbleUrlOf={bubbleUrlOf}
           onAddRule={scheduleId && onOpenRule ? handleAddRule : undefined}
+          onSelectAffinity={selectAffinityStaff}
         />
         <ShiftCommandsBar
           targetCount={subsetStaff.length}
@@ -1062,6 +1114,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           dayNoteOf={showRokuyo ? rokuyoNoteOf : undefined}
           wishByStaff={wishByStaff}
           violations={violations}
+          affinityRules={barConstraintSet.affinityRules}
           constraints={allConstraints}
           groupByDepartment={groupByDept}
           workingStaffSlot={workingStaffSlot}
@@ -1071,6 +1124,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           selectedStaffIds={selectedStaffIds}
           onToggleStaffSelected={toggleStaffSelected}
           onSelectRule={selectRuleStaff}
+          onSelectTag={selectTagStaff}
+          onSelectAffinity={selectAffinityStaff}
           minDayOff={constraints?.minMonthlyDayOff}
           maxConsecutiveWorkdays={barConstraintSet.maxConsecutiveWorkdays}
           dayOffTarget={minDayOff}

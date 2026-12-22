@@ -26,6 +26,8 @@ import {
   computeDutyTally,
   hasTotalColumn as hasTallyTotal,
   type TallyCategory,
+  parseAffinityConstraintType,
+  AffinityRule,
 } from "../domain/index.js";
 import {
   STAFF_COL_WIDTH_COMPACT,
@@ -47,6 +49,7 @@ import {
   ConstraintHoverOverlay,
   type ConstraintHoverGroup,
 } from "./schedule-grid/ConstraintHoverOverlay.js";
+import { AffinityLinesOverlay, type AffinityHoverPair } from "./schedule-grid/AffinityLinesOverlay.js";
 import { SummaryRow } from "./schedule-grid/SummaryRow.js";
 import { ReservationInfoRows } from "./schedule-grid/ReservationInfoRows.js";
 import { PrecedingHeadCells } from "./schedule-grid/PrecedingCells.js";
@@ -104,6 +107,8 @@ type ScheduleGridViewProps = {
   wishByStaff?: Map<string, StaffPeriodShiftWish>;
   /** 制約違反の一覧。該当セルに赤線を引き、クリックで違反バブルを開く */
   violations?: ConstraintViolation[];
+  /** 相性ルール（斥力ペア。ConstraintSet から渡す。空なら相性リボンを出さない） */
+  affinityRules?: readonly AffinityRule[];
   /** true のとき部署別にグループ化して表示する */
   groupByDepartment?: boolean;
   /**
@@ -149,6 +154,10 @@ type ScheduleGridViewProps = {
   onToggleStaffSelected?: (staffId: string) => void;
   /** 責任者バッジのクリックで、そのルールの関係者を選択させるコールバック */
   onSelectRule?: (staffIds: string[]) => void;
+  /** 絵文字タグのクリックで、同じタグの人を選択させるコールバック */
+  onSelectTag?: (emoji: string) => void;
+  /** 🧲クリックで、相性ペアの人を選択させるコールバック */
+  onSelectAffinity?: (staffId: string) => void;
   /** 月の最低休日数。これ未満のスタッフは右端の休み合計を赤くする（制約の可視化） */
   minDayOff?: number;
   /** 連勤の上限。選択中のスタッフの行に連勤・連休の線を引く色の基準（無ければ線を引かない） */
@@ -246,6 +255,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
   staffColumnActions,
   wishByStaff,
   violations = [],
+  affinityRules = [],
   groupByDepartment = false,
   workingStaffSlot,
   leaderRules = [],
@@ -260,6 +270,8 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
   selectedStaffIds,
   onToggleStaffSelected,
   onSelectRule,
+  onSelectTag,
+  onSelectAffinity,
   minDayOff,
   maxConsecutiveWorkdays,
   dayOffTarget,
@@ -388,6 +400,53 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     if (groups.length === 0) return null;
     return { dayKey, groups };
   }, [hoveredCell, leaderRules, staffList, shiftIdByName, days, violations, schedule, workShifts]);
+
+  // ホバー中セルの人が関わる相性ペアを、違反＋制約セットの AffinityRule から導く。
+  // 違反があるペアは⚠️（点滅）、満たされているペアは✅（静止）で描く。
+  const affinityHoverInfo = useMemo((): { dayKey: string; pairs: AffinityHoverPair[] } | null => {
+    if (affinityRules.length === 0) return null;
+    if (!hoveredCell || hoveredCell.startsWith(DEMAND_CELL_KEY_PREFIX)) return null;
+    const sep = hoveredCell.indexOf(":");
+    if (sep < 0) return null;
+    const staffId = hoveredCell.slice(0, sep);
+    const dayKey = hoveredCell.slice(sep + 1);
+    const day = days.find((d) => d.key === dayKey);
+    if (!day) return null;
+
+    // この日にこの人が関わる相性違反ペアを集める（violated = true）
+    const violatedKeys = new Set<string>();
+    for (const v of violations) {
+      if (!v.coversDay(day)) continue;
+      const parsed = parseAffinityConstraintType(v.constraintType);
+      if (!parsed) continue;
+      if (v.staffId === staffId) {
+        violatedKeys.add([staffId, parsed.peerStaffId].sort().join(":"));
+      } else if (parsed.peerStaffId === staffId && v.staffId) {
+        violatedKeys.add([staffId, v.staffId].sort().join(":"));
+      }
+    }
+
+    // 制約セットの AffinityRule からこの人が関わるペアを集める（表に居る相手のみ）
+    const visible = new Set(staffList.map((s) => s.id));
+    const pairs: AffinityHoverPair[] = [];
+
+    for (const rule of affinityRules) {
+      if (!rule.involves(staffId)) continue;
+      const peerId = rule.peerOf(staffId);
+      if (!peerId || !visible.has(peerId)) continue;
+      const pairKey = [staffId, peerId].sort().join(":");
+      pairs.push({
+        staffIdA: staffId,
+        staffIdB: peerId,
+        kind: "repulsion",
+        violated: violatedKeys.has(pairKey),
+      });
+    }
+
+    const violatedPairs = pairs.filter((p) => p.violated);
+    if (violatedPairs.length === 0) return null;
+    return { dayKey, pairs: violatedPairs };
+  }, [hoveredCell, days, violations, affinityRules, staffList]);
 
   // この勤務表で選べる勤務帯（勤務表の WorkShiftSet から渡される。開始時刻昇順）
   const shiftOptions = workShifts;
@@ -604,6 +663,8 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
           onToggleSelected={onToggleStaffSelected}
           profile={profileOf?.(staff.id)}
           onSelectRule={onSelectRule}
+          onSelectTag={onSelectTag}
+          onSelectAffinity={onSelectAffinity}
           inheritedScores={inheritedScores}
           staffUrl={staffUrlOf?.(staff.id)}
           focused={focusActive && !!selectedStaffIds?.has(staff.id)}
@@ -659,6 +720,8 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
           onToggleSelected={onToggleStaffSelected}
           profile={profileOf?.(staff.id)}
           onSelectRule={onSelectRule}
+          onSelectTag={onSelectTag}
+          onSelectAffinity={onSelectAffinity}
           inheritedScores={inheritedScores}
           staffUrl={staffUrlOf?.(staff.id)}
           focused={focusActive && !!selectedStaffIds?.has(staff.id)}
@@ -867,6 +930,14 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
             gridRef={kb.gridRef}
             dayKey={hoverInfo.dayKey}
             groups={hoverInfo.groups}
+          />
+        )}
+
+        {affinityHoverInfo && (
+          <AffinityLinesOverlay
+            gridRef={kb.gridRef}
+            dayKey={affinityHoverInfo.dayKey}
+            pairs={affinityHoverInfo.pairs}
           />
         )}
 

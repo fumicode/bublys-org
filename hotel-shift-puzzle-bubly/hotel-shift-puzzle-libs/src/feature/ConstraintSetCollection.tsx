@@ -8,6 +8,7 @@ import { useObjectRepo, useObjectsPending } from "../objects/repository.js";
 import {
   CONSTRAINT_SET_TYPE,
   GLOBAL_CONSTRAINT_SET_ID,
+  getConstraintConfigDeserializer,
 } from "../objects/hotelObjects.js";
 import { useConstraintSetEditor } from "./useConstraintSetEditor.js";
 
@@ -21,7 +22,7 @@ type ConstraintSetCollectionProps = {
    * URL スキームは app 層の関心事なので注入で受ける。
    */
   bubbleUrlOf?: (
-    kind: "leaderRule" | "shiftInterval" | "limit",
+    kind: "leaderRule" | "shiftInterval" | "limit" | "affinity",
     key: string
   ) => string;
 };
@@ -49,7 +50,7 @@ export const ConstraintSetCollection: FC<ConstraintSetCollectionProps> = ({
   const pending = useObjectsPending();
   useEffect(() => {
     if (pending) return;
-    if (!constraintSet) repo.save(ConstraintSet.empty(GLOBAL_CONSTRAINT_SET_ID));
+    if (!constraintSet) repo.save(ConstraintSet.empty(GLOBAL_CONSTRAINT_SET_ID, getConstraintConfigDeserializer()));
   }, [pending, constraintSet, repo]);
 
   if (!constraintSet) {

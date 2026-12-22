@@ -2,6 +2,7 @@ import { ConstraintSet } from './ConstraintSet.js';
 import { ShiftLeaderRule } from './ShiftLeaderRule.js';
 import { ShiftIntervalRule } from './ShiftIntervalRule.js';
 import { ShiftIntervalConfig } from './configs/ShiftIntervalConfig.js';
+import { hotelConfigDeserializer } from './configs/hotelConfigDeserializer.js';
 import { REQUIRED_STAFFING_CONSTRAINT } from './RequiredStaffingConstraint.js';
 
 describe('ConstraintSet.allConstraints', () => {
@@ -65,7 +66,7 @@ describe('ConstraintSet の勤務間インターバル（main から合流した
   });
 
   test('★ toPlain / fromPlain の往復でインスタンスに戻る（CAS に plain が混ざらない）', () => {
-    let original = ConstraintSet.empty('schedule-A');
+    let original = ConstraintSet.empty('schedule-A', hotelConfigDeserializer);
     // インターバルルールを1つだけにカスタマイズ
     original = original.updateConfig<ShiftIntervalConfig>('shiftIntervalRules', () =>
       new ShiftIntervalConfig({

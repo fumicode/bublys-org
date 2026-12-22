@@ -49,6 +49,7 @@ import {
   GLOBAL_CONSTRAINT_SET_ID,
   globalWorkShiftSetId,
   globalDutyTypeSetId,
+  getConstraintConfigDeserializer,
 } from "../objects/hotelObjects.js";
 
 type StoreLike = {
@@ -114,7 +115,7 @@ export function createSchedule(
       CONSTRAINT_SET_TYPE,
       (global) => global.withId(schedule.constraintSetId),
       GLOBAL_CONSTRAINT_SET_ID
-    ) ?? ConstraintSet.empty(schedule.constraintSetId);
+    ) ?? ConstraintSet.empty(schedule.constraintSetId, getConstraintConfigDeserializer());
 
   // 固定メンバー。**参照**だけを見るので、値が CAS から追い出されていても取りこぼさない。
   // 勤務スタッフ群はこの参照の id から作る（値を読まないのが要点）。

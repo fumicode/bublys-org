@@ -16,6 +16,8 @@ import { AllowedShiftConfig } from "./configs/AllowedShiftConfig.js";
 import { StarPriorityConfig } from "./configs/StarPriorityConfig.js";
 import { LeaderRulesConfig } from "./configs/LeaderRulesConfig.js";
 import { ShiftIntervalConfig } from "./configs/ShiftIntervalConfig.js";
+import { AffinityRule, type AffinityRuleState } from "./AffinityRule.js";
+import { AffinityRulesConfig } from "./configs/AffinityRulesConfig.js";
 import { hotelConfigDeserializer } from "./configs/hotelConfigDeserializer.js";
 
 // ConstraintSources は ConstraintConfig.ts に移動。後方互換のため re-export する。
@@ -103,23 +105,29 @@ function isV2(plain: unknown): plain is ConstraintSetPlain {
 export class ConstraintSet {
   constructor(readonly state: ConstraintSetState) {}
 
-  /** 既定値だけの制約セット（ホテルの全 Config 入り） */
-  static empty(id: string): ConstraintSet {
-    return new ConstraintSet({
-      id,
-      configs: new Map<string, ConstraintConfig>([
-        [MaxConsecutiveWorkdaysConfig.KEY, new MaxConsecutiveWorkdaysConfig({ days: DEFAULT_MAX_CONSECUTIVE_WORKDAYS })],
-        [MinMonthlyDayOffConfig.KEY, new MinMonthlyDayOffConfig({ days: DEFAULT_MIN_MONTHLY_DAY_OFF })],
-        [MaxDayOffPerDayConfig.KEY, new MaxDayOffPerDayConfig({ count: DEFAULT_MAX_DAY_OFF_PER_DAY })],
-        [ShiftWishConfig.KEY, new ShiftWishConfig({ enabled: true })],
-        [AllowedShiftConfig.KEY, new AllowedShiftConfig({ enabled: true })],
-        [StarPriorityConfig.KEY, new StarPriorityConfig({ enabled: false })],
-        [LeaderRulesConfig.KEY, new LeaderRulesConfig({ rules: [] })],
-        [ShiftIntervalConfig.KEY, new ShiftIntervalConfig({
-          rules: DEFAULT_SHIFT_INTERVAL_RULES.map((r) => new ShiftIntervalRule(r)),
-        })],
-      ]),
-    });
+  /**
+   * 既定値だけの制約セット。
+   * deserializer を渡すと、そのデプロイが知っている config だけを含む。
+   * 省略すると全 config 入り（テスト・フォールバック用）。
+   */
+  static empty(id: string, deserializer?: ConstraintConfigDeserializer): ConstraintSet {
+    const all: [string, ConstraintConfig][] = [
+      [MaxConsecutiveWorkdaysConfig.KEY, new MaxConsecutiveWorkdaysConfig({ days: DEFAULT_MAX_CONSECUTIVE_WORKDAYS })],
+      [MinMonthlyDayOffConfig.KEY, new MinMonthlyDayOffConfig({ days: DEFAULT_MIN_MONTHLY_DAY_OFF })],
+      [MaxDayOffPerDayConfig.KEY, new MaxDayOffPerDayConfig({ count: DEFAULT_MAX_DAY_OFF_PER_DAY })],
+      [ShiftWishConfig.KEY, new ShiftWishConfig({ enabled: true })],
+      [AllowedShiftConfig.KEY, new AllowedShiftConfig({ enabled: true })],
+      [StarPriorityConfig.KEY, new StarPriorityConfig({ enabled: false })],
+      [LeaderRulesConfig.KEY, new LeaderRulesConfig({ rules: [] })],
+      [ShiftIntervalConfig.KEY, new ShiftIntervalConfig({
+        rules: DEFAULT_SHIFT_INTERVAL_RULES.map((r) => new ShiftIntervalRule(r)),
+      })],
+      [AffinityRulesConfig.KEY, new AffinityRulesConfig({ rules: [], anchors: [] })],
+    ];
+    const entries = deserializer
+      ? all.filter(([key, config]) => deserializer(key, config.statePlain()) !== undefined)
+      : all;
+    return new ConstraintSet({ id, configs: new Map(entries) });
   }
 
   /** リポジトリのキー。"global" か scheduleId。 */
@@ -214,12 +222,9 @@ export class ConstraintSet {
     );
   }
 
-  /** 勤務間インターバルのルール。既定は DEFAULT_SHIFT_INTERVAL_RULES。 */
+  /** 勤務間インターバルのルール。config が無ければ空（deserializer が除外した形態）。 */
   get shiftIntervalRules(): ShiftIntervalRule[] {
-    return (
-      this.getConfig<ShiftIntervalConfig>(ShiftIntervalConfig.KEY)?.rules ??
-      DEFAULT_SHIFT_INTERVAL_RULES.map((r) => new ShiftIntervalRule(r))
-    );
+    return this.getConfig<ShiftIntervalConfig>(ShiftIntervalConfig.KEY)?.rules ?? [];
   }
 
   /** ルールキーで勤務間インターバルのルールを取得。 */
@@ -239,6 +244,30 @@ export class ConstraintSet {
   /** ロールキーでルールを取得。 */
   leaderRule(key: string): ShiftLeaderRule | undefined {
     return this.getConfig<LeaderRulesConfig>(LeaderRulesConfig.KEY)?.rule(key);
+  }
+
+  /** 相性ルール（斥力ペア）。 */
+  get affinityRules(): readonly AffinityRule[] {
+    return (
+      this.getConfig<AffinityRulesConfig>(AffinityRulesConfig.KEY)?.state
+        .rules ?? []
+    );
+  }
+
+  /** 相性ルールを追加。同じペアが既にあれば何もしない。 */
+  addAffinityRule(rule: AffinityRule | AffinityRuleState): ConstraintSet {
+    return this.updateConfig<AffinityRulesConfig>(
+      AffinityRulesConfig.KEY,
+      (c) => c.addRule(rule),
+    );
+  }
+
+  /** 指定ペアの相性ルールを削除。 */
+  removeAffinityRule(staffIdA: string, staffIdB: string): ConstraintSet {
+    return this.updateConfig<AffinityRulesConfig>(
+      AffinityRulesConfig.KEY,
+      (c) => c.removeRule(staffIdA, staffIdB),
+    );
   }
 
   // ========== 制約の組み立て ==========
@@ -316,12 +345,18 @@ export class ConstraintSet {
   }
 
   /**
-   * その人を**すべての**責任者ルールの候補者から外す。変わらなければ自分自身を返す。不変。
+   * その人をすべての責任者ルール＋相性ルールから外す。変わらなければ自分自身を返す。不変。
    */
   removeStaff(staffId: string): ConstraintSet {
-    return this.updateConfig<LeaderRulesConfig>(LeaderRulesConfig.KEY, (c) =>
-      c.removeStaff(staffId),
+    let result: ConstraintSet = this.updateConfig<LeaderRulesConfig>(
+      LeaderRulesConfig.KEY,
+      (c) => c.removeStaff(staffId),
     );
+    result = result.updateConfig<AffinityRulesConfig>(
+      AffinityRulesConfig.KEY,
+      (c) => c.removeStaff(staffId),
+    );
+    return result;
   }
 
   /** 責任者ルールを新規追加する（同じ key が既にあれば無視）。新インスタンスを返す。 */
