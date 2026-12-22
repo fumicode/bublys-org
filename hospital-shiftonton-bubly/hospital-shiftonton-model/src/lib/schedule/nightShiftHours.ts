@@ -11,7 +11,7 @@
  *
  * 純粋関数。React も Redux も import しない。
  */
-import type { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import type { SchedulingTable } from "./SchedulingTable.js";
 import type { DutyType } from "./DutyType.js";
 import { TimeRange } from "./workHours/TimeRange.js";
 import type { WorkHours } from "./workHours/WorkHours.js";
@@ -78,7 +78,7 @@ export function buildNightWorkMinutesById(
  * @param nightCategories 夜勤とみなすタリーカテゴリ（例: ["準夜", "深夜"]）
  */
 export function computeNightShiftHours(
-  schedule: MonthlyStaffSchedule,
+  schedule: SchedulingTable,
   staffIds: readonly string[],
   dutyTypes: readonly DutyType[],
   nightCategories: readonly string[],

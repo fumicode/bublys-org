@@ -8,7 +8,7 @@ import type {
   ConstraintViolation,
   ConstraintViolationPlain,
 } from "./ConstraintViolation.js";
-import type { MonthlyStaffSchedule, ShiftCell } from "./MonthlyStaffSchedule.js";
+import type { SchedulingTable, ShiftCell } from "./SchedulingTable.js";
 import { computeConstraintDelta } from "./ConstraintDelta.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import type { WorkShift } from "./WorkShift.js";
@@ -62,7 +62,7 @@ export type CellCandidateEvaluation = {
  * この関数では分からないので、computeCandidates の充足による絞り込みが担う。
  */
 export function evaluateCellCandidates(
-  schedule: MonthlyStaffSchedule,
+  schedule: SchedulingTable,
   constraints: ScheduleConstraint[],
   staffId: string,
   day: WorkingDay,
@@ -98,7 +98,7 @@ export type CellValuePreview = {
  * 見られる（必要人数が足りなくなる、など）。
  */
 export function previewCellValues(
-  schedule: MonthlyStaffSchedule,
+  schedule: SchedulingTable,
   constraints: ScheduleConstraint[],
   staffId: string,
   day: WorkingDay,
@@ -113,7 +113,7 @@ export function previewCellValues(
 
 /** そのセルを各値に替えたら、新しく出る違反（cells と同じ順に返す。{@link previewCellValues} の introduced） */
 export function violationsIntroducedBy(
-  schedule: MonthlyStaffSchedule,
+  schedule: SchedulingTable,
   constraints: ScheduleConstraint[],
   staffId: string,
   day: WorkingDay,
@@ -129,7 +129,7 @@ export function violationsIntroducedBy(
  * 一切増やさないものだけを返す（= 候補集合の中身となる「合法な候補」）。
  */
 export function legalCandidatesFor(
-  schedule: MonthlyStaffSchedule,
+  schedule: SchedulingTable,
   constraints: ScheduleConstraint[],
   staffId: string,
   day: WorkingDay,

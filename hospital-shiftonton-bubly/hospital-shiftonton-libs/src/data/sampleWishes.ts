@@ -1,5 +1,5 @@
 import {
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   CalendarMonthPeriod,
 } from "@bublys-org/hospital-shiftonton-model";
 
@@ -27,12 +27,12 @@ import {
  *
  * 勤務帯の希望は「入りたい」のみ（avoid は入れない）。
  */
-export function createSampleWishes(): StaffMonthlyShiftWish[] {
+export function createSampleWishes(): StaffPeriodShiftWish[] {
   const period = CalendarMonthPeriod.of(2026, 7);
   const days = period.days();
   const d = (day: number) => days.find((w) => w.day === day)!;
 
-  const wishes: StaffMonthlyShiftWish[] = [];
+  const wishes: StaffPeriodShiftWish[] = [];
 
   const weekly = "day-off:週休";
   const annual = "day-off:年休";
@@ -40,10 +40,10 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
   const holiday = "day-off:祝日";
 
   const set = (
-    w: StaffMonthlyShiftWish,
+    w: StaffPeriodShiftWish,
     dayNums: number[],
     key: string,
-  ): StaffMonthlyShiftWish =>
+  ): StaffPeriodShiftWish =>
     dayNums.reduce((acc, day) => acc.setPreference(d(day), key, "want"), w);
 
   // ════════════════════════════════════════════════════════════
@@ -52,7 +52,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-01 山田 和子（師長）: 管理職。全土日に週休 ──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-01", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-01", period });
     w = set(w, [4, 5, 11, 12, 18, 19, 25, 26], weekly);
     wishes.push(w);
   }
@@ -64,7 +64,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-02 中村 由美（副師長）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-02", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-02", period });
     w = set(w, [11, 12, 25, 26], weekly);           // 第2・4土日に週休
     w = set(w, [1, 8, 15, 23], weekly);              // 平日に4日
     w = set(w, [20], holiday);
@@ -73,7 +73,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-03 田中 花子（Aリーダー）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-03", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-03", period });
     w = set(w, [11, 12, 25, 26], weekly);
     w = set(w, [2, 8, 15, 23], weekly);
     wishes.push(w);
@@ -81,7 +81,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-05 鈴木 太郎（A中堅）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-05", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-05", period });
     w = set(w, [11, 12, 25, 26], weekly);
     w = set(w, [1, 9, 16, 22], weekly);
     w = set(w, [15], substitute);
@@ -90,7 +90,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-07 渡辺 健太（A中堅・夜勤要員）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-07", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-07", period });
     w = set(w, [11, 12, 25, 26], weekly);
     w = set(w, [1, 8, 16, 23], weekly);
     wishes.push(w);
@@ -98,7 +98,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-09 吉田 裕也（A一般）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-09", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-09", period });
     w = set(w, [11, 12, 25, 26], weekly);
     w = set(w, [2, 9, 17, 24], weekly);
     w = set(w, [22], annual);
@@ -107,7 +107,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-11 松本 大輝（A新人）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-11", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-11", period });
     w = set(w, [11, 12, 25, 26], weekly);
     w = set(w, [3, 10, 16, 23], weekly);
     wishes.push(w);
@@ -115,7 +115,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-14 高橋 健一（Bリーダー）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-14", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-14", period });
     w = set(w, [11, 12, 25, 26], weekly);
     w = set(w, [1, 8, 21, 28], weekly);
     w = set(w, [20], holiday);
@@ -124,7 +124,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-16 林 拓也（B中堅・夜勤要員）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-16", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-16", period });
     w = set(w, [11, 12, 25, 26], weekly);
     w = set(w, [2, 9, 16, 23], weekly);
     wishes.push(w);
@@ -132,7 +132,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-18 山本 翔太（B一般・夜勤要員）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-18", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-18", period });
     w = set(w, [11, 12, 25, 26], weekly);
     w = set(w, [7, 14, 24, 31], weekly);
     wishes.push(w);
@@ -140,7 +140,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-20 橋本 雄介（B一般）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-20", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-20", period });
     w = set(w, [11, 12, 25, 26], weekly);
     w = set(w, [10, 15, 23, 29], weekly);
     w = set(w, [20], holiday);
@@ -149,7 +149,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-23 藤田 優子（日勤専従）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-23", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-23", period });
     w = set(w, [11, 12, 25, 26], weekly);
     w = set(w, [1, 8, 17, 24], weekly);
     wishes.push(w);
@@ -157,7 +157,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-25 西村 さくら（日勤専従・新人）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-25", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-25", period });
     w = set(w, [11, 12, 25, 26], weekly);
     w = set(w, [2, 9, 16, 23], weekly);
     wishes.push(w);
@@ -170,7 +170,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-04 小林 恵子（Aリーダー）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-04", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-04", period });
     w = set(w, [4, 5, 18, 19], weekly);              // 第1・3土日に週休
     w = set(w, [9, 14, 22, 29], weekly);
     wishes.push(w);
@@ -178,7 +178,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-06 伊藤 真理（A中堅）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-06", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-06", period });
     w = set(w, [4, 5, 18, 19], weekly);
     w = set(w, [8, 14, 22, 30], weekly);
     w = set(w, [7], "work:日勤");
@@ -187,7 +187,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-08 加藤 明美（A一般）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-08", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-08", period });
     w = set(w, [4, 5, 18, 19], weekly);
     w = set(w, [7, 14, 23, 30], weekly);
     wishes.push(w);
@@ -195,7 +195,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-10 山口 千秋（A一般）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-10", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-10", period });
     w = set(w, [4, 5, 18, 19], weekly);
     w = set(w, [1, 7, 15, 22], weekly);
     wishes.push(w);
@@ -203,7 +203,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-12 井上 彩花（A新人）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-12", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-12", period });
     w = set(w, [4, 5, 18, 19], weekly);
     w = set(w, [8, 15, 24, 31], weekly);
     w = set(w, [30], annual);
@@ -212,7 +212,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-13 佐藤 美咲（Bリーダー）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-13", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-13", period });
     w = set(w, [4, 5, 18, 19], weekly);
     w = set(w, [9, 16, 23, 30], weekly);
     wishes.push(w);
@@ -220,7 +220,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-15 木村 直子（B中堅）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-15", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-15", period });
     w = set(w, [4, 5, 18, 19], weekly);
     w = set(w, [1, 10, 22, 29], weekly);
     wishes.push(w);
@@ -228,7 +228,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-17 清水 幸恵（B中堅）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-17", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-17", period });
     w = set(w, [4, 5, 18, 19], weekly);
     w = set(w, [8, 15, 23, 29], weekly);
     w = set(w, [24], annual);
@@ -237,7 +237,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-19 池田 麻衣（B一般）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-19", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-19", period });
     w = set(w, [4, 5, 18, 19], weekly);
     w = set(w, [2, 9, 16, 24], weekly);
     w = set(w, [20], holiday);
@@ -246,7 +246,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-21 石川 愛（B新人）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-21", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-21", period });
     w = set(w, [4, 5, 18, 19], weekly);
     w = set(w, [3, 9, 17, 24], weekly);
     wishes.push(w);
@@ -254,7 +254,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-22 前田 航平（B新人）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-22", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-22", period });
     w = set(w, [4, 5, 18, 19], weekly);
     w = set(w, [1, 10, 21, 28], weekly);
     wishes.push(w);
@@ -262,7 +262,7 @@ export function createSampleWishes(): StaffMonthlyShiftWish[] {
 
   // ── staff-24 岡田 美穂（日勤専従）──
   {
-    let w = StaffMonthlyShiftWish.create({ staffId: "staff-24", period });
+    let w = StaffPeriodShiftWish.create({ staffId: "staff-24", period });
     w = set(w, [4, 5, 18, 19], weekly);
     w = set(w, [7, 14, 22, 29], weekly);
     w = set(w, [28], annual);

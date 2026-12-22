@@ -20,10 +20,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   deadCellDiagnosisFromPlain,
-  MonthlyStaffSchedule,
+  SchedulingTable,
   ScheduleCandidates,
   ConstraintSet,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   WorkShift,
   WorkingStaffGroup,
   diffScheduleCells,
@@ -44,12 +44,12 @@ import type {
 } from "./candidateWorkerProtocol.js";
 
 export type UseScheduleCandidatesParams = {
-  schedule?: MonthlyStaffSchedule;
+  schedule?: SchedulingTable;
   /** 勤務表ごとの制約集約（未作成なら希望チェックだけ） */
   constraints?: ConstraintSet;
   /** 希望との食い違いも制約として見るか */
   checkShiftWish: boolean;
-  wishByStaff: Map<string, StaffMonthlyShiftWish>;
+  wishByStaff: Map<string, StaffPeriodShiftWish>;
   workShifts: WorkShift[];
   staffIds: string[];
   /** 勤務スタッフ群（可能勤務帯で候補を絞る）。群がまだ無い勤務表なら省略 */
@@ -99,14 +99,14 @@ export function useScheduleCandidates({
 
   /** 今の candidates を計算したときの勤務表（差分の基準） */
   const baselineRef = useRef<{
-    schedule: MonthlyStaffSchedule;
+    schedule: SchedulingTable;
     candidates: ScheduleCandidates;
   } | null>(null);
   const requestIdRef = useRef(0);
   const diagnoseIdRef = useRef(0);
   /** 直近に投げた依頼の素材。診断は同じ素材を使い回す */
   const lastRequestRef = useRef<CandidateRequest | null>(null);
-  const requestScheduleRef = useRef(new Map<number, MonthlyStaffSchedule>());
+  const requestScheduleRef = useRef(new Map<number, SchedulingTable>());
   const workerRef = useRef<Worker | null>(null);
 
   // 応答の取り込み。連番が最新でないものは古い計算結果なので捨てる。

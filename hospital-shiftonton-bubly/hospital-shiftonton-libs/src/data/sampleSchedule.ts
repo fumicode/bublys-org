@@ -1,5 +1,5 @@
 import {
-  MonthlyStaffSchedule,
+  SchedulingTable,
   CalendarMonthPeriod,
   RequiredStaffing,
 } from "@bublys-org/hospital-shiftonton-model";
@@ -10,7 +10,7 @@ import {
  * 必要人数は fromDayTypePatterns で平日/休日を分けて設定する。
  * 値は合成データ（実運用の必要最低配置と断定しない）。
  */
-export function createSampleSchedules(): MonthlyStaffSchedule[] {
+export function createSampleSchedules(): SchedulingTable[] {
   const period = CalendarMonthPeriod.of(2026, 7);
   const days = period.days();
 
@@ -20,7 +20,7 @@ export function createSampleSchedules(): MonthlyStaffSchedule[] {
   });
 
   return [
-    MonthlyStaffSchedule.create({
+    SchedulingTable.create({
       id: "sched-2026-07",
       storeId: "store-1",
       period,

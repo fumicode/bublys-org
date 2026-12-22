@@ -5,7 +5,7 @@
  * ScheduleConstraint インターフェースに載せる。check は「不充足の稼働日」を
  * 日単位の違反として返す。1日に複数の不充足があれば1つの違反にまとめる。
  */
-import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { SchedulingTable } from "./SchedulingTable.js";
 import { ConstraintViolation } from "./ConstraintViolation.js";
 import { ShiftCompositionRule } from "./ShiftCompositionRule.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
@@ -39,7 +39,7 @@ export class ShiftCompositionConstraint implements ScheduleConstraint {
     return `${this.rule.label}に${parts.join("・")}`;
   }
 
-  check(schedule: MonthlyStaffSchedule): ConstraintViolation[] {
+  check(schedule: SchedulingTable): ConstraintViolation[] {
     const violations: ConstraintViolation[] = [];
     for (const day of schedule.workingDays()) {
       const result = this.rule.checkOnDay(schedule, day);

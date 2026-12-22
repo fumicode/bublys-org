@@ -26,7 +26,7 @@ import type {
   AutoShiftStepResult,
 } from "./autoShiftStep.js";
 import { canPlace, countWorkingByName, countWorkingByCategory, checkPairing } from "./autoShiftStep.js";
-import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { SchedulingTable } from "./SchedulingTable.js";
 
 export const fillDemandBalancedStep: AutoShiftStep = {
   key: "fill-demand-balanced",
@@ -37,7 +37,7 @@ export const fillDemandBalancedStep: AutoShiftStep = {
   description:
     "必要人数に足りない勤務帯へ、全帯の充足率が均等になるよう最も足りない帯から1人ずつ配ります。需要を満たしたあとに残る空きセルも、いま人数が一番少ない帯へ入れて埋め切ります（未定を残さない）。早番だけ満杯で遅番ゼロ、になりにくい。休み希望の人は入れず、人間入力済みのセルも触りません。",
 
-  run(schedule: MonthlyStaffSchedule, ctx: AutoShiftContext): AutoShiftStepResult {
+  run(schedule: SchedulingTable, ctx: AutoShiftContext): AutoShiftStepResult {
     let result = schedule;
     let assigned = 0;
     const days = schedule.workingDays();

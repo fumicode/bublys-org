@@ -384,4 +384,110 @@ describe('WorldLineGraph', () => {
       expect(restored.state).toEqual(graph.state);
     });
   });
+
+  describe('renameType()', () => {
+    const OLD = 'StaffMonthlyShiftWish';
+    const NEW = 'StaffPeriodShiftWish';
+    const other = (h: string) => createStateRef('Staff', 's1', h);
+    const wish = (type: string, h: string) => createStateRef(type, 's1:2026-06', h);
+
+    /** 同じ操作列を、型名だけ変えて積む */
+    const build = (type: string) =>
+      WorldLineGraph.empty()
+        .grow([other('a')]) // root: 希望はまだ無い
+        .grow([wish(type, 'w1')])
+        .grow([other('b')])
+        .grow([wish(type, 'w2')]);
+
+    const stateHashes = (g: WorldLineGraph) =>
+      g.getPathToNode(g.state.apexNodeId!).map((n) => n.stateHash);
+
+    it('参照の型名を付け替え、hash（CAS のキー）はそのまま残す', () => {
+      const migrated = build(OLD).renameType(OLD, NEW);
+      const refs = migrated.getCurrentStateRefs();
+      expect(refs.some((r) => r.type === OLD)).toBe(false);
+      expect(refs.find((r) => r.type === NEW)).toEqual(wish(NEW, 'w2'));
+    });
+
+    it('stateHash を焼き直す: 最初から新しい名前で積んだ世界線と同じになる', () => {
+      const migrated = build(OLD).renameType(OLD, NEW);
+      expect(stateHashes(migrated)).toEqual(stateHashes(build(NEW)));
+      expect(stateHashes(migrated)).not.toEqual(stateHashes(build(OLD)));
+    });
+
+    it('付け替えた参照を含まないノード（希望より前）は触らない', () => {
+      const before = build(OLD);
+      const migrated = before.renameType(OLD, NEW);
+      const root = before.state.rootNodeId!;
+      expect(migrated.state.nodes[root]).toBe(before.state.nodes[root]);
+    });
+
+    it('id・親子・apex・時刻は変えない', () => {
+      const before = build(OLD);
+      const migrated = before.renameType(OLD, NEW);
+      expect(Object.keys(migrated.state.nodes).sort()).toEqual(Object.keys(before.state.nodes).sort());
+      expect(migrated.state.apexNodeId).toBe(before.state.apexNodeId);
+      expect(migrated.state.rootNodeId).toBe(before.state.rootNodeId);
+      for (const node of Object.values(before.state.nodes)) {
+        const after = migrated.state.nodes[node.id];
+        expect(after.parentId).toBe(node.parentId);
+        expect(after.timestamp).toBe(node.timestamp);
+      }
+    });
+
+    it('移行後も打ち消しスナップが効く（新しい名前で元の値に戻すと祖先へ戻る）', () => {
+      const before = build(OLD);
+      const migrated = before.renameType(OLD, NEW);
+      const parentOfApex = migrated.getApex()!.parentId!;
+      const undone = migrated.grow([wish(NEW, 'w1')]);
+      // 「w2 → w1」は1つ前（other b を足した直後）の状態と同じなので、そこへ戻る
+      expect(undone.state.apexNodeId).toBe(parentOfApex);
+      expect(Object.keys(undone.state.nodes)).toHaveLength(4);
+    });
+
+    it('枝分かれした世界線でも、それぞれの枝で焼き直す', () => {
+      const base = WorldLineGraph.empty().grow([wish(OLD, 'w1')]);
+      const branchA = base.grow([other('a')]);
+      const forked = branchA.moveTo(base.state.rootNodeId!).grow([other('b')]);
+      const migrated = forked.renameType(OLD, NEW);
+      const expected = (refs: ReturnType<typeof createStateRef>[]) =>
+        WorldLineGraph.empty().grow(refs).getApex()!.stateHash;
+      const hashes = Object.values(migrated.state.nodes).map((n) => n.stateHash).sort();
+      expect(hashes).toEqual(
+        [
+          expected([wish(NEW, 'w1')]),
+          expected([wish(NEW, 'w1'), other('a')]),
+          expected([wish(NEW, 'w1'), other('b')]),
+        ].sort()
+      );
+    });
+
+    it('同じノードに新旧両方の名前があれば、後ろ側（後勝ち）に揃える', () => {
+      const g = WorldLineGraph.empty().grow([wish(NEW, 'new'), wish(OLD, 'old')]);
+      const migrated = g.renameType(OLD, NEW);
+      expect(migrated.getApex()!.changedRefs).toEqual([wish(NEW, 'old')]);
+    });
+
+    it('型名が空なら投げる（読み込み順で定数がまだ undefined のときに黙って型名を消さない）', () => {
+      expect(() => build(OLD).renameType(OLD, undefined as unknown as string)).toThrow();
+    });
+
+    it('冪等: 旧い名前が無ければ自分自身を返す', () => {
+      const migrated = build(OLD).renameType(OLD, NEW);
+      expect(migrated.renameType(OLD, NEW)).toBe(migrated);
+    });
+
+    it('stateHash を持たない旧ノードには焼かない', () => {
+      const g = build(OLD);
+      const nodes = Object.fromEntries(
+        Object.entries(g.state.nodes).map(([id, n]) => {
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          const { stateHash, ...rest } = n;
+          return [id, rest];
+        })
+      );
+      const migrated = WorldLineGraph.fromJSON({ ...g.toJSON(), nodes }).renameType(OLD, NEW);
+      expect(Object.values(migrated.state.nodes).every((n) => n.stateHash === undefined)).toBe(true);
+    });
+  });
 });

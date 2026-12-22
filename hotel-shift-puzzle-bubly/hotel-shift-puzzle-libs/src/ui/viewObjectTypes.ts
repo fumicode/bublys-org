@@ -37,7 +37,7 @@ export const SHIFT_WISH_MONTH_VIEW_TYPE = "ShiftWishMonth";
 /**
  * ひとりぶんの希望入力表（スタッフ×月）。
  *
- * 集約 StaffMonthlyShiftWish そのものではなく「その人のその月の入力表」という画面上の
+ * 集約 StaffPeriodShiftWish そのものではなく「その人のその月の入力表」という画面上の
  * もの。まだ一度も入力していない月は集約が存在しないが、入力表は開けるので型名は要る。
  */
 export const STAFF_SHIFT_WISH_SHEET_VIEW_TYPE = "StaffShiftWishSheet";

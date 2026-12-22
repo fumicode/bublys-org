@@ -1,4 +1,4 @@
-import type { MonthlyStaffSchedule, WorkingDay } from "../../domain/index.js";
+import type { SchedulingTable, WorkingDay } from "../../domain/index.js";
 
 /**
  * runMarkPlacement — スタッフ行の連勤・連休の線を「どのセルに、何列ぶん、何色で」置くかを決める
@@ -62,7 +62,7 @@ const workDayTones = (length: number, maxConsecutive: number): WorkDayTone[] =>
  * （連勤の線と、右端の休み合計の緑が同じこの判定を使う）。
  */
 export const isDayOffSecured = (
-  schedule: MonthlyStaffSchedule,
+  schedule: SchedulingTable,
   staffId: string,
   dayOffTarget: number | undefined
 ): boolean =>
@@ -79,7 +79,7 @@ type Slot = { day: WorkingDay; kind: RunMark["kind"] | undefined; inTail: boolea
  * dayOffTarget を渡すと、その日数の休みが入っている人の未定を出勤とみなす（今月の側だけ）。
  */
 export function runMarksOf(
-  schedule: MonthlyStaffSchedule,
+  schedule: SchedulingTable,
   staffId: string,
   days: readonly WorkingDay[],
   maxConsecutive: number,

@@ -1,4 +1,4 @@
-import { MonthlyStaffSchedule } from './MonthlyStaffSchedule.js';
+import { SchedulingTable } from './SchedulingTable.js';
 import { WorkingDay } from './WorkingDay.js';
 import { ConstraintSet } from './ConstraintSet.js';
 import {
@@ -15,7 +15,7 @@ describe('AllowedShiftConstraint（可能勤務帯の外に入れたら違反）
   const day = (d: number) => WorkingDay.of(YEAR, MONTH, d);
 
   const emptySchedule = () =>
-    MonthlyStaffSchedule.create({
+    SchedulingTable.create({
       id: 'sched-1',
       storeId: 'store-1',
       period: CalendarMonthPeriod.of(YEAR, MONTH),

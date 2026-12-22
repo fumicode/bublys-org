@@ -10,7 +10,7 @@
  * どちらも、貼れないセルは飛ばして理由ごとに数える。制約違反になる値は貼る（人の操作なので
  * セル入力と同じ）。可能勤務帯の外の値も同じで、貼ったうえで違反として出る（#216）。
  */
-import type { ShiftCell } from "./MonthlyStaffSchedule.js";
+import type { ShiftCell } from "./SchedulingTable.js";
 import type { DutyType } from "./DutyType.js";
 import type { WorkShift } from "./WorkShift.js";
 import type { WorkingDay } from "./WorkingDay.js";

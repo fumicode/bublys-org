@@ -6,7 +6,7 @@ import {
   formatTallyValue,
   defaultWeeklyRestReason,
 } from "./dutyTally.js";
-import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { SchedulingTable } from "./SchedulingTable.js";
 import { DutyType } from "./DutyType.js";
 import { createGovernmentDutyTypeSet, GOV_TALLY } from "./DutyTypeSet.js";
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
@@ -16,8 +16,8 @@ const days = period.days();
 
 function makeSchedule(
   assignments: { staffId: string; dayIndex: number; shiftId?: string; dayOffReason?: string }[],
-): MonthlyStaffSchedule {
-  let s = MonthlyStaffSchedule.create({ id: "test", storeId: "store-1", period });
+): SchedulingTable {
+  let s = SchedulingTable.create({ id: "test", storeId: "store-1", period });
   for (const a of assignments) {
     const day = days[a.dayIndex];
     if (a.shiftId) {

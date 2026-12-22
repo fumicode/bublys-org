@@ -4,7 +4,7 @@
  *   npx tsx bublys-libs/model-graph/src/lib/extract/cli.ts \
  *     --source hotel-shift-puzzle-bubly/hotel-shift-puzzle-model/src/lib \
  *     --out    hotel-shift-puzzle-bubly/hotel-shift-puzzle-libs/src/model-graph/modelGraph.generated.ts \
- *     --aggregates Staff,MonthlyStaffSchedule,WorkShiftSet,...
+ *     --aggregates Staff,SchedulingTable,WorkShiftSet,...
  *
  * 生成物は**コミットする**（実行時に TypeScript を積みたくない）。
  * 代わりに、生成物が古くなったら落ちるテストを置く（staleness.test.ts）。

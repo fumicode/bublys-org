@@ -1,4 +1,4 @@
-import { MonthlyStaffSchedule } from './MonthlyStaffSchedule.js';
+import { SchedulingTable } from './SchedulingTable.js';
 import { WorkingDay } from './WorkingDay.js';
 import { DayOffStyle } from '../staff/DayOffStyle.js';
 import { compareRestPressure, restPressureOf } from './restPressure.js';
@@ -7,7 +7,7 @@ import { CalendarMonthPeriod } from "./SchedulePeriod.js";
 
 describe('restPressureOf（その日を出勤にしたら、休みの形がどれだけ崩れるか）', () => {
   const day = (d: number) => WorkingDay.of(2026, 6, d);
-  const empty = () => MonthlyStaffSchedule.create({ id: 's', storeId: 'x', period: CalendarMonthPeriod.of(2026, 6) });
+  const empty = () => SchedulingTable.create({ id: 's', storeId: 'x', period: CalendarMonthPeriod.of(2026, 6) });
   const ctx = (opts: { style?: DayOffStyle; prefs?: Record<number, DecodedWish>; minDayOff?: number } = {}) => ({
     dayOffStyleOf: () => opts.style ?? DayOffStyle.spread(),
     maxConsecutiveWorkdays: 5,

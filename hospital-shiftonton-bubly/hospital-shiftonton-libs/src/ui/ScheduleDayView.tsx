@@ -4,13 +4,13 @@ import { FC } from "react";
 import styled from "styled-components";
 import {
   Staff,
-  MonthlyStaffSchedule,
+  SchedulingTable,
   ScheduleCandidates,
   WorkShift,
   WorkingDay,
   ShiftLeaderRule,
   ShiftCompositionRule,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   type DutyType,
   type ShiftCell,
   type StaffProfile,
@@ -31,7 +31,7 @@ type ScheduleDayViewProps = {
   /** 表示する稼働日 */
   day: WorkingDay;
   /** その日の割当を引く勤務表 */
-  schedule: MonthlyStaffSchedule;
+  schedule: SchedulingTable;
   staffList: Staff[];
   /** この勤務表で使える勤務帯（早番・中番・遅番）。横方向に並べる */
   workShifts: WorkShift[];
@@ -44,7 +44,7 @@ type ScheduleDayViewProps = {
   /** その人のスタッフプロファイル（#236）。名前の横の記号（🔰・責任者・休みの形…）はこれから描く */
   profileOf?: (staffId: string) => StaffProfile;
   /** この年月のシフト希望（staffId 別）。希望した勤務帯のセルに円で出す */
-  wishByStaff?: Map<string, StaffMonthlyShiftWish>;
+  wishByStaff?: Map<string, StaffPeriodShiftWish>;
   /**
    * まだ決まっていないセルに入れられる値（候補集合）。渡すと、候補が1つに絞られたセル
    * （＝制約から一意に決まる手）だけを破線で示す（勤務表グリッドの確定提案と同じ見せ方）。

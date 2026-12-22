@@ -1,5 +1,5 @@
 import type {
-  MonthlyStaffSchedule,
+  SchedulingTable,
   WorkShift,
   WorkingDay,
   ShiftLeaderRule,
@@ -57,7 +57,7 @@ const CATEGORY_GROUPS: CategoryGroupDef[] = [
  * カテゴリは DutyType の tallyContributions から自動的にグループ化する。
  */
 export function buildSummaryRows(
-  schedule: MonthlyStaffSchedule,
+  schedule: SchedulingTable,
   days: WorkingDay[],
   shiftOptions: WorkShift[],
   dutyTypes: readonly DutyType[],

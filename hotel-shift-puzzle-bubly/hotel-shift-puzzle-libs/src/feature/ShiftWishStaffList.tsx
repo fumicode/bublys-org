@@ -3,7 +3,7 @@
 import { FC, useMemo } from "react";
 import {
   Staff,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   type SchedulePeriod,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { ShiftWishStaffListView } from "../ui/ShiftWishStaffListView.js";
@@ -28,7 +28,7 @@ export const ShiftWishStaffList: FC<ShiftWishStaffListProps> = ({
   wishUrl,
 }) => {
   const staffList = useObjects<Staff>(STAFF_TYPE);
-  const wishes = useObjects<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
+  const wishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
 
   const rows = useMemo(
     () => staffWishRows(staffList, wishes, period),

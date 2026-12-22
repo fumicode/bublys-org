@@ -3,7 +3,7 @@
 import { FC, useMemo } from "react";
 import styled from "styled-components";
 import {
-  MonthlyStaffSchedule,
+  SchedulingTable,
   ConstraintSet,
   ConfirmedSchedule,
   HOSPITAL_FORMAT,
@@ -37,8 +37,8 @@ export const ScheduleCollection: FC<{
   formats?: readonly StoreFormat[];
 }> = ({ formats = DEFAULT_FORMATS }) => {
   const store = useAppStore();
-  const schedules = useObjects<MonthlyStaffSchedule>(SCHEDULE_TYPE);
-  const scheduleActions = useObjectRepo<MonthlyStaffSchedule>(SCHEDULE_TYPE);
+  const schedules = useObjects<SchedulingTable>(SCHEDULE_TYPE);
+  const scheduleActions = useObjectRepo<SchedulingTable>(SCHEDULE_TYPE);
   const reports = useObjects<ConfirmedSchedule>(CONFIRMED_SCHEDULE_TYPE);
   const recordedStores = useObjects<Store>(STORE_TYPE);
   const removedStoreIds = useRemovedIds(STORE_TYPE);

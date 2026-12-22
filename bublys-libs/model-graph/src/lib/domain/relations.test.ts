@@ -60,15 +60,15 @@ describe('命名から参照先を推す', () => {
   });
 
   it('★ 登録名とクラス名がずれているものは、別名で解く（推測しない）', () => {
-    // `scheduleId` が指すのは登録名 Schedule。クラスは MonthlyStaffSchedule。
+    // `scheduleId` が指すのは登録名 Schedule。クラスは SchedulingTable。
     // この対応は記述子しか知らないので、渡されて初めて言える
-    const withSchedule = new Set([...known, 'MonthlyStaffSchedule']);
+    const withSchedule = new Set([...known, 'SchedulingTable']);
     expect(referencedClassByNaming('scheduleId', withSchedule)).toBeUndefined();
     expect(
       referencedClassByNaming('scheduleId', withSchedule, {
-        Schedule: 'MonthlyStaffSchedule',
+        Schedule: 'SchedulingTable',
       })
-    ).toBe('MonthlyStaffSchedule');
+    ).toBe('SchedulingTable');
   });
 
   it('複合語は末尾の語まで試す（leaderStaffIds は Staff を指す）', () => {

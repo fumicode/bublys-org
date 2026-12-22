@@ -7,7 +7,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import {
   Staff,
   DutyTypeSet,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   type WorkingDay,
   type SchedulePeriod,
 } from "@bublys-org/hospital-shiftonton-model";
@@ -44,12 +44,12 @@ export const ShiftWishEditor: FC<Props> = ({ staffId, period, formatId = "hospit
   const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, globalDutyTypeSetId(formatId));
   const presentTypes = dutyTypeSet?.presentTypes() ?? [];
   const absentTypes = dutyTypeSet?.absentTypes() ?? [];
-  const wishId = StaffMonthlyShiftWish.idOf(staffId, period);
-  const stored = useObject<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE, wishId);
-  const repo = useObjectRepo<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
+  const wishId = StaffPeriodShiftWish.idOf(staffId, period);
+  const stored = useObject<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE, wishId);
+  const repo = useObjectRepo<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
 
   // 無ければ空の希望をその場で用意（保存は最初の編集時）
-  const wish = stored ?? StaffMonthlyShiftWish.create({ staffId, period });
+  const wish = stored ?? StaffPeriodShiftWish.create({ staffId, period });
   // 列の見出しと休暇の希望を、勤務表のセルと同じ記号で出すために勤務区分を添える（名前で引く）
   const symbolOf = shiftSymbolLookup(dutyTypeSet?.types ?? []);
   const options = buildWishOptions(

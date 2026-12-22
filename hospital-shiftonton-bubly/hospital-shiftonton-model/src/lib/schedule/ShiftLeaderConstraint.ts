@@ -8,7 +8,7 @@
  *
  * 勤務帯の解決（shiftName → 勤務帯ID集合）は勤務表側の事情なので、呼び出し側が解決して渡す。
  */
-import { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
+import { SchedulingTable } from "./SchedulingTable.js";
 import { ConstraintViolation } from "./ConstraintViolation.js";
 import { ShiftLeaderRule } from "./ShiftLeaderRule.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
@@ -41,7 +41,7 @@ export class ShiftLeaderConstraint implements ScheduleConstraint {
     return `${this.rule.shiftName}に${who}（${this.rule.label}）`;
   }
 
-  check(schedule: MonthlyStaffSchedule): ConstraintViolation[] {
+  check(schedule: SchedulingTable): ConstraintViolation[] {
     const violations: ConstraintViolation[] = [];
     for (const day of schedule.workingDays()) {
       if (!this.rule.appliesToDay(day)) continue;

@@ -17,7 +17,7 @@
  * 純粋・不変。run は新しい勤務表と結果サマリを返す。
  */
 import type { WorkingDay } from "./WorkingDay.js";
-import type { MonthlyStaffSchedule, ShiftCell } from "./MonthlyStaffSchedule.js";
+import type { SchedulingTable, ShiftCell } from "./SchedulingTable.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import type { ShiftPairingRule } from "./ShiftPairingRule.js";
 import { introducesViolation } from "./placementCheck.js";
@@ -107,7 +107,7 @@ export type AmbiguousLeaderSlot = {
 
 export type AutoShiftStepResult = {
   /** このステップ実行後の勤務表 */
-  schedule: MonthlyStaffSchedule;
+  schedule: SchedulingTable;
   /** このステップで新たに確定したセル数 */
   assigned: number;
   /** 人間向けの結果メッセージ */
@@ -142,7 +142,7 @@ export interface AutoShiftStep {
    */
   readonly grantsDayOffInStaffOrder?: boolean;
   /** 実行。純粋・不変で、新しい勤務表と結果を返す */
-  run(schedule: MonthlyStaffSchedule, ctx: AutoShiftContext): AutoShiftStepResult;
+  run(schedule: SchedulingTable, ctx: AutoShiftContext): AutoShiftStepResult;
 }
 
 // ===== ステップ実装で共有するヘルパ =====
@@ -159,7 +159,7 @@ export interface AutoShiftStep {
  */
 export const canPlace = (
   ctx: AutoShiftContext,
-  schedule: MonthlyStaffSchedule,
+  schedule: SchedulingTable,
   staffId: string,
   day: WorkingDay,
   cell: ShiftCell
@@ -172,7 +172,7 @@ export const canPlace = (
 
 /** カテゴリに属する勤務帯IDの合計出勤人数 */
 export const countWorkingByCategory = (
-  schedule: MonthlyStaffSchedule,
+  schedule: SchedulingTable,
   day: WorkingDay,
   shiftIds: readonly string[],
 ): number => {
@@ -186,7 +186,7 @@ export const countWorkingByCategory = (
 
 /** その日・勤務帯名ごとの現在の出勤人数（名前粒度。Pass A の確定なども含む） */
 export const countWorkingByName = (
-  schedule: MonthlyStaffSchedule,
+  schedule: SchedulingTable,
   day: WorkingDay,
   shiftNameById: Map<string, string>
 ): Map<string, number> => {
@@ -218,7 +218,7 @@ export type PairPlacement = { staffId: string; day: WorkingDay; shiftId: string 
  */
 export const checkPairing = (
   ctx: AutoShiftContext,
-  schedule: MonthlyStaffSchedule,
+  schedule: SchedulingTable,
   staffId: string,
   day: WorkingDay,
   shiftId: string,

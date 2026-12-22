@@ -211,7 +211,7 @@ feature (domain + ui + Reduxに依存)
      ```typescript
      // NG: スライスに集約のロジック（setCell）を書く
      setCell: (state, { payload }) => {
-       const s = MonthlyStaffSchedule.fromPlain(state.list[i]);
+       const s = SchedulingTable.fromPlain(state.list[i]);
        state.list[i] = s.assignShift(...).toPlain();  // ← ロジックがスライスに漏れている
      }
 

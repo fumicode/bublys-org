@@ -3,9 +3,9 @@
 import { FC, useCallback, useMemo, useRef, useState } from "react";
 import {
   WorkingDay,
-  MonthlyStaffSchedule,
+  SchedulingTable,
   Staff,
-  StaffMonthlyShiftWish,
+  StaffPeriodShiftWish,
   WorkingStaffGroup,
   DutyTypeSet,
   HOSPITAL_SYMBOL_MAPPING,
@@ -54,10 +54,10 @@ const ShiftExcelPanelInner: FC<{
   scheduleId: string;
 }> = ({ scheduleId }) => {
   const store = useAppStore();
-  const schedule = useObject<MonthlyStaffSchedule>(SCHEDULE_TYPE, scheduleId);
+  const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, scheduleId);
   const roster = useObjects<Staff>(STAFF_TYPE);
   const staffGroup = useObject<WorkingStaffGroup>(WORKING_STAFF_GROUP_TYPE, scheduleId);
-  const allWishes = useObjects<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
+  const allWishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, scheduleId);
   const resolvedStore = useStore(schedule?.storeId);
   const isGovernment = resolvedStore?.format.id === "government";
@@ -76,7 +76,7 @@ const ShiftExcelPanelInner: FC<{
     [staffGroup, roster],
   );
 
-  const wishRepo = useObjectRepo<StaffMonthlyShiftWish>(STAFF_SHIFT_WISH_TYPE);
+  const wishRepo = useObjectRepo<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
 
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: "info" | "warn" | "error"; text: string } | null>(null);
@@ -328,9 +328,9 @@ const ShiftExcelPanelInner: FC<{
         downloadHospitalShiftExcel(hospitalInput, { mapping: symbolMapping });
       } else {
         const periodWishes = (allWishes ?? [])
-          .filter((w: StaffMonthlyShiftWish) => schedule.state.period.equals(w.state.period));
+          .filter((w: StaffPeriodShiftWish) => schedule.state.period.equals(w.state.period));
         const wishByStaff = new Map(
-          periodWishes.map((w: StaffMonthlyShiftWish) => [w.state.staffId, w] as const),
+          periodWishes.map((w: StaffPeriodShiftWish) => [w.state.staffId, w] as const),
         );
         const formatInput: FormatInput = {
           title: `${schedule.state.period.label}　シフト`,

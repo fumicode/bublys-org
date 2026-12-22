@@ -1,4 +1,4 @@
-import { CalendarMonthPeriod, StaffMonthlyShiftWish, WorkingDay } from '@bublys-org/hotel-shift-puzzle-model';
+import { CalendarMonthPeriod, StaffPeriodShiftWish, WorkingDay } from '@bublys-org/hotel-shift-puzzle-model';
 import {
   DAY_OFF_WISH,
   isBlockedByDayOff,
@@ -18,12 +18,12 @@ describe('シフト希望の入力ルール（休みと勤務帯の希望は排�
   const OPTION_KEYS = [DAY_OFF_WISH, early, middle, late];
   /** クリック1回ぶん */
   const click = (
-    w: StaffMonthlyShiftWish,
+    w: StaffPeriodShiftWish,
     day: WorkingDay,
     key: string
-  ): StaffMonthlyShiftWish => toggleWishInput(w, day, key, OPTION_KEYS);
+  ): StaffPeriodShiftWish => toggleWishInput(w, day, key, OPTION_KEYS);
   const empty = () =>
-    StaffMonthlyShiftWish.create({ staffId: 'staff-A', period: CalendarMonthPeriod.of(2026, 6) });
+    StaffPeriodShiftWish.create({ staffId: 'staff-A', period: CalendarMonthPeriod.of(2026, 6) });
 
   describe('wishMarkOf（表示する1文字）', () => {
     test('休みは「休」・勤務帯は ×（入れない）と ○（入りたい）', () => {

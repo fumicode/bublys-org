@@ -21,7 +21,7 @@ import {
   formatTallyValue,
   type TallyCategory,
 } from "../schedule/dutyTally.js";
-import type { MonthlyStaffSchedule } from "../schedule/MonthlyStaffSchedule.js";
+import type { SchedulingTable } from "../schedule/SchedulingTable.js";
 import { type SymbolMapping, dutyWishKey } from "./SymbolMapping.js";
 import type { StaffRow } from "./GovernmentShiftFormatter.js";
 
@@ -36,7 +36,7 @@ export type HospitalFormatInput = {
   period: SchedulePeriod;
   days: WorkingDay[];
   staffRows: StaffRow[];
-  schedule: MonthlyStaffSchedule;
+  schedule: SchedulingTable;
   dutyTypes: readonly DutyType[];
   shiftValueOf: (staffId: string, dayKey: string) => ShiftValue;
   dayOffReasonOf: (staffId: string, dayKey: string) => string | undefined;

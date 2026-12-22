@@ -22,7 +22,7 @@ import { useAppStore } from "@bublys-org/state-management";
 import {
   Staff,
   WorkingStaffGroup,
-  MonthlyStaffSchedule,
+  SchedulingTable,
   WorkShift,
   DutyTypeSet,
   ConstraintSet,
@@ -93,7 +93,7 @@ export function useWorkingStaff(
   // 世界に焼き付いた名簿（固定メンバー）。群の名簿メンバーはここから実体を引く。
   const roster = useObjects<Staff>(STAFF_TYPE);
   // 群の住所は勤務表が持つ。勤務帯を勤務帯IDで引くのと同じで、間に集約を1つ挟む。
-  const schedule = useObject<MonthlyStaffSchedule>(SCHEDULE_TYPE, scheduleId);
+  const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, scheduleId);
   const workingStaffGroupId = schedule?.workingStaffGroupId;
   const group = useObject<WorkingStaffGroup>(
     WORKING_STAFF_GROUP_TYPE,

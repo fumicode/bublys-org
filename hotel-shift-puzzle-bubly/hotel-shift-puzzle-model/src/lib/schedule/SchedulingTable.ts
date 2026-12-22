@@ -1,5 +1,5 @@
 /**
- * MonthlyStaffSchedule — 月間スタッフ勤務表（シフト表）
+ * SchedulingTable — 月間スタッフ勤務表（シフト表）
  *
  * ある店舗・ある期（{@link SchedulePeriod}）について、各スタッフが稼働日ごとにどうなる予定なのかを表す。
  * 期はホテルなら暦月の期（1日〜月末）、行政なら4週の期。勤務表は期の種類を知らずに、
@@ -15,7 +15,7 @@
  * 勤務帯ID → WorkShift の解決は上位層（WorkShift 集約のストア）で行う。
  *
  * state は割当をインスタンス（ShiftAssignment）として保持する。
- * シリアライズ用に、入れ子まで全部 plain な MonthlyStaffSchedulePlain を別途定義し、
+ * シリアライズ用に、入れ子まで全部 plain な SchedulingTablePlain を別途定義し、
  * toPlain() / fromPlain() で橋渡しする。
  * 不変。更新メソッドは新しいインスタンスを返す。
  */
@@ -37,14 +37,14 @@ import {
   type RequiredStaffingPlain,
 } from "./RequiredStaffing.js";
 import {
-  PrecedingMonthTail,
-  type PrecedingMonthTailPlain,
-} from "./PrecedingMonthTail.js";
+  PrecedingPeriodTail,
+  type PrecedingPeriodTailPlain,
+} from "./PrecedingPeriodTail.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import type { ConstraintViolation } from "./ConstraintViolation.js";
 
 /** state：割当はインスタンスで保持する */
-export type MonthlyStaffScheduleState = {
+export type SchedulingTableState = {
   id: string;
   /** 店舗ID */
   storeId: string;
@@ -60,16 +60,16 @@ export type MonthlyStaffScheduleState = {
   requiredStaffing: RequiredStaffing;
   /**
    * 前月の確定版から写し取った末尾（月跨ぎのつなぎ）。前月とつないでいなければ undefined。
-   * 制約はこれと今月をひと続きの日として読む（{@link PrecedingMonthTail}）。
+   * 制約はこれと今月をひと続きの日として読む（{@link PrecedingPeriodTail}）。
    */
-  precedingTail?: PrecedingMonthTail;
+  precedingTail?: PrecedingPeriodTail;
 };
 
 /**
  * シリアライズ用：入れ子まで全部 plain。
  * 期は暦月の期なら `year`/`month`、それ以外なら `period` で書く（{@link periodFieldsOf}）。
  */
-export type MonthlyStaffSchedulePlain = PeriodFields & {
+export type SchedulingTablePlain = PeriodFields & {
   id: string;
   storeId: string;
   /** 勤務スタッフ群のID。この集約より後から入れたので、古い記録には無い */
@@ -79,7 +79,7 @@ export type MonthlyStaffSchedulePlain = PeriodFields & {
   assignments: ShiftAssignmentPlain[];
   requiredStaffing: RequiredStaffingPlain;
   /** 前月の末尾。つないでいない勤務表（と、この機能より前の記録）には無い */
-  precedingTail?: PrecedingMonthTailPlain;
+  precedingTail?: PrecedingPeriodTailPlain;
 };
 
 /** セルの状態（出勤／休み／未定）。出勤は勤務帯ID で表す */
@@ -99,8 +99,8 @@ export function shiftCellsEqual(a: ShiftCell, b: ShiftCell): boolean {
   return shiftCellKey(a) === shiftCellKey(b);
 }
 
-export class MonthlyStaffSchedule {
-  constructor(readonly state: MonthlyStaffScheduleState) {}
+export class SchedulingTable {
+  constructor(readonly state: SchedulingTableState) {}
 
   /** 空の勤務表（全セル未定）を作る。必要スタッフ数は省略時は未設定。 */
   static create(params: {
@@ -112,8 +112,8 @@ export class MonthlyStaffSchedule {
     /** 省略時は勤務表と同じID */
     constraintSetId?: string;
     requiredStaffing?: RequiredStaffing;
-  }): MonthlyStaffSchedule {
-    return new MonthlyStaffSchedule({
+  }): SchedulingTable {
+    return new SchedulingTable({
       id: params.id,
       storeId: params.storeId,
       period: params.period,
@@ -160,7 +160,7 @@ export class MonthlyStaffSchedule {
   // ========== 前月とのつなぎ ==========
 
   /** 前月の確定版から写し取った末尾（つないでいなければ undefined） */
-  get precedingTail(): PrecedingMonthTail | undefined {
+  get precedingTail(): PrecedingPeriodTail | undefined {
     return this.state.precedingTail;
   }
 
@@ -168,14 +168,14 @@ export class MonthlyStaffSchedule {
    * 前月の末尾をつなぎ替えた新しい勤務表を返す。不変。undefined ならつなぎを外す。
    * 末尾はこの期の起点日の前日で終わっていなければならない（間が空いたらひと続きと言えない）。
    */
-  withPrecedingTail(tail: PrecedingMonthTail | undefined): MonthlyStaffSchedule {
+  withPrecedingTail(tail: PrecedingPeriodTail | undefined): SchedulingTable {
     if (tail && !tail.directlyPrecedes(this.state.period)) {
       throw new Error(`前の末尾が ${this.state.period.label} の直前で終わっていません`);
     }
     const next = { ...this.state };
     if (tail) next.precedingTail = tail;
     else delete next.precedingTail;
-    return new MonthlyStaffSchedule(next);
+    return new SchedulingTable(next);
   }
 
   // ========== 稼働日 ==========
@@ -205,7 +205,7 @@ export class MonthlyStaffSchedule {
     byStaff: Map<string, ShiftAssignment[]>;
   };
 
-  private get index(): NonNullable<MonthlyStaffSchedule["assignmentIndex"]> {
+  private get index(): NonNullable<SchedulingTable["assignmentIndex"]> {
     if (!this.assignmentIndex) {
       const byCell = new Map<string, ShiftAssignment>();
       const byDay = new Map<string, ShiftAssignment[]>();
@@ -231,26 +231,26 @@ export class MonthlyStaffSchedule {
 
   /** 勤務帯を割り当てる（既存割当は上書き）。不変。
    *  勤務帯の妥当性（この勤務表の WorkShiftSet に含まれるか）は上位層の関心事。 */
-  assignShift(staffId: string, day: WorkingDay, shiftId: string): MonthlyStaffSchedule {
+  assignShift(staffId: string, day: WorkingDay, shiftId: string): SchedulingTable {
     return this.withAssignment(staffId, day, shiftId);
   }
 
   /** 休みを割り当てる（既存割当は上書き）。不変。 */
-  assignDayOff(staffId: string, day: WorkingDay, reason?: string): MonthlyStaffSchedule {
+  assignDayOff(staffId: string, day: WorkingDay, reason?: string): SchedulingTable {
     return this.withAssignment(staffId, day, DAY_OFF, reason);
   }
 
   /** 未定にする（明示的に null を立てる）。不変。 */
-  markUndecided(staffId: string, day: WorkingDay): MonthlyStaffSchedule {
+  markUndecided(staffId: string, day: WorkingDay): SchedulingTable {
     return this.withAssignment(staffId, day, null);
   }
 
   /** 割当レコードを取り除く（未定に戻る）。不変。 */
-  clearAssignment(staffId: string, day: WorkingDay): MonthlyStaffSchedule {
+  clearAssignment(staffId: string, day: WorkingDay): SchedulingTable {
     const assignments = this.state.assignments.filter(
       (a) => !(a.staffId === staffId && a.day.equals(day))
     );
-    return new MonthlyStaffSchedule({ ...this.state, assignments });
+    return new SchedulingTable({ ...this.state, assignments });
   }
 
   /**
@@ -261,10 +261,10 @@ export class MonthlyStaffSchedule {
    * フッターの人数集計（{@link countWorkingByShift} / {@link countDayOffOn}）だけが
    * その人を数え続け、表に居ない人が必要人数を満たしているように見える。
    */
-  clearStaff(staffId: string): MonthlyStaffSchedule {
+  clearStaff(staffId: string): SchedulingTable {
     const assignments = this.state.assignments.filter((a) => a.staffId !== staffId);
     if (assignments.length === this.state.assignments.length) return this;
-    return new MonthlyStaffSchedule({ ...this.state, assignments });
+    return new SchedulingTable({ ...this.state, assignments });
   }
 
   /**
@@ -273,7 +273,7 @@ export class MonthlyStaffSchedule {
    * - day-off   : 休み
    * - undecided : 未定（割当を取り除く）
    */
-  setCell(staffId: string, day: WorkingDay, to: ShiftCell): MonthlyStaffSchedule {
+  setCell(staffId: string, day: WorkingDay, to: ShiftCell): SchedulingTable {
     if (to.kind === "work") return this.assignShift(staffId, day, to.shiftId);
     if (to.kind === "day-off") return this.assignDayOff(staffId, day, to.reason);
     return this.clearAssignment(staffId, day);
@@ -284,7 +284,7 @@ export class MonthlyStaffSchedule {
     day: WorkingDay,
     shift: ShiftValue,
     dayOffReason?: string,
-  ): MonthlyStaffSchedule {
+  ): SchedulingTable {
     const filtered = this.state.assignments.filter(
       (a) => !(a.staffId === staffId && a.day.equals(day))
     );
@@ -294,7 +294,7 @@ export class MonthlyStaffSchedule {
       shift,
       ...(dayOffReason ? { dayOffReason } : {}),
     });
-    return new MonthlyStaffSchedule({
+    return new SchedulingTable({
       ...this.state,
       assignments: [...filtered, next],
     });
@@ -406,8 +406,8 @@ export class MonthlyStaffSchedule {
    * その稼働日・その勤務帯名の必要人数を設定した新しい勤務表を返す。不変。
    * count <= 0 ならその設定を取り除く。
    */
-  setRequired(day: WorkingDay, shiftName: string, count: number): MonthlyStaffSchedule {
-    return new MonthlyStaffSchedule({
+  setRequired(day: WorkingDay, shiftName: string, count: number): SchedulingTable {
+    return new SchedulingTable({
       ...this.state,
       requiredStaffing: this.state.requiredStaffing.setRequired(day, shiftName, count),
     });
@@ -417,8 +417,8 @@ export class MonthlyStaffSchedule {
    * その勤務帯名の必要人数を、この勤務表の全稼働日にまとめて設定した
    * 新しい勤務表を返す。不変。count <= 0 なら取り除く。
    */
-  setRequiredForAllDays(shiftName: string, count: number): MonthlyStaffSchedule {
-    return new MonthlyStaffSchedule({
+  setRequiredForAllDays(shiftName: string, count: number): SchedulingTable {
+    return new SchedulingTable({
       ...this.state,
       requiredStaffing: this.state.requiredStaffing.setRequiredForDays(
         this.workingDays(),
@@ -441,7 +441,7 @@ export class MonthlyStaffSchedule {
 
   // ========== シリアライズ ==========
 
-  toPlain(): MonthlyStaffSchedulePlain {
+  toPlain(): SchedulingTablePlain {
     return {
       id: this.state.id,
       storeId: this.state.storeId,
@@ -459,8 +459,8 @@ export class MonthlyStaffSchedule {
     };
   }
 
-  static fromPlain(plain: MonthlyStaffSchedulePlain): MonthlyStaffSchedule {
-    return new MonthlyStaffSchedule({
+  static fromPlain(plain: SchedulingTablePlain): SchedulingTable {
+    return new SchedulingTable({
       id: plain.id,
       storeId: plain.storeId,
       period: periodFromFields(plain),
@@ -471,7 +471,7 @@ export class MonthlyStaffSchedule {
       assignments: plain.assignments.map((a) => ShiftAssignment.fromPlain(a)),
       requiredStaffing: RequiredStaffing.fromPlain(plain.requiredStaffing),
       ...(plain.precedingTail
-        ? { precedingTail: PrecedingMonthTail.fromPlain(plain.precedingTail) }
+        ? { precedingTail: PrecedingPeriodTail.fromPlain(plain.precedingTail) }
         : {}),
     });
   }
