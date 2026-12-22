@@ -10,7 +10,6 @@ import { AllowedShiftConfig } from "./AllowedShiftConfig.js";
 import { StarPriorityConfig } from "./StarPriorityConfig.js";
 import { LeaderRulesConfig } from "./LeaderRulesConfig.js";
 import { ShiftIntervalConfig } from "./ShiftIntervalConfig.js";
-import { AffinityRulesConfig } from "./AffinityRulesConfig.js";
 
 const deserializers: Record<
   string,
@@ -24,7 +23,6 @@ const deserializers: Record<
   [StarPriorityConfig.KEY]: StarPriorityConfig.fromPlain,
   [LeaderRulesConfig.KEY]: LeaderRulesConfig.fromPlain,
   [ShiftIntervalConfig.KEY]: ShiftIntervalConfig.fromPlain,
-  [AffinityRulesConfig.KEY]: AffinityRulesConfig.fromPlain,
 };
 
 export const hotelConfigDeserializer: ConstraintConfigDeserializer = (

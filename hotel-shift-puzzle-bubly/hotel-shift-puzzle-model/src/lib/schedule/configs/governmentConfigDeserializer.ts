@@ -8,7 +8,6 @@ import { ShiftWishConfig } from "./ShiftWishConfig.js";
 import { AllowedShiftConfig } from "./AllowedShiftConfig.js";
 import { StarPriorityConfig } from "./StarPriorityConfig.js";
 import { LeaderRulesConfig } from "./LeaderRulesConfig.js";
-import { ShiftIntervalConfig } from "./ShiftIntervalConfig.js";
 import { AffinityRulesConfig } from "./AffinityRulesConfig.js";
 
 const deserializers: Record<
@@ -21,7 +20,6 @@ const deserializers: Record<
   [AllowedShiftConfig.KEY]: AllowedShiftConfig.fromPlain,
   [StarPriorityConfig.KEY]: StarPriorityConfig.fromPlain,
   [LeaderRulesConfig.KEY]: LeaderRulesConfig.fromPlain,
-  [ShiftIntervalConfig.KEY]: ShiftIntervalConfig.fromPlain,
   [AffinityRulesConfig.KEY]: AffinityRulesConfig.fromPlain,
 };
 
