@@ -5,6 +5,7 @@ import styled from "styled-components";
 import { Alert, Button } from "@mui/material";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
 import DownloadIcon from "@mui/icons-material/Download";
+import EditNoteIcon from "@mui/icons-material/EditNote";
 import TableChartIcon from "@mui/icons-material/TableChart";
 
 export type ShiftExcelViewProps = {
@@ -26,6 +27,8 @@ export type ShiftExcelViewProps = {
   onExport: () => void;
   /** テンプレートExcelでエクスポート */
   onTemplateExport?: () => void;
+  /** 希望テンプレートExcelでエクスポート */
+  onWishTemplateExport?: () => void;
   onDismissMessage: () => void;
   /** テンプレート更新を承認 */
   onConfirmTemplateUpdate?: () => void;
@@ -44,6 +47,7 @@ export const ShiftExcelView: FC<ShiftExcelViewProps> = ({
   onImport,
   onExport,
   onTemplateExport,
+  onWishTemplateExport,
   onDismissMessage,
   onConfirmTemplateUpdate,
   onSkipTemplateUpdate,
@@ -131,6 +135,17 @@ export const ShiftExcelView: FC<ShiftExcelViewProps> = ({
               size="small"
             >
               集計付きテンプレート
+            </Button>
+          )}
+          {canTemplateExport && (
+            <Button
+              variant="outlined"
+              startIcon={<EditNoteIcon />}
+              onClick={onWishTemplateExport}
+              disabled={!canExport || busy}
+              size="small"
+            >
+              希望テンプレート
             </Button>
           )}
         </div>

@@ -319,7 +319,7 @@ const ShiftExcelPanelInner: FC<{
     } finally {
       setBusy(false);
     }
-  }, [schedule, staffList, allWishes, symbolMapping]);
+  }, [schedule, staffList, staffGroup, allWishes, symbolMapping, attendanceKindSet]);
 
   const handleTemplateExport = useCallback(() => {
     if (!schedule) return;
@@ -372,6 +372,7 @@ const ShiftExcelPanelInner: FC<{
           const notes = dayNotesOf(day, koyomiCtx?.columnBook);
           return notes.length > 0 ? { label: notes.map((n) => n.label).join(" ") } : undefined;
         },
+        isBusyDay: (day) => schedule.isBusyDay(day),
         templateData: storedTemplate,
       });
       setMessage({ kind: "info", text: "集計付きテンプレートExcelをダウンロードしました。" });
@@ -383,7 +384,63 @@ const ShiftExcelPanelInner: FC<{
     } finally {
       setBusy(false);
     }
-  }, [schedule, staffList, staffGroup, symbolMapping, resolvedStore]);
+  }, [schedule, staffList, staffGroup, symbolMapping, resolvedStore, koyomiCtx, attendanceKindSet]);
+
+  const handleWishTemplateExport = useCallback(() => {
+    if (!schedule) return;
+    setBusy(true);
+    setMessage(null);
+
+    try {
+      const days = schedule.workingDays();
+
+      const staffRows: StaffRow[] = staffList.map((s: Staff, i: number) => ({
+        rowNumber: i + 1,
+        subNumber: staffGroup?.memberOf(s.id)?.subNumber,
+        name: s.name,
+        staffId: s.id,
+      }));
+
+      const storeName = resolvedStore?.name ?? "シフト";
+      const startDay = days[0];
+      const endDay = days[days.length - 1];
+      const title = startDay && endDay
+        ? `${toWareki(startDay)}～${toWareki(endDay)}　${storeName}シフト`
+        : `${schedule.state.period.label}　${storeName}シフト`;
+
+      const formatInput: FormatInput = {
+        title,
+        period: schedule.state.period,
+        days,
+        staffRows,
+        shiftValueOf: () => null,
+        dayOffReasonOf: () => undefined,
+        shiftShortNameOf: attendanceKindSet
+          ? (shiftId: string) => attendanceKindSet.findById(shiftId)?.shortName
+          : undefined,
+      };
+
+      const storedTemplate = loadTemplate("government");
+      downloadShiftFromTemplate(formatInput, {
+        mapping: symbolMapping,
+        rokuyoOf: (day) => {
+          const notes = dayNotesOf(day, koyomiCtx?.columnBook);
+          return notes.length > 0 ? { label: notes.map((n) => n.label).join(" ") } : undefined;
+        },
+        isBusyDay: (day) => schedule.isBusyDay(day),
+        templateData: storedTemplate,
+        wishTemplate: true,
+      });
+      setMessage({ kind: "info", text: "希望テンプレートExcelをダウンロードしました。" });
+    } catch (e) {
+      setMessage({
+        kind: "error",
+        text: `希望テンプレートエクスポートに失敗しました: ${e instanceof Error ? e.message : String(e)}`,
+      });
+    } finally {
+      setBusy(false);
+    }
+  }, [schedule, staffList, staffGroup, symbolMapping, resolvedStore, koyomiCtx, attendanceKindSet]);
 
   return (
     <ShiftExcelView
@@ -397,6 +454,7 @@ const ShiftExcelPanelInner: FC<{
       onImport={(file) => void handleImport(file)}
       onExport={handleExport}
       onTemplateExport={handleTemplateExport}
+      onWishTemplateExport={handleWishTemplateExport}
       onDismissMessage={() => { setMessage(null); setImportSummary(null); }}
       onConfirmTemplateUpdate={handleConfirmTemplateUpdate}
       onSkipTemplateUpdate={handleSkipTemplateUpdate}

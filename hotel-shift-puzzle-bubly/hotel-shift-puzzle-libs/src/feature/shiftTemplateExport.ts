@@ -6,7 +6,7 @@
  * fflate で zip レベルの XML 操作を行い、スタイルを完全に保持する。
  */
 
-import { unzipSync, zipSync } from "fflate";
+import { strToU8, unzipSync, zipSync } from "fflate";
 import * as XLSX from "xlsx";
 import { downloadExcel } from "./excelIO.js";
 import {
@@ -95,6 +95,40 @@ function modifyCells(xml: string, mods: Map<string, CellMod>): string {
       }
     },
   );
+}
+
+// ========== データ入力規則（ドロップダウン） ==========
+
+export function buildValidationSymbols(mapping: SymbolMapping): string[] {
+  return mapping.entries
+    .filter((e) => e.interpretation.kind !== "empty")
+    .map((e) => e.symbol);
+}
+
+export function addDataValidation(
+  sheetXml: string,
+  symbols: string[],
+  staffRowCount: number,
+): string {
+  if (symbols.length === 0) return sheetXml;
+
+  const formulaValue = symbols.join(",");
+  if (formulaValue.length > 255) return sheetXml;
+
+  const startRow = DATA_START_ROW + 1;
+  const endRow = DATA_START_ROW + Math.min(staffRowCount, TOTAL_STAFF_ROWS);
+  const startCol = XLSX.utils.encode_col(DAY_START_COL);
+  const endCol = XLSX.utils.encode_col(DAY_START_COL + DAY_COUNT - 1);
+  const sqref = `${startCol}${startRow}:${endCol}${endRow}`;
+
+  const validationXml =
+    `<dataValidations count="1">` +
+    `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="0" sqref="${sqref}">` +
+    `<formula1>"${escapeXml(formulaValue)}"</formula1>` +
+    `</dataValidation>` +
+    `</dataValidations>`;
+
+  return sheetXml.replace("</worksheet>", validationXml + "</worksheet>");
 }
 
 // ========== セル値の決定 ==========
@@ -222,7 +256,7 @@ function buildModifications(
 
     for (let di = 0; di < DAY_COUNT; di++) {
       const col = DAY_START_COL + di;
-      if (staff && di < dayCount) {
+      if (staff && di < dayCount && !options.wishTemplate) {
         const val = cellValueFor(staff.staffId, days[di].key, input, mapping);
         mods.set(
           cellRef(row, col),
@@ -248,6 +282,88 @@ function base64ToUint8Array(b64: string): Uint8Array {
   return bytes;
 }
 
+// ========== 繁忙日セル背景色 ==========
+
+const BUSY_DAY_FILL_COLOR = "FFFF9800";
+
+function collectBusyDayColumns(
+  days: readonly WorkingDay[],
+  isBusyDay: (day: WorkingDay) => boolean,
+): number[] {
+  const cols: number[] = [];
+  const dayCount = Math.min(days.length, DAY_COUNT);
+  for (let di = 0; di < dayCount; di++) {
+    if (isBusyDay(days[di])) cols.push(DAY_START_COL + di);
+  }
+  return cols;
+}
+
+function addBusyDayFill(
+  stylesXml: string,
+  sheetXml: string,
+  busyCols: number[],
+): { styles: string; sheet: string } {
+  if (busyCols.length === 0) return { styles: stylesXml, sheet: sheetXml };
+
+  const fillsMatch = stylesXml.match(/<fills count="(\d+)">/);
+  if (!fillsMatch) return { styles: stylesXml, sheet: sheetXml };
+  const oldFillCount = parseInt(fillsMatch[1], 10);
+  const newFillId = oldFillCount;
+  const newFill = `<fill><patternFill patternType="solid"><fgColor rgb="${BUSY_DAY_FILL_COLOR}"/><bgColor indexed="64"/></patternFill></fill>`;
+  let styles = stylesXml.replace(
+    `<fills count="${oldFillCount}">`,
+    `<fills count="${oldFillCount + 1}">`,
+  );
+  styles = styles.replace("</fills>", newFill + "</fills>");
+
+  const busyColSet = new Set(busyCols);
+  const rokuyoStyleIds = new Set<number>();
+  for (const col of busyColSet) {
+    const ref = cellRef(ROKUYO_ROW, col);
+    const m = sheetXml.match(new RegExp(`<c r="${ref}" s="(\\d+)"`));
+    if (m) rokuyoStyleIds.add(parseInt(m[1], 10));
+  }
+
+  const cellXfsMatch = styles.match(/<cellXfs count="(\d+)">/);
+  if (!cellXfsMatch) return { styles: stylesXml, sheet: sheetXml };
+  const oldXfCount = parseInt(cellXfsMatch[1], 10);
+  const styleRemap = new Map<number, number>();
+
+  const xfEntries = [...styles.matchAll(/<xf [^>]*(?:\/>|>[\s\S]*?<\/xf>)/g)];
+  const newXfs: string[] = [];
+  for (const origId of rokuyoStyleIds) {
+    const xf = xfEntries[origId]?.[0];
+    if (!xf) continue;
+    const newId = oldXfCount + newXfs.length;
+    let busyXf = xf.replace(/fillId="\d+"/, `fillId="${newFillId}"`);
+    if (!busyXf.includes("applyFill=")) {
+      busyXf = busyXf.replace(/ xfId="/, ` applyFill="1" xfId="`);
+    }
+    newXfs.push(busyXf);
+    styleRemap.set(origId, newId);
+  }
+
+  styles = styles.replace(
+    `<cellXfs count="${oldXfCount}">`,
+    `<cellXfs count="${oldXfCount + newXfs.length}">`,
+  );
+  styles = styles.replace("</cellXfs>", newXfs.join("") + "</cellXfs>");
+
+  let sheet = sheetXml;
+  for (const col of busyColSet) {
+    const ref = cellRef(ROKUYO_ROW, col);
+    sheet = sheet.replace(
+      new RegExp(`(<c r="${ref}" s=")(\\d+)(")`),
+      (_, pre, sId, post) => {
+        const newId = styleRemap.get(parseInt(sId, 10));
+        return newId !== undefined ? `${pre}${newId}${post}` : `${pre}${sId}${post}`;
+      },
+    );
+  }
+
+  return { styles, sheet };
+}
+
 // ========== 公開 API ==========
 
 export type TemplateExportOptions = {
@@ -255,8 +371,11 @@ export type TemplateExportOptions = {
   filename?: string;
   rokuyoOf?: (day: WorkingDay) => { label: string } | undefined;
   holidayCount?: number;
+  isBusyDay?: (day: WorkingDay) => boolean;
   /** 差し替え用テンプレート。指定されればバンドル版の代わりに使う */
   templateData?: ArrayBuffer;
+  /** 希望テンプレートモード: データセルを空にし、ドロップダウンを付ける */
+  wishTemplate?: boolean;
 };
 
 /**
@@ -274,12 +393,34 @@ export function exportShiftFromTemplate(
 
   const sheetXml = new TextDecoder().decode(zip["xl/worksheets/sheet1.xml"]);
   const mods = buildModifications(input, options);
-  const modifiedXml = modifyCells(sheetXml, mods);
+  let finalSheetXml = modifyCells(sheetXml, mods);
 
-  zip["xl/worksheets/sheet1.xml"] = new TextEncoder().encode(modifiedXml);
+  if (options.isBusyDay) {
+    const busyCols = collectBusyDayColumns(input.days, options.isBusyDay);
+    if (busyCols.length > 0) {
+      const stylesXml = new TextDecoder().decode(zip["xl/styles.xml"]);
+      const result = addBusyDayFill(stylesXml, finalSheetXml, busyCols);
+      zip["xl/styles.xml"] = strToU8(result.styles);
+      finalSheetXml = result.sheet;
+    }
+  }
+
+  if (options.wishTemplate) {
+    const { mapping: m = GOVERNMENT_SYMBOL_MAPPING } = options;
+    const symbols = buildValidationSymbols(m);
+    finalSheetXml = addDataValidation(
+      finalSheetXml,
+      symbols,
+      input.staffRows.length,
+    );
+  }
+
+  zip["xl/worksheets/sheet1.xml"] = strToU8(finalSheetXml);
 
   const result = zipSync(zip);
-  return result.buffer as ArrayBuffer;
+  const ab = new ArrayBuffer(result.byteLength);
+  new Uint8Array(ab).set(result);
+  return ab;
 }
 
 /**
@@ -302,11 +443,12 @@ export function downloadShiftFromTemplate(
   options: TemplateExportOptions = {},
 ): void {
   const buffer = exportShiftFromTemplate(input, options);
-  const filename = options.filename ?? buildDefaultFilename(input.title);
+  const filename = options.filename ?? buildDefaultFilename(input.title, options.wishTemplate);
   downloadExcel(buffer, filename);
 }
 
-function buildDefaultFilename(title: string): string {
+function buildDefaultFilename(title: string, wishTemplate?: boolean): string {
   const safe = title.replace(/[\\/:*?"<>|]/g, "_").slice(0, 60);
-  return `${safe}_テンプレート.xlsx`;
+  const suffix = wishTemplate ? "_希望テンプレート" : "_テンプレート";
+  return `${safe}${suffix}.xlsx`;
 }
