@@ -4,7 +4,6 @@ import { FC, useMemo } from "react";
 import styled from "styled-components";
 import {
   SchedulingTable,
-  ConstraintSet,
   ConfirmedSchedule,
   HOTEL_FORMAT,
   Store,

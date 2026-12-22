@@ -44,7 +44,6 @@ import {
   type CandidateRequest,
 } from "./candidateRequest.js";
 import { scheduleConstraintsOf } from "../scheduleConstraints.js";
-import type { Staff } from "@bublys-org/hotel-shift-puzzle-model";
 import type {
   CandidateWorkerRequest,
   CandidateWorkerResponse,
