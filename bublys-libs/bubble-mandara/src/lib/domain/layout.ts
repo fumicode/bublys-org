@@ -223,27 +223,6 @@ export function mixPlacements(
   return out;
 }
 
-/** 割り付けを平行にずらす。only を渡せば、その泡だけ（押した点を指の下に留めるときに使う） */
-export function shiftPlacements(
-  ps: ReadonlyMap<string, Placement>, dx: number, dy: number, only?: ReadonlySet<string>,
-): Map<string, Placement> {
-  if (!dx && !dy) return new Map(ps);
-  const r = (a: Rect): Rect => ({ ...a, x: a.x + dx, y: a.y + dy });
-  const out = new Map<string, Placement>();
-  for (const [id, p] of ps) {
-    if (only && !only.has(id)) { out.set(id, p); continue; }
-    out.set(id, {
-      ...p,
-      region: r(p.region),
-      xs: [p.xs[0] + dx, p.xs[1] + dx, p.xs[2] + dx, p.xs[3] + dx],
-      ys: [p.ys[0] + dy, p.ys[1] + dy, p.ys[2] + dy, p.ys[3] + dy],
-      box: p.box ? { ...p.box, x: p.box.x + dx, y: p.box.y + dy } : null,
-      objects: p.objects ? new Map([...p.objects].map(([k, o]) => [k, r(o)])) : undefined,
-    });
-  }
-  return out;
-}
-
 export const cellRect = (p: Placement, c: Cell): Rect => {
   const col = colOf(c), row = rowOf(c);
   return { x: p.xs[col], y: p.ys[row], w: p.xs[col + 1] - p.xs[col], h: p.ys[row + 1] - p.ys[row] };

@@ -9,7 +9,7 @@
 import { type FC, Fragment, type ReactNode, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   type Cell, type Mandara, type NaturalSize, type Placement, type Rect, type Tracks, type Viewpoint, type WindTarget,
-  type ObjectAt, LAYOUT, applyWind, aroundCellRect, bandPath, cellAtPoint, cellOf, cellRect, colOf, directionOfDigit, layOut, mixPlacements, rowOf, shiftPlacements,
+  type ObjectAt, LAYOUT, applyWind, aroundCellRect, bandPath, cellAtPoint, cellOf, cellRect, colOf, directionOfDigit, layOut, mixPlacements, rowOf,
   type Point, type SpotBox, NEEDLE, placeSpots, targetTracks, touches, windTarget,
 } from '@bublys-org/bubble-mandara';
 import { type MandaraSkin, mandaraCss } from './mandara-css.js';
@@ -41,6 +41,10 @@ export type MandaraFieldProps = {
   canDrop?: (types: readonly string[]) => boolean;
   /** テンキーの小窓・パンくず・道具を出すか */
   hud?: boolean;
+  /** 押した点を指の下に留める（スリップ）か。既定は留める */
+  slip?: boolean;
+  /** 道具の ⚙ を押した：設定の泡を開く。無ければ ⚙ を出さない */
+  onSettings?: () => void;
 };
 
 const CSS = mandaraCss();
@@ -55,55 +59,81 @@ const MORPH_MS = 380;
 const ZOOM_MS = 420;
 /** 広がりきった殻が薄れて、泡に替わるまで（ms） */
 const ZOOM_FADE_MS = 260;
-/** 点の集まりを囲む凸な形（時計回り） */
-function hull(ps: readonly Point[]): Point[] {
-  const q = [...ps].sort((a, b) => a.x - b.x || a.y - b.y);
-  const cross = (o: Point, a: Point, b: Point) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
-  const half = (list: Point[]) => {
-    const h: Point[] = [];
-    for (const p of list) {
-      while (h.length >= 2 && cross(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop();
-      h.push(p);
-    }
-    h.pop();
-    return h;
-  };
-  return [...half(q), ...half([...q].reverse())];
+/**
+ * 2 つの輪のあいだに張ったシャボン膜（カテノイド r = a·cosh(z/a)）の、くびれの細さ u = a/R。
+ * k は輪の間隔の半分 ÷ 輪の半径 R。近いほど 1（まっすぐ）、離れるほど細る。限界（k ≈ 0.663、u ≈ 0.552）を越えると
+ * 本物の膜は弾けるので、限界のくびれのまま止める
+ */
+const CATENOID_X = 1.19968;                          // x·tanh x = 1 の解（u·cosh(k/u) がいちばん小さくなる所は u = k/X）
+/** 限界の k（≈ 0.663）。これより離れると、本物の膜は弾ける */
+export const CATENOID_LIMIT = CATENOID_X / Math.cosh(CATENOID_X);
+export function catenoidWaist(k: number): number {
+  const X = CATENOID_X;
+  const kk = Math.min(Math.max(k, 0), CATENOID_LIMIT);
+  if (kk < 1e-6) return 1;
+  let lo = kk / X, hi = 1;                 // 安定な（太いほうの）解は、この間
+  for (let n = 0; n < 40; n++) {
+    const m = (lo + hi) / 2;
+    if (m * Math.cosh(kk / m) < 1) lo = m; else hi = m;
+  }
+  return (lo + hi) / 2;
 }
 
 /**
- * 伸びた泡（ずれの影）：本来の位置 home の泡（角の丸い箱）と、今の位置 now をつなぐ首。
- * 首は 2 つの箱を囲む形の、箱から箱へ渡る 2 辺を、内側へくびれる曲線にしたもの ── ぐいーんと引き伸ばされた泡が、元に戻りたがっている形
+ * スリップの膜：四角い枠でシャボン玉を作ったときのように、本来の位置 home の枠（九枡の真ん中の穴）から、
+ * 今の箱 now の枠まで張った膜。膜は、2 つの枠の**対応する角どうし**を結ぶ線（稜線）でつながる。
+ * - film：膜の外形。ずれの向きに対していちばん外側の 2 本の稜線を縁にし、今の箱の前の側と、本来の枠の後ろの側で閉じる
+ * - ridges：残りの 2 本の稜線（真ん中の線）
+ * 稜線の形は、自然の法則どおり**カテノイド**：首の軸（2 つの枠の中心を結ぶ線）からの離れを、cosh の形で縮める。
+ * 枠が近いうちはほぼまっすぐで、離れるほど真ん中がくびれる。角は丸めない
  */
-export function stretchedBubble(home: Rect, now: Rect, round: number): { neck: string; blob: string } {
+export function soapFilm(home: Rect, now: Rect): { film: string; ridges: string } {
   const f = (n: number) => n.toFixed(1);
-  const R = Math.max(0, Math.min(round, home.w / 2, home.h / 2));
-  const blob = `M${f(home.x + R)} ${f(home.y)}H${f(home.x + home.w - R)}A${R} ${R} 0 0 1 ${f(home.x + home.w)} ${f(home.y + R)}`
-    + `V${f(home.y + home.h - R)}A${R} ${R} 0 0 1 ${f(home.x + home.w - R)} ${f(home.y + home.h)}`
-    + `H${f(home.x + R)}A${R} ${R} 0 0 1 ${f(home.x)} ${f(home.y + home.h - R)}V${f(home.y + R)}A${R} ${R} 0 0 1 ${f(home.x + R)} ${f(home.y)}Z`;
-  const cs = (r: Rect, k: 0 | 1): (Point & { k: 0 | 1 })[] => [
-    { x: r.x, y: r.y, k }, { x: r.x + r.w, y: r.y, k }, { x: r.x + r.w, y: r.y + r.h, k }, { x: r.x, y: r.y + r.h, k },
-  ];
-  const all = [...cs(home, 0), ...cs(now, 1)];
-  const h = hull(all).map((q) => all.find((c) => c.x === q.x && c.y === q.y) as Point & { k: 0 | 1 });
-  // 箱から箱へ渡る辺（端が別の箱の角）
-  const bridges: [Point, Point][] = [];
-  for (let i = 0; i < h.length; i++) {
-    const a = h[i], b = h[(i + 1) % h.length];
-    if (a.k !== b.k) bridges.push(a.k === 0 ? [a, b] : [b, a]);   // [home の角, now の角]
-  }
-  if (bridges.length !== 2) return { neck: '', blob };
-  const [[p1, q1], [p2, q2]] = bridges;
-  // くびれ：渡る辺の真ん中を、2 本の辺のあいだの真ん中の線へ寄せる（長く伸びるほど深く、首の太さの 1/4 まで）
-  const mid = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-  const m1 = mid(p1, q1), m2 = mid(p2, q2), c = mid(m1, m2);
-  const len = Math.hypot(now.x - home.x, now.y - home.y), thick = Math.hypot(m2.x - m1.x, m2.y - m1.y);
-  const pinch = thick > 0 ? Math.min(0.35 * len, 0.25 * thick) / thick : 0;
-  const ctl = (m: Point) => ({ x: m.x + (c.x - m.x) * 2 * pinch, y: m.y + (c.y - m.y) * 2 * pinch });
-  const k1 = ctl(m1), k2 = ctl(m2);
-  const neck = `M${f(p1.x)} ${f(p1.y)}Q${f(k1.x)} ${f(k1.y)} ${f(q1.x)} ${f(q1.y)}L${f(q2.x)} ${f(q2.y)}`
-    + `Q${f(k2.x)} ${f(k2.y)} ${f(p2.x)} ${f(p2.y)}Z`;
-  return { neck, blob };
+  const corners = (r: Rect): Point[] => [{ x: r.x, y: r.y }, { x: r.x + r.w, y: r.y }, { x: r.x + r.w, y: r.y + r.h }, { x: r.x, y: r.y + r.h }];
+  const H = corners(home), N = corners(now);
+  const ax = home.x + home.w / 2, ay = home.y + home.h / 2, bx = now.x + now.w / 2, by = now.y + now.h / 2;
+  const vx = bx - ax, vy = by - ay, len = Math.hypot(vx, vy);
+  if (len < 1) return { film: '', ridges: '' };
+  const dx = vx / len, dy = vy / len, nx = -dy, ny = dx;
+  /** 角 i の、首の軸からの横のずれ（左右どちら側か） */
+  const side = (i: number) => (H[i].x - ax) * nx + (H[i].y - ay) * ny;
+  const order = [0, 1, 2, 3].sort((i, j) => side(i) - side(j));
+  const A = order[3], B = order[0];
+  // 膜の半径 R（いちばん外側の 2 本の稜線のあいだの半分）と、輪の間隔の半分 len/2 から、くびれの細さ u を出す
+  const R = Math.max(1, (side(A) - side(B)) / 2);
+  // 限界より離れたら、限界の形のまま引き伸ばす（膜は弾けずに、いちばんくびれた形で残る）
+  const k = Math.min(len / 2 / R, CATENOID_LIMIT);
+  const u = catenoidWaist(k);
+  /** 稜線 i を、t = 0（home）→ 1（now）、または逆向きにたどる点列。軸からの離れを u·cosh(…) 倍に縮める */
+  const SAMPLES = 20;
+  const ridge = (i: number, reverse: boolean) => {
+    let d = '';
+    for (let s = 1; s <= SAMPLES; s++) {
+      const t = reverse ? 1 - s / SAMPLES : s / SAMPLES;
+      const x0 = H[i].x + (N[i].x - H[i].x) * t, y0 = H[i].y + (N[i].y - H[i].y) * t;
+      const o = (x0 - ax) * nx + (y0 - ay) * ny;                       // 軸からの離れ
+      const r = u >= 1 ? 1 : Math.min(1, u * Math.cosh(((t - 0.5) * 2 * k) / u)); // 端で 1、真ん中で u
+      d += `L${f(x0 - nx * o * (1 - r))} ${f(y0 - ny * o * (1 - r))}`;
+    }
+    return d;
+  };
+  /** 枠の角 A から B へ、前（先）の側か後ろの側を回る道（A・B は含まない途中の角） */
+  const around = (P: Point[], from: number, to: number, front: boolean) => {
+    const walk = (step: 1 | 3) => { const out: number[] = []; for (let i = (from + step) % 4; i !== to; i = (i + step) % 4) out.push(i); return out; };
+    const ahead = (ids: number[]) => {
+      const pts = ids.length ? ids.map((i) => P[i]) : [{ x: (P[from].x + P[to].x) / 2, y: (P[from].y + P[to].y) / 2 }];
+      return pts.reduce((a, p) => a + p.x * dx + p.y * dy, 0) / pts.length;
+    };
+    const w1 = walk(1), w3 = walk(3);
+    return (ahead(w1) > ahead(w3)) === front ? w1 : w3;
+  };
+  let film = `M${f(H[A].x)} ${f(H[A].y)}` + ridge(A, false);
+  for (const i of around(N, A, B, true)) film += `L${f(N[i].x)} ${f(N[i].y)}`;
+  film += `L${f(N[B].x)} ${f(N[B].y)}` + ridge(B, true);
+  for (const i of around(H, B, A, false)) film += `L${f(H[i].x)} ${f(H[i].y)}`;
+  const ridges = [0, 1, 2, 3].filter((i) => i !== A && i !== B)
+    .map((i) => `M${f(H[i].x)} ${f(H[i].y)}` + ridge(i, false)).join('');
+  return { film: film + 'Z', ridges };
 }
 
 /**
@@ -269,7 +299,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
   const bandEls = useRef(new Map<string, SVGSVGElement>());
   /** デバッグ用：親子の関係を重ねて見せる */
   const debugRef = useRef<SVGSVGElement | null>(null);
-  const shiftRef = useRef<SVGSVGElement | null>(null);
+  const slipRef = useRef<SVGSVGElement | null>(null);
   const [debug, setDebug] = useState(false);
   /** 最後に押したキーで起きたこと（地図にぽわんと出す） */
   const [keyPop, setKeyPop] = useState<KeyPop | null>(null);
@@ -321,11 +351,11 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
      * ずらすのは押した泡だけ。本来の位置へは、指で影を縮めるか、キーで視点を送ると戻る。
      * 押して**別の泡が開いた**（一覧から詳細を開いた）ときは留めない ── 関心は新しい泡へ移るので、押した泡が指についてくるのはかえって邪魔
      */
-    anchor: null as { id: string; lx: number; ly: number; sx: number; sy: number; tx?: number; ty?: number; t?: number; back?: boolean;
+    slip: null as { id: string; lx: number; ly: number; sx: number; sy: number; tx?: number; ty?: number; t?: number; back?: boolean;
       /** 指が泡から外れて、本来の位置へぽーんと戻っている最中：始めた時刻と、そのときのずれ */
       home?: { t0: number; dx: number; dy: number } } | null,
     /** 押した点を指の下に留めるために、いまずらしている量 */
-    shift: { dx: 0, dy: 0 },
+    slipBy: { dx: 0, dy: 0 },
     raf: 0, last: 0,
   });
 
@@ -461,7 +491,13 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       for (const b of m.all()) {
         const svg = masuEls.current.get(b.id), el = els.current.get(b.id);
         if (!svg) continue;
-        const p = placements.get(b.id), at = s.screen.get(b.id);
+        /**
+         * 九枡は場：割り付けが決めた本当の位置に置く。見かけだけ動かすとき（スリップ・席替えの滑り）に動くのは
+         * 箱（中身とヘッダー）だけで、九枡は動かない ── まわりのマスには子の泡が乗っているので、場ごと動くと違和感がある。
+         * ただし掴んで運んでいる泡は、九枡ごとついてくる（持ち主：運ぶのは泡そのもの）
+         */
+        const p = placements.get(b.id);
+        const at = s.drag?.id === b.id ? s.screen.get(b.id) : p?.box ? { x: p.box.x, y: p.box.y } : undefined;
         const show = !!p?.visible && !!p.box && !!at && !p.lite && !s.zooms.has(b.id);
         el?.classList.toggle('is-masu', show);
         if (!show || !p?.box || !at) {
@@ -524,48 +560,40 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       return easing;
     };
     /**
-     * 行き先の割り付け。泡を押して割り付けが動いたら、押した点が指の下に来るよう、**押した泡だけ**を本来の位置からずらす（anchor）
+     * 押した点を指の下に留めるずれ（s.slipBy）を、見えている割り付けから求める。泡を押して割り付けが動いたら、
+     * 押した点が指の下に来るよう、**押した泡の箱（中身とヘッダー）だけ**を本来の位置からずらす（スリップ）。
+     * 割り付け（九枡・包み・子の席）は動かさない ── ずらしは見かけで、場は本当の位置のまま（席替えの滑り・掴んで運ぶのと同じ）
      */
-    const anchored = (solved: Map<string, Placement>): Map<string, Placement> => {
-      const a = s.anchor;
-      s.shift = { dx: 0, dy: 0 };
-      if (!a) return solved;
-      if (!solved.get(a.id)?.box) { s.anchor = null; return solved; }
-      const box = solved.get(a.id)?.box as NonNullable<Placement['box']>;
+    const measureSlip = (placements: Map<string, Placement>) => {
+      const a = s.slip;
+      s.slipBy = { dx: 0, dy: 0 };
+      if (!a) return;
+      const box = placements.get(a.id)?.box;
+      if (!box) { s.slip = null; return; }
       const dx = a.sx - (box.x + a.lx * box.scale), dy = a.sy - (box.y + a.ly * box.scale);
-      s.shift = { dx, dy };
       // 本来の位置に戻りきった（指で影を縮めきった）：ずらしは終わり
-      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && a.back && !a.home) { s.anchor = null; return solved; }
-      // ずらすのは押した泡だけ（先祖もほかの泡も本来の位置のまま）
-      return Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 ? solved : shiftPlacements(solved, dx, dy, new Set([a.id]));
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && a.back && !a.home) { s.slip = null; return; }
+      s.slipBy = { dx, dy };
     };
     /**
      * ずれの影（❏）：押した点を指の下に留めるために泡を本来の位置からずらしている間、本来の位置に影の箱を置き、
      * 本来の位置と今の位置を角どうしでつないだ形（2 つの箱を囲む形）を泡の下に敷く ── 箱が押し出されたように見え、どれだけずれているかが分かる
      */
-    const drawShift = (m: Mandara, placements: Map<string, Placement>) => {
-      const svg = shiftRef.current;
+    const drawSlip = (m: Mandara, placements: Map<string, Placement>) => {
+      const svg = slipRef.current;
       if (!svg) return;
-      const a = s.anchor, { dx, dy } = s.shift;
+      const a = s.slip, { dx, dy } = s.slipBy;
       const p = a ? placements.get(a.id) : undefined, at = a ? s.screen.get(a.id) : undefined;
       if (!a || !p?.box || !at || Math.hypot(dx, dy) < 1) { svg.style.display = 'none'; return; }
       const head = m.get(a.id).parentId && !p.lite ? LAYOUT.header : 0;
-      const T = MASU.rest;
-      const now: Rect = { x: at.x - T, y: at.y - head - T, w: p.box.w + 2 * T, h: p.box.h + head + 2 * T };
+      // 本来の位置の枠は、九枡の真ん中の穴そのもの（ヘッダーまで含めた泡の形）
+      const now: Rect = { x: at.x, y: at.y - head, w: p.box.w, h: p.box.h + head };
       const home: Rect = { ...now, x: now.x - dx, y: now.y - dy };
       svg.style.display = '';
       svg.style.zIndex = els.current.get(a.id)?.style.zIndex ?? '';
-      const { neck, blob } = stretchedBubble(home, now, MASU.round);
-      const f = (n: number) => n.toFixed(1);
-      svg.querySelector('.neck')?.setAttribute('d', neck);
-      svg.querySelector('.home')?.setAttribute('d', blob);
-      svg.querySelector('.now')?.setAttribute('d', `M${f(now.x)} ${f(now.y)}h${f(now.w)}v${f(now.h)}h${f(-now.w)}Z`);
-      const gloss = svg.querySelector('.gloss');
-      if (gloss) {
-        const rx = Math.min(home.w * 0.22, 140), ry = Math.min(home.h * 0.12, 60);
-        gloss.setAttribute('cx', f(home.x + rx * 0.9 + 10)); gloss.setAttribute('cy', f(home.y + ry * 0.9 + 8));
-        gloss.setAttribute('rx', f(rx)); gloss.setAttribute('ry', f(ry));
-      }
+      const { film, ridges } = soapFilm(home, now);
+      svg.querySelector('.film')?.setAttribute('d', film);
+      for (const c of ['ridge-hl', 'ridge'] as const) svg.querySelector(`.${c}`)?.setAttribute('d', ridges);
     };
     /**
      * 物からふくらむ殻。まだふくらんでいる殻があれば true。
@@ -576,7 +604,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
     const drawZooms = (m: Mandara, v: Viewpoint, placements: Map<string, Placement>, radius: number): boolean => {
       if (!s.zooms.size) return false;
       const now = performance.now();
-      const goal = anchored(layOut(m, s.targets, s.rect, P.current.sizeOf, v.currentId, objectRectOf, v.heldFloors));
+      const goal = layOut(m, s.targets, s.rect, P.current.sizeOf, v.currentId, objectRectOf, v.heldFloors);
       const sr = stageRef.current;
       for (const [id, z] of s.zooms) {
         const el = els.current.get(id), g = m.has(id) ? goal.get(id) : undefined;
@@ -614,7 +642,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
         v.currentId, objectRectOf, v.heldFloors,
       );
       // 押した点を指の下に留めるのは、寄せている途中の形にも掛ける（途中でも押した点が指から離れない）
-      const placements = anchored(s.morph.e < 1 ? mixPlacements(s.morph.from, solved, s.morph.e) : solved);
+      const placements = s.morph.e < 1 ? mixPlacements(s.morph.from, solved, s.morph.e) : solved;
+      measureSlip(placements);
       s.placements = placements;
       const cursorCell: Cell = s.pan ? cellOf(s.pan.x, s.pan.y) : v.cursor;
       // 膜が開いている泡（内の泡が開いている間は、その親も）
@@ -659,6 +688,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
           }
           const st = s.settle.get(b.id);
           if (st) { x += st.ox; y += st.oy; }
+          // 押した点を指の下に留めるずれも、箱（中身とヘッダー）だけに掛ける
+          if (s.slip?.id === b.id) { x += s.slipBy.dx; y += s.slipBy.dy; }
         }
         s.screen.set(b.id, { x, y });
         el.style.display = '';
@@ -774,7 +805,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       const rimming = drawRims(m, v, placements, carrying, cursorCell);
       for (const id of s.laid.keys()) if (!m.has(id)) s.laid.delete(id);
       drawSpots(m, placements, depthOf);
-      drawShift(m, placements);
+      drawSlip(m, placements);
       return started || zooming || rimming || (resizing && !s.still);
     };
     /**
@@ -833,7 +864,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       s.morph.e = 1 - Math.pow(1 - u, 3);
       if (u < 1) moving = true;
       // 指で影を縮めている間：泡は指の行き先へふわっと追いかける（時定数 FOLLOW_MS。止まるときもなめらかに減速）
-      const an = s.anchor;
+      const an = s.slip;
       if (an?.home) {
         /**
          * ぽーんと戻る：戻り先（ずれ 0）を決めてから、少しだけ行き過ぎて戻る曲線で寄せる（HOME_MS）。
@@ -841,9 +872,9 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
          */
         const u = still ? 1 : Math.min(1, (t - an.home.t0) / HOME_MS);
         const c1 = 1.4, c3 = c1 + 1, e = 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2);   // はじめ速く、少し行き過ぎて戻る
-        const { dx, dy } = s.shift;
+        const { dx, dy } = s.slipBy;
         an.sx += an.home.dx * (1 - e) - dx; an.sy += an.home.dy * (1 - e) - dy;
-        if (u >= 1) s.anchor = null; else moving = true;
+        if (u >= 1) s.slip = null; else moving = true;
       } else if (an && an.tx !== undefined && an.ty !== undefined) {
         const kf = still ? 1 : 1 - Math.exp(-Math.min(50, t - (an.t ?? t - 16)) / FOLLOW_MS);
         an.t = t;
@@ -919,6 +950,13 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
   }, [mandara]);
   // デバッグ表示を切り替えたら描き直す
   useEffect(() => { kick.current(); }, [debug]);
+  // スリップを切った：ずれている泡は、指が海から出たときと同じく本来の位置へぽーんと戻る
+  useEffect(() => {
+    const s = S.current, a = s.slip;
+    if (props.slip !== false || !a || a.home) return;
+    a.home = { t0: performance.now(), dx: s.slipBy.dx, dy: s.slipBy.dy }; a.tx = a.ty = undefined;
+    kick.current();
+  }, [props.slip]);
   // 引いて決めた大きさが届いたら、引いている最中の覚えを外す
   useLayoutEffect(() => { S.current.sizing = null; kick.current(); }, [props.sizeOf]);
 
@@ -1018,9 +1056,14 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       if (gid && m.has(gid)) { P.current.onViewpoint(v.into(gid).pointAt(m.childrenOf(gid)[0]?.cell ?? 5)); return; }
       const id = idOf(target), at = local(e);
       const box = id ? s.placements.get(id)?.box : null;
-      // 中身を押した：どの泡の、中身のどの点か（押して泡が開いたら、この点を指の下に留める）
+      /**
+       * 中身を押した：どの泡の、中身のどの点か（押して泡が開いたら、この点を指の下に留める）。
+       * スリップを切っているときも記録しない（記録が無ければ留めない）。
+       * 題名だけの小さな泡（lite）は記録しない ── 中身が見えていないので「ここを押したい」という狙いが無く、
+       * そこまで小さな泡に入ると画面が大きく動くので、指の下に留めてもかえって分かりにくい（持ち主）
+       */
       const sc0 = id ? s.screen.get(id) : null;
-      s.pressed = id && box && sc0 && box.scale > 0
+      s.pressed = id && box && sc0 && box.scale > 0 && P.current.slip !== false && !s.placements.get(id)?.lite
         ? { id, lx: (at.x - sc0.x) / box.scale, ly: (at.y - sc0.y) / box.scale, sx: at.x, sy: at.y, t: performance.now() }
         : null;
       if (target.closest('.bl-mn-size') && id && box) {
@@ -1121,7 +1164,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
         else if (m.has(p.id)) {
           // 泡を押した（入る・膜を開く）：押した点を指の下に留めたまま、泡が開く・大きくなる
           const pr = s.pressed;
-          if (pr && pr.id === p.id) s.anchor = { id: pr.id, lx: pr.lx, ly: pr.ly, sx: pr.sx, sy: pr.sy };
+          if (pr && pr.id === p.id) s.slip = { id: pr.id, lx: pr.lx, ly: pr.ly, sx: pr.sx, sy: pr.sy };
           P.current.onViewpoint(v.tap(m, p.id));
         }
         return;
@@ -1150,9 +1193,9 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
      * 本来の位置で止まり（行き過ぎない）、縦横とも戻りきったら、ずらしは終わる
      */
     const onFollow = (e: PointerEvent) => {
-      const a = s.anchor;
+      const a = s.slip;
       if (!a || a.home || e.buttons || press || P.current.mode !== 'use') return;
-      const at = local(e), { dx, dy } = s.shift;
+      const at = local(e), { dx, dy } = s.slipBy;
       // 指が泡から外れた：本来の位置へぽーんと戻る（tick が寄せる）
       const p = s.placements.get(a.id), sc = s.screen.get(a.id);
       if (p?.box && sc) {
@@ -1176,9 +1219,9 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
     };
     // 指が海から出た：ずれている泡からも外れたので、本来の位置へぽーんと戻る
     const onLeave = () => {
-      const a = s.anchor;
+      const a = s.slip;
       if (!a || a.home) return;
-      a.home = { t0: performance.now(), dx: s.shift.dx, dy: s.shift.dy }; a.tx = a.ty = undefined;
+      a.home = { t0: performance.now(), dx: s.slipBy.dx, dy: s.slipBy.dy }; a.tx = a.ty = undefined;
       kick.current();
     };
     const onOver = (e: PointerEvent) => {
@@ -1238,7 +1281,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       const t = e.target as HTMLElement | null;
       const typing = !!t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
       // キーで視点を送る：押した点を指の下に留めるのをやめ、本来の割り付けへ寄せる
-      if (!typing) s.anchor = null;
+      if (!typing) s.slip = null;
       if (e.key === 'Escape') {
         if (md !== 'use') P.current.onMode('use'); else { P.current.onViewpoint(v.exit(m)); pop('out', 'Esc'); }
         if (typing) t?.blur();
@@ -1374,32 +1417,30 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       <style>{CSS}</style>
       <svg className="bl-mn-debug" ref={debugRef} />
       {/* ずれの影：泡より前（下）に置く */}
-      <svg className="bl-mn-shift" ref={shiftRef} style={{ display: 'none' }}>
+      <svg className="bl-mn-slip" ref={slipRef} style={{ display: 'none' }}>
         <defs>
-          <linearGradient id="bl-mn-goo-film" x1="0" y1="0" x2="1" y2="1">
+          <linearGradient id="bl-mn-film-color" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#ffb6e1" /><stop offset=".5" stopColor="#cbbcff" /><stop offset="1" stopColor="#a4e2ff" />
           </linearGradient>
-          <radialGradient id="bl-mn-goo-gloss" cx=".5" cy=".5" r=".5">
-            <stop offset="0" stopColor="#fff" stopOpacity=".85" /><stop offset="1" stopColor="#fff" stopOpacity="0" />
-          </radialGradient>
           {/*
-            泡の膜（メタボール）：形をぼかしてから、濃さの境で切り出す ── 本来の位置の泡・首・今の泡が、石けんの泡どうしのように
-            なめらかにくっついた 1 つの形になる。膜は薄く透け、縁だけ白く光る
+            泡の膜：形は角のある膜のまま（ぼかさない）。膜は虹色を薄く透かし、縁は膜の色の細い線、そのすぐ内側に白い光。
+            写真のような写実（ほぼ透明な膜と光る線）は、白い地では見えなかったのでやめた ── 見て分かる色のデフォルメにする
           */}
-          <filter id="bl-mn-goo" x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
-            <feGaussianBlur in="SourceGraphic" stdDeviation="9" result="soft" />
-            <feColorMatrix in="soft" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -12" result="goo" />
-            <feComponentTransfer in="goo" result="film"><feFuncA type="linear" slope=".34" /></feComponentTransfer>
-            <feMorphology in="goo" operator="erode" radius="1.6" result="inner" />
-            <feComposite in="goo" in2="inner" operator="out" result="rimShape" />
-            <feFlood floodColor="#fff" floodOpacity=".95" />
-            <feComposite in2="rimShape" operator="in" result="rim" />
-            <feMerge><feMergeNode in="film" /><feMergeNode in="rim" /></feMerge>
+          <filter id="bl-mn-film-fx" x="-5%" y="-5%" width="110%" height="110%" colorInterpolationFilters="sRGB">
+            <feComponentTransfer in="SourceGraphic" result="film"><feFuncA type="linear" slope=".3" /></feComponentTransfer>
+            <feMorphology in="SourceGraphic" operator="erode" radius="1.2" result="in1" />
+            <feComposite in="SourceGraphic" in2="in1" operator="out" result="edgeShape" />
+            <feComponentTransfer in="edgeShape" result="edge"><feFuncA type="linear" slope=".9" /></feComponentTransfer>
+            <feMorphology in="SourceGraphic" operator="erode" radius="3.4" result="in2" />
+            <feComposite in="in1" in2="in2" operator="out" result="hlShape" />
+            <feFlood floodColor="#fff" floodOpacity=".85" />
+            <feComposite in2="hlShape" operator="in" result="hl" />
+            <feMerge><feMergeNode in="film" /><feMergeNode in="hl" /><feMergeNode in="edge" /></feMerge>
           </filter>
         </defs>
-        <g filter="url(#bl-mn-goo)"><path className="neck" /><path className="home" /><path className="now" /></g>
-        {/* つや：本来の位置の泡の左上に、ぼんやりした光 */}
-        <ellipse className="gloss" />
+        <path className="film" filter="url(#bl-mn-film-fx)" />
+        {/* 真ん中の線：縁と同じ膜の色の細い線に、白い光を添える */}
+        <path className="ridge-hl" /><path className="ridge" />
       </svg>
       {bubbles.map((b) => !b.isGroup && b.id !== mandara.rootId && mandara.around(b.id, null).length > 0 ? (
         <div key={`wrap:${b.id}`} className="bl-mn-wrap" ref={setEl(wrapEls.current, b.id)} style={{ display: 'none' }} />
@@ -1461,6 +1502,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
             <button onClick={() => props.onMode(mode === 'needle' ? 'use' : 'needle')}>針</button>
             <button className={debug ? 'on' : ''} title="親子の関係を見せる（D）" onClick={() => setDebug((d) => !d)}>構</button>
             {props.onSkin && <button onClick={() => props.onSkin?.(skin === 'bubble' ? 'mono' : 'bubble')}>皮</button>}
+            {props.onSettings && <button title="設定" onClick={props.onSettings}>⚙</button>}
           </div>
           {/* 地図は枠も地も持たない。膜が開いている間はテンキーが効かないので、数字を消して薄くする（押せるのは点だけ） */}
           <div className={`bl-mn-hud bl-mn-pad${viewpoint.isOpen && !viewpoint.isAroundObject ? ' shut' : ''}`}>

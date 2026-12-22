@@ -184,12 +184,14 @@ export const MANDARA_STRUCT_CSS = `
     inset calc(-1px*var(--bl-mn-inv,1)) calc(-1px*var(--bl-mn-inv,1)) 0 0 var(--bl-mn-groove-dark)}
 /* 溝の泡の側の半分：泡の左・上の枠は明るく、右・下の枠は暗い。ヘッダーと本体のあいだも同じ溝 */
 .bl-mn-b.is-masu>.bl-mn-film{border:0}
-/* ずれの影：ぐいーんと伸びた泡。形はフィルター（ぼかして切り出す）でくっつき、膜は薄く透け、縁は白く光る。左上につや */
-.bl-mn-shift{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.bl-mn-shift path{fill:url(#bl-mn-goo-film)}
-.bl-mn-shift .gloss{fill:url(#bl-mn-goo-gloss);opacity:.7}
-.bl-mn[data-skin="mono"] .bl-mn-shift path{fill:#999}
-.bl-mn[data-skin="mono"] .bl-mn-shift .gloss{display:none}
+/* スリップの膜：角のある膜。膜は虹色を薄く透かし、縁は膜の色の細い線、そのすぐ内側に白い光（描き方はフィルター） */
+.bl-mn-slip{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.bl-mn-slip .film{fill:url(#bl-mn-film-color)}
+.bl-mn-slip .ridge,.bl-mn-slip .ridge-hl{fill:none;stroke-linecap:round}
+.bl-mn-slip .ridge{stroke:url(#bl-mn-film-color);stroke-width:1.2;stroke-opacity:.9}
+.bl-mn-slip .ridge-hl{stroke:#fff;stroke-width:3.4;stroke-opacity:.75}
+.bl-mn[data-skin="mono"] .bl-mn-slip .film{fill:#999}
+.bl-mn[data-skin="mono"] .bl-mn-slip .ridge{stroke:#999}
 .bl-mn-drop{position:absolute;left:0;top:0;border:1.5px solid var(--bl-mn-sel-edge);box-shadow:var(--bl-mn-sel-glow);background:hsl(205 95% 62%/.12);border-radius:var(--bl-mn-radius);
   pointer-events:none;z-index:45;display:none}
 .bl-mn-drop.nest{background:hsl(205 95% 62%/.22)}

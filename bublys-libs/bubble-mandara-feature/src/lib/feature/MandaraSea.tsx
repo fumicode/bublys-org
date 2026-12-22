@@ -10,7 +10,7 @@
  */
 import { type CSSProperties, type FC, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type Cell, type FirstChild, type OpenOptions, ROW_PREFIX, type ResolveUrl } from '@bublys-org/bubble-mandara';
-import { type BubbleSlots, MandaraField, type MandaraSkin } from '@bublys-org/bubble-mandara-ui';
+import { type BubbleSlots, DEFAULT_MANDARA_SETTINGS, MandaraField, type MandaraSettings, type MandaraSkin } from '@bublys-org/bubble-mandara-ui';
 import {
   BubbleChromeContext, Bubble, BubbleBoxContext, type BubbleRoute, BubblesContext, CurrentBubbleContext, KeyboardFocusContext,
   createBubble, getDragDataTypeList, matchBubbleRoute, parseDragPayload,
@@ -19,6 +19,7 @@ import { type BubbleSpaceApi, BubbleSpaceContext, LayoutRoutesProvider, useBubbl
 import { bridgeRoutes } from '@bublys-org/bubble-space-shell';
 import { type MandaraApi, seedMandara, useMandara } from './useMandara.js';
 import { MandaraWorldLine, type MandaraWorldLineOptions } from './MandaraWorldLine.js';
+import { MANDARA_SETTINGS_ROUTE, MANDARA_SETTINGS_URL, MandaraSettingsContext } from './MandaraSettingsBubble.js';
 
 /**
  * はじめから開いておく泡。マスを指せば、そこが前例になる。
@@ -189,8 +190,10 @@ const LegacyBody: FC<{
 };
 
 export const MandaraSea: FC<MandaraSeaProps> = ({
-  routes, rootUrl, seeds = [], titleOf, firstChildrenOf, skin: skin0 = 'bubble', style, worldLine, startIn, onReady,
+  routes: appRoutes, rootUrl, seeds = [], titleOf, firstChildrenOf, skin: skin0 = 'bubble', style, worldLine, startIn, onReady,
 }) => {
+  /** 海に組み込みで載る泡（設定）を、アプリの道筋に足す */
+  const routes = useMemo(() => [...appRoutes, MANDARA_SETTINGS_ROUTE], [appRoutes]);
   const match = useCallback((url: string) => matchBubbleRoute(routes as BubbleRoute[], url), [routes]);
   const resolve = useCallback<ResolveUrl>((url) => {
     const route = match(url);
@@ -221,6 +224,10 @@ export const MandaraSea: FC<MandaraSeaProps> = ({
     });
   }, []);
   const [skin, setSkin] = useState<MandaraSkin>(skin0);
+  /** 海全体のふるまいの設定（設定の泡が変える） */
+  const [settings, setSettings] = useState<MandaraSettings>(DEFAULT_MANDARA_SETTINGS);
+  const settingsCtx = useMemo(() => ({ settings, setSettings }), [settings]);
+  const openSettings = useCallback(() => { api.open(MANDARA_SETTINGS_URL, api.rootId(), { keep: true }); }, [api]);
   const space0 = useBubbleSpace();
   /** 一覧の中の小さな海が、札を描くのに使う道筋（v2 の形に架けたもの） */
   const layoutRoutes = useMemo(() => bridgeRoutes(routes), [routes]);
@@ -254,6 +261,7 @@ export const MandaraSea: FC<MandaraSeaProps> = ({
     const b = mandara.find(id);
     if (!b) return '';
     if (b.isGroup) return b.id === mandara.rootId ? '海' : b.pattern.startsWith(ROW_PREFIX) ? '' : 'その他';
+    if (b.url === MANDARA_SETTINGS_URL) return '設定';
     return titleOf?.(b.url) ?? shortTitle(b.url);
   }, [mandara, match, titleOf]);
 
@@ -284,6 +292,7 @@ export const MandaraSea: FC<MandaraSeaProps> = ({
     <div style={{ position: 'relative', width: '100%', height: '100%', ...style }}>
       {worldLine && <MandaraWorldLine options={worldLine} world={world} restore={api.restore} />}
       <LayoutRoutesProvider routes={layoutRoutes}>
+      <MandaraSettingsContext.Provider value={settingsCtx}>
       <KeyboardFocusContext.Provider value={keyboardFocus}>
         <MandaraField
           mandara={mandara}
@@ -297,12 +306,15 @@ export const MandaraSea: FC<MandaraSeaProps> = ({
           onMandara={api.setMandara}
           onMode={api.setMode}
           onSkin={setSkin}
+          slip={settings.slip}
+          onSettings={openSettings}
           onClose={api.close}
           onResize={api.resize}
           onDropData={onDropData}
           canDrop={canDrop}
         />
       </KeyboardFocusContext.Provider>
+      </MandaraSettingsContext.Provider>
       </LayoutRoutesProvider>
     </div>
   );
