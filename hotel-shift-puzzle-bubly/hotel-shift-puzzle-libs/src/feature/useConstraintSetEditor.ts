@@ -32,6 +32,7 @@ import {
   GLOBAL_CONSTRAINT_SET_ID,
   WORKSHIFT_SET_TYPE,
   SCHEDULE_TYPE,
+  getConstraintConfigDeserializer,
 } from "../objects/hotelObjects.js";
 import { recordConstraintEdit } from "./recordScheduleEdit.js";
 import { shiftColorOfNames } from "../ui/ScheduleConstraintsBar.js";
@@ -110,7 +111,7 @@ export function useConstraintSetEditor(
     (fn: (set: ConstraintSet) => ConstraintSet) => {
       if (constraintSetId === undefined) return;
       if (constraintSet === undefined && !absent) return; // 読めないだけかもしれない
-      const base = constraintSet ?? ConstraintSet.empty(constraintSetId);
+      const base = constraintSet ?? ConstraintSet.empty(constraintSetId, getConstraintConfigDeserializer());
       const next = fn(base);
       if (next === base && constraintSet !== undefined) return; // 何も変わらなかった
 
