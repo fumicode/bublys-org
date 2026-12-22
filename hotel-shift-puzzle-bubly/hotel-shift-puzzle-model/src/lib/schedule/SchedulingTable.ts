@@ -63,6 +63,8 @@ export type SchedulingTableState = {
    * 制約はこれと今月をひと続きの日として読む（{@link PrecedingPeriodTail}）。
    */
   precedingTail?: PrecedingPeriodTail;
+  /** 繁忙日として設定された稼働日のキー集合 */
+  busyDays?: Set<string>;
 };
 
 /**
@@ -80,6 +82,8 @@ export type SchedulingTablePlain = PeriodFields & {
   requiredStaffing: RequiredStaffingPlain;
   /** 前月の末尾。つないでいない勤務表（と、この機能より前の記録）には無い */
   precedingTail?: PrecedingPeriodTailPlain;
+  /** 繁忙日の稼働日キー。設定していない勤務表には無い */
+  busyDays?: string[];
 };
 
 /** セルの状態（出勤／休み／未定）。出勤は勤務帯ID で表す */
@@ -183,6 +187,25 @@ export class SchedulingTable {
   /** この期の全稼働日（起点日から順に）。呼び出し側が触れるよう毎回複製を返す */
   workingDays(): WorkingDay[] {
     return this.state.period.days();
+  }
+
+  // ========== 繁忙日 ==========
+
+  /** その稼働日が繁忙日に設定されているか */
+  isBusyDay(day: WorkingDay): boolean {
+    return this.state.busyDays?.has(day.key) ?? false;
+  }
+
+  /** 繁忙日の設定をトグルした新しい勤務表を返す。不変。 */
+  toggleBusyDay(day: WorkingDay): SchedulingTable {
+    const current = this.state.busyDays ?? new Set<string>();
+    const next = new Set(current);
+    if (next.has(day.key)) next.delete(day.key);
+    else next.add(day.key);
+    return new SchedulingTable({
+      ...this.state,
+      busyDays: next.size > 0 ? next : undefined,
+    });
   }
 
   // ========== 割当 ==========
@@ -456,6 +479,9 @@ export class SchedulingTable {
       ...(this.state.precedingTail
         ? { precedingTail: this.state.precedingTail.toPlain() }
         : {}),
+      ...(this.state.busyDays && this.state.busyDays.size > 0
+        ? { busyDays: [...this.state.busyDays] }
+        : {}),
     };
   }
 
@@ -472,6 +498,9 @@ export class SchedulingTable {
       requiredStaffing: RequiredStaffing.fromPlain(plain.requiredStaffing),
       ...(plain.precedingTail
         ? { precedingTail: PrecedingPeriodTail.fromPlain(plain.precedingTail) }
+        : {}),
+      ...(plain.busyDays && plain.busyDays.length > 0
+        ? { busyDays: new Set(plain.busyDays) }
         : {}),
     });
   }

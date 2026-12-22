@@ -23,3 +23,9 @@ export function rokuyoNoteOf(day: WorkingDay): DayNote | undefined {
   const r = rokuyoOf({ year: day.year, month: day.month, day: day.day });
   return r && { label: r.label, tone: TONE[r.id], title: `六曜：${r.label}` };
 }
+
+/** その日の注記を配列で返す。いまは六曜のみ。将来カテゴリ列のデータも入る */
+export function dayNotesOf(day: WorkingDay): DayNote[] {
+  const note = rokuyoNoteOf(day);
+  return note ? [note] : [];
+}
