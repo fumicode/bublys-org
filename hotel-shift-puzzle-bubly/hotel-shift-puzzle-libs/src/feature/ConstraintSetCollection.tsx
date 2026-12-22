@@ -1,6 +1,7 @@
 'use client';
 
 import { FC, useEffect } from "react";
+import { BubbleHeader } from "@bublys-org/bubbles-ui";
 import styled from "styled-components";
 import { ConstraintSet, ShiftLeaderRule } from "@bublys-org/hotel-shift-puzzle-model";
 import { ScheduleConstraintsBar } from "../ui/ScheduleConstraintsBar.js";
@@ -71,7 +72,7 @@ export const ConstraintSetCollection: FC<ConstraintSetCollectionProps> = ({
   return (
     <StyledContainer>
       <div className="e-header">
-        <h3>制約セット</h3>
+        <BubbleHeader title="制約セット" />
       </div>
       <ScheduleConstraintsBar
         constraintSet={constraintSet}
@@ -84,7 +85,7 @@ export const ConstraintSetCollection: FC<ConstraintSetCollectionProps> = ({
 };
 
 const StyledContainer = styled.div`
-  padding: 8px;
+  /* 余白は器（バブル）が持つ（曼荼羅UI 決まり35）。中身は余白を持たない */
 
   .e-header {
     margin-bottom: 4px;

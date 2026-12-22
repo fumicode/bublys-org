@@ -61,6 +61,7 @@ export * from './lib/utils/drag-session.js';
 
 // UI Components
 export * from './lib/ui/BubbleView.js';
+export * from './lib/ui/BubbleChrome.js';
 export * from './lib/ui/UniverseBubbleView.js';
 export * from './lib/ui/LinkBubbleView.js';
 export * from './lib/ui/BubbleContent.js';

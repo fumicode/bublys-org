@@ -1,6 +1,7 @@
 'use client';
 
 import { FC } from "react";
+import { BubbleHeader } from "@bublys-org/bubbles-ui";
 import styled from "styled-components";
 import { Button } from "@mui/material";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -61,12 +62,16 @@ export const ShiftWishEditor: FC<Props> = ({ staffId, period, formatId = "hotel"
   return (
     <StyledContainer>
       <div className="e-header">
-        <h3>
-          シフト希望{" "}
-          <span className="e-sub">
-            {staff?.name ?? staffId} / {period.label}
-          </span>
-        </h3>
+        <BubbleHeader
+          title={
+            <>
+              シフト希望{" "}
+              <span style={{ fontWeight: "normal", fontSize: "0.8em", color: "#777" }}>
+                {staff?.name ?? staffId} / {period.label}
+              </span>
+            </>
+          }
+        />
         {wish.isSubmitted ? (
           <p className="e-note">
             回収済みです。直すには「回収を取り消して編集」を押してください。
@@ -114,17 +119,12 @@ export const ShiftWishEditor: FC<Props> = ({ staffId, period, formatId = "hotel"
 };
 
 const StyledContainer = styled.div`
-  padding: 8px;
+  /* 余白は器（バブル）が持つ（曼荼羅UI 決まり35）。中身は余白を持たない */
 
   .e-header {
     margin-bottom: 8px;
     h3 {
       margin: 0;
-    }
-    .e-sub {
-      font-weight: normal;
-      font-size: 0.8em;
-      color: #777;
     }
     .e-note {
       margin: 4px 0 0;

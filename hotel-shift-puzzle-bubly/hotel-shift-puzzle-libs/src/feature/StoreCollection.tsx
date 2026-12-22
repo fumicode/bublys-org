@@ -1,6 +1,7 @@
 'use client';
 
 import { FC, useMemo } from "react";
+import { BubbleHeader } from "@bublys-org/bubbles-ui";
 import styled from "styled-components";
 import {
   HOTEL_FORMAT,
@@ -38,9 +39,7 @@ export const StoreCollection: FC<{
   return (
     <StyledContainer>
       <div className="e-header">
-        <h3>
-          {StoreFormat.nounFor(formats)}一覧 ({stores.length})
-        </h3>
+        <BubbleHeader title={`${StoreFormat.nounFor(formats)}一覧 (${stores.length})`} />
       </div>
       <StoreListView
         stores={stores}

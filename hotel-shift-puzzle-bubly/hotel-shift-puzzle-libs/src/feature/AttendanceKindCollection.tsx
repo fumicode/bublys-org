@@ -1,6 +1,7 @@
 'use client';
 
 import { FC, useEffect } from "react";
+import { BubbleHeader } from "@bublys-org/bubbles-ui";
 import styled from "styled-components";
 import {
   AttendanceKind,
@@ -116,7 +117,7 @@ export const AttendanceKindCollection: FC<AttendanceKindCollectionProps> = ({
   return (
     <StyledContainer>
       <div className="e-header">
-        <h3>勤怠区分 ({types.length})</h3>
+        <BubbleHeader title={`勤怠区分 (${types.length})`} />
       </div>
       <AttendanceKindListView
         attendanceKinds={types}

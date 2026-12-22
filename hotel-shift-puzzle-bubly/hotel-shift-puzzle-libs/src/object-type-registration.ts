@@ -13,6 +13,7 @@ import EventIcon from "@mui/icons-material/Event";
 import GppGoodIcon from "@mui/icons-material/GppGood";
 import PublicIcon from "@mui/icons-material/Public";
 import ParkIcon from "@mui/icons-material/Park";
+import BoltIcon from "@mui/icons-material/Bolt";
 import TuneIcon from "@mui/icons-material/Tune";
 import HourglassBottomIcon from "@mui/icons-material/HourglassBottom";
 import EditCalendarIcon from "@mui/icons-material/EditCalendar";
@@ -32,6 +33,8 @@ import {
   STAFF_SHIFT_WISH_SHEET_VIEW_TYPE,
   PERSONAL_CONSTRAINT_VIEW_TYPE,
   SHIFT_EXCEL_VIEW_TYPE,
+  SCHEDULE_CONSTRAINTS_VIEW_TYPE,
+  SHIFT_COMMANDS_VIEW_TYPE,
 } from "./ui/viewObjectTypes.js";
 
 registerObjects(HOTEL_OBJECTS);
@@ -75,4 +78,12 @@ registerObjectType(
 registerObjectType(
   SHIFT_EXCEL_VIEW_TYPE,
   React.createElement(DescriptionIcon, { fontSize: "small" })
+);
+registerObjectType(
+  SCHEDULE_CONSTRAINTS_VIEW_TYPE,
+  React.createElement(TuneIcon, { fontSize: "small" })
+);
+registerObjectType(
+  SHIFT_COMMANDS_VIEW_TYPE,
+  React.createElement(BoltIcon, { fontSize: "small" })
 );

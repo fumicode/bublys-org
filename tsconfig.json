@@ -205,6 +205,15 @@
       "path": "./koyomi-bubly/koyomi-app"
     },
     {
+      "path": "./bublys-libs/bubble-mandara"
+    },
+    {
+      "path": "./bublys-libs/bubble-mandara-ui"
+    },
+    {
+      "path": "./bublys-libs/bubble-mandara-feature"
+    },
+    {
       "path": "./hospital-shiftonton-bubly/hospital-shiftonton-electron"
     },
     {
