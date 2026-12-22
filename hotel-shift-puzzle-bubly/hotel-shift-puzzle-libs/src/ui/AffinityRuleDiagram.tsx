@@ -67,6 +67,7 @@ export const AffinityRuleDiagram: FC<AffinityRuleDiagramProps> = ({
     onDropAnchor(payload.url);
   };
 
+  const hasGroups = groups.length > 0;
   const hasRules = allRules.length > 0;
 
   return (
@@ -95,12 +96,12 @@ export const AffinityRuleDiagram: FC<AffinityRuleDiagramProps> = ({
         )}
       </div>
 
-      {!hasRules ? (
+      {!hasGroups ? (
         <div className="e-empty">
           （斥力ペアなし）
           {droppable && <div className="e-empty-hint">人をドロップしてアンカーを追加</div>}
         </div>
-      ) : viewMode === "group" ? (
+      ) : viewMode === "group" || !hasRules ? (
         <>
           <div className="e-groups">
             {groups.map((group) => (

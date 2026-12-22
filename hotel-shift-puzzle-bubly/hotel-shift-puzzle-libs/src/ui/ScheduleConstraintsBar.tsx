@@ -20,7 +20,7 @@ import {
   CONSTRAINT_LIMIT_VIEW_TYPE,
   SHIFT_INTERVAL_RULE_VIEW_TYPE,
 } from "./viewObjectTypes.js";
-import { ShiftIntervalRule, ShiftLeaderRule, ConstraintSet } from "../domain/index.js";
+import { ShiftIntervalRule, ShiftLeaderRule, ConstraintSet, AffinityRulesConfig } from "../domain/index.js";
 import { leaderRoleColor } from "./leaderRoleColors.js";
 import { SHIFT_BG, SHIFT_FG } from "./schedule-grid/constants.js";
 import { IconColor, IconFrame, IconCaption } from "./constraint-icons/common.js";
@@ -238,6 +238,7 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
 
   const leaderRules = constraintSet.leaderRules;
   const intervalRules = constraintSet.shiftIntervalRules;
+  const hasAffinityConfig = !!constraintSet.getConfig(AffinityRulesConfig.KEY);
   const affinityRules = constraintSet.affinityRules;
 
   const renderLimits = (group: LimitGroup): ReactNode[] =>
@@ -270,13 +271,13 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
         <div className="e-icons">
           {renderLimits("per-person")}
           {intervalRules.map(renderInterval)}
-          {affinityRules.length > 0 && (() => {
+          {hasAffinityConfig && (() => {
             const frame = (
               <IconFrame
-                className={onSelectAffinity ? "is-clickable" : ""}
-                title={`相性制約: ${affinityRules.length}組の斥力ペア`}
-                role={onSelectAffinity ? "button" : undefined}
-                onClick={onSelectAffinity ? (e) => {
+                className={onSelectAffinity && affinityRules.length > 0 ? "is-clickable" : ""}
+                title={affinityRules.length > 0 ? `相性制約: ${affinityRules.length}組の斥力ペア` : "相性制約"}
+                role={onSelectAffinity && affinityRules.length > 0 ? "button" : undefined}
+                onClick={onSelectAffinity && affinityRules.length > 0 ? (e) => {
                   e.stopPropagation();
                   const firstRule = affinityRules[0];
                   if (firstRule) onSelectAffinity(firstRule.state.staffIdA);
@@ -291,7 +292,7 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
               <ObjectView
                 type="constraint-affinity-rules"
                 url={affinityUrl}
-                label={`相性制約: ${affinityRules.length}組の斥力ペア`}
+                label={affinityRules.length > 0 ? `相性制約: ${affinityRules.length}組の斥力ペア` : "相性制約"}
                 openingPosition="origin-side"
               >
                 {frame}
