@@ -1,22 +1,44 @@
-import { BublyApp, BublyStoreProvider, BubbleRouteRegistry, BUBBLE_ARRANGEMENT_DOMAIN, makeSnapshotCodec, configureDepth } from '@bublys-org/bubbles-ui';
+import { BublyApp, BublyStoreProvider, BubbleRouteRegistry, BUBBLE_ARRANGEMENT_DOMAIN, makeSnapshotCodec, configureDepth, type BubbleRoute } from '@bublys-org/bubbles-ui';
 
 // hotel-shift-puzzle-libs のslices等をimport（副作用で自動注入される）
-import { useSampleWhenEmpty } from '@bublys-org/hotel-shift-puzzle-libs';
+import { useSampleWhenEmpty, KoyomiColumnContext, useKoyomiColumnBook } from '@bublys-org/hotel-shift-puzzle-libs';
 import { availableStoreFormats } from "../registration/storeFormats.js";
 
 // ルート登録（app側で管理）
 import { hotelShiftPuzzleBubbleRoutes, scheduleUrl, storeListUrl } from '../registration/index.js';
 import { MID_MONTH_SCHEDULE_ID, hasSampleFor } from '@bublys-org/hotel-shift-puzzle-libs';
-import { koyomiBubbleRoutes } from '@bublys-org/koyomi-libs';
+import { KoyomiCalendar } from '@bublys-org/koyomi-libs';
+import { KoyomiColumnBook } from '@bublys-org/koyomi-model';
 
 /** 開けるものは**バブリが名乗る**（`bubly.ts`）── 単体でも OS の中でも同じ 1 つ */
 import { menuItems } from "../bubly";
 import { MobileNotice } from './MobileNotice';
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAppDispatch, setLightweightMode } from '@bublys-org/state-management';
 
+/**
+ * こよみバブリのルートを、シフトントンの KoyomiColumnContext 付きで登録する。
+ * koyomiBubbleRoutes をそのまま使うと columnBook が渡らないので、app 側で包む。
+ */
+const CalendarBubbleWithContext: BubbleRoute['Component'] = ({ bubble }) => {
+  const year = Number(bubble.params.year);
+  const month = Number(bubble.params.month);
+  const valid = Number.isInteger(year) && Number.isInteger(month) && month >= 1 && month <= 12;
+  const ctx = useKoyomiColumnBook();
+  return (
+    <KoyomiCalendar
+      {...(valid ? { year, month } : {})}
+      columnBook={ctx?.columnBook}
+      onColumnBookChange={ctx?.onColumnBookChange}
+    />
+  );
+};
+
 BubbleRouteRegistry.registerRoutes(hotelShiftPuzzleBubbleRoutes);
-BubbleRouteRegistry.registerRoutes(koyomiBubbleRoutes);
+BubbleRouteRegistry.registerRoutes([
+  { pattern: "koyomi/calendar/:year/:month", type: "koyomi-calendar", Component: CalendarBubbleWithContext },
+  { pattern: "koyomi/calendar", type: "koyomi-calendar", Component: CalendarBubbleWithContext },
+]);
 
 const SUBTITLE_BY_FORMAT: Record<string, string> = {
   hotel: "トントン拍子にシフトが決まる",
@@ -61,6 +83,20 @@ function LightweightByDefault() {
   return null;
 }
 
+/**
+ * こよみバブリのカテゴリ列を、勤務表とこよみカレンダーの間で共有する。
+ * MVP では useState で持ち、永続化しない。
+ */
+function KoyomiColumnProvider({ children }: { children: React.ReactNode }) {
+  const [columnBook, setColumnBook] = useState(() => KoyomiColumnBook.empty());
+  const value = useMemo(() => ({ columnBook, onColumnBookChange: setColumnBook }), [columnBook]);
+  return (
+    <KoyomiColumnContext.Provider value={value}>
+      {children}
+    </KoyomiColumnContext.Provider>
+  );
+}
+
 export function App() {
   return (
     <BublyStoreProvider
@@ -78,18 +114,20 @@ export function App() {
       domainRegistry={BUBBLE_ARRANGEMENT_DOMAIN}
       urlBinding={makeSnapshotCodec('universe')}
     >
-      <SampleWhenEmpty />
-      {/* スマホで初めて開いたときに、PC での作成・編集を勧める（MobileNotice の註） */}
-      <MobileNotice />
-      <LightweightByDefault />
-      <BublyApp
-        title="シフトントン"
-        subtitle={appSubtitle}
-        menuItems={menuItems}
-        backdropColor="hsl(20, 40%, 22%)"
-        // 岸はいったん切る。縁の近くで離すと思いがけず貼り付いて、初めての人が戸惑う
-        isShowreEnabled={false}
-      />
+      <KoyomiColumnProvider>
+        <SampleWhenEmpty />
+        {/* スマホで初めて開いたときに、PC での作成・編集を勧める（MobileNotice の註） */}
+        <MobileNotice />
+        <LightweightByDefault />
+        <BublyApp
+          title="シフトントン"
+          subtitle={appSubtitle}
+          menuItems={menuItems}
+          backdropColor="hsl(20, 40%, 22%)"
+          // 岸はいったん切る。縁の近くで離すと思いがけず貼り付いて、初めての人が戸惑う
+          isShowreEnabled={false}
+        />
+      </KoyomiColumnProvider>
     </BublyStoreProvider>
   );
 }

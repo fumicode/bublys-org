@@ -6,5 +6,6 @@ export * from './lib/holiday.js';
 export * from './lib/dayMemo.js';
 export * from './lib/koyomiColumn.js';
 export * from './lib/koyomiDay.js';
+export * from './lib/calendarNote.js';
 export * from './lib/japaneseHolidays.js';
 export * from './lib/japaneseHolidayCalendar.js';

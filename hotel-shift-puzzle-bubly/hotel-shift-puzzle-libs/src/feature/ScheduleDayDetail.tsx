@@ -14,6 +14,7 @@ import { useAppStore } from "@bublys-org/state-management";
 import { ScheduleDayView, dayHeadingLabel } from "../ui/ScheduleDayView.js";
 import { DAY_NOTE_COLOR } from "../ui/schedule-grid/cellSymbols.js";
 import { dayNotesOf } from "./rokuyoNote.js";
+import { useKoyomiColumnBook } from "./KoyomiColumnContext.js";
 import { useScheduleCandidates } from "./candidates/index.js";
 import { useObjects, useObject } from "../objects/repository.js";
 import { recordSetCell } from "./recordScheduleEdit.js";
@@ -98,6 +99,8 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
     [staffList, staffGroup, leaderRules]
   );
 
+  const koyomiCtx = useKoyomiColumnBook();
+
   if (!schedule) {
     return <div style={{ padding: 16, color: "#666" }}>勤務表を読み込み中…</div>;
   }
@@ -107,7 +110,7 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
   // この勤務表で使える勤務帯（勤務表の WorkShiftSet。開始時刻昇順）
   const shiftOptions = workShifts;
 
-  const notes = dayNotesOf(day);
+  const notes = dayNotesOf(day, koyomiCtx?.columnBook);
 
   const handleChangeCell = (staffId: string, to: ShiftCell) => {
     recordSetCell(store, { schedule, staffId, day, to });

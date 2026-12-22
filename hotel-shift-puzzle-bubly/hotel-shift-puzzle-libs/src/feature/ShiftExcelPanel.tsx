@@ -29,6 +29,7 @@ import { downloadShiftExcel } from "./shiftExcelExport.js";
 import { downloadShiftFromTemplate } from "./shiftTemplateExport.js";
 import { saveTemplate, loadTemplate } from "./shiftTemplateStorage.js";
 import { dayNotesOf } from "./rokuyoNote.js";
+import { useKoyomiColumnBook } from "./KoyomiColumnContext.js";
 import { ScheduleWorld } from "./ScheduleWorld.js";
 import { useStore } from "./useStore.js";
 import { recordMembershipEdit } from "./recordScheduleEdit.js";
@@ -53,6 +54,7 @@ const ShiftExcelPanelInner: FC<{
   scheduleId: string;
 }> = ({ scheduleId }) => {
   const store = useAppStore();
+  const koyomiCtx = useKoyomiColumnBook();
   const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, scheduleId);
   const roster = useObjects<Staff>(STAFF_TYPE);
   const staffGroup = useObject<WorkingStaffGroup>(WORKING_STAFF_GROUP_TYPE, scheduleId);
@@ -367,7 +369,7 @@ const ShiftExcelPanelInner: FC<{
       downloadShiftFromTemplate(formatInput, {
         mapping: symbolMapping,
         rokuyoOf: (day) => {
-          const notes = dayNotesOf(day);
+          const notes = dayNotesOf(day, koyomiCtx?.columnBook);
           return notes.length > 0 ? { label: notes.map((n) => n.label).join(" ") } : undefined;
         },
         templateData: storedTemplate,
