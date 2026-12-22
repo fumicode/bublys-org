@@ -1,11 +1,11 @@
 import { describe, it, expect } from "vitest";
 import {
-  computeDutyTally,
+  computeAttendanceTally,
   tallyCategories,
   hasTotalColumn,
   formatTallyValue,
   defaultWeeklyRestReason,
-} from "./dutyTally.js";
+} from "./attendanceTally.js";
 import { SchedulingTable } from "./SchedulingTable.js";
 import { AttendanceKind } from "./AttendanceKind.js";
 import { createGovernmentAttendanceKindSet, GOV_TALLY } from "./AttendanceKindSet.js";
@@ -67,7 +67,7 @@ describe("hasTotalColumn", () => {
   });
 });
 
-describe("computeDutyTally", () => {
+describe("computeAttendanceTally", () => {
   const dts = createGovernmentAttendanceKindSet("test");
   const types = dts.kinds;
 
@@ -77,7 +77,7 @@ describe("computeDutyTally", () => {
       { staffId: "alice", dayIndex: 1, dayOffReason: "週" },
       { staffId: "alice", dayIndex: 2, shiftId: "shift-A" },
     ]);
-    const [tally] = computeDutyTally(schedule, ["alice"], types);
+    const [tally] = computeAttendanceTally(schedule, ["alice"], types);
     expect(tally.byCategory.get(GOV_TALLY.WEEKLY_REST)).toBe(2);
   });
 
@@ -87,7 +87,7 @@ describe("computeDutyTally", () => {
       { staffId: "bob", dayIndex: 1, dayOffReason: "PM年" },
       { staffId: "bob", dayIndex: 2, dayOffReason: "年" },
     ]);
-    const [tally] = computeDutyTally(schedule, ["bob"], types);
+    const [tally] = computeAttendanceTally(schedule, ["bob"], types);
     expect(tally.byCategory.get(GOV_TALLY.ANNUAL_LEAVE)).toBe(2.0);
   });
 
@@ -96,7 +96,7 @@ describe("computeDutyTally", () => {
       { staffId: "carol", dayIndex: 0, shiftId: "shift-H" },
       { staffId: "carol", dayIndex: 1, dayOffReason: "週" },
     ]);
-    const [tally] = computeDutyTally(schedule, ["carol"], types);
+    const [tally] = computeAttendanceTally(schedule, ["carol"], types);
     expect(tally.byCategory.get(GOV_TALLY.WEEKLY_REST)).toBe(2);
   });
 
@@ -105,7 +105,7 @@ describe("computeDutyTally", () => {
       { staffId: "dave", dayIndex: 0, shiftId: "shift-A" },
       { staffId: "dave", dayIndex: 1, shiftId: "shift-B" },
     ]);
-    const [tally] = computeDutyTally(schedule, ["dave"], types);
+    const [tally] = computeAttendanceTally(schedule, ["dave"], types);
     expect(tally.byCategory.size).toBe(0);
   });
 
@@ -113,7 +113,7 @@ describe("computeDutyTally", () => {
     const schedule = makeSchedule([
       { staffId: "eve", dayIndex: 0 },
     ]);
-    const [tally] = computeDutyTally(schedule, ["eve"], types);
+    const [tally] = computeAttendanceTally(schedule, ["eve"], types);
     expect(tally.byCategory.size).toBe(0);
   });
 
@@ -122,7 +122,7 @@ describe("computeDutyTally", () => {
       { staffId: "alice", dayIndex: 0, dayOffReason: "週" },
       { staffId: "bob", dayIndex: 0, dayOffReason: "年" },
     ]);
-    const tallies = computeDutyTally(schedule, ["alice", "bob"], types);
+    const tallies = computeAttendanceTally(schedule, ["alice", "bob"], types);
     expect(tallies).toHaveLength(2);
     expect(tallies[0].byCategory.get(GOV_TALLY.WEEKLY_REST)).toBe(1);
     expect(tallies[1].byCategory.get(GOV_TALLY.ANNUAL_LEAVE)).toBe(1);
@@ -135,7 +135,7 @@ describe("computeDutyTally", () => {
       { staffId: "alice", dayIndex: 2, dayOffReason: "祝" },
       { staffId: "alice", dayIndex: 3, dayOffReason: "年" },
     ]);
-    const [tally] = computeDutyTally(schedule, ["alice"], types);
+    const [tally] = computeAttendanceTally(schedule, ["alice"], types);
     // 週2 + 祝・代1 = 3。年休1は計に入らない
     expect(tally.total).toBe(3);
     expect(tally.byCategory.get(GOV_TALLY.ANNUAL_LEAVE)).toBe(1);
@@ -146,7 +146,7 @@ describe("computeDutyTally", () => {
       { staffId: "alice", dayIndex: 0, dayOffReason: "振" },
       { staffId: "alice", dayIndex: 1, dayOffReason: "夏" },
     ]);
-    const [tally] = computeDutyTally(schedule, ["alice"], types);
+    const [tally] = computeAttendanceTally(schedule, ["alice"], types);
     expect(tally.byCategory.size).toBe(0);
     expect(tally.total).toBe(0);
   });
@@ -166,8 +166,8 @@ describe("formatTallyValue", () => {
 
 describe("defaultWeeklyRestReason", () => {
   it("計に算入される不在 AttendanceKind の shortName を返す", () => {
-    const dutyTypes = createGovernmentAttendanceKindSet().kinds;
-    expect(defaultWeeklyRestReason(dutyTypes)).toBe("週");
+    const attendanceKinds = createGovernmentAttendanceKindSet().kinds;
+    expect(defaultWeeklyRestReason(attendanceKinds)).toBe("週");
   });
 
   it("不在の AttendanceKind がなければ undefined", () => {

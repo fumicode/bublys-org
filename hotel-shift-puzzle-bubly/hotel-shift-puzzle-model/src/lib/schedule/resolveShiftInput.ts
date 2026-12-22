@@ -56,7 +56,7 @@ export function resolveShiftInput(
 export type ShiftSuggestion =
   | { kind: "work"; shift: WorkShift }
   | { kind: "day-off"; reason?: string }
-  | { kind: "duty"; dutyType: AttendanceKind }
+  | { kind: "attendance"; attendanceKind: AttendanceKind }
   | { kind: "undecided" };
 
 /** その勤務帯が入力（前方一致）の候補になるか */
@@ -105,9 +105,9 @@ export function suggestShiftInputs(
  * AttendanceKind[] を使ったキーボード入力の確定解決（行政版）。
  * shortName・名前・別名・開始時刻の完全一致で ShiftCell に変換する。
  */
-export function resolveDutyInput(
+export function resolveAttendanceInput(
   raw: string,
-  dutyTypes: readonly AttendanceKind[],
+  attendanceKinds: readonly AttendanceKind[],
 ): ShiftCell | undefined {
   const trimmed = raw.trim();
   const input = trimmed.toLowerCase();
@@ -116,14 +116,14 @@ export function resolveDutyInput(
   // 数字 → 開始時刻(時)が一致する勤怠区分（在席のみ）
   if (/^\d{1,2}$/.test(input)) {
     const hour = Number(input);
-    const byHour = dutyTypes.find((dt) => dt.present && dt.startHour === hour);
+    const byHour = attendanceKinds.find((dt) => dt.present && dt.startHour === hour);
     return byHour
       ? { kind: "work", shiftId: byHour.id }
       : undefined;
   }
 
   // shortName / 名前 / ID / 別名 で一致
-  const match = dutyTypes.find(
+  const match = attendanceKinds.find(
     (dt) =>
       dt.shortName.toLowerCase() === input ||
       dt.name === trimmed ||
@@ -137,7 +137,7 @@ export function resolveDutyInput(
 }
 
 /** AttendanceKind が入力（前方一致）の候補になるか */
-function dutyMatchesPrefix(dt: AttendanceKind, input: string): boolean {
+function attendanceMatchesPrefix(dt: AttendanceKind, input: string): boolean {
   if (/^\d+$/.test(input)) {
     return dt.startHour != null && String(dt.startHour).startsWith(input);
   }
@@ -153,20 +153,20 @@ function dutyMatchesPrefix(dt: AttendanceKind, input: string): boolean {
  * AttendanceKind[] から入力候補を組み立てる（行政版）。
  * 在席の勤務帯を先に、不在（休暇・研修等）をその後に並べ、末尾に「未定」。
  */
-export function suggestDutyInputs(
+export function suggestAttendanceInputs(
   raw: string,
-  dutyTypes: AttendanceKind[],
+  attendanceKinds: AttendanceKind[],
 ): ShiftSuggestion[] {
   const input = raw.trim().toLowerCase();
   const present: ShiftSuggestion[] = [];
   const absent: ShiftSuggestion[] = [];
 
-  for (const dt of dutyTypes) {
-    if (input === "" || dutyMatchesPrefix(dt, input)) {
+  for (const dt of attendanceKinds) {
+    if (input === "" || attendanceMatchesPrefix(dt, input)) {
       if (dt.present) {
-        present.push({ kind: "duty", dutyType: dt });
+        present.push({ kind: "attendance", attendanceKind: dt });
       } else {
-        absent.push({ kind: "duty", dutyType: dt });
+        absent.push({ kind: "attendance", attendanceKind: dt });
       }
     }
   }

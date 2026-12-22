@@ -14,7 +14,7 @@ import type { ShiftCell } from "./SchedulingTable.js";
 import type { AttendanceKind } from "./AttendanceKind.js";
 import type { WorkShift } from "./WorkShift.js";
 import type { WorkingDay } from "./WorkingDay.js";
-import { resolveShiftInput, resolveDutyInput } from "./resolveShiftInput.js";
+import { resolveShiftInput, resolveAttendanceInput } from "./resolveShiftInput.js";
 
 /** コピーしたセル1つ（中身）。勤務帯は ID と名前の両方を持つ（ID で合わせ、無ければ名前） */
 export type CopiedCell = {
@@ -68,19 +68,19 @@ export function copyCell(
 /**
  * セル1つの見えている文字。
  * ホテル版: 出勤＝開始時刻の「時」、休み＝「休」、未定＝空
- * 行政版（dutyTypes あり）: 出勤＝AttendanceKind.shortName、休み＝reason（なければ「休」）
+ * 行政版（attendanceKinds あり）: 出勤＝AttendanceKind.shortName、休み＝reason（なければ「休」）
  */
 export function cellText(
   cell: ShiftCell,
   shifts: readonly WorkShift[],
-  dutyTypes?: readonly AttendanceKind[],
+  attendanceKinds?: readonly AttendanceKind[],
 ): string {
   if (cell.kind === "undecided") return "";
   if (cell.kind === "day-off") {
     return cell.reason ?? DAY_OFF_TEXT;
   }
-  if (dutyTypes && dutyTypes.length > 0) {
-    const dt = dutyTypes.find((t) => t.id === cell.shiftId);
+  if (attendanceKinds && attendanceKinds.length > 0) {
+    const dt = attendanceKinds.find((t) => t.id === cell.shiftId);
     if (dt) return dt.shortName;
   }
   const shift = shifts.find((w) => w.id === cell.shiftId);
@@ -91,9 +91,9 @@ export function cellText(
 export function cellsToText(
   rows: ShiftCell[][],
   shifts: readonly WorkShift[],
-  dutyTypes?: readonly AttendanceKind[],
+  attendanceKinds?: readonly AttendanceKind[],
 ): string {
-  return rows.map((row) => row.map((cell) => cellText(cell, shifts, dutyTypes)).join("\t")).join("\n");
+  return rows.map((row) => row.map((cell) => cellText(cell, shifts, attendanceKinds)).join("\t")).join("\n");
 }
 
 /** クリップボードの文字（TSV）を行×列に分ける。改行は \r\n / \n、末尾の空行は捨てる */
@@ -111,7 +111,7 @@ type PasteLayout = {
   /** 貼り付け先の勤務表で使える勤務帯 */
   shifts: readonly WorkShift[];
   /** 行政版: AttendanceKind[] が渡されたらそちらで文字を解決する */
-  dutyTypes?: readonly AttendanceKind[];
+  attendanceKinds?: readonly AttendanceKind[];
 };
 
 /**
@@ -127,13 +127,13 @@ export function planValuePaste(
     targets: readonly { staffId: string; day: WorkingDay }[];
   }
 ): PastePlan {
-  const { grid, targets, staffIds, days, shifts, dutyTypes } = args;
+  const { grid, targets, staffIds, days, shifts, attendanceKinds } = args;
   const skipped = emptySkipped();
   const changes: CellPaste[] = [];
 
   const resolve = (text: string): ShiftCell | undefined =>
-    dutyTypes && dutyTypes.length > 0
-      ? resolveDutyInput(text, dutyTypes)
+    attendanceKinds && attendanceKinds.length > 0
+      ? resolveAttendanceInput(text, attendanceKinds)
       : resolveShiftInput(text, [...shifts]);
 
   const put = (staffId: string, day: WorkingDay, text: string) => {

@@ -17,7 +17,7 @@ import { SchedulingTable } from "./SchedulingTable.js";
 import { ConstraintViolation } from "./ConstraintViolation.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import type { AttendanceKind } from "./AttendanceKind.js";
-import { computeDutyTally, tallyCategories, hasTotalColumn } from "./dutyTally.js";
+import { computeAttendanceTally, tallyCategories, hasTotalColumn } from "./attendanceTally.js";
 
 export const MIN_MONTHLY_DAY_OFF_CONSTRAINT = "min-monthly-day-off";
 
@@ -25,9 +25,9 @@ export const MIN_MONTHLY_DAY_OFF_CONSTRAINT = "min-monthly-day-off";
  * 1セルが「計」に寄与できる最大量を AttendanceKind[] から求める。
  * 各 AttendanceKind について countsTowardTotal な寄与量を合算し、その最大値を返す。
  */
-function maxTotalContributionPerCell(dutyTypes: readonly AttendanceKind[]): number {
+function maxTotalContributionPerCell(attendanceKinds: readonly AttendanceKind[]): number {
   let max = 0;
-  for (const dt of dutyTypes) {
+  for (const dt of attendanceKinds) {
     let sum = 0;
     for (const c of dt.tallyContributions) {
       if (c.countsTowardTotal !== false) sum += c.weight;
@@ -45,11 +45,11 @@ export class MinMonthlyDayOffConstraint implements ScheduleConstraint {
 
   /**
    * @param minDays 月の最低休日数（既定 8）
-   * @param dutyTypes 行政版: AttendanceKind 配列を渡すと「計」で判定する
+   * @param attendanceKinds 行政版: AttendanceKind 配列を渡すと「計」で判定する
    */
   constructor(
     readonly minDays = 8,
-    readonly dutyTypes?: readonly AttendanceKind[],
+    readonly attendanceKinds?: readonly AttendanceKind[],
   ) {}
 
   describe(): string {
@@ -57,10 +57,10 @@ export class MinMonthlyDayOffConstraint implements ScheduleConstraint {
   }
 
   check(schedule: SchedulingTable): ConstraintViolation[] {
-    const useTally = this.dutyTypes && this.dutyTypes.length > 0
-      && hasTotalColumn(tallyCategories(this.dutyTypes));
+    const useTally = this.attendanceKinds && this.attendanceKinds.length > 0
+      && hasTotalColumn(tallyCategories(this.attendanceKinds));
     return useTally
-      ? this.checkByTally(schedule, this.dutyTypes!)
+      ? this.checkByTally(schedule, this.attendanceKinds!)
       : this.checkByDayOff(schedule);
   }
 
@@ -95,14 +95,14 @@ export class MinMonthlyDayOffConstraint implements ScheduleConstraint {
   /** 行政版: AttendanceKind の集計「計」で判定 */
   private checkByTally(
     schedule: SchedulingTable,
-    dutyTypes: readonly AttendanceKind[],
+    attendanceKinds: readonly AttendanceKind[],
   ): ConstraintViolation[] {
     const violations: ConstraintViolation[] = [];
     const days = schedule.workingDays();
     const unit = schedule.period.words.unit;
     const staffIds = [...new Set(schedule.assignments.map((a) => a.staffId))];
-    const tallies = computeDutyTally(schedule, staffIds, dutyTypes);
-    const maxPerCell = maxTotalContributionPerCell(dutyTypes);
+    const tallies = computeAttendanceTally(schedule, staffIds, attendanceKinds);
+    const maxPerCell = maxTotalContributionPerCell(attendanceKinds);
     const tallyByStaff = new Map(tallies.map((t) => [t.staffId, t]));
 
     for (const staffId of staffIds) {

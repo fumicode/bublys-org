@@ -1,5 +1,5 @@
 /**
- * dutyTally — AttendanceKind の tallyContributions に基づく休み集計（#257-266）
+ * attendanceTally — AttendanceKind の tallyContributions に基づく休み集計（#257-266）
  *
  * 勤務表のスタッフ×日の割当を AttendanceKind に解決し、カテゴリごとに寄与量を合算する。
  * 純粋関数。React も Redux も import しない。
@@ -26,10 +26,10 @@ export type TallyCategory = {
 /**
  * AttendanceKind 配列から集計カテゴリ一覧を導出する（出現順を保つ）。
  */
-export function tallyCategories(dutyTypes: readonly AttendanceKind[]): TallyCategory[] {
+export function tallyCategories(attendanceKinds: readonly AttendanceKind[]): TallyCategory[] {
   const seen = new Map<string, TallyCategory>();
   const categories: TallyCategory[] = [];
-  for (const dt of dutyTypes) {
+  for (const dt of attendanceKinds) {
     for (const c of dt.tallyContributions) {
       if (!seen.has(c.category)) {
         const cat: TallyCategory = {
@@ -54,10 +54,10 @@ type AttendanceKindLookup = {
   byShortName: Map<string, AttendanceKind>;
 };
 
-function buildLookup(dutyTypes: readonly AttendanceKind[]): AttendanceKindLookup {
+function buildLookup(attendanceKinds: readonly AttendanceKind[]): AttendanceKindLookup {
   const byId = new Map<string, AttendanceKind>();
   const byShortName = new Map<string, AttendanceKind>();
-  for (const dt of dutyTypes) {
+  for (const dt of attendanceKinds) {
     byId.set(dt.id, dt);
     byShortName.set(dt.shortName, dt);
   }
@@ -108,14 +108,14 @@ function tallyForStaff(
 /**
  * 勤務表の全スタッフの休み集計を計算する。
  */
-export function computeDutyTally(
+export function computeAttendanceTally(
   schedule: SchedulingTable,
   staffIds: readonly string[],
-  dutyTypes: readonly AttendanceKind[],
+  attendanceKinds: readonly AttendanceKind[],
   categories?: readonly TallyCategory[],
 ): StaffTally[] {
-  const lookup = buildLookup(dutyTypes);
-  const cats = categories ?? tallyCategories(dutyTypes);
+  const lookup = buildLookup(attendanceKinds);
+  const cats = categories ?? tallyCategories(attendanceKinds);
   const totalCats = new Set(
     cats.filter((c) => c.countsTowardTotal).map((c) => c.name),
   );
@@ -137,9 +137,9 @@ export function formatTallyValue(value: number): string {
  * 「計」に算入される不在の AttendanceKind のうち最初のもの（＝週休）。なければ undefined。
  */
 export function defaultWeeklyRestReason(
-  dutyTypes: readonly AttendanceKind[],
+  attendanceKinds: readonly AttendanceKind[],
 ): string | undefined {
-  for (const dt of dutyTypes) {
+  for (const dt of attendanceKinds) {
     if (dt.present) continue;
     for (const c of dt.tallyContributions) {
       if (c.countsTowardTotal !== false) return dt.shortName;
