@@ -432,10 +432,9 @@ export function exportShiftFromTemplate(
   zip["xl/worksheets/sheet1.xml"] = strToU8(finalSheetXml);
 
   const result = zipSync(zip);
-  return result.buffer.slice(
-    result.byteOffset,
-    result.byteOffset + result.byteLength,
-  );
+  const ab = new ArrayBuffer(result.byteLength);
+  new Uint8Array(ab).set(result);
+  return ab;
 }
 
 /**
