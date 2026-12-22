@@ -99,7 +99,7 @@ hotel-shift-puzzle-app/src/
   更新は feature 層で「集約をセレクタで取得 → 集約のメソッドで新インスタンス → `toPlain()`
   → `update` reducer で保存」する。
   例: `dispatch(updateSchedule(schedule.setCell(staffId, day, to).toPlain()))`
-  （`setCell` は `StaffSchedule` のメソッド。スライスに `setCell` を書かない）
+  （`setCell` は `SchedulingTable` のメソッド。スライスに `setCell` を書かない）
 - **バブル URL スキームは app 層に置く**（オブジェクトの正規 URL も含む）。
   libs（domain/ui/feature）に `hotel-shift-puzzle/...` の URL 文字列を書かない。
   - ルート/サブビューの URL ビルダーは `registration/bubbleUrls.ts` に定義し、route の
