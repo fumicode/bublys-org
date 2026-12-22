@@ -7,3 +7,4 @@ export * from './lib/domain/wind.js';
 export * from './lib/domain/MandaraArrangement.js';
 export * from './lib/domain/starMap.js';
 export * from './lib/domain/needle.js';
+export * from './lib/domain/slip.js';

@@ -9,11 +9,12 @@
 import { type FC, Fragment, type ReactNode, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   type Cell, type Mandara, type NaturalSize, type Placement, type Rect, type Tracks, type Viewpoint, type WindTarget,
-  type ObjectAt, LAYOUT, applyWind, aroundCellRect, bandPath, cellAtPoint, cellOf, cellRect, colOf, directionOfDigit, layOut, mixPlacements, rowOf,
+  type ObjectAt, LAYOUT, applyWind, aroundCellRect, bandPath, cellAtPoint, cellOf, cellRect, colOf, directionOfDigit, layOut, mixPlacements, rowOf, easeSlip, shiftPlacements,
   type Point, type SpotBox, NEEDLE, placeSpots, targetTracks, touches, windTarget,
 } from '@bublys-org/bubble-mandara';
 import { type MandaraSkin, mandaraCss } from './mandara-css.js';
 import { type KeyPop, MandaraStarMap } from './MandaraStarMap.js';
+import { SlipRipples } from './slipRipples.js';
 
 export type MandaraMode = 'use' | 'wind' | 'needle';
 
@@ -294,12 +295,28 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
   const dropRef = useRef<HTMLDivElement | null>(null);
   /** 曼荼羅九枡（今いる泡のまわりに、8 つの枡を描く） */
   const masuEls = useRef(new Map<string, SVGSVGElement>());
+  /** 泡の表面（玉の膜）：閉じた泡の九枡まるごとに 1 枚かぶせる */
+  const sheetEls = useRef(new Map<string, HTMLDivElement>());
   /** 数字を押したのと同じこと（キーと九枡で同じ道を通す） */
   const pressCell = useRef<(cell: number) => void>(() => { /* 入力の useEffect が差し替える */ });
   const bandEls = useRef(new Map<string, SVGSVGElement>());
   /** デバッグ用：親子の関係を重ねて見せる */
   const debugRef = useRef<SVGSVGElement | null>(null);
   const slipRef = useRef<SVGSVGElement | null>(null);
+  const rippleRef = useRef<HTMLCanvasElement | null>(null);
+  /** 空間スリップの波紋。海の描画とは別に、自分でコマを回す */
+  const ripplesRef = useRef<SlipRipples | null>(null);
+  const ripples = useRef({
+    setSlip: (v: { x: number; y: number }) => ripplesRef.current?.setSlip(v),
+    pointerMoved: (at: { x: number; y: number }, by: { x: number; y: number }) => ripplesRef.current?.pointerMoved(at, by),
+  }).current;
+  useEffect(() => {
+    if (!rippleRef.current) return;
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const r = new SlipRipples(rippleRef.current, still);
+    ripplesRef.current = r;
+    return () => { r.dispose(); ripplesRef.current = null; };
+  }, []);
   const [debug, setDebug] = useState(false);
   /** 最後に押したキーで起きたこと（地図にぽわんと出す） */
   const [keyPop, setKeyPop] = useState<KeyPop | null>(null);
@@ -347,8 +364,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
     pressed: null as { id: string; lx: number; ly: number; sx: number; sy: number; t: number } | null,
     /**
      * 押した点を指の下に留める：泡を押して、それでその泡に入る・膜が開く・大きくなるなどして割り付けが動いても、
-     * 押した点（その泡の中身の中の点）がずっと押した画面の点にあるよう、割り付けをまるごとずらす。
-     * ずらすのは押した泡だけ。本来の位置へは、指で影を縮めるか、キーで視点を送ると戻る。
+     * 押した点（その泡の中身の中の点）がずっと押した画面の点にあるよう、**空間をまるごと**ずらす（空間スリップ）。
+     * 泡どうしの位置の関係は変えない。本来の位置へは、指が動いたぶんだけ戻る（向きは問わない。止まっていれば進まない）。キーで視点を送っても戻る。
      * 押して**別の泡が開いた**（一覧から詳細を開いた）ときは留めない ── 関心は新しい泡へ移るので、押した泡が指についてくるのはかえって邪魔
      */
     slip: null as { id: string; lx: number; ly: number; sx: number; sy: number; tx?: number; ty?: number; t?: number; back?: boolean;
@@ -356,6 +373,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       home?: { t0: number; dx: number; dy: number } } | null,
     /** 押した点を指の下に留めるために、いまずらしている量 */
     slipBy: { dx: 0, dy: 0 },
+    /** ずらす前の割り付け（寄せの出発点に使う。見えているのは、これを slipBy だけずらした s.placements） */
+    unslipped: new Map<string, Placement>(),
     raf: 0, last: 0,
   });
 
@@ -500,8 +519,10 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
         const at = s.drag?.id === b.id ? s.screen.get(b.id) : p?.box ? { x: p.box.x, y: p.box.y } : undefined;
         const show = !!p?.visible && !!p.box && !!at && !p.lite && !s.zooms.has(b.id);
         el?.classList.toggle('is-masu', show);
+        const sheet = sheetEls.current.get(b.id);
         if (!show || !p?.box || !at) {
           svg.style.display = 'none'; s.rims.delete(b.id);
+          if (sheet) sheet.style.display = 'none';
           continue;
         }
         const focus = b.id === v.currentId && !m.isFloating(b.id) && s.drag?.id !== b.id && (carrying || P.current.mode === 'use');
@@ -543,6 +564,16 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
                 svg.classList.toggle('carrying', focus && carrying);
         const xs = [x1 - rim[0], x1, x2, x2 + rim[2]];
         const ys = [y1 - rim[1], y1, y2, y2 + rim[3]];
+        /**
+         * 泡の表面：九枡まるごと（真ん中もまわりの 8 枡も）に 1 枚。膜が開いている泡では、はじけて消える。
+         * 泡のすぐ上・子の泡の下（DOM で泡の直後にいる）── 子の泡は、自分の表面を自分で持つ
+         */
+        if (sheet) {
+          sheet.style.display = '';
+          sheet.style.zIndex = el?.style.zIndex ?? '';
+          sheet.classList.toggle('is-open', !!el?.classList.contains('is-open'));
+          put(sheet, { x: xs[0], y: ys[0], w: xs[3] - xs[0], h: ys[3] - ys[0] });
+        }
         const key = [...xs, ...ys].map((n) => n.toFixed(1)).join(',');
         if (svg.dataset.key === key) continue;
         svg.dataset.key = key;
@@ -561,8 +592,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
     };
     /**
      * 押した点を指の下に留めるずれ（s.slipBy）を、見えている割り付けから求める。泡を押して割り付けが動いたら、
-     * 押した点が指の下に来るよう、**押した泡の箱（中身とヘッダー）だけ**を本来の位置からずらす（スリップ）。
-     * 割り付け（九枡・包み・子の席）は動かさない ── ずらしは見かけで、場は本当の位置のまま（席替えの滑り・掴んで運ぶのと同じ）
+     * 押した点が指の下に来るよう、**空間まるごと**を本来の位置からずらす（空間スリップ）。
+     * 押した泡だけをずらすと、ただ全体を見たいだけのときにも泡が 1 つだけ動いて煩わしい ── 空間ごとなら泡どうしの関係は崩れない
      */
     const measureSlip = (placements: Map<string, Placement>) => {
       const a = s.slip;
@@ -604,7 +635,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
     const drawZooms = (m: Mandara, v: Viewpoint, placements: Map<string, Placement>, radius: number): boolean => {
       if (!s.zooms.size) return false;
       const now = performance.now();
-      const goal = layOut(m, s.targets, s.rect, P.current.sizeOf, v.currentId, objectRectOf, v.heldFloors);
+      const goal = shiftPlacements(layOut(m, s.targets, s.rect, P.current.sizeOf, v.currentId, objectRectOf, v.heldFloors), s.slipBy.dx, s.slipBy.dy);
       const sr = stageRef.current;
       for (const [id, z] of s.zooms) {
         const el = els.current.get(id), g = m.has(id) ? goal.get(id) : undefined;
@@ -642,9 +673,13 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
         v.currentId, objectRectOf, v.heldFloors,
       );
       // 押した点を指の下に留めるのは、寄せている途中の形にも掛ける（途中でも押した点が指から離れない）
-      const placements = s.morph.e < 1 ? mixPlacements(s.morph.from, solved, s.morph.e) : solved;
-      measureSlip(placements);
+      const unslipped = s.morph.e < 1 ? mixPlacements(s.morph.from, solved, s.morph.e) : solved;
+      measureSlip(unslipped);
+      // 空間スリップ：ずらすのは空間まるごと（泡どうしの位置の関係は変えない）。寄せの出発点は、ずらす前の割り付けで持つ
+      s.unslipped = unslipped;
+      const placements = shiftPlacements(unslipped, s.slipBy.dx, s.slipBy.dy);
       s.placements = placements;
+      ripples.setSlip({ x: s.slipBy.dx, y: s.slipBy.dy });
       const cursorCell: Cell = s.pan ? cellOf(s.pan.x, s.pan.y) : v.cursor;
       // 膜が開いている泡（内の泡が開いている間は、その親も）
       const openIds = new Set(v.openIds(m));
@@ -688,8 +723,6 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
           }
           const st = s.settle.get(b.id);
           if (st) { x += st.ox; y += st.oy; }
-          // 押した点を指の下に留めるずれも、箱（中身とヘッダー）だけに掛ける
-          if (s.slip?.id === b.id) { x += s.slipBy.dx; y += s.slipBy.dy; }
         }
         s.screen.set(b.id, { x, y });
         el.style.display = '';
@@ -857,7 +890,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
        * 行き先が途中で変わったら、そのとき見えている所から寄せ直す
        */
       if (s.morph.targets !== s.targets) {
-        s.morph = { targets: s.targets, from: s.placements, t0: t, e: 0 };
+        s.morph = { targets: s.targets, from: s.unslipped, t0: t, e: 0 };
         s.tracks = s.targets;
       }
       const u = still ? 1 : Math.min(1, (t - s.morph.t0) / MORPH_MS);
@@ -1188,37 +1221,29 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
     const onDragStart = (e: DragEvent) => { if (press?.kind === 'needle' || press?.kind === 'x') e.preventDefault(); };
     const onCancel = () => { press = null; s.drag = null; s.sizing = null; showDrop(null); kick.current(); };
     /**
-     * ずれの影を、指で縮める：押した点を指の下に留めて泡をずらしている間、指が影を縮める向き（本来の位置の側）へ動いたら、
-     * 泡もついていく（押した点は指の下のまま）。縦・横それぞれで、縮める向きにだけついていき、広げる向きには動かない。
-     * 本来の位置で止まり（行き過ぎない）、縦横とも戻りきったら、ずらしは終わる
+     * 空間スリップを解く：ずれている間、指が動いたぶんだけ（SLIP_EASE_PER_PX）、空間は本来の位置へ戻る。
+     * 指の動く向きは見ない ── どちらへ動いても戻り、広がることはない。指が止まっていれば進まない。
+     * 指そのものの位置・速さには触らない。戻る動きを「動いていない」と感じさせるのは波紋（slipRipples）
      */
+    let followAt: { x: number; y: number } | null = null;
     const onFollow = (e: PointerEvent) => {
+      const at = local(e), by = followAt ? { x: at.x - followAt.x, y: at.y - followAt.y } : { x: 0, y: 0 };
+      followAt = at;
+      ripples.pointerMoved(at, by);
       const a = s.slip;
       if (!a || a.home || e.buttons || press || P.current.mode !== 'use') return;
-      const at = local(e), { dx, dy } = s.slipBy;
-      // 指が泡から外れた：本来の位置へぽーんと戻る（tick が寄せる）
-      const p = s.placements.get(a.id), sc = s.screen.get(a.id);
-      if (p?.box && sc) {
-        const head = P.current.mandara.get(a.id).parentId ? LAYOUT.header : 0;
-        const out = at.x < sc.x || at.x > sc.x + p.box.w || at.y < sc.y - head || at.y > sc.y + p.box.h;
-        if (out) { a.home = { t0: performance.now(), dx, dy }; a.tx = a.ty = undefined; kick.current(); return; }
-      }
-      // 行き先（tx, ty）で考える：いまのずれ dx に、まだ追いついていないぶんを足したものが、行き先でのずれ
+      // 行き先（tx, ty）で考える：いまのずれに、まだ追いついていないぶんを足したものが、行き先でのずれ
       const tx = a.tx ?? a.sx, ty = a.ty ?? a.sy;
-      const step = (d: number, from: number, to: number) => {
-        const next = d + (to - from);
-        if (Math.sign(next) !== Math.sign(d)) return from - d;   // 本来の位置を越える：本来の位置で止める
-        if (Math.abs(next) >= Math.abs(d)) return from;          // 影を広げる向き：ついていかない
-        return to;
-      };
-      const nx = step(dx + (tx - a.sx), tx, at.x), ny = step(dy + (ty - a.sy), ty, at.y);
-      if (nx === tx && ny === ty) return;
-      // 泡は行き先へ、少し遅れてふわっと追いかける（tick が寄せる）。ぴったりつくと、止まったときにガクッとする
-      a.tx = nx; a.ty = ny; a.back = true;
+      const left = { x: s.slipBy.dx + (tx - a.sx), y: s.slipBy.dy + (ty - a.sy) };
+      const next = easeSlip(left, Math.hypot(by.x, by.y));
+      if (next === left) return;
+      // 空間は行き先へ、少し遅れてふわっと追いかける（tick が寄せる）。ぴったりつくと、止まったときにガクッとする
+      a.tx = tx + (next.x - left.x); a.ty = ty + (next.y - left.y); a.back = true;
       kick.current();
     };
-    // 指が海から出た：ずれている泡からも外れたので、本来の位置へぽーんと戻る
+    // 指が海から出た：もう指では解けないので、本来の位置へぽーんと戻る
     const onLeave = () => {
+      followAt = null;
       const a = s.slip;
       if (!a || a.home) return;
       a.home = { t0: performance.now(), dx: s.slipBy.dx, dy: s.slipBy.dy }; a.tx = a.ty = undefined;
@@ -1416,6 +1441,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
     >
       <style>{CSS}</style>
       <svg className="bl-mn-debug" ref={debugRef} />
+      {/* 空間スリップの波紋：指のまわりだけ、中身の上に薄く */}
+      <canvas className="bl-mn-ripples" ref={rippleRef} />
       {/* ずれの影：泡より前（下）に置く */}
       <svg className="bl-mn-slip" ref={slipRef} style={{ display: 'none' }}>
         <defs>
@@ -1483,6 +1510,9 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
           <BubbleChrome id={b.id} url={b.url} title={titleOf(b.id)} hasHeader={b.id !== mandara.rootId}
             render={renderBubble} resizable={!!props.onResize} onTitle={onTitle} />
         </div>
+        {/* 泡の表面：閉じた泡の九枡まるごとにかぶさる 1 枚（押せない。押すのは下の膜） */}
+        <div className="bl-mn-sheet" style={{ display: 'none' }}
+          ref={(el) => { if (el) sheetEls.current.set(b.id, el); else sheetEls.current.delete(b.id); }} />
         </Fragment>
       ))}
       <div className="bl-mn-ring" ref={ringRef} />

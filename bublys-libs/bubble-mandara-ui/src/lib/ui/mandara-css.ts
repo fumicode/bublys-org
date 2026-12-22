@@ -21,7 +21,18 @@ export const MANDARA_SKINS: Record<MandaraSkin, string> = {
   --bl-mn-sel:rgba(222,238,255,.9); --bl-mn-sel-edge:hsl(205 90% 62%/.55); --bl-mn-sel-glow:0 0 0 3px hsl(205 95% 70%/.14),0 0 14px hsl(205 95% 65%/.22),inset 0 0 12px hsl(205 95% 75%/.18); --bl-mn-sel-ink:hsl(205 70% 42%); --bl-mn-sat:rgba(240,237,255,.88);
   --bl-mn-glass:rgba(255,255,255,.8); --bl-mn-glass-blur:blur(14px) saturate(1.2); --bl-mn-masu-line:rgba(150,145,210,.28); --bl-mn-groove-dark:rgba(110,105,170,.26); --bl-mn-groove-light:rgba(255,255,255,.95);
   --bl-mn-film:linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,255,255,.3) 55%,rgba(236,232,255,.5));
-  --bl-mn-film-edge:rgba(170,160,235,.55); --bl-mn-film-rest:.5;
+  --bl-mn-film-edge:rgba(170,160,235,.55); --bl-mn-film-rest:.9;
+  --bl-mn-sheen:radial-gradient(90% 70% at 14% 6%,rgba(255,255,255,.7),rgba(255,255,255,0) 45%),linear-gradient(135deg,rgba(255,150,210,.2),rgba(140,205,255,.22));
+  --bl-mn-sheen-edge:rgba(255,255,255,.95); --bl-mn-pop-ring:rgba(255,255,255,.95); --bl-mn-pop-drop:rgba(200,170,255,.9);
+  --bl-mn-cell:rgba(226,231,255,.76); --bl-mn-cell-on:rgba(200,209,255,.62); --bl-mn-cell-sel:rgba(226,231,255,.76); --bl-mn-cell-hover:rgba(255,255,255,.8);
+  --bl-mn-cur:hsl(205 95% 58%/.85); --bl-mn-cur-fill:hsl(205 100% 92%/.55); --bl-mn-cur-fill-on:rgba(200,209,255,.62);
+  --bl-mn-rim:rgba(255,255,255,.95); --bl-mn-rim-here:rgba(255,255,255,.95); --bl-mn-rim-sel:hsl(205 95% 70%); --bl-mn-rim-w:1.2px;
+  --bl-mn-rim-fx:drop-shadow(0 1px 5px rgba(95,100,200,.55)); --bl-mn-rim-fx-here:drop-shadow(0 2px 9px rgba(95,100,200,.7));
+  --bl-mn-rim-fx-sel:drop-shadow(0 0 7px hsl(205 95% 52%)); --bl-mn-rim-fx-open:drop-shadow(0 5px 14px rgba(70,75,170,.75));
+  --bl-mn-groove-rest:.3; --bl-mn-groove-dark-rest:rgba(110,105,170,.1); --bl-mn-open-pane:rgba(255,255,255,.96);
+  --bl-mn-drop-film:radial-gradient(120% 90% at 22% 12%,rgba(255,255,255,.95),rgba(255,255,255,0) 46%),linear-gradient(135deg,rgba(214,226,255,.95),rgba(232,220,255,.92) 55%,rgba(206,238,255,.95));
+  --bl-mn-drop-edge:rgba(255,255,255,.95); --bl-mn-drop-shadow:0 2px 8px rgba(90,95,180,.28); --bl-mn-drop-radius:999px;
+  --bl-mn-tense:inset 0 0 14px rgba(150,160,240,.35); --bl-mn-tense-peak:inset 0 0 26px rgba(150,160,240,.55);
   --bl-mn-ring:hsl(200 92% 58%); --bl-mn-open:hsl(325 85% 62%);
   --bl-mn-band:rgba(175,165,240,.17); --bl-mn-wrap:radial-gradient(80% 60% at 24% 10%,rgba(255,255,255,.6),rgba(255,255,255,0) 60%),linear-gradient(135deg,rgba(255,158,214,.13),rgba(190,173,255,.1) 50%,rgba(138,219,255,.13)); --bl-mn-wrap-edge:rgba(170,160,235,.5); --bl-mn-wrap-glow:inset 0 0 26px rgba(170,160,235,.26); --bl-mn-slot:rgba(150,160,220,.35);
   --bl-mn-accent:hsl(200 92% 46%); --bl-mn-chip:#eef3ff;
@@ -35,6 +46,16 @@ export const MANDARA_SKINS: Record<MandaraSkin, string> = {
   --bl-mn-glass:#fff; --bl-mn-glass-blur:none; --bl-mn-masu-line:rgba(0,0,0,.25); --bl-mn-groove-dark:#111; --bl-mn-groove-light:#fff;
   --bl-mn-film:repeating-linear-gradient(135deg,rgba(0,0,0,.07) 0 2px,transparent 2px 7px);
   --bl-mn-film-edge:#111; --bl-mn-film-rest:.7;
+  --bl-mn-sheen:repeating-linear-gradient(135deg,rgba(0,0,0,.07) 0 2px,transparent 2px 7px);
+  --bl-mn-sheen-edge:#111; --bl-mn-pop-ring:#111; --bl-mn-pop-drop:#111;
+  --bl-mn-cell:#fff; --bl-mn-cell-on:#f4f4f4; --bl-mn-cell-sel:#e8e8e8; --bl-mn-cell-hover:#eee;
+  --bl-mn-cur:transparent; --bl-mn-cur-fill:#e8e8e8; --bl-mn-cur-fill-on:#e8e8e8;
+  --bl-mn-rim:rgba(0,0,0,.25); --bl-mn-rim-here:#111; --bl-mn-rim-sel:#111; --bl-mn-rim-w:1px;
+  --bl-mn-rim-fx:none; --bl-mn-rim-fx-here:none; --bl-mn-rim-fx-sel:none; --bl-mn-rim-fx-open:none;
+  --bl-mn-groove-rest:1; --bl-mn-groove-dark-rest:#111; --bl-mn-open-pane:#fff;
+  --bl-mn-drop-film:repeating-linear-gradient(135deg,rgba(0,0,0,.07) 0 2px,transparent 2px 7px);
+  --bl-mn-drop-edge:#111; --bl-mn-drop-shadow:none; --bl-mn-drop-radius:3px;
+  --bl-mn-tense:none; --bl-mn-tense-peak:none;
   --bl-mn-ring:#111; --bl-mn-open:#111;
   --bl-mn-band:rgba(0,0,0,.09); --bl-mn-wrap-glow:none; --bl-mn-wrap:rgba(0,0,0,.035); --bl-mn-wrap-edge:rgba(0,0,0,.25); --bl-mn-slot:rgba(0,0,0,.3);
   --bl-mn-accent:#111; --bl-mn-chip:#eee;
@@ -65,10 +86,33 @@ export const MANDARA_STRUCT_CSS = `
 /* フッター：箱の下端。中身が差し込んだときだけ出る（中身と一緒に送られない） */
 .bl-mn-footer{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding-top:8px}
 .bl-mn-footer:empty{display:none}
-.bl-mn-film{position:absolute;inset:0;border-radius:inherit;cursor:pointer;
-  background:var(--bl-mn-film);border:1px solid var(--bl-mn-pane-edge);
-  opacity:var(--bl-mn-film-rest);transition:opacity .16s}
-.bl-mn-b:hover>.bl-mn-film,.bl-mn.is-wind .bl-mn-film,.bl-mn.is-needle .bl-mn-film{opacity:1}
+/* 膜：閉じた泡の中身の上にかぶさり、押す手を受ける。色は持たない（色は九枡まるごとの表面 .bl-mn-sheet が持つ） */
+.bl-mn-film{position:absolute;inset:0;border-radius:inherit;cursor:pointer;transition:box-shadow .2s}
+/*
+ * 泡の表面：閉じた泡の九枡まるごと（真ん中も、まわりの 8 枡も）に 1 枚かぶさる、2 色の淡い膜。
+ * **表面があれば閉じている・無ければ開いている**が一目で分かるようにする。
+ * 開くときは軽くはじけ（ふくらんで光り、しぶきが散って消える）、閉じるときはその逆（外から集まって張る）。
+ * どちらも 1 回きりで、終わったら止まる。大きさには効かない（scale・opacity・影だけ。位置は transform が持つので scale は別に書く）
+ */
+.bl-mn-sheet{position:absolute;left:0;top:0;pointer-events:none;box-sizing:border-box;
+  background:var(--bl-mn-sheen);border:1px solid var(--bl-mn-sheen-edge);
+  opacity:var(--bl-mn-film-rest);animation:bl-mn-seal .3s ease-out 1}
+/* しぶき：はじけるときだけ、表面の縁から外へ散る粒 */
+.bl-mn-sheet::after{content:'';position:absolute;inset:-10px;pointer-events:none;opacity:0;
+  background:radial-gradient(circle 3px at 4% 10%,var(--bl-mn-pop-drop) 98%,transparent),radial-gradient(circle 2px at 30% 1%,var(--bl-mn-pop-ring) 98%,transparent),
+    radial-gradient(circle 3px at 72% 2%,var(--bl-mn-pop-drop) 98%,transparent),radial-gradient(circle 2px at 98% 22%,var(--bl-mn-pop-ring) 98%,transparent),
+    radial-gradient(circle 3px at 97% 70%,var(--bl-mn-pop-drop) 98%,transparent),radial-gradient(circle 2px at 66% 99%,var(--bl-mn-pop-ring) 98%,transparent),
+    radial-gradient(circle 3px at 24% 98%,var(--bl-mn-pop-drop) 98%,transparent),radial-gradient(circle 2px at 1% 58%,var(--bl-mn-pop-ring) 98%,transparent)}
+@keyframes bl-mn-pop{0%{opacity:var(--bl-mn-film-rest);scale:1}
+  30%{opacity:1;scale:1.02;box-shadow:0 0 0 2px var(--bl-mn-pop-ring),inset 0 0 22px var(--bl-mn-pop-ring)}
+  100%{opacity:0;scale:1.05;box-shadow:0 0 0 10px transparent}}
+@keyframes bl-mn-spray{0%{opacity:0;scale:.97}25%{opacity:1}100%{opacity:0;scale:1.1}}
+@keyframes bl-mn-seal{0%{opacity:0;scale:1.05;box-shadow:0 0 0 10px transparent}
+  70%{opacity:1;scale:1.01;box-shadow:0 0 0 2px var(--bl-mn-pop-ring),inset 0 0 22px var(--bl-mn-pop-ring)}
+  100%{opacity:var(--bl-mn-film-rest);scale:1}}
+.bl-mn-sheet.is-open{animation:bl-mn-pop .34s ease-out 1 forwards}
+.bl-mn-sheet.is-open::after{animation:bl-mn-spray .42s ease-out 1}
+@media (prefers-reduced-motion:reduce){.bl-mn-sheet,.bl-mn-sheet::after{animation-duration:1ms!important}}
 .bl-mn.is-wind .bl-mn-film{cursor:grab}
 .bl-mn.is-needle .bl-mn-film{cursor:crosshair}
 /* 針の急所：針の間だけ、泡ごとに 1 つ。触れた泡だけが消える */
@@ -89,6 +133,11 @@ export const MANDARA_STRUCT_CSS = `
 /* 読めない大きさ：中身は描かず札だけ */
 .bl-mn-b.lite>.bl-mn-body{visibility:hidden}
 .bl-mn-b.lite>.bl-mn-film{opacity:1}
+/* 折り畳まれた泡＝小さくまとまった泡（しずく）：丸く、照りがあり、色が濃い。面を占めて開いた泡（白い板）と一目で違う */
+.bl-mn-b.lite{border-radius:var(--bl-mn-drop-radius)}
+.bl-mn-b.lite>.bl-mn-film{background:var(--bl-mn-drop-film);border:1px solid var(--bl-mn-drop-edge);box-shadow:var(--bl-mn-drop-shadow)}
+/* 触れた泡：入った瞬間に 1 回だけ膜がゆらぎ、張ったまま止まる（動き続けない） */
+.bl-mn-b:not(.lite):not(.is-open):hover>.bl-mn-film{box-shadow:var(--bl-mn-tense-peak)}
 .bl-mn-b.lite>.bl-mn-tag{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   padding:.3em;font-weight:600;font-size:calc(var(--bl-mn-w)*.1);pointer-events:none;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -155,20 +204,33 @@ export const MANDARA_STRUCT_CSS = `
  * ふだんは縁が細く、境はうっすら、数字は無い。今いる泡だけ縁が広がり、数字が出て、枡を押せる
  */
 .bl-mn-masu{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.bl-mn-masu g path{fill:var(--bl-mn-glass);stroke:none;transition:fill .12s}
-/* 区切り＝ガラスの溝：暗い壁と明るい壁を 1px ずつ */
-.bl-mn-masu :is(.groove-d,.groove-l){fill:none;stroke-width:1;pointer-events:none;shape-rendering:crispEdges}
+/*
+ * 質感で見分ける（線で囲まない）。**面＝そこに在るもの、縁の光＝いま見ているもの**：
+ *   枡の面：空きは膜の色／泡が座っている枡は一段濃い（占めているのは面で言う）
+ *   縁：ふだんは白い照りと淡い影／今いる泡は影が深い／カーソルが指す泡は縁が光る（面は塗らない）／
+ *       膜が開いた泡は影がいちばん深く、板が澄む／カーソルの枡は輪郭の光（面の濃さは変えない）
+ * 縁の影は縁の線 1 本にだけ掛ける（面に掛けると、透ける面の下で影が色になって「塗った」ように見える）
+ */
+.bl-mn-masu g path{fill:var(--bl-mn-cell);stroke:none;transition:fill .12s}
+/* 区切り＝ガラスの溝：暗い壁と明るい壁を 1px ずつ。ふだんは薄く、今いる泡・指している泡・触れている泡でだけ読める */
+.bl-mn-masu :is(.groove-d,.groove-l){fill:none;stroke-width:1;pointer-events:none;shape-rendering:crispEdges;
+  opacity:var(--bl-mn-groove-rest);transition:opacity .18s}
+.bl-mn-masu:is(.focus,.sel) :is(.groove-d,.groove-l),.bl-mn-masu:has(+ .bl-mn-b:hover) :is(.groove-d,.groove-l){opacity:1}
 .bl-mn-masu .groove-d{stroke:var(--bl-mn-groove-dark)}
 .bl-mn-masu .groove-l{stroke:var(--bl-mn-groove-light)}
-.bl-mn-masu path.edge{fill:none;stroke:var(--bl-mn-masu-line);stroke-width:1;pointer-events:none}
+.bl-mn-masu path.edge{fill:none;stroke:var(--bl-mn-rim);stroke-width:var(--bl-mn-rim-w);pointer-events:none;
+  filter:var(--bl-mn-rim-fx);transition:stroke .18s}
 .bl-mn-masu.focus g path{pointer-events:auto;cursor:pointer}
-.bl-mn-masu.focus path.edge{stroke:var(--bl-mn-film-edge)}
-.bl-mn-masu.focus g.on path{fill:var(--bl-mn-sat)}
-.bl-mn-masu.focus g:hover path{fill:var(--bl-mn-chip)}
-.bl-mn-masu.focus g.cur path{fill:var(--bl-mn-sel)}
-/* カーソルが指している泡：まわり 8 枡をうっすら色づける */
-.bl-mn-masu.sel g path{fill:var(--bl-mn-sel)}
-.bl-mn-masu.sel path.edge{stroke:var(--bl-mn-sel-edge)}
+.bl-mn-masu.focus path.edge{stroke:var(--bl-mn-rim-here);filter:var(--bl-mn-rim-fx-here)}
+.bl-mn-masu:has(+ .bl-mn-b:hover) path.edge{filter:var(--bl-mn-rim-fx-here)}
+.bl-mn-masu:has(+ .bl-mn-b.is-open) path.edge{filter:var(--bl-mn-rim-fx-open)}
+.bl-mn-masu.focus g.on path{fill:var(--bl-mn-cell-on)}
+.bl-mn-masu.focus g:hover path{fill:var(--bl-mn-cell-hover)}
+.bl-mn-masu.focus g.cur path{fill:var(--bl-mn-cur-fill);stroke:var(--bl-mn-cur);stroke-width:2;stroke-linejoin:round}
+.bl-mn-masu.focus g.cur.on path{fill:var(--bl-mn-cur-fill-on)}
+/* カーソルが指している泡：縁が光る（面は塗らない ── 面の濃さは「泡が座っている」に取っておく） */
+.bl-mn-masu.sel g path{fill:var(--bl-mn-cell-sel)}
+.bl-mn-masu.sel path.edge{stroke:var(--bl-mn-rim-sel);filter:var(--bl-mn-rim-fx-sel)}
 /* 運んでいる間：枡は落とし先。座っている泡が上に乗るので、地は薄く */
 .bl-mn-masu.carrying g path{fill-opacity:.45}
 /* 九枡の真ん中の泡：角は四角（まわりの棒がまっすぐ通る）。ヘッダーも箱も九枡と同じすりガラス。影は九枡の外側が受け持つ */
@@ -181,11 +243,16 @@ export const MANDARA_STRUCT_CSS = `
 .bl-mn-b.is-masu>:is(.bl-mn-body,.bl-mn-header){background:var(--bl-mn-glass);backdrop-filter:var(--bl-mn-glass-blur);
   -webkit-backdrop-filter:var(--bl-mn-glass-blur);border-color:transparent;
   box-shadow:inset calc(1px*var(--bl-mn-inv,1)) calc(1px*var(--bl-mn-inv,1)) 0 0 var(--bl-mn-groove-light),
-    inset calc(-1px*var(--bl-mn-inv,1)) calc(-1px*var(--bl-mn-inv,1)) 0 0 var(--bl-mn-groove-dark)}
+    inset calc(-1px*var(--bl-mn-inv,1)) calc(-1px*var(--bl-mn-inv,1)) 0 0 var(--bl-mn-gd,var(--bl-mn-groove-dark-rest))}
+/* 溝の暗い壁は、ふだんは薄い。今いる泡・指している泡・触れている泡でだけ読める（色だけ替える。太さは替えない） */
+.bl-mn-masu:is(.focus,.sel)+.bl-mn-b,.bl-mn-b:hover{--bl-mn-gd:var(--bl-mn-groove-dark)}
+/* 膜が開いた泡：板が澄む（膜越しの白さが取れる） */
+.bl-mn-b.is-masu.is-open>.bl-mn-body{background:var(--bl-mn-open-pane)}
 /* 溝の泡の側の半分：泡の左・上の枠は明るく、右・下の枠は暗い。ヘッダーと本体のあいだも同じ溝 */
 .bl-mn-b.is-masu>.bl-mn-film{border:0}
 /* スリップの膜：角のある膜。膜は虹色を薄く透かし、縁は膜の色の細い線、そのすぐ内側に白い光（描き方はフィルター） */
 .bl-mn-slip{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.bl-mn-ripples{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:9000}
 .bl-mn-slip .film{fill:url(#bl-mn-film-color)}
 .bl-mn-slip .ridge,.bl-mn-slip .ridge-hl{fill:none;stroke-linecap:round}
 .bl-mn-slip .ridge{stroke:url(#bl-mn-film-color);stroke-width:1.2;stroke-opacity:.9}
@@ -217,7 +284,7 @@ export const MANDARA_STRUCT_CSS = `
 .bl-mn-pad{left:6px;bottom:8px;display:flex;flex-direction:column;align-items:center;gap:0;padding:0;
   background:none;border:0;box-shadow:none;pointer-events:none}
 .bl-mn-pad .zero{pointer-events:auto;height:20px;padding:0 10px;background:var(--bl-mn-hud);border:1px solid var(--bl-mn-line);border-radius:999px}
-/* 地図：8 分木をまるごと、魚眼で。枠も地も持たず、海の上に直に描く（押せるのは点だけ） */
+/* 地図：再帰的な八分岐木。枠も地も持たず、海の上に直に描く（押せるのは点と、今いる泡の空いた席だけ） */
 .bl-mn-star{display:block;overflow:visible;pointer-events:none;transition:opacity .25s}
 .bl-mn-star.quiet{opacity:.55}
 .bl-mn-star .lens-in{stop-color:var(--bl-mn-panel);stop-opacity:.86}

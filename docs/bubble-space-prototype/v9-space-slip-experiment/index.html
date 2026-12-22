@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>空間スリップ実験：波紋の有無と波形描画の規則性</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f4f3ef;
+    --surface: #ffffff;
+    --text: #191919;
+    --text-2: #666666;
+    --line: #dedbd3;
+    --grid: #ebe8e1;
+    --measured: #257de0;   /* 実測（生の入力） */
+    --fit: #f47230;        /* フィットした正弦波 */
+    --ideal: #7a7a7a;      /* 理想の正弦波（破線） */
+    --pink: #f7b9d3;
+    --pink-edge: #e24d8b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text);
+    font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 14px; }
+  header h1 { font-size: 14px; margin: 0 8px 0 0; font-weight: 600; }
+  header label { color: var(--text-2); display: inline-flex; gap: 4px; align-items: center; }
+  select, button { font: inherit; color: inherit; }
+  button { padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); cursor: pointer; }
+  button:hover:not(:disabled) { border-color: #b9b5aa; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: #191919; color: #fff; border-color: #191919; }
+  main { padding: 0 14px 28px; }
+  #stageWrap { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  #stage { display: block; width: 100%; }
+  #hud { position: absolute; left: 12px; top: 8px; pointer-events: none; max-width: 60%; }
+  #hud .trial { font-weight: 600; }
+  #hud .msg { color: var(--text-2); }
+  #hud .warn { color: #a34a00; }
+  .graphs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px 6px; min-width: 0; }
+  .panel h2 { font-size: 12px; margin: 0; font-weight: 600; }
+  .panel .axes { color: var(--text-2); font-size: 11px; }
+  .panel canvas { display: block; width: 100%; height: 170px; margin-top: 2px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--text-2); font-size: 11px; margin: 8px 2px 0; align-items: center; }
+  .legend i { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 5px; border-top: 2px solid; }
+  .legend .m i { border-color: var(--measured); }
+  .legend .i i { border-color: var(--ideal); border-top-style: dashed; }
+  .legend .f i { border-color: var(--fit); border-top-width: 1.5px; }
+  .readout { color: var(--text-2); font-size: 11px; min-height: 17px; font-variant-numeric: tabular-nums; }
+  section { margin-top: 18px; }
+  section h2 { font-size: 13px; margin: 0 0 4px; }
+  section p.note { color: var(--text-2); margin: 2px 0 6px; font-size: 12px; }
+  .tableWrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12px; }
+  th, td { padding: 4px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--grid); }
+  th { color: var(--text-2); font-weight: 500; background: #faf9f6; }
+  th:first-child, td:first-child, td.l, th.l { text-align: left; }
+  tbody tr:last-child td { border-bottom: 0; }
+  #trialTable tbody tr { cursor: pointer; }
+  #trialTable tbody tr:hover { background: #f6f8fc; }
+  #trialTable tbody tr.sel { background: #eaf2fd; }
+  tr.excluded td { color: #999; }
+  .empty { color: var(--text-2); padding: 10px; text-align: left; }
+  details { margin-top: 14px; color: var(--text-2); font-size: 12px; }
+  details code { background: #ece9e2; padding: 0 3px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>空間スリップ実験：波紋の有無と波形描画の規則性</h1>
+  <label>セット数
+    <select id="optSets"><option value="1">1（8 試行）</option><option value="2" selected>2（16 試行）</option><option value="3">3（24 試行）</option></select>
+  </label>
+  <label><input type="checkbox" id="optPractice" checked>練習 2 試行</label>
+  <label>ガイド
+    <select id="optGuide"><option value="dots" selected>山・谷の点</option><option value="curve">曲線</option><option value="none">なし</option></select>
+  </label>
+  <button id="btnStart" class="primary">実験を始める</button>
+  <button id="btnRetry" disabled>この試行をやり直す（R）</button>
+  <button id="btnRaw" disabled>生データ CSV</button>
+  <button id="btnSummary" disabled>集計 CSV</button>
+</header>
+<main>
+  <div id="stageWrap">
+    <canvas id="stage"></canvas>
+    <div id="hud"><div class="trial" id="hudTrial"></div><div class="msg" id="hudMsg"></div></div>
+  </div>
+
+  <div class="legend">
+    <span class="m"><i></i>実測（生の入力そのまま）</span>
+    <span class="i"><i></i>理想の正弦波（振幅 0.15・3 周期）</span>
+    <span class="f"><i></i>実測に当てはめた正弦波（試行後）</span>
+    <span id="graphTarget"></span>
+  </div>
+  <div class="graphs">
+    <div class="panel">
+      <h2>波の形（横軸＝円に対する相対 X）</h2>
+      <div class="axes">横軸：相対 X（円の半径＝1）／縦軸：相対 Y（画面と同じ向き。上が負）</div>
+      <canvas id="gSpace"></canvas>
+      <div class="readout" id="roSpace"></div>
+    </div>
+    <div class="panel">
+      <h2>時間変化（横軸＝経過時間）</h2>
+      <div class="axes">横軸：経過時間（秒）／縦軸：相対 Y（画面と同じ向き。上が負）</div>
+      <canvas id="gTime"></canvas>
+      <div class="readout" id="roTime"></div>
+    </div>
+  </div>
+
+  <section>
+    <h2>条件ごとの平均</h2>
+    <p class="note">練習と、山・谷が足りないまま終えた試行は平均から除いています。試行数が少ないうちの差は偶然でも出ます。差の列は「あり − なし」で、良し悪しの判定ではありません。</p>
+    <div class="tableWrap"><table id="condTable"></table></div>
+  </section>
+  <section>
+    <h2>試行の一覧</h2>
+    <p class="note">行を押すと、その試行の波形を上のグラフに表示します。</p>
+    <div class="tableWrap"><table id="trialTable"></table></div>
+  </section>
+
+  <details>
+    <summary>やり方と指標の定義</summary>
+    <p>ピンクの円の左にある「開始」の輪にカーソルを合わせると始まります。ボタンは押さず、円の中を左から右へ進みながら、上下に 3 回うねる波を描いてください（山 3 つ・谷 3 つ）。右の「終了」の線まで来ると終わります。山・谷が足りないまま右端に来ても終わりません（そのまま 1.5 秒とどまると「不完全」として終わります）。途中でやり直すときは R キー。</p>
+    <p>円は本来の位置（点線の輪）からずれた所に出て、<b>カーソルが動いた距離に応じて</b>本来の位置へ戻ります。カーソルが止まっている間は戻りません。カーソルの位置や速さには手を加えていません。</p>
+    <p>座標はすべて「そのとき表示されている円」の中心を原点、半径を 1 とした相対座標です：<code>relX = (mouseX − centerX) / radius</code>、<code>relY = (mouseY − centerY) / radius</code>。</p>
+    <p>山・谷は、相対 Y が直前の極値から 0.045（目標振幅の 30%）以上戻った時点で確定します。振幅＝隣り合う山と谷の差の半分、波長＝隣り合う山と谷の相対 X の差の 2 倍、周期＝同じく時間差の 2 倍。CV は標準偏差 ÷ 平均。R² は、振幅・波長（周期）・位相・オフセットを自由にした正弦波を最小二乗で当てたときの決定係数（X は 100 区間の平均、時間は 10 ms 刻みに補間した値に当てる）。RMSE（理想）は目標の正弦波そのものとのずれ。</p>
+    <p>規則性スコア＝100 ×（0.4·R²<sub>X</sub> ＋ 0.2·(1 − CV<sub>振幅</sub>/0.5) ＋ 0.2·(1 − CV<sub>波長</sub>/0.5) ＋ 0.2·(1 − CV<sub>周期</sub>/0.5)）。各項は 0〜1 に切り詰めます。目標の振幅に合っているかではなく、波が自分自身の中で揃っているかを見る値です。</p>
+  </details>
+</main>
+
+<script>
+(() => {
+'use strict';
+
+/* ───────── 実験の定数（すべて円の半径を 1 とした値） ───────── */
+const P = {
+  XS: -0.85, XE: 0.85,     // 開始点・終了線の相対 X
+  AMP: 0.15,               // 目標の振幅
+  CYCLES: 3,               // 目標の周期数
+  D_REL: 1.1,              // 初期変位の大きさ（半径の何倍か）
+  GAIN: 0.4,               // カーソルが 1px 動くごとに補正が何 px 解消されるか
+  SOFT_REL: 0.12,          // 補正がこの大きさを切ったら、止まり際をなだらかにする
+  START_DWELL: 150,        // 開始の輪にとどまる時間 ms
+  GOAL_DWELL: 1500,        // 山・谷が足りないまま右端にとどまったとき打ち切るまで ms
+  NEED_EXT: 5,             // 終了に必要な山・谷の数（理想は 6。最後の 1 つの取りこぼしは許す）
+  HYST: 0.3,               // 山・谷の確定に必要な戻り（目標振幅に対する割合）
+  DONE_PAUSE: 1300,        // 試行の間の休み ms
+};
+P.LAMBDA = (P.XE - P.XS) / P.CYCLES;
+const DIRS = [
+  { deg: 0, label: '右' }, { deg: 180, label: '左' },
+  { deg: -30, label: '右上' }, { deg: 150, label: '左下' },
+];
+const COND_LABEL = { ripple: '波紋あり', none: '波紋なし' };
+const END_LABEL = { complete: '完了', goal_dwell: '不完全' };
+const ideal = (x) => -P.AMP * Math.sin(2 * Math.PI * (x - P.XS) / P.LAMBDA);
+
+const $ = (id) => document.getElementById(id);
+const stage = $('stage'), sctx = stage.getContext('2d');
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const C = { measured: css('--measured'), fit: css('--fit'), ideal: css('--ideal'), grid: css('--grid'),
+  text2: css('--text-2'), pink: css('--pink'), pinkEdge: css('--pink-edge'), line: css('--line') };
+
+/* ───────── 状態 ───────── */
+let session = null;          // { id, R, W, H, home, trials, idx, guide, firstCond }
+let state = 'idle';          // idle | ready | running | done | finished
+const rt = {                 // 試行をまたいで生きている実行時の値
+  corr: { x: 0, y: 0 },      // 補正ベクトル（表示位置 − 本来位置）
+  mouse: { x: 0, y: 0, has: false },
+  frameMouse: null,          // 前のフレームでのカーソル位置
+  pendingTravel: 0,          // 前のフレーム以降にカーソルが動いた距離
+  vel: { x: 0, y: 0 },       // なめらかにしたカーソル速度 px/s
+  align: 0,                  // 補正が戻る向きとカーソルの動きの揃い具合 −1〜1
+  ripples: [], emitPhase: 0,
+  dwellSince: null, goalSince: null, doneAt: 0, t0: 0, lastT: 0, lastFrame: 0,
+  zig: null,
+};
+let viewTrial = null;        // グラフに出している試行
+let graphDirty = true;
+
+/* ───────── 大きさ ───────── */
+function layoutStage() {
+  const W = $('stageWrap').clientWidth;
+  const H = Math.max(360, Math.min(640, window.innerHeight - 335));
+  const dpr = window.devicePixelRatio || 1;
+  stage.style.height = H + 'px';
+  stage.width = Math.round(W * dpr); stage.height = Math.round(H * dpr);
+  sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { W, H };
+}
+function radiusFor(W, H) {
+  // 斜め（30°）の変位でも円が舞台からはみ出さない最大の半径
+  const maxSin = 0.5;
+  return Math.floor(Math.min((H / 2 - 10) / (1 + P.D_REL * maxSin), (W / 2 - 10) / (1 + P.D_REL)));
+}
+
+/* ───────── 試行の順序 ───────── */
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buildTrials(sets, practice, R) {
+  const A = Math.random() < 0.5 ? 'ripple' : 'none', B = A === 'ripple' ? 'none' : 'ripple';
+  const trials = [];
+  const add = (cond, dir, set, block, isPractice) => {
+    const rad = dir.deg * Math.PI / 180;
+    trials.push({ index: trials.length + 1, set, block, practice: isPractice, cond, dir,
+      c0: { x: Math.cos(rad) * P.D_REL * R, y: Math.sin(rad) * P.D_REL * R },
+      retries: 0, samples: [], extrema: [], endReason: null, metrics: null });
+  };
+  if (practice) { add(A, DIRS[0], 0, 0, true); add(B, DIRS[1], 0, 0, true); }
+  let block = 0;
+  for (let s = 1; s <= sets; s++) {
+    // 1 ブロック＝同じ方向の「あり・なし」の対。ブロック内の順を AB/BA/BA/AB（次のセットは逆）にして、
+    // 順番の位置の合計が両条件で等しくなるようにする。方向の順はセットごとに無作為。
+    const pattern = s % 2 === 1 ? [[A, B], [B, A], [B, A], [A, B]] : [[B, A], [A, B], [A, B], [B, A]];
+    shuffle(DIRS.slice()).forEach((dir, i) => { block++; pattern[i].forEach((c) => add(c, dir, s, block, false)); });
+  }
+  return { trials, firstCond: A };
+}
+
+function startSession() {
+  const { W, H } = layoutStage();
+  const R = radiusFor(W, H);
+  const built = buildTrials(+$('optSets').value, $('optPractice').checked, R);
+  session = { id: new Date().toISOString().replace(/[-:.]/g, '').slice(0, 15), R, W, H,
+    home: { x: W / 2, y: H / 2 }, trials: built.trials, firstCond: built.firstCond, idx: 0, guide: $('optGuide').value };
+  viewTrial = null;
+  $('btnStart').textContent = '最初からやり直す';
+  $('btnRaw').disabled = $('btnSummary').disabled = true;
+  beginTrial(0);
+  renderTables();
+}
+
+const curTrial = () => (session ? session.trials[session.idx] : null);
+const center = () => ({ x: session.home.x + rt.corr.x, y: session.home.y + rt.corr.y });
+
+function beginTrial(i) {
+  session.idx = i;
+  const t = curTrial();
+  t.samples = []; t.extrema = []; t.endReason = null; t.metrics = null;
+  rt.corr = { x: t.c0.x, y: t.c0.y };
+  rt.pendingTravel = 0; rt.dwellSince = null; rt.goalSince = null; rt.ripples = []; rt.emitPhase = 0; rt.align = 0;
+  state = 'ready';
+  viewTrial = t; graphDirty = true;
+  $('btnRetry').disabled = true;
+  updateHud();
+}
+
+function startRun(now) {
+  const t = curTrial();
+  t.samples = []; t.extrema = [];
+  rt.t0 = now; rt.lastT = 0; rt.pendingTravel = 0; rt.goalSince = null;
+  rt.zig = makeZig(P.HYST * P.AMP);
+  state = 'running';
+  $('btnRetry').disabled = false;
+  addSample('frame', now);
+  updateHud();
+}
+
+function retryTrial() {
+  if (!session || (state !== 'running' && state !== 'done')) return;
+  const t = curTrial(); t.retries++;
+  beginTrial(session.idx);
+  renderTables();
+}
+
+function finishTrial(reason) {
+  const t = curTrial();
+  t.endReason = reason;
+  t.extrema = rt.zig.list.slice();
+  t.metrics = computeMetrics(t);
+  state = 'done'; rt.doneAt = performance.now();
+  viewTrial = t; graphDirty = true;
+  $('btnRaw').disabled = $('btnSummary').disabled = false;
+  renderTables(); updateHud();
+}
+
+/* ───────── 山・谷の検出（戻り幅つき） ───────── */
+function makeZig(h) {
+  let dir = 0, cand = null, lo = null, hi = null;
+  const list = [];
+  const rec = (s, kind) => list.push({ kind, x: s.rx, y: s.ry, t: s.t });
+  return { list, push(s) {
+    if (dir === 0) {
+      if (!lo || s.ry < lo.ry) lo = s;
+      if (!hi || s.ry > hi.ry) hi = s;
+      if (s.ry - lo.ry >= h) { dir = 1; cand = s; } else if (hi.ry - s.ry >= h) { dir = -1; cand = s; }
+    } else if (dir === 1) {      // 相対 Y が増えている（画面では下へ）
+      if (s.ry > cand.ry) cand = s; else if (cand.ry - s.ry >= h) { rec(cand, 'trough'); dir = -1; cand = s; }
+    } else {                     // 相対 Y が減っている（画面では上へ）
+      if (s.ry < cand.ry) cand = s; else if (s.ry - cand.ry >= h) { rec(cand, 'peak'); dir = 1; cand = s; }
+    }
+  } };
+}
+
+/* ───────── 標本を取る ───────── */
+function addSample(source, now) {
+  const t = curTrial(), c = center(), R = session.R;
+  const tm = Math.max(rt.lastT, now - rt.t0); rt.lastT = tm;
+  const s = { i: t.samples.length, source, t: tm,
+    rx: (rt.mouse.x - c.x) / R, ry: (rt.mouse.y - c.y) / R,
+    mx: rt.mouse.x, my: rt.mouse.y, cx: c.x, cy: c.y, kx: rt.corr.x, ky: rt.corr.y, align: rt.align };
+  t.samples.push(s);
+  rt.zig.push(s);
+  graphDirty = true;
+  // 終了：右端の線を越えていて、山・谷が十分に描けている
+  if (s.rx >= P.XE) {
+    if (rt.zig.list.length >= P.NEED_EXT) return finishTrial('complete');
+    if (rt.goalSince === null) { rt.goalSince = tm; updateHud(); }
+    else if (tm - rt.goalSince >= P.GOAL_DWELL) return finishTrial('goal_dwell');
+  } else if (rt.goalSince !== null) { rt.goalSince = null; updateHud(); }
+}
+
+function onPointerMove(e) {
+  if (!session || (rt.syntheticOnly && e.isTrusted)) return;   // syntheticOnly は自動確認のときだけ立てる
+  const rect = stage.getBoundingClientRect();
+  const evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
+  for (const ev of evs) {
+    const x = ev.clientX - rect.left, y = ev.clientY - rect.top;
+    if (state === 'running' && rt.mouse.has) rt.pendingTravel += Math.hypot(x - rt.mouse.x, y - rt.mouse.y);
+    rt.mouse.x = x; rt.mouse.y = y; rt.mouse.has = true;
+    // 円は次のフレームまで動かないので、ここで測る中心は「いま表示されている円」の中心そのもの
+    if (state === 'running') { addSample('pointer', performance.now()); if (state !== 'running') break; }
+  }
+}
+
+/* ───────── 補正の解消 ───────── */
+function resolveCorrection(travel) {
+  const mag = Math.hypot(rt.corr.x, rt.corr.y);
+  if (mag === 0 || travel <= 0) return;
+  const soft = P.SOFT_REL * session.R;
+  let next = mag - P.GAIN * travel * Math.min(1, mag / soft);
+  if (next < 0.4) next = 0;
+  rt.corr.x *= next / mag; rt.corr.y *= next / mag;
+}
+
+/* ───────── 波紋 ───────── */
+function updateRipples(dt, now) {
+  const t = curTrial(), R = session.R;
+  const speed = Math.hypot(rt.vel.x, rt.vel.y);
+  const mag = Math.hypot(rt.corr.x, rt.corr.y);
+  // 揃い具合 a：補正が戻る向き（−補正ベクトル）とカーソルの進む向きの内積。補正が残っていて、動いているときだけ効く
+  let a = 0;
+  if (state === 'running' && mag > 0 && speed > 1) {
+    a = (-(rt.corr.x * rt.vel.x + rt.corr.y * rt.vel.y) / (mag * speed))
+      * Math.min(1, mag / (P.SOFT_REL * R)) * Math.min(1, speed / 60);
+  }
+  rt.align = a;
+  if (t.cond !== 'ripple' || !rt.mouse.has) { rt.ripples.length = 0; return; }
+  const m = Math.min(1, speed / 120);                    // 0＝止まっている、1＝動いている
+  const lerp = (p, q) => p + (q - p) * m;
+  const freq = lerp(0.7, 6 * (1 + 0.7 * a));            // 発生頻度 Hz
+  const spd = R * lerp(0.35, 1.0 * (1 + 0.6 * a));      // 伝播速度 px/s
+  const maxR = R * lerp(0.2, 0.34);                     // 届く範囲
+  const alpha = lerp(0.28, 0.5);
+  rt.emitPhase += freq * dt;
+  if (rt.emitPhase >= 1) {
+    rt.emitPhase = Math.min(rt.emitPhase - 1, 0.99);
+    rt.ripples.push({ x: rt.mouse.x, y: rt.mouse.y, r: 0, spd, maxR, alpha });
+  }
+  for (const rp of rt.ripples) rp.r += rp.spd * dt;
+  rt.ripples = rt.ripples.filter((rp) => rp.r < rp.maxR);
+}
+
+/* ───────── 毎フレーム ───────── */
+function frame() {
+  const now = performance.now();
+  const dt = Math.min(0.1, Math.max(0.001, (now - (rt.lastFrame || now)) / 1000));
+  rt.lastFrame = now;
+  if (session) {
+    if (rt.mouse.has) {
+      const fm = rt.frameMouse || { x: rt.mouse.x, y: rt.mouse.y };
+      const k = Math.min(1, dt / 0.08);
+      rt.vel.x += ((rt.mouse.x - fm.x) / dt - rt.vel.x) * k;
+      rt.vel.y += ((rt.mouse.y - fm.y) / dt - rt.vel.y) * k;
+      rt.frameMouse = { x: rt.mouse.x, y: rt.mouse.y };
+    }
+    if (state === 'running' && rt.pendingTravel > 0) { resolveCorrection(rt.pendingTravel); rt.pendingTravel = 0; }
+    if (state === 'ready' && rt.mouse.has) {
+      const c = center(), R = session.R;
+      const d = Math.hypot(rt.mouse.x - (c.x + P.XS * R), rt.mouse.y - c.y);
+      if (d <= startRadius()) { if (rt.dwellSince === null) rt.dwellSince = now; else if (now - rt.dwellSince >= P.START_DWELL) startRun(now); }
+      else rt.dwellSince = null;
+    }
+    if (state !== 'idle' && state !== 'finished') updateRipples(dt, now);
+    drawStage();
+    // 円を動かして描いた直後にも 1 点取る（カーソルが止まっていても、円が動いた分の相対座標が残る）
+    if (state === 'running') addSample('frame', now);
+    if (state === 'done' && now - rt.doneAt >= P.DONE_PAUSE) {
+      if (session.idx + 1 < session.trials.length) beginTrial(session.idx + 1);
+      else { state = 'finished'; $('btnRetry').disabled = true; updateHud(); drawStage(); }
+    }
+  }
+  if (graphDirty) { drawGraphs(); graphDirty = false; }
+  requestAnimationFrame(frame);
+}
+const startRadius = () => Math.max(12, 0.07 * session.R);
+
+/* ───────── 舞台を描く ───────── */
+function drawStage() {
+  const g = sctx, { W, H, R, home } = session, t = curTrial();
+  g.clearRect(0, 0, W, H);
+  if (state === 'finished') return;
+  const c = center();
+  // 本来の位置
+  g.save(); g.setLineDash([4, 5]); g.strokeStyle = '#cfcabf'; g.lineWidth = 1;
+  g.beginPath(); g.arc(home.x, home.y, R, 0, Math.PI * 2); g.stroke(); g.restore();
+  // ピンクの円
+  g.fillStyle = C.pink; g.strokeStyle = C.pinkEdge; g.lineWidth = 1.5;
+  g.beginPath(); g.arc(c.x, c.y, R, 0, Math.PI * 2); g.fill(); g.stroke();
+  const px = (rx) => c.x + rx * R, py = (ry) => c.y + ry * R;
+  // ガイド
+  g.strokeStyle = 'rgba(120,30,80,.28)'; g.fillStyle = 'rgba(120,30,80,.4)'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(px(P.XS), py(0)); g.lineTo(px(P.XE), py(0)); g.stroke();
+  if (session.guide === 'curve') {
+    g.save(); g.setLineDash([3, 4]); g.beginPath();
+    for (let i = 0; i <= 120; i++) { const x = P.XS + (P.XE - P.XS) * i / 120; i ? g.lineTo(px(x), py(ideal(x))) : g.moveTo(px(x), py(ideal(x))); }
+    g.stroke(); g.restore();
+  } else if (session.guide === 'dots') {
+    for (let k = 0; k < P.CYCLES * 2; k++) {
+      const x = P.XS + P.LAMBDA * (0.25 + 0.5 * k);
+      g.beginPath(); g.arc(px(x), py(ideal(x)), 3, 0, Math.PI * 2); g.fill();
+    }
+  }
+  // 終了の線
+  g.save(); g.setLineDash([3, 3]); g.strokeStyle = 'rgba(90,20,60,.6)';
+  g.beginPath(); g.moveTo(px(P.XE), py(-P.AMP * 2)); g.lineTo(px(P.XE), py(P.AMP * 2)); g.stroke(); g.restore();
+  g.fillStyle = 'rgba(90,20,60,.8)'; g.font = '11px sans-serif'; g.textAlign = 'center';
+  g.fillText('終了', px(P.XE), py(-P.AMP * 2) - 5);
+  // 開始の輪
+  const armed = rt.dwellSince !== null && state === 'ready';
+  g.lineWidth = state === 'ready' ? 2.5 : 1.2;
+  g.strokeStyle = state === 'ready' ? '#191919' : 'rgba(90,20,60,.5)';
+  g.fillStyle = armed ? 'rgba(25,25,25,.25)' : 'rgba(255,255,255,.55)';
+  g.beginPath(); g.arc(px(P.XS), py(0), startRadius(), 0, Math.PI * 2); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(90,20,60,.8)'; g.fillText('開始', px(P.XS), py(0) - startRadius() - 6);
+  // 描いた軌跡（円に貼りついて一緒に動く）
+  if (t.samples.length > 1) {
+    g.strokeStyle = C.measured; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath();
+    t.samples.forEach((s, i) => (i ? g.lineTo(px(s.rx), py(s.ry)) : g.moveTo(px(s.rx), py(s.ry))));
+    g.stroke();
+  }
+  // 波紋
+  for (const rp of rt.ripples) {
+    const f = 1 - rp.r / rp.maxR;
+    g.strokeStyle = `rgba(110,30,100,${(rp.alpha * Math.pow(f, 1.2)).toFixed(3)})`;
+    g.lineWidth = 1.5; g.beginPath(); g.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); g.stroke();
+  }
+}
+
+function updateHud() {
+  const t = curTrial();
+  if (!session) { $('hudTrial').textContent = ''; $('hudMsg').textContent = '「実験を始める」を押してください。'; return; }
+  if (state === 'finished') {
+    $('hudTrial').textContent = 'すべての試行が終わりました';
+    $('hudMsg').textContent = '下の表で結果を見られます。CSV はヘッダーのボタンから。';
+    return;
+  }
+  $('hudTrial').textContent = `試行 ${t.index} / ${session.trials.length}${t.practice ? '（練習）' : ''} ・ ${COND_LABEL[t.cond]}`;
+  const msg = $('hudMsg'); msg.className = 'msg';
+  if (state === 'ready') msg.textContent = '「開始」の輪にカーソルを合わせると始まります。ボタンは押さずに、右へ進みながら山 3 つ・谷 3 つの波を描いてください。';
+  else if (state === 'running') {
+    if (rt.goalSince !== null) { msg.className = 'msg warn'; msg.textContent = `山・谷がまだ足りません（${rt.zig.list.length} / 6）。戻って描き足すか、R でやり直せます。このままとどまると不完全として終わります。`; }
+    else msg.textContent = '「終了」の線まで波を描いてください。やり直すときは R。';
+  } else if (state === 'done') {
+    const m = t.metrics;
+    msg.textContent = `${END_LABEL[t.endReason]}。規則性スコア ${fmt(m.score, 1)}（R でこの試行をやり直せます）`;
+  }
+}
+
+/* ───────── 指標 ───────── */
+const mean = (a) => (a.length ? a.reduce((p, q) => p + q, 0) / a.length : NaN);
+const sd = (a) => { if (a.length < 2) return NaN; const m = mean(a); return Math.sqrt(a.reduce((p, q) => p + (q - m) * (q - m), 0) / (a.length - 1)); };
+const clip01 = (v) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0);
+
+function solve3(M, v) {
+  const A = M.map((r, i) => [...r, v[i]]);
+  for (let i = 0; i < 3; i++) {
+    let p = i; for (let r = i + 1; r < 3; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r;
+    if (Math.abs(A[p][i]) < 1e-12) return null;
+    [A[i], A[p]] = [A[p], A[i]];
+    for (let r = 0; r < 3; r++) if (r !== i) { const f = A[r][i] / A[i][i]; for (let k = i; k < 4; k++) A[r][k] -= f * A[i][k]; }
+  }
+  return [A[0][3] / A[0][0], A[1][3] / A[1][1], A[2][3] / A[2][2]];
+}
+// y ≈ a·sin(2πu/p) + b·cos(2πu/p) + c を、p を走査しながら最小二乗で当てる
+function fitSine(u, y, pMin, pMax) {
+  const n = u.length;
+  if (n < 8) return null;
+  const my = mean(y), sst = y.reduce((s, v) => s + (v - my) * (v - my), 0);
+  const at = (p) => {
+    const w = 2 * Math.PI / p; let ss = 0, sc = 0, cc = 0, s1 = 0, c1 = 0, sy = 0, cy = 0, y1 = 0;
+    for (let i = 0; i < n; i++) { const s = Math.sin(w * u[i]), c = Math.cos(w * u[i]); ss += s * s; sc += s * c; cc += c * c; s1 += s; c1 += c; sy += s * y[i]; cy += c * y[i]; y1 += y[i]; }
+    const k = solve3([[ss, sc, s1], [sc, cc, c1], [s1, c1, n]], [sy, cy, y1]);
+    if (!k) return null;
+    let sse = 0; for (let i = 0; i < n; i++) { const e = y[i] - (k[0] * Math.sin(w * u[i]) + k[1] * Math.cos(w * u[i]) + k[2]); sse += e * e; }
+    return { p, k, sse };
+  };
+  let best = null;
+  const consider = (p) => { const r = at(p); if (r && (!best || r.sse < best.sse)) best = r; };
+  const N = 240; for (let i = 0; i <= N; i++) consider(pMin * Math.pow(pMax / pMin, i / N));
+  if (!best) return null;
+  let span = best.p * (Math.pow(pMax / pMin, 1 / N) - 1);
+  for (let round = 0; round < 3; round++) { const p0 = best.p; for (let i = -10; i <= 10; i++) { const p = p0 + span * i / 10; if (p >= pMin && p <= pMax) consider(p); } span /= 10; }
+  const [a, b, c] = best.k;
+  return { period: best.p, amp: Math.hypot(a, b), a, b, offset: c, r2: sst > 0 ? 1 - best.sse / sst : NaN, rmse: Math.sqrt(best.sse / n),
+    f: (uu) => a * Math.sin(2 * Math.PI * uu / best.p) + b * Math.cos(2 * Math.PI * uu / best.p) + c };
+}
+
+function binByX(samples, nb = 100) {
+  const sum = new Array(nb).fill(0), cnt = new Array(nb).fill(0), w = (P.XE - P.XS) / nb;
+  for (const s of samples) { const k = Math.floor((s.rx - P.XS) / w); if (k >= 0 && k < nb) { sum[k] += s.ry; cnt[k]++; } }
+  const x = [], y = [];
+  for (let k = 0; k < nb; k++) if (cnt[k]) { x.push(P.XS + (k + 0.5) * w); y.push(sum[k] / cnt[k]); }
+  return { x, y };
+}
+function resampleTime(samples, step = 10) {
+  const tt = [], yy = []; let j = 0;
+  const T = samples[samples.length - 1].t;
+  for (let t = 0; t <= T; t += step) {
+    while (j < samples.length - 2 && samples[j + 1].t < t) j++;
+    const p = samples[j], q = samples[j + 1], d = q.t - p.t;
+    const f = d > 0 ? Math.max(0, Math.min(1, (t - p.t) / d)) : 0;
+    tt.push(t / 1000); yy.push(p.ry + (q.ry - p.ry) * f);
+  }
+  return { t: tt, y: yy };
+}
+
+function computeMetrics(trial) {
+  const S = trial.samples, E = trial.extrema, dur = S[S.length - 1].t / 1000;
+  const amps = [], waves = [], periods = [];
+  for (let i = 0; i + 1 < E.length; i++) {
+    amps.push(Math.abs(E[i + 1].y - E[i].y) / 2);
+    waves.push(Math.abs(E[i + 1].x - E[i].x) * 2);
+    periods.push((E[i + 1].t - E[i].t) / 1000 * 2);
+  }
+  const cv = (a) => sd(a) / mean(a);
+  const bx = binByX(S), rs = resampleTime(S);
+  const fx = fitSine(bx.x, bx.y, 0.4 * P.LAMBDA, 2.5 * P.LAMBDA);
+  const ft = dur > 0.3 ? fitSine(rs.t, rs.y, dur / 8, dur / 1.2) : null;
+  const rmseIdeal = bx.x.length ? Math.sqrt(mean(bx.x.map((x, i) => (bx.y[i] - ideal(x)) ** 2))) : NaN;
+  const m = {
+    duration: dur, nSamples: S.length, nExtrema: E.length,
+    ampMean: mean(amps), ampSd: sd(amps), ampCv: cv(amps),
+    waveMean: mean(waves), waveCv: cv(waves),
+    periodMean: mean(periods), periodCv: cv(periods),
+    r2x: fx ? fx.r2 : NaN, rmseFitX: fx ? fx.rmse : NaN, fitAmpX: fx ? fx.amp : NaN, fitWaveX: fx ? fx.period : NaN,
+    r2t: ft ? ft.r2 : NaN, fitPeriodT: ft ? ft.period : NaN,
+    rmseIdeal,
+    residualCorr: Math.hypot(S[S.length - 1].kx, S[S.length - 1].ky) / session.R,
+  };
+  m.score = 100 * (0.4 * clip01(m.r2x) + 0.2 * clip01(1 - m.ampCv / 0.5) + 0.2 * clip01(1 - m.waveCv / 0.5) + 0.2 * clip01(1 - m.periodCv / 0.5));
+  trial.fitX = fx; trial.fitT = ft;
+  return m;
+}
+
+/* ───────── グラフ ───────── */
+const graphs = {
+  space: { cv: $('gSpace'), ro: $('roSpace'), hover: null },
+  time: { cv: $('gTime'), ro: $('roTime'), hover: null },
+};
+function niceStep(range, target) {
+  const raw = range / target, p = Math.pow(10, Math.floor(Math.log10(raw))), r = raw / p;
+  return (r < 1.5 ? 1 : r < 3.5 ? 2 : r < 7.5 ? 5 : 10) * p;
+}
+function drawGraph(kind) {
+  const G = graphs[kind], cv = G.cv, dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const S = viewTrial ? viewTrial.samples : [];
+  const xv = (s) => (kind === 'space' ? s.rx : s.t / 1000);
+  let yMax = 0.3; for (const s of S) yMax = Math.max(yMax, Math.abs(s.ry) * 1.1);
+  yMax = Math.min(1.2, yMax);
+  const x0 = kind === 'space' ? -1 : 0;
+  const x1 = kind === 'space' ? 1 : Math.max(5, S.length ? Math.ceil(S[S.length - 1].t / 1000 + 0.5) : 5);
+  const L = 40, Rr = 10, T = 6, B = 20, pw = W - L - Rr, ph = H - T - B;
+  const X = (v) => L + (v - x0) / (x1 - x0) * pw, Y = (v) => T + (v + yMax) / (2 * yMax) * ph; // 上が負
+  G.scale = { X, x0, x1, L, pw, xv };
+  g.font = '10px sans-serif'; g.fillStyle = C.text2; g.strokeStyle = C.grid; g.lineWidth = 1;
+  const ys = niceStep(2 * yMax, 4);
+  g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let v = Math.ceil(-yMax / ys) * ys; v <= yMax + 1e-9; v += ys) {
+    g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(L + pw, Y(v)); g.stroke(); g.fillText((Math.abs(v) < 1e-9 ? 0 : v).toFixed(2), L - 5, Y(v));
+  }
+  const xs = niceStep(x1 - x0, 8);
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  for (let v = Math.ceil(x0 / xs) * xs; v <= x1 + 1e-9; v += xs) {
+    g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), T + ph); g.stroke();
+    g.fillText(kind === 'space' ? (Math.abs(v) < 1e-9 ? 0 : v).toFixed(xs < 1 ? 1 : 0) : v.toFixed(xs < 1 ? 1 : 0) + ' s', X(v), T + ph + 4);
+  }
+  g.save(); g.beginPath(); g.rect(L, T, pw, ph); g.clip();
+  // 理想
+  g.strokeStyle = C.ideal; g.lineWidth = 1.5; g.setLineDash([5, 4]); g.beginPath();
+  if (kind === 'space') {
+    for (let i = 0; i <= 200; i++) { const x = P.XS + (P.XE - P.XS) * i / 200; i ? g.lineTo(X(x), Y(ideal(x))) : g.moveTo(X(x), Y(ideal(x))); }
+  } else {
+    // 時間のグラフでは「その瞬間にいた相対 X での理想の Y」を重ねる
+    let first = true;
+    for (const s of S) { const x = Math.max(P.XS, Math.min(P.XE, s.rx)); first ? g.moveTo(X(s.t / 1000), Y(ideal(x))) : g.lineTo(X(s.t / 1000), Y(ideal(x))); first = false; }
+  }
+  g.stroke(); g.setLineDash([]);
+  // 当てはめ（試行が終わった後だけ）
+  const fit = viewTrial && viewTrial.metrics ? (kind === 'space' ? viewTrial.fitX : viewTrial.fitT) : null;
+  if (fit) {
+    const a = kind === 'space' ? P.XS : 0, b = kind === 'space' ? P.XE : S[S.length - 1].t / 1000;
+    g.strokeStyle = C.fit; g.lineWidth = 1.5; g.beginPath();
+    for (let i = 0; i <= 240; i++) { const u = a + (b - a) * i / 240; i ? g.lineTo(X(u), Y(fit.f(u))) : g.moveTo(X(u), Y(fit.f(u))); }
+    g.stroke();
+  }
+  // 実測（生の標本をそのまま結ぶ）
+  if (S.length) {
+    g.strokeStyle = C.measured; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath();
+    S.forEach((s, i) => (i ? g.lineTo(X(xv(s)), Y(s.ry)) : g.moveTo(X(xv(s)), Y(s.ry))));
+    g.stroke();
+    if (viewTrial.extrema && viewTrial.metrics) {
+      g.fillStyle = '#fff'; g.strokeStyle = C.measured; g.lineWidth = 1.5;
+      for (const e of viewTrial.extrema) { g.beginPath(); g.arc(X(kind === 'space' ? e.x : e.t / 1000), Y(e.y), 3.5, 0, Math.PI * 2); g.fill(); g.stroke(); }
+    }
+  }
+  if (G.hover) {
+    const s = G.hover;
+    g.strokeStyle = '#9a968c'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(xv(s)), T); g.lineTo(X(xv(s)), T + ph); g.stroke();
+    g.fillStyle = C.measured; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(X(xv(s)), Y(s.ry), 4, 0, Math.PI * 2); g.fill(); g.stroke();
+  }
+  g.restore();
+  g.strokeStyle = C.line; g.strokeRect(L + 0.5, T + 0.5, pw, ph);
+}
+function drawGraphs() {
+  drawGraph('space'); drawGraph('time');
+  $('graphTarget').textContent = viewTrial
+    ? `表示中：試行 ${viewTrial.index}（${COND_LABEL[viewTrial.cond]}・${viewTrial.dir.label}${viewTrial.practice ? '・練習' : ''}）` : '';
+}
+for (const kind of ['space', 'time']) {
+  const G = graphs[kind];
+  G.cv.addEventListener('mousemove', (e) => {
+    const S = viewTrial ? viewTrial.samples : [];
+    if (!S.length || !G.scale) return;
+    const r = G.cv.getBoundingClientRect(), sc = G.scale;
+    const v = sc.x0 + (e.clientX - r.left - sc.L) / sc.pw * (sc.x1 - sc.x0);
+    let best = S[0]; for (const s of S) if (Math.abs(sc.xv(s) - v) < Math.abs(sc.xv(best) - v)) best = s;
+    G.hover = best;
+    G.ro.textContent = `標本 ${best.i}：時間 ${(best.t / 1000).toFixed(3)} s ／ 相対 X ${best.rx.toFixed(3)} ／ 相対 Y ${best.ry.toFixed(3)} ／ 理想 Y ${ideal(Math.max(P.XS, Math.min(P.XE, best.rx))).toFixed(3)}`;
+    graphDirty = true;
+  });
+  G.cv.addEventListener('mouseleave', () => { G.hover = null; G.ro.textContent = ''; graphDirty = true; });
+}
+
+/* ───────── 表 ───────── */
+const fmt = (v, d = 3) => (Number.isFinite(v) ? v.toFixed(d) : '—');
+const METRICS = [
+  ['score', '規則性スコア', 1], ['ampMean', '振幅', 3], ['ampCv', '振幅 CV', 3], ['waveMean', '波長', 3], ['waveCv', '波長 CV', 3],
+  ['periodMean', '周期 s', 2], ['periodCv', '周期 CV', 3], ['r2x', 'R²（X）', 3], ['r2t', 'R²（時間）', 3], ['rmseIdeal', 'RMSE（理想）', 3], ['duration', '所要 s', 2],
+];
+const counted = (t) => t.metrics && !t.practice && t.endReason === 'complete';
+function condStats() {
+  const out = {};
+  for (const cond of ['ripple', 'none']) {
+    const ts = session ? session.trials.filter((t) => counted(t) && t.cond === cond) : [];
+    out[cond] = { n: ts.length };
+    for (const [k] of METRICS) { const a = ts.map((t) => t.metrics[k]).filter(Number.isFinite); out[cond][k] = { mean: mean(a), sd: sd(a) }; }
+  }
+  return out;
+}
+function renderTables() {
+  const done = session ? session.trials.filter((t) => t.metrics) : [];
+  const tt = $('trialTable');
+  if (!done.length) tt.innerHTML = '<tbody><tr><td class="empty">まだ終わった試行がありません。</td></tr></tbody>';
+  else {
+    tt.innerHTML = '<thead><tr><th>#</th><th class="l">条件</th><th class="l">初期変位</th><th class="l">終わり方</th><th>やり直し</th><th>山谷</th>'
+      + METRICS.map((m) => `<th>${m[1]}</th>`).join('') + '</tr></thead><tbody>'
+      + done.map((t) => `<tr data-i="${t.index}" class="${counted(t) ? '' : 'excluded'} ${t === viewTrial ? 'sel' : ''}"><td>${t.index}${t.practice ? '（練習）' : ''}</td><td class="l">${COND_LABEL[t.cond]}</td><td class="l">${t.dir.label}</td><td class="l">${END_LABEL[t.endReason]}</td><td>${t.retries}</td><td>${t.metrics.nExtrema}</td>`
+        + METRICS.map((m) => `<td>${fmt(t.metrics[m[0]], m[2])}</td>`).join('') + '</tr>').join('') + '</tbody>';
+  }
+  const st = condStats(), ct = $('condTable');
+  const cell = (c, k, d) => (st[c].n ? `${fmt(st[c][k].mean, d)}${st[c].n > 1 ? ' ± ' + fmt(st[c][k].sd, d) : ''}` : '—');
+  ct.innerHTML = '<thead><tr><th class="l">指標（平均 ± 標準偏差）</th><th>波紋あり（n=' + st.ripple.n + '）</th><th>波紋なし（n=' + st.none.n + '）</th><th>差（あり − なし）</th></tr></thead><tbody>'
+    + METRICS.map(([k, label, d]) => `<tr><td>${label}</td><td>${cell('ripple', k, d)}</td><td>${cell('none', k, d)}</td><td>${st.ripple.n && st.none.n ? fmt(st.ripple[k].mean - st.none[k].mean, d) : '—'}</td></tr>`).join('') + '</tbody>';
+}
+$('trialTable').addEventListener('click', (e) => {
+  const tr = e.target.closest('tr[data-i]'); if (!tr || state === 'running') return;
+  viewTrial = session.trials[+tr.dataset.i - 1]; graphDirty = true; renderTables();
+});
+
+/* ───────── CSV ───────── */
+const RAW_COLS = ['session_id', 'trial', 'set', 'block', 'practice', 'condition', 'direction_deg', 'end_reason', 'retries',
+  'radius_px', 'home_x', 'home_y', 'init_corr_x', 'init_corr_y', 'gain', 'sample', 'source', 't_ms', 'rel_x', 'rel_y',
+  'mouse_x', 'mouse_y', 'center_x', 'center_y', 'corr_x', 'corr_y', 'align'];
+function buildRawCsv() {
+  const rows = [RAW_COLS.join(',')], n = (v, d) => v.toFixed(d);
+  for (const t of session.trials) {
+    if (!t.metrics) continue;
+    const head = [session.id, t.index, t.set, t.block, t.practice ? 1 : 0, t.cond, t.dir.deg, t.endReason, t.retries,
+      session.R, n(session.home.x, 2), n(session.home.y, 2), n(t.c0.x, 2), n(t.c0.y, 2), P.GAIN].join(',');
+    for (const s of t.samples) rows.push(head + ',' + [s.i, s.source, n(s.t, 1), n(s.rx, 5), n(s.ry, 5), n(s.mx, 2), n(s.my, 2),
+      n(s.cx, 2), n(s.cy, 2), n(s.kx, 2), n(s.ky, 2), n(s.align, 3)].join(','));
+  }
+  return rows.join('\n') + '\n';
+}
+const SUM_KEYS = ['duration', 'nSamples', 'nExtrema', 'ampMean', 'ampSd', 'ampCv', 'waveMean', 'waveCv', 'periodMean', 'periodCv',
+  'r2x', 'rmseFitX', 'fitAmpX', 'fitWaveX', 'r2t', 'fitPeriodT', 'rmseIdeal', 'residualCorr', 'score'];
+function buildSummaryCsv() {
+  const snake = (k) => k.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
+  const rows = [['session_id', 'trial', 'set', 'block', 'practice', 'condition', 'direction_deg', 'end_reason', 'retries', 'counted',
+    'radius_px', 'init_corr_rel', 'gain', 'target_amp', 'target_wavelength', 'guide', ...SUM_KEYS.map(snake)].join(',')];
+  for (const t of session.trials) {
+    if (!t.metrics) continue;
+    rows.push([session.id, t.index, t.set, t.block, t.practice ? 1 : 0, t.cond, t.dir.deg, t.endReason, t.retries, counted(t) ? 1 : 0,
+      session.R, P.D_REL, P.GAIN, P.AMP, P.LAMBDA.toFixed(5), session.guide,
+      ...SUM_KEYS.map((k) => (Number.isFinite(t.metrics[k]) ? +t.metrics[k].toFixed(5) : ''))].join(','));
+  }
+  return rows.join('\n') + '\n';
+}
+function download(name, text) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv' }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ───────── 配線 ───────── */
+$('btnStart').addEventListener('click', startSession);
+$('btnRetry').addEventListener('click', retryTrial);
+$('btnRaw').addEventListener('click', () => download(`space-slip-raw-${session.id}.csv`, buildRawCsv()));
+$('btnSummary').addEventListener('click', () => download(`space-slip-summary-${session.id}.csv`, buildSummaryCsv()));
+window.addEventListener('pointermove', onPointerMove);
+window.addEventListener('keydown', (e) => { if ((e.key === 'r' || e.key === 'R') && !e.metaKey && !e.ctrlKey) retryTrial(); });
+window.addEventListener('resize', () => { if (!session || state === 'finished') layoutStage(); graphDirty = true; });
+
+layoutStage(); updateHud(); renderTables();
+requestAnimationFrame(frame);
+
+// 確かめるための覗き窓（実験の動作には関わらない）
+window.__slipExp = { P, ideal, get session() { return session; }, get state() { return state; }, rt, buildRawCsv, buildSummaryCsv, computeMetrics, condStats };
+})();
+</script>
+</body>
+</html>

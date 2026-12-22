@@ -66,6 +66,11 @@ export const LAYOUT = {
   liteScale: 0.22,
   /** 泡のヘッダーの高さ（画面の px）。ヘッダーは箱のすぐ上の外にあり、泡の一部として場所を取る */
   header: 28,
+  /**
+   * 寄せ留めた泡・今いる泡が、どれだけ押されても残す見かけの大きさ（箱の短いほうの辺。画面の px）。
+   * 中身がこれより小さければ、中身の原寸まで
+   */
+  heldMin: 100,
 } as const;
 
 /** 焦点からの近さ（0〜1）。滑らかに落ちる */
@@ -153,9 +158,13 @@ export function easeTracks(from: Tracks | undefined, to: Tracks, k: number): { t
  *   まとまりは真ん中に寄る。`lean`（-1〜1）があれば、余白の中でそちらへ寄る（＝泡の寄り）
  * - 入らなければ、重みの比で配る。要る分より多く配られたマスは要る分で止め、残りを配り直す
  *   （重みは「要る分 × カーソルへの近さ」── 縮むときは皆が同じ割合で縮み、並び方が崩れない）
+ * - `mins`（下限）があるマスは、それより細らない：下限を割ったマスが下限ちょうどを**先に**取り、残りをほかのマスで配り直す
+ *   （下限を割らないかぎり、配り方は変わらない）。下限だけで入りきらなければ、下限どうしが同じ割合で縮み合う
+ *   （下限の無いマスには何も残らない）
  */
 export function fitTracks(
   origin: number, length: number, needs: Triple, weights: Triple, greedy: number | null = null, lean = 0,
+  mins: Triple = NO_MINS,
 ): readonly [number, number, number, number] {
   const total = needs[0] + needs[1] + needs[2];
   const z = [0, 0, 0];
@@ -165,19 +174,35 @@ export function fitTracks(
     if (greedy !== null) z[greedy] += length - total;
     else start = origin + ((length - total) * (1 + lean)) / 2;
   } else {
-    let free = [0, 1, 2].filter((j) => needs[j] > 0);
-    let rest = length;
-    for (;;) {
-      const sw = free.reduce((a, j) => a + weights[j], 0);
-      if (!free.length || sw <= 0) break;
-      const fixed = free.filter((j) => (rest * weights[j]) / sw >= needs[j]);
-      if (!fixed.length) { for (const j of free) z[j] = (rest * weights[j]) / sw; break; }
-      for (const j of fixed) { z[j] = needs[j]; rest -= needs[j]; }
-      free = free.filter((j) => !fixed.includes(j));
+    const low = mins[0] + mins[1] + mins[2];
+    if (low >= length) {
+      for (const j of [0, 1, 2]) z[j] = (length * mins[j]) / low;
+    } else {
+      /** 下限ちょうどで止めたマス。割ったマスを止めては配り直す（止めるほど残りが減るので、止めたマスが戻ることはない） */
+      let floored: number[] = [];
+      for (;;) {
+        let rest = length;
+        for (const j of [0, 1, 2]) { z[j] = floored.includes(j) ? mins[j] : 0; rest -= z[j]; }
+        const open = [0, 1, 2].filter((j) => needs[j] > 0 && !floored.includes(j));
+        let free = open;
+        for (;;) {
+          const sw = free.reduce((a, j) => a + weights[j], 0);
+          if (!free.length || sw <= 0) break;
+          const fixed = free.filter((j) => (rest * weights[j]) / sw >= needs[j]);
+          if (!fixed.length) { for (const j of free) z[j] = (rest * weights[j]) / sw; break; }
+          for (const j of fixed) { z[j] = needs[j]; rest -= needs[j]; }
+          free = free.filter((j) => !fixed.includes(j));
+        }
+        const under = open.filter((j) => z[j] < mins[j] - 1e-6);
+        if (!under.length) break;
+        floored = [...floored, ...under];
+      }
     }
   }
   return [start, start + z[0], start + z[0] + z[1], start + z[0] + z[1] + z[2]];
 }
+
+const NO_MINS: Triple = [0, 0, 0];
 
 export type Placement = {
   /** この泡の 9 マスが占める領域 */
@@ -275,7 +300,10 @@ export function layOut(
    * 測れなければ null（そのときは、最後に分かった所か、中身の真ん中を中心にする）
    */
   objectRectOf?: (bubbleId: string, url: string) => Rect | null,
-  /** 寄せ留めた泡の、縮尺の下限（留めたときの縮尺）。これより縮めない。広げもしない */
+  /**
+   * 寄せ留めた泡の、縮尺の下限（留めたときの縮尺）。これより縮めない。広げもしない。
+   * ただし留めたときに小さすぎた泡は、見える大きさ（`LAYOUT.heldMin`・題名だけにならない縮尺）までは残す
+   */
   floors: ReadonlyMap<string, number> = new Map(),
 ): Map<string, Placement> {
   const out = new Map<string, Placement>();
@@ -315,8 +343,20 @@ export function layOut(
     return n;
   };
   /**
-   * 寄せ留めた泡が要る下限（3 本のマスそれぞれ）：留めたときの縮尺での大きさ。先祖は、そこへ向かうマスにそのぶんを残す。
-   * 留めた泡のほかは 0（下限なし）
+   * 寄せ留めた泡の、縮尺の下限。留めたときの縮尺と、**見える大きさ**の大きいほう（原寸は超えない）。
+   * 見える大きさ ＝ 箱の短いほうの辺が `heldMin`、かつ題名だけ（lite）にならない縮尺。
+   * 留めた泡は、消えない・読める・ヘッダー（外す印）に手が届く ── どれも「この大きさより縮まない」で守る
+   */
+  const floorScale = (id: string, size: NaturalSize): number => {
+    const held = floors.get(id);
+    if (held === undefined) return 0;
+    const seen = Math.max(LAYOUT.liteScale, LAYOUT.heldMin / Math.min(size.w, size.h));
+    return Math.min(1, Math.max(held, seen));
+  };
+  /**
+   * 下限（3 本のマスそれぞれ。画面の px）：寄せ留めた泡は、下限の縮尺での大きさ。今いる泡は、原寸で切って見せる窓の `heldMin`。
+   * 先祖は、そこへ向かうマスにそのぶんを残す（物のまわりに浮く泡を留めたら、浮く元の泡が見える大きさで残る ── 元が消えると浮く所が無い）。
+   * どれでもない泡は 0（下限なし）
    */
   const floorMemo = new Map<string, [number, number, number]>();
   const floorNeeds = (id: string, axis: 'x' | 'y'): [number, number, number] => {
@@ -324,18 +364,28 @@ export function layOut(
     const hit = floorMemo.get(key);
     if (hit) return hit;
     const b = m.get(id), n: [number, number, number] = [0, 0, 0];
-    const k = Math.min(1, floors.get(id) ?? 0), size = k > 0 && b.hasSelf ? sizeOf(id) : null;
-    // 箱のまわりの余白は、小さいマスでは細くなる（`boxIn` の pad と同じ式を逆に解く）── 余白を取りすぎると、留めただけで広がる
-    const cell = (w: number) => (0.06 * (w / 0.88) < LAYOUT.gap ? w / 0.88 : w + 2 * LAYOUT.gap);
-    if (size) n[1] = axis === 'x' ? cell(size.w * k) : cell(size.h * k) + (b.parentId ? LAYOUT.header : 0);
+    const size = b.hasSelf ? sizeOf(id) : null;
+    if (size) {
+      const head = axis === 'y' && b.parentId ? LAYOUT.header : 0;
+      // 箱のまわりの余白は、小さいマスでは細くなる（`boxIn` の pad と同じ式を逆に解く）── 余白を取りすぎると、留めただけで広がる
+      const cell = (w: number) => Math.min((w + head) / 0.88, w + head + 2 * LAYOUT.gap);
+      const side = axis === 'x' ? size.w : size.h;
+      const k = floorScale(id, size);
+      if (k > 0) n[1] = cell(side * k);
+      if (id === stageId) n[1] = Math.max(n[1], cell(Math.min(side, LAYOUT.heldMin)));
+      // 物のまわりに浮く泡が留めてあれば、浮く元（この泡）も見える大きさで残る
+      if (n[1] === 0 && floors.size && m.objectCentersOf(id).some((url) => m.around(id, url).some((c) => floorSum(c.id, axis) > 0))) {
+        n[1] = cell(side * Math.min(1, LAYOUT.heldMin / Math.min(size.w, size.h)));
+      }
+    }
     for (const c of m.around(id, null)) {
       const j = axis === 'x' ? colOf(c.cell) : rowOf(c.cell);
-      const cn = floorNeeds(c.id, axis);
-      n[j] = Math.max(n[j], cn[0] + cn[1] + cn[2]);
+      n[j] = Math.max(n[j], floorSum(c.id, axis));
     }
     floorMemo.set(key, n);
     return n;
   };
+  const floorSum = (id: string, axis: 'x' | 'y'): number => { const f = floorNeeds(id, axis); return f[0] + f[1] + f[2]; };
   /** 舞台が「広がる中身」なら、舞台へ向かうマスが余りを受け取る（舞台のマスは自分の中身のマス） */
   const stageGrows = !!stageId && !!sizeOf(stageId)?.grow;
   const towardStage = new Map<string, { col: number; row: number }>();
@@ -375,12 +425,18 @@ export function layOut(
       return k === 0 ? 1 : k === 2 ? -1 : 0;
     };
     const toward = stageGrows ? towardStage.get(id) : undefined;
-    const nx = eff(trackNeeds(id, 'x'), t.cols), ny = eff(trackNeeds(id, 'y'), t.rows);
+    /**
+     * 寄せ留めた泡・今いる泡へ向かうマスは、下限より細らせない。下限を割らないかぎり何もしない ── 留めても、割り方は変わらない。
+     * 下限は「要る分」の一部（育っている途中のマスでも、下限ぶんは要る）
+     */
+    const lowX = floorNeeds(id, 'x') as Triple, lowY = floorNeeds(id, 'y') as Triple;
+    const atLeast = (needs: Triple, low: Triple): Triple => [Math.max(needs[0], low[0]), Math.max(needs[1], low[1]), Math.max(needs[2], low[2])];
+    const nx = atLeast(eff(trackNeeds(id, 'x'), t.cols), lowX), ny = atLeast(eff(trackNeeds(id, 'y'), t.rows), lowY);
     /** `pinX`・`pinY` のマスは、縮め合いに加えず要る分ちょうどを先に取る（重みを十分大きくすれば、要る分で止まる） */
     const pinned = (w: Triple, pin?: readonly boolean[]): Triple => (pin ? [0, 1, 2].map((j) => (pin[j] ? 1e9 : w[j])) as unknown as Triple : w);
     const fit = (nxs: Triple, nys: Triple, pinX?: readonly boolean[], pinY?: readonly boolean[]) => ({
-      xs: fitTracks(region.x, region.w, nxs, pinned(weights(nxs, t.fx), pinX), toward ? toward.col : null, hug('x')),
-      ys: fitTracks(region.y, region.h, nys, pinned(weights(nys, t.fy), pinY), toward ? toward.row : null, hug('y')),
+      xs: fitTracks(region.x, region.w, nxs, pinned(weights(nxs, t.fx), pinX), toward ? toward.col : null, hug('x'), lowX),
+      ys: fitTracks(region.y, region.h, nys, pinned(weights(nys, t.fy), pinY), toward ? toward.row : null, hug('y'), lowY),
     });
     /** 自分の中身の箱。中心のマスへ。上端はヘッダーのぶん空ける。寄りはマスの余りの中で効く */
     const boxIn = (fx: readonly number[], fy: readonly number[]): { box: Placement['box']; used: Size } => {
@@ -415,7 +471,6 @@ export function layOut(
       };
     };
     let { xs, ys } = fit(nx, ny);
-    let fnx: Triple = nx, fny: Triple = ny, fpx: boolean[] = [false, false, false], fpy: boolean[] = [false, false, false];
     /**
      * ★ 縮め合うのは、**本当に入りきらないぶんだけ**。
      *   泡は縦横の狭いほうに合わせて縮むので、縦が詰まって縮んだ泡は、横のマスを使いきらない（逆も同じ）。
@@ -440,21 +495,11 @@ export function layOut(
       const slack = 2 * LAYOUT.gap;
       const cap = (needs: Triple, used: number[], e: readonly number[]): Triple =>
         [0, 1, 2].map((j) => (needs[j] > 0 && used[j] > 0 && used[j] < e[j + 1] - e[j] - slack ? Math.min(needs[j], used[j]) : needs[j])) as unknown as Triple;
-      const cx = cap(nx, usedX, xs), cy = cap(ny, usedY, ys);
+      // 下限より下へは削らない
+      const cx = atLeast(cap(nx, usedX, xs), lowX), cy = atLeast(cap(ny, usedY, ys), lowY);
       // 削ったマスは、使った分ちょうどを取る（縮め合いには加えない ── 加えると、要る分が減ったぶん重みも減って、使った分より細る）
       const pinX = cx.map((v, j) => v < nx[j] - 0.5), pinY = cy.map((v, j) => v < ny[j] - 0.5);
-      if (pinX.some(Boolean) || pinY.some(Boolean)) { fnx = cx; fny = cy; fpx = pinX; fpy = pinY; ({ xs, ys } = fit(cx, cy, pinX, pinY)); }
-    }
-    /**
-     * 寄せ留めた泡へ向かうマスは、留めたときの大きさより細らせない（下限を割ったマスは、下限ちょうどを先に取る）。
-     * 下限を割らないかぎり何もしない ── 留めても、割り方は変わらない
-     */
-    const lowX = floorNeeds(id, 'x'), lowY = floorNeeds(id, 'y');
-    const under = (low: readonly number[], e: readonly number[]) => low.map((f, j) => f > 0 && e[j + 1] - e[j] < f - 0.5);
-    const ux = under(lowX, xs), uy = under(lowY, ys);
-    if (ux.some(Boolean) || uy.some(Boolean)) {
-      const raise = (needs: Triple, low: readonly number[], u: boolean[]): Triple => needs.map((n, j) => (u[j] ? low[j] : n)) as unknown as Triple;
-      ({ xs, ys } = fit(raise(fnx, lowX, ux), raise(fny, lowY, uy), fpx.map((q, j) => q || ux[j]), fpy.map((q, j) => q || uy[j])));
+      if (pinX.some(Boolean) || pinY.some(Boolean)) ({ xs, ys } = fit(cx, cy, pinX, pinY));
     }
     const { box } = boxIn(xs, ys);
     // 中身の中の、中心にしている物の矩形（画面の座標）
@@ -471,7 +516,8 @@ export function layOut(
         });
       }
     }
-    const p: Placement = { region, xs, ys, box, visible: true, lite: !!box && box.scale < LAYOUT.liteScale, objects };
+    // 寄せ留めた泡は題名だけにしない（下限がちょうど境目に乗るので、丸めで札に落とさない）
+    const p: Placement = { region, xs, ys, box, visible: true, lite: !!box && box.scale < LAYOUT.liteScale && !floors.has(id), objects };
     out.set(id, p);
     for (const c of m.around(id, null)) lay(c.id, cellRect(p, c.cell));
     /**
@@ -492,8 +538,9 @@ export function layOut(
       const nw = [0, obj.w, 0], nh = [0, obj.h, 0];
       for (const c of ring) {
         const cx = trackNeeds(c.id, 'x'), cy = trackNeeds(c.id, 'y');
-        nw[colOf(c.cell)] = Math.max(nw[colOf(c.cell)], Math.min((cx[0] + cx[1] + cx[2]) * box.scale, plane.w));
-        nh[rowOf(c.cell)] = Math.max(nh[rowOf(c.cell)], Math.min((cy[0] + cy[1] + cy[2]) * box.scale, plane.h));
+        // 留めた泡は、浮いていても下限より小さくはならない
+        nw[colOf(c.cell)] = Math.max(nw[colOf(c.cell)], Math.min(Math.max((cx[0] + cx[1] + cx[2]) * box.scale, floorSum(c.id, 'x')), plane.w));
+        nh[rowOf(c.cell)] = Math.max(nh[rowOf(c.cell)], Math.min(Math.max((cy[0] + cy[1] + cy[2]) * box.scale, floorSum(c.id, 'y')), plane.h));
       }
       const rx = [obj.x - nw[0], obj.x, obj.x + nw[1], obj.x + nw[1] + nw[2]];
       const ry = [obj.y - nh[0], obj.y, obj.y + nh[1], obj.y + nh[1] + nh[2]];

@@ -786,13 +786,14 @@ describe('寄せ留めた泡：膜が開いたまま、留めたときの大き�
 
   it('寄せ留めはフォーカスではない：留めても割り方は変わらず、泡は広がらない', () => {
     const { m, list, map } = setup();
-    const v = Viewpoint.at(list);                                 // 一覧にいる。地図は隣で、縮んで見えている
-    const before = layOut(m, targetTracks(m, v), screen, big(m), list, undefined, v.heldFloors);
+    const v = Viewpoint.at(m.rootId).pointAt(6);                  // 地図は縮んでいるが、読める大きさで見えている
+    const before = layOut(m, targetTracks(m, v), screen, big(m), m.rootId, undefined, v.heldFloors);
     const scale = before.get(map)!.box!.scale;
     expect(scale).toBeLessThan(1);
+    expect(scale).toBeGreaterThan(LAYOUT.liteScale);
     const held = v.hold(map, scale);                              // 今の縮尺で留める
     expect(targetTracks(m, held)).toEqual(targetTracks(m, v));
-    const after = layOut(m, targetTracks(m, held), screen, big(m), list, undefined, held.heldFloors);
+    const after = layOut(m, targetTracks(m, held), screen, big(m), m.rootId, undefined, held.heldFloors);
     expect(after.get(map)!.box!.w).toBeCloseTo(before.get(map)!.box!.w, 0);
     expect(after.get(list)!.box!.w).toBeCloseTo(before.get(list)!.box!.w, 0);
   });
@@ -809,5 +810,96 @@ describe('寄せ留めた泡：膜が開いたまま、留めたときの大き�
     const kept = layOut(m, targetTracks(m, held), screen, size, list, undefined, held.heldFloors).get(map)!.box!;
     expect(kept.scale).toBeGreaterThanOrEqual(at.scale - 0.01);
     expect(kept.scale).toBeLessThanOrEqual(at.scale + 0.02);    // 広がりもしない
+  });
+
+  /** 枝が深く、物のまわりに浮く泡もある木（c は a/wishes の中の物のまわりに浮く） */
+  const deep = () => {
+    let m = Mandara.create('home', resolve);
+    const o = (url: string, opener: string, opt = {}) => { const r = open(m, url, opener, opt); m = r.mandara; return r.id; };
+    const list = o('staff', m.rootId, { cell: 4 }), map = o('map', m.rootId, { cell: 6 });
+    o('memo', m.rootId, { cell: 8 }); o('schedule', m.rootId, { cell: 2 });
+    const a = o('staff/a', list, { cell: 4 });
+    const aw = o('staff/a/wishes', a, { cell: 4 }); o('staff/a/history', a, { cell: 8 });
+    const b = o('staff/b', map, { cell: 6, keep: true });
+    const bw = o('staff/b/wishes', b, { cell: 6 });
+    const c = o('staff/c', aw, { center: 'obj1' });
+    return { m, list, map, a, aw, b, bw, c };
+  };
+  const solve = (m: Mandara, v: Viewpoint, size: (id: string) => { w: number; h: number } | null) =>
+    layOut(m, targetTracks(m, v), screen, size, v.currentId, undefined, v.heldFloors);
+  const shortSide = (box: { w: number; h: number }) => Math.min(box.w, box.h);
+
+  it('小さく見えている所で留めても、見える大きさ（短いほうの辺 heldMin・題名だけにならない）までは残る', () => {
+    const { m, list, map } = setup();
+    const v = Viewpoint.at(list);                                 // 一覧にいる。地図は隣で、豆粒
+    const tiny = solve(m, v, big(m)).get(map)!;
+    expect(tiny.box!.scale).toBeLessThan(0.1);
+    const kept = solve(m, v.hold(map, tiny.box!.scale), big(m)).get(map)!;
+    expect(kept.lite).toBe(false);
+    expect(kept.box!.scale).toBeGreaterThanOrEqual(LAYOUT.liteScale - 0.005);
+    expect(shortSide(kept.box!)).toBeGreaterThanOrEqual(LAYOUT.heldMin - 1);
+    // 縮尺が分からないまま留めても（0）同じ
+    expect(shortSide(solve(m, v.hold(map), big(m)).get(map)!.box!)).toBeGreaterThanOrEqual(LAYOUT.heldMin - 1);
+    // 小さい中身は、短いほうの辺が heldMin になる縮尺まで
+    const mid = (id: string) => (m.get(id).hasSelf ? { w: 400, h: 250 } : null);
+    const crowded = { ...screen, w: 500, h: 400 };
+    const k = layOut(m, targetTracks(m, v), crowded, mid, list, undefined, v.hold(map).heldFloors).get(map)!;
+    expect(shortSide(k.box!)).toBeGreaterThanOrEqual(LAYOUT.heldMin - 1);
+  });
+
+  it('子を持つ泡を留めて、別の枝の深い所へ入っても、留めたときの大きさより縮まない（先に削られたマスに負けない）', () => {
+    const { m, list, a, map } = deep();
+    const size = big(m);
+    const near = Viewpoint.at(list);
+    const scale = solve(m, near, size).get(a)!.box!.scale;
+    expect(scale).toBeGreaterThan(LAYOUT.liteScale);
+    const away = Viewpoint.at(map).hold(a, scale);
+    expect(solve(m, away, size).get(a)!.box!.scale).toBeGreaterThanOrEqual(scale - 0.01);
+  });
+
+  it('物のまわりに浮く泡を留めて、別の枝へ入っても消えない（浮く元の泡も、見える大きさで残る）', () => {
+    const { m, c, aw, bw } = deep();
+    const size = big(m);
+    const away = Viewpoint.at(bw).enter(m);
+    expect(solve(m, away, size).get(c)!.box).toBeNull();          // 留めていなければ、浮く元ごと消える
+    const p = solve(m, away.hold(c, 0.3), size);
+    expect(p.get(c)!.visible).toBe(true);
+    expect(p.get(c)!.box!.scale).toBeGreaterThanOrEqual(0.29);
+    expect(p.get(aw)!.box).not.toBeNull();
+  });
+
+  it('どの泡を留めて、視点がどこへ動いても：画面の中にいて、見える大きさがあり、題名だけにならない', () => {
+    const { m } = deep();
+    for (const size of [big(m), (id: string) => (m.get(id).hasSelf ? { w: 420, h: 320 } : null)]) {
+      for (const hb of m.all()) for (const tb of m.all()) for (const enter of [false, true]) {
+        const at = enter ? Viewpoint.at(tb.id).enter(m) : Viewpoint.at(tb.id);
+        const p = solve(m, at.hold(hb.id), size).get(hb.id)!;
+        const where = `held=${hb.url} at=${tb.url}${enter ? '(in)' : ''}`;
+        expect(p.visible, where).toBe(true);
+        expect(p.lite, where).toBe(false);
+        expect(shortSide(p.box!), where).toBeGreaterThanOrEqual(LAYOUT.heldMin - 1);
+        expect(p.box!.x, where).toBeGreaterThanOrEqual(-1);
+        expect(p.box!.y, where).toBeGreaterThanOrEqual(-1);
+        expect(p.box!.x + p.box!.w, where).toBeLessThanOrEqual(screen.w + 1);
+        expect(p.box!.y + p.box!.h, where).toBeLessThanOrEqual(screen.h + 1);
+      }
+    }
+  });
+
+  it('いくつも留めて入りきらなければ、下限どうし（今いる泡も）が同じ割合で縮み合う。どれも消えず、画面から出ない', () => {
+    const { m, map, aw, a, list, bw } = deep();
+    const size = big(m);
+    let v = Viewpoint.at(bw).enter(m);
+    for (const id of [list, map, a, aw]) v = v.hold(id, 0.6);     // 0.6 が 4 つは入らない
+    const p = solve(m, v, size);
+    const scales = [list, map, a, aw].map((id) => p.get(id)!.box!.scale);
+    for (const k of scales) { expect(k).toBeLessThan(0.6); expect(k).toBeGreaterThan(0.1); }
+    for (const id of [list, map, a, aw, bw]) {
+      const box = p.get(id)!.box!;
+      expect(box).not.toBeNull();
+      expect(box.x).toBeGreaterThanOrEqual(-1);
+      expect(box.x + box.w).toBeLessThanOrEqual(screen.w + 1);
+      expect(box.y + box.h).toBeLessThanOrEqual(screen.h + 1);
+    }
   });
 });
