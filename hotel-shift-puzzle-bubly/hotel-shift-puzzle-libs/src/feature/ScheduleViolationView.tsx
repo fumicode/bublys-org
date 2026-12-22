@@ -13,7 +13,7 @@ import {
   SchedulingTable,
   StaffPeriodShiftWish,
   ConstraintSet,
-  DutyTypeSet,
+  AttendanceKindSet,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { ConstraintViolationView } from "../ui/ConstraintViolationView.js";
 import { useObject, useObjects } from "../objects/repository.js";
@@ -44,8 +44,8 @@ const ScheduleViolationViewBody: FC<Props> = ({ scheduleId, violationKey }) => {
     CONSTRAINT_SET_TYPE,
     scheduleId
   );
-  const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, scheduleId);
-  const dutyTypes = useMemo(() => dutyTypeSet?.types, [dutyTypeSet]);
+  const dutyTypeSet = useObject<AttendanceKindSet>(DUTY_TYPE_SET_TYPE, scheduleId);
+  const dutyTypes = useMemo(() => dutyTypeSet?.kinds, [dutyTypeSet]);
 
   // グリッドと同じ制約セットで再計算して、key で該当違反を引く。
   // 集約から解決するので、責任者の日単位違反も同じ key で復元できる。

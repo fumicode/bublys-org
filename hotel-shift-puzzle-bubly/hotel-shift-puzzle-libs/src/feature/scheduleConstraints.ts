@@ -11,7 +11,7 @@
 import {
   ConstraintSet,
   type ConstraintSources,
-  type DutyType,
+  type AttendanceKind,
   type ScheduleConstraint,
   type Staff,
   type StaffPeriodShiftWish,
@@ -46,7 +46,7 @@ export const scheduleConstraintsOf = (args: {
   workShifts: WorkShift[];
   wishByStaff: Map<string, StaffPeriodShiftWish>;
   staffGroup: WorkingStaffGroup | undefined;
-  dutyTypes?: readonly DutyType[];
+  dutyTypes?: readonly AttendanceKind[];
   staffList?: readonly Staff[];
 }): ScheduleConstraint[] => {
   const { constraintSet, workShifts, wishByStaff, staffGroup, dutyTypes, staffList } = args;

@@ -16,7 +16,7 @@ import EditIcon from "@mui/icons-material/Edit";
 import DoneIcon from "@mui/icons-material/Done";
 import CloseIcon from "@mui/icons-material/Close";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
-import type { DutyType, TallyContribution } from "../domain/index.js";
+import type { AttendanceKind, TallyContribution } from "../domain/index.js";
 
 /** 編集中フォームのドラフト */
 type DutyTypeDraft = {
@@ -32,7 +32,7 @@ type DutyTypeDraft = {
   aliases: string[];
 };
 
-function draftFromType(dt: DutyType): DutyTypeDraft {
+function draftFromType(dt: AttendanceKind): DutyTypeDraft {
   return {
     id: dt.id,
     name: dt.name,
@@ -62,8 +62,8 @@ function emptyDraft(): DutyTypeDraft {
   };
 }
 
-/** DutyType[] から既存のカテゴリ名一覧を導出する */
-function existingCategories(dutyTypes: readonly DutyType[]): string[] {
+/** AttendanceKind[] から既存のカテゴリ名一覧を導出する */
+function existingCategories(dutyTypes: readonly AttendanceKind[]): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
   for (const dt of dutyTypes) {
@@ -78,7 +78,7 @@ function existingCategories(dutyTypes: readonly DutyType[]): string[] {
 }
 
 type DutyTypeListViewProps = {
-  dutyTypes: readonly DutyType[];
+  dutyTypes: readonly AttendanceKind[];
   onCommit: (id: string | null, draft: DutyTypeDraft) => void;
   onRemove: (id: string) => void;
 };
@@ -351,7 +351,7 @@ export const DutyTypeListView: FC<DutyTypeListViewProps> = ({
   const presentTypes = dutyTypes.filter((t) => t.present);
   const absentTypes = dutyTypes.filter((t) => !t.present);
 
-  const renderReadRow = (dt: DutyType) =>
+  const renderReadRow = (dt: AttendanceKind) =>
     draft && draft.id === dt.id ? (
       renderForm(draft)
     ) : (

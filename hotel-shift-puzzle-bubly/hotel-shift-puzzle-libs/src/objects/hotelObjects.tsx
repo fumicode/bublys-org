@@ -23,8 +23,8 @@ import {
   type WorkingStaffGroupPlain,
   WorkShiftSet,
   type WorkShiftSetPlain,
-  DutyTypeSet,
-  type DutyTypeSetPlain,
+  AttendanceKindSet,
+  type AttendanceKindSetPlain,
   SchedulingTable,
   DailyReservationInfo,
   StaffPeriodShiftWish,
@@ -189,15 +189,15 @@ export const HOTEL_OBJECTS = defineObjects({
     },
   },
   DutyTypeSet: {
-    class: DutyTypeSet,
-    getId: (s: DutyTypeSet) => s.id,
+    class: AttendanceKindSet,
+    getId: (s: AttendanceKindSet) => s.id,
     // 行政版の勤務区分セット。WorkShiftSet と同じ2通りの使われ方:
     //   - グローバルのテンプレート（id="global-dutytype-government"）… ローカル世界線を持たない
     //   - 勤務表ごとの独自セット（id=scheduleId）… 親 Schedule の世界線に束ねる（case B）
-    // 入れ子にインスタンス（DutyType）を持つので codec を明示。
+    // 入れ子にインスタンス（AttendanceKind）を持つので codec を明示。
     serialize: {
-      toJSON: (s: DutyTypeSet) => s.toPlain(),
-      fromJSON: (j) => DutyTypeSet.fromPlain(j as DutyTypeSetPlain),
+      toJSON: (s: AttendanceKindSet) => s.toPlain(),
+      fromJSON: (j) => AttendanceKindSet.fromPlain(j as AttendanceKindSetPlain),
     },
     membership: {
       kind: "live",

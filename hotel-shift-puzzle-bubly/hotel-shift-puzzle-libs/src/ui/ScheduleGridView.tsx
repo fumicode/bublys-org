@@ -11,8 +11,8 @@ import {
   DailyReservationInfo,
   ConstraintViolation,
   StaffPeriodShiftWish,
-  type DutyType,
-  dutyWishKey,
+  type AttendanceKind,
+  wishKeyForAttendanceKind,
   type ShiftCell,
   type ShiftSuggestion,
   type ScheduleConstraint,
@@ -209,7 +209,7 @@ type ScheduleGridViewProps = {
     direction: ApproveDirection
   ) => boolean;
   /** 勤務区分（行政用）。ドロップダウンの候補と希望表示に使う */
-  dutyTypes?: readonly DutyType[];
+  dutyTypes?: readonly AttendanceKind[];
 };
 
 /**
@@ -501,7 +501,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
 
   const dutyTypeMap = useMemo(() => {
     if (!dutyTypes || dutyTypes.length === 0) return undefined;
-    const m = new Map(dutyTypes.map((t) => [dutyWishKey(t.id), t]));
+    const m = new Map(dutyTypes.map((t) => [wishKeyForAttendanceKind(t), t]));
     return (key: string) => m.get(key);
   }, [dutyTypes]);
 
@@ -533,7 +533,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     staffList,
     days,
     shiftOptions,
-    dutyTypes: dutyTypes as DutyType[] | undefined,
+    dutyTypes: dutyTypes as AttendanceKind[] | undefined,
     onChangeCells,
     selection,
     onSelectionChange,

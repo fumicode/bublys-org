@@ -3,9 +3,9 @@
 import { FC, useEffect } from "react";
 import styled from "styled-components";
 import {
-  DutyType,
-  DutyTypeSet,
-  createGovernmentDutyTypeSet,
+  AttendanceKind,
+  AttendanceKindSet,
+  createGovernmentAttendanceKindSet,
   type TallyContribution,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { DutyTypeListView } from "../ui/DutyTypeListView.js";
@@ -35,21 +35,21 @@ export const DutyTypeCollection: FC<DutyTypeCollectionProps> = ({
   formatId = "government",
 }) => {
   const globalId = globalDutyTypeSetId(formatId);
-  const { object: set, update } = useObjectShell<DutyTypeSet>(
+  const { object: set, update } = useObjectShell<AttendanceKindSet>(
     DUTY_TYPE_SET_TYPE,
     globalId,
   );
-  const repo = useObjectRepo<DutyTypeSet>(DUTY_TYPE_SET_TYPE);
+  const repo = useObjectRepo<AttendanceKindSet>(DUTY_TYPE_SET_TYPE);
 
   const pending = useObjectsPending();
   useEffect(() => {
     if (pending) return;
     if (!set) {
-      repo.save(createGovernmentDutyTypeSet(globalId));
+      repo.save(createGovernmentAttendanceKindSet(globalId));
     }
   }, [pending, set, repo, globalId]);
 
-  const types = set?.types ?? [];
+  const types = set?.kinds ?? [];
 
   const handleCommit = (
     id: string | null,
@@ -75,38 +75,38 @@ export const DutyTypeCollection: FC<DutyTypeCollectionProps> = ({
         : undefined;
 
     if (id === null) {
-      const dt = DutyType.of(
+      const dt = AttendanceKind.of(
         newDutyTypeId(),
         draft.name.trim() || "新しい勤務区分",
         draft.shortName.trim() || "?",
         {
-          present: draft.present,
+          category: draft.present ? "work" : "dayOff",
           start,
           end,
           tallyContributions: draft.tallyContributions,
           aliases: draft.aliases.length > 0 ? draft.aliases : undefined,
         },
       );
-      update((s) => s.addType(dt));
+      update((s) => s.add(dt));
     } else {
       update((s) => {
-        const dt = DutyType.of(
+        const dt = AttendanceKind.of(
           id,
           draft.name.trim() || "勤務区分",
           draft.shortName.trim() || "?",
           {
-            present: draft.present,
+            category: draft.present ? "work" : "dayOff",
             start,
             end,
             tallyContributions: draft.tallyContributions,
             aliases: draft.aliases.length > 0 ? draft.aliases : undefined,
           },
         );
-        const idx = s.types.findIndex((t) => t.id === id);
+        const idx = s.kinds.findIndex((t: AttendanceKind) => t.id === id);
         if (idx < 0) return s;
-        const next = [...s.types];
+        const next = [...s.kinds];
         next[idx] = dt;
-        return new DutyTypeSet({ ...s.state, types: next });
+        return new AttendanceKindSet({ ...s.state, kinds: next });
       });
     }
   };

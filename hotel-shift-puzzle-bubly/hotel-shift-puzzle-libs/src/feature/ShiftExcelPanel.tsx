@@ -8,18 +8,15 @@ import {
   StaffPeriodShiftWish,
   WorkingStaffGroup,
   WorkShiftSet,
-  DutyTypeSet,
+  AttendanceKindSet,
   GOVERNMENT_SYMBOL_MAPPING,
-  buildSymbolMappingFromDutyTypeSet,
-  GOVERNMENT_EXTRA_SYMBOL_ENTRIES,
+  buildSymbolMappingFromAttendanceKindSet,
   legendToShiftIds,
   toWareki,
   type ShiftWishPreference,
-  type ShiftCell,
   type StaffRow,
   type FormatInput,
 } from "@bublys-org/hotel-shift-puzzle-model";
-import { recordSetCells } from "./recordScheduleEdit.js";
 import { useAppStore } from "@bublys-org/state-management";
 import {
   useObject,
@@ -61,17 +58,17 @@ const ShiftExcelPanelInner: FC<{
   const staffGroup = useObject<WorkingStaffGroup>(WORKING_STAFF_GROUP_TYPE, scheduleId);
   const allWishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
-  const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, scheduleId);
+  const attendanceKindSet = useObject<AttendanceKindSet>(DUTY_TYPE_SET_TYPE, scheduleId);
   const resolvedStore = useStore(schedule?.storeId);
   const isGovernment = resolvedStore?.format.id === "government";
 
-  // 行政版: 勤務表の DutyTypeSet から SymbolMapping を組み立てる。
-  // DutyTypeSet がまだ無い（旧勤務表など）場合はグローバルデフォルトにフォールバック。
+  // 行政版: 勤務表の AttendanceKindSet から SymbolMapping を組み立てる。
+  // AttendanceKindSet がまだ無い（旧勤務表など）場合はグローバルデフォルトにフォールバック。
   const symbolMapping = useMemo(
-    () => dutyTypeSet
-      ? buildSymbolMappingFromDutyTypeSet(dutyTypeSet, GOVERNMENT_EXTRA_SYMBOL_ENTRIES)
+    () => attendanceKindSet
+      ? buildSymbolMappingFromAttendanceKindSet(attendanceKindSet)
       : GOVERNMENT_SYMBOL_MAPPING,
-    [dutyTypeSet],
+    [attendanceKindSet],
   );
 
   const staffList = useMemo(
@@ -186,33 +183,8 @@ const ShiftExcelPanelInner: FC<{
       }
 
       let savedCount = 0;
-      let dayOffChanges: { staffId: string; day: WorkingDay; to: ShiftCell }[] = [];
 
       if (!periodMismatch) {
-        // 確定休み（休暇・週休・祝日）を勤務表のセルに書き込む
-        const dayMap = new Map(schedule.workingDays().map((d) => [d.key, d]));
-        const REASON_SHORT: Record<string, string> = { "": "休", weekly: "週", holiday: "祝" };
-        for (const result of converted.staffResults) {
-          const staffId = staffByName.get(result.name) ?? `imported-${result.name}`;
-          for (const [dayKey, reason] of result.confirmedDaysOff) {
-            const day = dayMap.get(dayKey);
-            if (day) {
-              dayOffChanges.push({
-                staffId,
-                day,
-                to: { kind: "day-off", reason: REASON_SHORT[reason] ?? reason },
-              });
-            }
-          }
-        }
-        let updatedSchedule = schedule;
-        if (dayOffChanges.length > 0) {
-          updatedSchedule = recordSetCells(store, {
-            schedule: updatedSchedule,
-            changes: dayOffChanges,
-          });
-        }
-
         // 希望を保存（external なので世界線とは別に保存）
         for (const result of converted.staffResults) {
           if (result.wish && !result.wish.isEmpty) {
@@ -240,12 +212,9 @@ const ShiftExcelPanelInner: FC<{
       let summary: string;
       if (periodMismatch) {
         summary = `⚠ Excelの期間（${converted.period!.label}）が勤務表の期間（${schedule.state.period.label}）と異なります。`
-          + ` ${staffCount}名のスタッフのみ読み込みました。希望・確定休みは反映されません。`;
+          + ` ${staffCount}名のスタッフのみ読み込みました。希望は反映されません。`;
       } else {
         summary = `${staffCount}名のスタッフを読み込み、${savedCount}名の希望を保存しました。`;
-        if (dayOffChanges.length > 0) {
-          summary += ` 確定休み${dayOffChanges.length}件を反映しました。`;
-        }
       }
       if (unmatchedNames.length > 0) {
         summary += ` 臨時スタッフとして追加: ${unmatchedNames.join("、")}。`;
@@ -333,6 +302,9 @@ const ShiftExcelPanelInner: FC<{
           if (!day) return undefined;
           return schedule.getAssignment(staffId, day)?.dayOffReason;
         },
+        shiftShortNameOf: attendanceKindSet
+          ? (shiftId: string) => attendanceKindSet.findById(shiftId)?.shortName
+          : undefined,
       };
 
       downloadShiftExcel(formatInput, { mapping: symbolMapping });
@@ -386,6 +358,9 @@ const ShiftExcelPanelInner: FC<{
           if (!day) return undefined;
           return schedule.getAssignment(staffId, day)?.dayOffReason;
         },
+        shiftShortNameOf: attendanceKindSet
+          ? (shiftId: string) => attendanceKindSet.findById(shiftId)?.shortName
+          : undefined,
       };
 
       const storedTemplate = loadTemplate("government");

@@ -23,8 +23,8 @@ import {
   WorkShiftSet,
   createDefaultWorkShiftSet,
   createGovernmentWorkShiftSet,
-  DutyTypeSet,
-  createGovernmentDutyTypeSet,
+  AttendanceKindSet,
+  createGovernmentAttendanceKindSet,
   WorkingStaffGroup,
   ConstraintSet,
   type PrecedingPeriodTail,
@@ -102,9 +102,9 @@ export function createSchedule(
   // 行政版では勤務区分セットも同じ形でコピーする。
   // ホテル版では使わない（WorkShiftSet で足りる）。
   const dutyTypeSet = formatId === "government"
-    ? (adoptGlobalValue<DutyTypeSet>(
+    ? (adoptGlobalValue<AttendanceKindSet>(
         store, DUTY_TYPE_SET_TYPE, (g) => g.withId(id), globalDutyTypeSetId("government"),
-      ) ?? createGovernmentDutyTypeSet(id))
+      ) ?? createGovernmentAttendanceKindSet(id))
     : undefined;
 
   // 制約セットも同じ形でコピーする。グローバルで整えた責任者ルール・上限が、

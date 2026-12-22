@@ -11,7 +11,6 @@ import * as XLSX from "xlsx";
 import { downloadExcel } from "./excelIO.js";
 import {
   GOVERNMENT_SYMBOL_MAPPING,
-  dutyWishKey,
   type FormatInput,
   type SymbolMapping,
   type WorkingDay,
@@ -112,19 +111,22 @@ function cellValueFor(
   if (shiftValue === DAY_OFF) {
     const reason = input.dayOffReasonOf(staffId, dayKey);
     if (reason) {
-      return mapping.symbolForWish(dutyWishKey(reason)) ?? reason;
+      return mapping.symbolForWish(`day-off:${reason}`) ?? reason;
     }
     return "";
   }
 
   if (shiftValue !== null) {
-    // 勤務帯ID → duty:<id> → 記号の逆引き
-    return mapping.symbolForWish(dutyWishKey(shiftValue)) ?? shiftValue;
+    const shortName = input.shiftShortNameOf?.(shiftValue);
+    if (shortName) {
+      return mapping.symbolForWish(`work:${shortName}`) ?? shortName;
+    }
+    return shiftValue;
   }
 
   const dayOffReason = input.dayOffReasonOf(staffId, dayKey);
   if (dayOffReason) {
-    return mapping.symbolForWish(dutyWishKey(dayOffReason)) ?? dayOffReason;
+    return mapping.symbolForWish(`day-off:${dayOffReason}`) ?? dayOffReason;
   }
 
   return "";

@@ -16,7 +16,7 @@ import {
   planValuePaste,
   type SchedulingTable,
   type PastePlan,
-  type DutyType,
+  type AttendanceKind,
   type ShiftCell,
   type WorkShift,
 } from "@bublys-org/hotel-shift-puzzle-model";
@@ -40,8 +40,8 @@ export function useCellClipboard(args: {
   /** 読み込み中（undefined）のあいだは何もしない */
   schedule: SchedulingTable | undefined;
   workShifts: WorkShift[];
-  /** 行政版: DutyType[] が渡されたらそちらで貼り付けの文字を解決する */
-  dutyTypes?: readonly DutyType[];
+  /** 行政版: AttendanceKind[] が渡されたらそちらで貼り付けの文字を解決する */
+  dutyTypes?: readonly AttendanceKind[];
   onMessage: (message: string) => void;
 }): CellClipboardHandlers {
   const { store, schedule, workShifts, dutyTypes, onMessage } = args;

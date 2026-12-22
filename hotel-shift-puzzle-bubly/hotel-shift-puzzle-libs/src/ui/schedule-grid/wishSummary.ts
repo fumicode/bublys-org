@@ -1,4 +1,4 @@
-import type { WorkingDay, StaffPeriodShiftWish, WorkShift, DutyType } from "../../domain/index.js";
+import type { WorkingDay, StaffPeriodShiftWish, WorkShift, AttendanceKind } from "../../domain/index.js";
 import {
   DAY_OFF_WISH,
   dayOffWishReason,
@@ -39,8 +39,8 @@ const FALLBACK_COLOR = "#607d8b";
  * shiftOf（勤務帯名 → 勤務帯）を渡すと、勤務帯の希望を「開始時刻の時」1文字で出せる
  * （＝実際に入力した勤務帯セルと同じ見た目の粒度になる）。省略時は名前の頭1文字。
  *
- * dutyTypeOf を渡すと、duty:<id> 形式の希望キーを DutyType の shortName で
- * 表示できる。在席の勤務帯は勤務帯色、不在（休暇）はグレーで描く。
+ * dutyTypeOf を渡すと、work:<shortName> / day-off:<shortName> 形式の希望キーを
+ * AttendanceKind の shortName で表示できる。在席の勤務帯は勤務帯色、不在（休暇）はグレーで描く。
  * 旧形式（day-off:<reason>）にも対応する。
  */
 export function wishEntriesFor(
@@ -48,7 +48,7 @@ export function wishEntriesFor(
   staffId: string,
   day: WorkingDay,
   shiftOf?: (shiftName: string) => WorkShift | undefined,
-  dutyTypeOf?: (key: string) => DutyType | undefined,
+  dutyTypeOf?: (key: string) => AttendanceKind | undefined,
 ): WishEntry[] {
   const wishes = wishByStaff?.get(staffId)?.wishesOn(day);
   if (!wishes) return [];

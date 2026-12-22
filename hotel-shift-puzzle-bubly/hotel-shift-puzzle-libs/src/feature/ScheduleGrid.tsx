@@ -17,7 +17,7 @@ import {
   StaffPeriodShiftWish,
   ConstraintSet,
   ConfirmedSchedule,
-  DutyTypeSet,
+  AttendanceKindSet,
   type SchedulePeriod,
   fulfillWishesStep,
   makeSatisfyLeaderRulesStep,
@@ -236,8 +236,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   const resolvedStore = useStore(schedule?.storeId);
   const storeName = resolvedStore?.name ?? "";
   // この勤務表の勤務区分セット（行政版で使う。DutyTypeSet から希望表示・ドロップダウンを導出）
-  const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, scheduleId);
-  const dutyTypes = useMemo(() => dutyTypeSet?.types, [dutyTypeSet]);
+  const dutyTypeSet = useObject<AttendanceKindSet>(DUTY_TYPE_SET_TYPE, scheduleId);
+  const dutyTypes = useMemo(() => dutyTypeSet?.kinds, [dutyTypeSet]);
 
   // ----- 部署フィルタ / グルーピング状態 -----
   const [groupByDept, setGroupByDept] = useState(false);

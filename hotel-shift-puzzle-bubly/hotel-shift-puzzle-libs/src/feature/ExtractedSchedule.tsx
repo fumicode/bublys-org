@@ -4,7 +4,7 @@ import { FC, useMemo, useState } from "react";
 import styled from "styled-components";
 import {
   WorkShiftSet,
-  DutyTypeSet,
+  AttendanceKindSet,
   SchedulingTable,
   StaffPeriodShiftWish,
   ConstraintSet,
@@ -76,8 +76,8 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
   const { staffList: allStaff, group: staffGroup } = useWorkingStaff(scheduleId);
   const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
-  const dutyTypeSet = useObject<DutyTypeSet>(DUTY_TYPE_SET_TYPE, scheduleId);
-  const dutyTypes = useMemo(() => dutyTypeSet?.types, [dutyTypeSet]);
+  const dutyTypeSet = useObject<AttendanceKindSet>(DUTY_TYPE_SET_TYPE, scheduleId);
+  const dutyTypes = useMemo(() => dutyTypeSet?.kinds, [dutyTypeSet]);
   const allWishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, scheduleId);
 

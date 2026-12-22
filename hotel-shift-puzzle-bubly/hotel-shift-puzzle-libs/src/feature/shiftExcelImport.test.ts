@@ -5,8 +5,8 @@ import { writeGridToExcel } from "./excelIO.js";
 import {
   GOVERNMENT_SYMBOL_MAPPING,
   WorkingDay,
-  dutyWishKey,
-  createGovernmentDutyTypeSet,
+  wishKeyForAttendanceKind,
+  createGovernmentAttendanceKindSet,
   type FormatInput,
   type StaffRow,
 } from "@bublys-org/hotel-shift-puzzle-model";
@@ -72,19 +72,22 @@ describe("Excel インポート統合テスト", () => {
     expect(converted.staffResults).toHaveLength(2);
 
     // W　Ｙ: 週休・祝日も希望として入る
+    const kindSet = createGovernmentAttendanceKindSet("_test");
     const wy = converted.staffResults[0];
     expect(wy.name).toBe("W　Ｙ");
-    expect(wy.confirmedDaysOff.size).toBe(0);
     const day1025 = WorkingDay.of(2026, 10, 25);
-    expect(wy.wish!.preferenceFor(day1025, dutyWishKey("weekly"))).toBe("want");
+    const weeklyKind = kindSet.findByShortName("週")!;
+    expect(wy.wish!.preferenceFor(day1025, wishKeyForAttendanceKind(weeklyKind))).toBe("want");
 
     // Ｓ　Ｅ: 年休 + B勤務の希望
     const se = converted.staffResults[1];
     expect(se.name).toBe("Ｓ　Ｅ");
     const day1028 = WorkingDay.of(2026, 10, 28);
-    expect(se.wish!.preferenceFor(day1028, dutyWishKey("annual-leave"))).toBe("want");
+    const annualKind = kindSet.findByShortName("年")!;
+    expect(se.wish!.preferenceFor(day1028, wishKeyForAttendanceKind(annualKind))).toBe("want");
     const day1110 = WorkingDay.of(2026, 11, 10);
-    expect(se.wish!.preferenceFor(day1110, dutyWishKey("shift-B"))).toBe("want");
+    const shiftBKind = kindSet.findByShortName("B")!;
+    expect(se.wish!.preferenceFor(day1110, wishKeyForAttendanceKind(shiftBKind))).toBe("want");
   });
 });
 
@@ -103,7 +106,7 @@ describe("Excel ラウンドトリップ（確定値 export → reimport）", ()
     // 元のExcelと同じセル値を「確定した割当」として渡す
     const shiftMap = new Map<string, Map<string, string>>();
     const reasonMap = new Map<string, Map<string, string>>();
-    const dutyTypeSet = createGovernmentDutyTypeSet("_test");
+    const kindSet = createGovernmentAttendanceKindSet("_test");
 
     for (const entry of parsed.staffEntries) {
       const staffId = `staff-${parsed.staffEntries.indexOf(entry)}`;
@@ -114,15 +117,20 @@ describe("Excel ラウンドトリップ（確定値 export → reimport）", ()
         if (!interp || interp.kind === "empty") continue;
         if (interp.kind === "wish" && interp.options.length === 1) {
           const opt = interp.options[0].optionKey;
-          const m = opt.match(/^duty:(.+)$/);
-          if (!m) continue;
-          const dutyId = m[1];
-          const duty = dutyTypeSet.findById(dutyId);
-          if (duty && !duty.present) {
-            shifts.set(dayKey, "day-off");
-            reasons.set(dayKey, duty.shortName);
-          } else {
-            shifts.set(dayKey, dutyId);
+          // work:<shortName> or day-off:<shortName>
+          const workMatch = opt.match(/^work:(.+)$/);
+          const dayOffMatch = opt.match(/^day-off:(.+)$/);
+          if (dayOffMatch) {
+            const kind = kindSet.findByShortName(dayOffMatch[1]);
+            if (kind) {
+              shifts.set(dayKey, "day-off");
+              reasons.set(dayKey, kind.shortName);
+            }
+          } else if (workMatch) {
+            const kind = kindSet.findByShortName(workMatch[1]);
+            if (kind) {
+              shifts.set(dayKey, kind.state.id);
+            }
           }
         }
       }
@@ -163,15 +171,17 @@ describe("Excel ラウンドトリップ（確定値 export → reimport）", ()
     expect(reconverted.staffResults[1].name).toBe("Ｓ　Ｅ");
 
     // 週休が希望として再インポートされる
+    const weeklyKind = kindSet.findByShortName("週")!;
     const day1025 = WorkingDay.of(2026, 10, 25);
     expect(
-      reconverted.staffResults[0].wish!.preferenceFor(day1025, dutyWishKey("weekly")),
+      reconverted.staffResults[0].wish!.preferenceFor(day1025, wishKeyForAttendanceKind(weeklyKind)),
     ).toBe("want");
 
     // 年休が希望として再インポートされる
+    const annualKind = kindSet.findByShortName("年")!;
     const day1028 = WorkingDay.of(2026, 10, 28);
     expect(
-      reconverted.staffResults[1].wish!.preferenceFor(day1028, dutyWishKey("annual-leave")),
+      reconverted.staffResults[1].wish!.preferenceFor(day1028, wishKeyForAttendanceKind(annualKind)),
     ).toBe("want");
   });
 });

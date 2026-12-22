@@ -9,7 +9,7 @@ import {
 import {
   suggestShiftInputs,
   suggestDutyInputs,
-  type DutyType,
+  type AttendanceKind,
   type ShiftCell,
   type ShiftSuggestion,
   type Staff,
@@ -43,8 +43,8 @@ type UseCellKeyboardEditingParams = {
   days: WorkingDay[];
   /** この勤務表で選べる勤務帯（ホテル版）。 */
   shiftOptions: WorkShift[];
-  /** 行政版: DutyType[] が渡されたらそちらで候補を組み立てる。 */
-  dutyTypes?: DutyType[];
+  /** 行政版: AttendanceKind[] が渡されたらそちらで候補を組み立てる。 */
+  dutyTypes?: AttendanceKind[];
   /**
    * スタッフ行のセルの勤務割当を変更する（確定時に呼ぶ）。選択の全セルぶんを1回で渡す
    * （1回の操作＝世界線の1ノード）。可能勤務帯の外の勤務帯も入れる（違反として出る。#216）。
