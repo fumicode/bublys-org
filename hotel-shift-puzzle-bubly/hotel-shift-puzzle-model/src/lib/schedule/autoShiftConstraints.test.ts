@@ -50,7 +50,7 @@ describe('自動シフトは勤務表の制約を守る', () => {
   });
 
   /** 既定の勤務間インターバル：遅番の翌日は早番・中番に入れない */
-  const lateAfter = ConstraintSet.empty('sched-1').intervalConstraints(shiftIdsOf);
+  const lateAfter = ConstraintSet.empty('sched-1').allConstraints({ shiftIdsOf, shiftNameById });
 
   describe('遅番明け', () => {
     test('希望を叶える：遅番の翌日の早番希望は入れず、未定のまま残して件数を知らせる', () => {

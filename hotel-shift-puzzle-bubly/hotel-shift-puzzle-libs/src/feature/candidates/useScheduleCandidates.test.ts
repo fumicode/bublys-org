@@ -10,6 +10,7 @@ import {
   WorkingStaffGroup,
   WorkingStaffMember,
   CalendarMonthPeriod,
+  LeaderRulesConfig,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { computeCandidatesFor } from "./candidateRequest.js";
 import type {
@@ -34,18 +35,20 @@ describe("useScheduleCandidates", () => {
   const staffIds = ["L1", "L2", "X"];
   const wishByStaff = new Map<string, StaffPeriodShiftWish>();
 
-  const constraints = new ConstraintSet({
-    id: "sched-1",
-    leaderRules: [
-      new ShiftLeaderRule({
-        key: "early",
-        label: "早責",
-        shiftName: "早番",
-        leaderStaffIds: ["L1", "L2"],
-        minCount: 1,
-      }),
-    ],
-  });
+  const constraints = ConstraintSet.empty("sched-1").updateConfig<LeaderRulesConfig>(
+    LeaderRulesConfig.KEY,
+    (c) => c.withState({
+      rules: [
+        new ShiftLeaderRule({
+          key: "early",
+          label: "早責",
+          shiftName: "早番",
+          leaderStaffIds: ["L1", "L2"],
+          minCount: 1,
+        }),
+      ],
+    }),
+  );
 
   // L1 が遅番で確定 → 早責を埋められるのは L2 だけ＝ L2×6/1 の候補は早番ひとつに絞られる
   const schedule = SchedulingTable.create({

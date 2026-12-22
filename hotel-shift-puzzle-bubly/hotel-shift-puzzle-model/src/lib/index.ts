@@ -49,8 +49,12 @@ export * from './schedule/ShiftLeaderConstraint.js';
 // 勤務間インターバルの宣言的ルール（「遅番の翌日は早番・中番に入れない」）とその制約アダプタ
 export * from './schedule/ShiftIntervalRule.js';
 export * from './schedule/ShiftIntervalConstraint.js';
+// 制約レシピ（ConstraintConfig インターフェースと ConstraintSources）
+export * from './schedule/ConstraintConfig.js';
 // 制約セット（勤務表が満たすべき制約をひとまとめ。グローバルのテンプレートと勤務表ごとの独自セット）
 export * from './schedule/ConstraintSet.js';
+// 個別の制約レシピ（各 Config クラス）
+export * from './schedule/configs/index.js';
 
 // 勤務表の計算文脈（候補集合と自動シフトが共有する入力型）
 export * from './schedule/ScheduleContext.js';

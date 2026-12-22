@@ -1,13 +1,14 @@
 import { ConstraintSet } from './ConstraintSet.js';
 import { ShiftLeaderRule } from './ShiftLeaderRule.js';
 import { ShiftIntervalRule } from './ShiftIntervalRule.js';
+import { ShiftIntervalConfig } from './configs/ShiftIntervalConfig.js';
 import { REQUIRED_STAFFING_CONSTRAINT } from './RequiredStaffingConstraint.js';
 
-describe('ConstraintSet.modelConstraints', () => {
+describe('ConstraintSet.allConstraints', () => {
   test('必要人数は制約に含まない（制約バーに出ない＝明記していないものは違反にしない）', () => {
-    const constraints = new ConstraintSet({ id: 'schedule-A', leaderRules: [] });
-    const model = constraints.modelConstraints(() => []);
-    expect(model.some((c) => c.type === REQUIRED_STAFFING_CONSTRAINT)).toBe(false);
+    const constraints = ConstraintSet.empty('schedule-A');
+    const all = constraints.allConstraints({ shiftIdsOf: () => [], shiftNameById: new Map() });
+    expect(all.some((c) => c.type === REQUIRED_STAFFING_CONSTRAINT)).toBe(false);
   });
 });
 
@@ -25,14 +26,12 @@ describe('ConstraintSet は前月の確定版への紐づけを持たない（#2
 });
 
 describe('ConstraintSet.removeStaff（勤務表から外れた人を責任者候補から消す）', () => {
-  const create = () =>
-    new ConstraintSet({
-      id: 'schedule-A',
-      leaderRules: [
-        new ShiftLeaderRule({ key: 'early', label: '早責', shiftName: '早番', leaderStaffIds: ['a', 'b'], minCount: 1 }),
-        new ShiftLeaderRule({ key: 'night', label: '夜責', shiftName: '遅番', leaderStaffIds: ['b', 'c'], minCount: 1 }),
-      ],
-    });
+  const create = () => {
+    let cs = ConstraintSet.empty('schedule-A');
+    cs = cs.addRule(new ShiftLeaderRule({ key: 'early', label: '早責', shiftName: '早番', leaderStaffIds: ['a', 'b'], minCount: 1 }));
+    cs = cs.addRule(new ShiftLeaderRule({ key: 'night', label: '夜責', shiftName: '遅番', leaderStaffIds: ['b', 'c'], minCount: 1 }));
+    return cs;
+  };
 
   test('すべてのルールの候補者から外す（不変）', () => {
     const base = create();
@@ -66,23 +65,28 @@ describe('ConstraintSet の勤務間インターバル（main から合流した
   });
 
   test('★ toPlain / fromPlain の往復でインスタンスに戻る（CAS に plain が混ざらない）', () => {
-    const original = new ConstraintSet({
-      id: 'schedule-A',
-      leaderRules: [],
-      shiftIntervalRules: [
-        new ShiftIntervalRule({
-          key: 'late',
-          fromShiftName: '遅番',
-          forbiddenNextShiftNames: ['早番'],
-          minRestHours: 8,
-        }),
-      ],
-    });
+    let original = ConstraintSet.empty('schedule-A');
+    // インターバルルールを1つだけにカスタマイズ
+    original = original.updateConfig<ShiftIntervalConfig>('shiftIntervalRules', () =>
+      new ShiftIntervalConfig({
+        rules: [
+          new ShiftIntervalRule({
+            key: 'late',
+            fromShiftName: '遅番',
+            forbiddenNextShiftNames: ['早番'],
+            minRestHours: 8,
+          }),
+        ],
+      })
+    );
 
     const plain = original.toPlain();
     expect(() => JSON.stringify(plain)).not.toThrow();
-    // 保存形は plain（インスタンスがそのまま CAS へ行っていない）
-    expect(plain.shiftIntervalRules?.[0]).toEqual({
+    // v2 形式
+    expect(plain.version).toBe(2);
+    const intervalConfig = plain.configs.find(c => c.key === 'shiftIntervalRules');
+    expect(intervalConfig).toBeDefined();
+    expect((intervalConfig!.state as any).rules[0]).toEqual({
       key: 'late',
       fromShiftName: '遅番',
       forbiddenNextShiftNames: ['早番'],
@@ -90,9 +94,28 @@ describe('ConstraintSet の勤務間インターバル（main から合流した
     });
 
     const restored = ConstraintSet.fromPlain(JSON.parse(JSON.stringify(plain)));
-    expect(restored.state.shiftIntervalRules?.[0]).toBeInstanceOf(ShiftIntervalRule);
+    expect(restored.shiftIntervalRules[0]).toBeInstanceOf(ShiftIntervalRule);
     expect(restored.shiftIntervalRule('late')?.forbiddenNextShiftNames).toEqual(['早番']);
     expect(restored.toPlain()).toEqual(plain);
+  });
+
+  test('v1 形式からの読み込み（後方互換）', () => {
+    const restored = ConstraintSet.fromPlain({
+      id: 'schedule-A',
+      leaderRules: [],
+      shiftIntervalRules: [
+        {
+          key: 'late',
+          fromShiftName: '遅番',
+          forbiddenNextShiftNames: ['早番'],
+          minRestHours: 8,
+        },
+      ],
+    });
+    expect(restored.shiftIntervalRules[0]).toBeInstanceOf(ShiftIntervalRule);
+    expect(restored.shiftIntervalRule('late')?.forbiddenNextShiftNames).toEqual(['早番']);
+    // v2 で書き出される
+    expect(restored.toPlain().version).toBe(2);
   });
 
   test('withId でコピーしても勤務間インターバルはついていく（グローバル→勤務表）', () => {
