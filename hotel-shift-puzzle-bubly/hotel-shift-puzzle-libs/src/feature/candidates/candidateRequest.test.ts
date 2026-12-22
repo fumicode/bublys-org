@@ -8,6 +8,7 @@ import {
   WorkingStaffGroup,
   WorkingStaffMember,
   CalendarMonthPeriod,
+  LeaderRulesConfig,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { computeCandidatesFor, type CandidateRequest } from "./candidateRequest.js";
 
@@ -21,18 +22,20 @@ describe("computeCandidatesFor", () => {
   const day1 = WorkingDay.of(2026, 6, 1);
   const staffIds = ["L1", "L2", "X"];
 
-  const constraints = new ConstraintSet({
-    id: "sched-1",
-    leaderRules: [
-      new ShiftLeaderRule({
-        key: "early",
-        label: "早責",
-        shiftName: "早番",
-        leaderStaffIds: ["L1", "L2"],
-        minCount: 1,
-      }),
-    ],
-  });
+  const constraints = ConstraintSet.empty("sched-1").updateConfig<LeaderRulesConfig>(
+    LeaderRulesConfig.KEY,
+    (c) => c.withState({
+      rules: [
+        new ShiftLeaderRule({
+          key: "early",
+          label: "早責",
+          shiftName: "早番",
+          leaderStaffIds: ["L1", "L2"],
+          minCount: 1,
+        }),
+      ],
+    }),
+  );
 
   const baseSchedule = SchedulingTable.create({
     id: "sched-1",
