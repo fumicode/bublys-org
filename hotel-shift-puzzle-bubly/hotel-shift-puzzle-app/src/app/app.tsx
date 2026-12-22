@@ -7,6 +7,7 @@ import { availableStoreFormats } from "../registration/storeFormats.js";
 // ルート登録（app側で管理）
 import { hotelShiftPuzzleBubbleRoutes, scheduleUrl, storeListUrl } from '../registration/index.js';
 import { MID_MONTH_SCHEDULE_ID, hasSampleFor } from '@bublys-org/hotel-shift-puzzle-libs';
+import { koyomiBubbleRoutes } from '@bublys-org/koyomi-libs';
 
 /** 開けるものは**バブリが名乗る**（`bubly.ts`）── 単体でも OS の中でも同じ 1 つ */
 import { menuItems } from "../bubly";
@@ -15,6 +16,7 @@ import { useEffect } from 'react';
 import { useAppDispatch, setLightweightMode } from '@bublys-org/state-management';
 
 BubbleRouteRegistry.registerRoutes(hotelShiftPuzzleBubbleRoutes);
+BubbleRouteRegistry.registerRoutes(koyomiBubbleRoutes);
 
 const SUBTITLE_BY_FORMAT: Record<string, string> = {
   hotel: "トントン拍子にシフトが決まる",
