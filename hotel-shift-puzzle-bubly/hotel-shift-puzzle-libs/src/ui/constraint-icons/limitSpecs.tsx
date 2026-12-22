@@ -33,6 +33,8 @@ export type LimitSpec = {
   caption: string;
   /** バーのどの群に置くか */
   group: LimitGroup;
+  /** 制約セットの config キー。設定すると、そのキーの config が無い制約セットでは非表示になる */
+  configKey?: string;
   /** 数で決まるか、入/切で決まるか */
   kind: "number" | "boolean";
   /**
@@ -70,6 +72,7 @@ export const LIMIT_SPECS: LimitSpec[] = [
     key: "max-day-off-per-day",
     caption: "休み上限",
     group: "per-day",
+    configKey: "maxDayOffPerDay",
     kind: "number",
     label: "1日に休めるのは",
     unit: "人まで",
