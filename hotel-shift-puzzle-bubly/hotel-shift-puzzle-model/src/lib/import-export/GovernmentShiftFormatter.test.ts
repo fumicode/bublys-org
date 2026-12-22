@@ -6,11 +6,8 @@ import {
   type StaffRow,
 } from "./GovernmentShiftFormatter.js";
 import { parseGovernmentShift } from "./GovernmentShiftParser.js";
-import {
-  GOVERNMENT_SYMBOL_MAPPING,
-  dutyWishKey,
-} from "./SymbolMapping.js";
-import { createGovernmentDutyTypeSet } from "../schedule/DutyTypeSet.js";
+import { GOVERNMENT_SYMBOL_MAPPING } from "./SymbolMapping.js";
+import { createGovernmentAttendanceKindSet } from "../schedule/AttendanceKindSet.js";
 import { WorkingDay } from "../schedule/WorkingDay.js";
 import { FourWeekPeriod } from "../schedule/SchedulePeriod.js";
 import { DAY_OFF, type ShiftValue } from "../schedule/ShiftAssignment.js";
@@ -74,9 +71,9 @@ function buildSimpleInput(): FormatInput {
       assignments.get(staffId)?.get(dayKey) ?? null,
     dayOffReasonOf: (staffId, dayKey) =>
       dayOffReasons.get(staffId)?.get(dayKey),
-    shiftNameOf: (id: string) => {
-      if (id === "shift-B") return "B勤務";
-      if (id === "shift-②") return "②勤務";
+    shiftShortNameOf: (id: string) => {
+      if (id === "shift-B") return "B";
+      if (id === "shift-②") return "②";
       return undefined;
     },
   };
@@ -223,7 +220,7 @@ describe("formatGovernmentShift: 確定した勤務割当", () => {
       days,
       staffRows: [{ rowNumber: 1, subNumber: undefined, name: "T　E", staffId: "s1" }],
       shiftValueOf: () => "shift-B",
-      shiftNameOf: (id: string) => id === "shift-B" ? "B勤務" : undefined,
+      shiftShortNameOf: (id: string) => id === "shift-B" ? "B" : undefined,
       wishesOf: () => ({}),
       dayOffReasonOf: () => undefined,
     };
@@ -274,16 +271,15 @@ describe("ラウンドトリップ（パース → フォーマット → 再パ
   it("確定した値をフォーマットし、再パースしても同じデータが得られる", () => {
     const originalGrid = buildSampleGrid();
     const mapping = GOVERNMENT_SYMBOL_MAPPING;
+    const kindSet = createGovernmentAttendanceKindSet("_test");
 
     // ステップ1: パースして元データの構造を得る
     const parsed = parseGovernmentShift(originalGrid);
     expect(parsed.staffEntries).toHaveLength(2);
 
     // ステップ2: 確定した値として FormatInput を組み立てる
-    // 元のExcelのセル値を「確定した割当」として渡す
     const shiftMap = new Map<string, Map<string, ShiftValue>>();
     const reasonMap = new Map<string, Map<string, string>>();
-    const dutyTypeSet = createGovernmentDutyTypeSet("_test");
 
     for (const entry of parsed.staffEntries) {
       const staffId = `staff-${parsed.staffEntries.indexOf(entry)}`;
@@ -295,17 +291,17 @@ describe("ラウンドトリップ（パース → フォーマット → 再パ
         if (!interp || interp.kind === "empty") continue;
         if (interp.kind === "wish" && interp.options.length === 1) {
           const opt = interp.options[0].optionKey;
-          const m = opt.match(/^duty:(.+)$/);
-          if (!m) continue;
-          const dutyId = m[1];
-          const duty = dutyTypeSet.findById(dutyId);
-          if (duty && !duty.present) {
-            // 不在の勤務区分 → DAY_OFF + 理由（shortName）
+          const workMatch = opt.match(/^work:(.+)$/);
+          const dayOffMatch = opt.match(/^day-off:(.+)$/);
+          if (workMatch) {
+            // work:<shortName> → 勤務帯IDを引く
+            const shortName = workMatch[1];
+            const kind = kindSet.findByShortName(shortName);
+            if (kind) shifts.set(dayKey, kind.id);
+          } else if (dayOffMatch) {
+            // day-off:<shortName> → DAY_OFF + reason
             shifts.set(dayKey, DAY_OFF);
-            reasons.set(dayKey, duty.shortName);
-          } else {
-            // 在席の勤務区分 → 勤務帯IDそのまま
-            shifts.set(dayKey, dutyId);
+            reasons.set(dayKey, dayOffMatch[1]);
           }
         }
       }
@@ -327,6 +323,8 @@ describe("ラウンドトリップ（パース → フォーマット → 再パ
         shiftMap.get(staffId)?.get(dayKey) ?? null,
       dayOffReasonOf: (staffId, dayKey) =>
         reasonMap.get(staffId)?.get(dayKey),
+      shiftShortNameOf: (shiftId: string) =>
+        kindSet.findById(shiftId)?.shortName,
     };
 
     // ステップ3: フォーマット

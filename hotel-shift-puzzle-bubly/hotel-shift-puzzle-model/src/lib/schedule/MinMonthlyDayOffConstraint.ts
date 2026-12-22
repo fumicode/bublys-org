@@ -9,23 +9,23 @@
  * 単に「今はまだ N 日未満」というだけでは違反にしない（伝播・候補絞り込みが、月初のように
  * ほぼ未定な状態を毎回「矛盾」と誤検知しないようにするため）。
  *
- * 行政版（DutyType あり）では、生の休み日数ではなく集計の「計」（countsTowardTotal
- * カテゴリの合算）で判定する。未定セルは「計」に最も寄与する DutyType を選んだ場合の
+ * 行政版（AttendanceKind あり）では、生の休み日数ではなく集計の「計」（countsTowardTotal
+ * カテゴリの合算）で判定する。未定セルは「計」に最も寄与する AttendanceKind を選んだ場合の
  * 最大寄与量で楽観的に見積もる（達成不可能判定なので、最大限休んでも届かなければ違反）。
  */
 import { SchedulingTable } from "./SchedulingTable.js";
 import { ConstraintViolation } from "./ConstraintViolation.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
-import type { DutyType } from "./DutyType.js";
+import type { AttendanceKind } from "./AttendanceKind.js";
 import { computeDutyTally, tallyCategories, hasTotalColumn } from "./dutyTally.js";
 
 export const MIN_MONTHLY_DAY_OFF_CONSTRAINT = "min-monthly-day-off";
 
 /**
- * 1セルが「計」に寄与できる最大量を DutyType[] から求める。
- * 各 DutyType について countsTowardTotal な寄与量を合算し、その最大値を返す。
+ * 1セルが「計」に寄与できる最大量を AttendanceKind[] から求める。
+ * 各 AttendanceKind について countsTowardTotal な寄与量を合算し、その最大値を返す。
  */
-function maxTotalContributionPerCell(dutyTypes: readonly DutyType[]): number {
+function maxTotalContributionPerCell(dutyTypes: readonly AttendanceKind[]): number {
   let max = 0;
   for (const dt of dutyTypes) {
     let sum = 0;
@@ -45,11 +45,11 @@ export class MinMonthlyDayOffConstraint implements ScheduleConstraint {
 
   /**
    * @param minDays 月の最低休日数（既定 8）
-   * @param dutyTypes 行政版: DutyType 配列を渡すと「計」で判定する
+   * @param dutyTypes 行政版: AttendanceKind 配列を渡すと「計」で判定する
    */
   constructor(
     readonly minDays = 8,
-    readonly dutyTypes?: readonly DutyType[],
+    readonly dutyTypes?: readonly AttendanceKind[],
   ) {}
 
   describe(): string {
@@ -92,10 +92,10 @@ export class MinMonthlyDayOffConstraint implements ScheduleConstraint {
     return violations;
   }
 
-  /** 行政版: DutyType の集計「計」で判定 */
+  /** 行政版: AttendanceKind の集計「計」で判定 */
   private checkByTally(
     schedule: SchedulingTable,
-    dutyTypes: readonly DutyType[],
+    dutyTypes: readonly AttendanceKind[],
   ): ConstraintViolation[] {
     const violations: ConstraintViolation[] = [];
     const days = schedule.workingDays();

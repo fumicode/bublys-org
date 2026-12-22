@@ -1,155 +1,167 @@
 import { describe, it, expect } from "vitest";
 import {
   GOVERNMENT_SYMBOL_MAPPING,
-  GOVERNMENT_EXTRA_SYMBOL_ENTRIES,
   SymbolMapping,
-  buildSymbolEntriesFromDutyTypeSet,
-  buildSymbolMappingFromDutyTypeSet,
-  dutyWishKey,
+  buildSymbolEntriesFromAttendanceKindSet,
+  buildSymbolMappingFromAttendanceKindSet,
+  wishKeyForAttendanceKind,
 } from "./SymbolMapping.js";
-import { createGovernmentDutyTypeSet } from "../schedule/DutyTypeSet.js";
-import { DutyType } from "../schedule/DutyType.js";
+import { createGovernmentAttendanceKindSet } from "../schedule/AttendanceKindSet.js";
+import { AttendanceKind } from "../schedule/AttendanceKind.js";
+
+describe("wishKeyForAttendanceKind", () => {
+  it("work カテゴリは work:<shortName> を返す", () => {
+    const kind = AttendanceKind.of("shift-B", "B勤務", "B", { category: "work" });
+    expect(wishKeyForAttendanceKind(kind)).toBe("work:B");
+  });
+
+  it("dayOff カテゴリは day-off:<shortName> を返す", () => {
+    const kind = AttendanceKind.of("weekly", "週休", "週", { category: "dayOff" });
+    expect(wishKeyForAttendanceKind(kind)).toBe("day-off:週");
+  });
+
+  it("leave カテゴリは day-off:<shortName> を返す", () => {
+    const kind = AttendanceKind.of("annual-leave", "年次有給休暇", "年", { category: "leave" });
+    expect(wishKeyForAttendanceKind(kind)).toBe("day-off:年");
+  });
+});
 
 describe("GOVERNMENT_SYMBOL_MAPPING", () => {
   const mapping = GOVERNMENT_SYMBOL_MAPPING;
 
   describe("休みの希望", () => {
     it("「週」は週休の希望", () => {
-      const result = mapping.interpret("週");
-      expect(result).toEqual({
+      expect(mapping.interpret("週")).toEqual({
         kind: "wish",
-        options: [{ optionKey: dutyWishKey("weekly"), preference: "want" }],
+        options: [{ optionKey: "day-off:週", preference: "want" }],
       });
     });
 
     it("「祝」は祝日の希望", () => {
-      const result = mapping.interpret("祝");
-      expect(result).toEqual({
+      expect(mapping.interpret("祝")).toEqual({
         kind: "wish",
-        options: [{ optionKey: dutyWishKey("holiday"), preference: "want" }],
+        options: [{ optionKey: "day-off:祝", preference: "want" }],
       });
     });
   });
 
   describe("休暇の希望", () => {
     it("「年」は年休の希望", () => {
-      const result = mapping.interpret("年");
-      expect(result).toEqual({
+      expect(mapping.interpret("年")).toEqual({
         kind: "wish",
-        options: [{ optionKey: dutyWishKey("annual-leave"), preference: "want" }],
+        options: [{ optionKey: "day-off:年", preference: "want" }],
       });
     });
 
     it("「PM年」は午後年休の希望", () => {
-      const result = mapping.interpret("PM年");
-      expect(result).toEqual({
+      expect(mapping.interpret("PM年")).toEqual({
         kind: "wish",
-        options: [{ optionKey: dutyWishKey("pm-annual-leave"), preference: "want" }],
+        options: [{ optionKey: "day-off:PM年", preference: "want" }],
       });
     });
 
     it("「介護」は介護休暇の希望", () => {
-      const result = mapping.interpret("介護");
-      expect(result).toEqual({
+      expect(mapping.interpret("介護")).toEqual({
         kind: "wish",
-        options: [{ optionKey: dutyWishKey("care-leave"), preference: "want" }],
+        options: [{ optionKey: "day-off:介護", preference: "want" }],
       });
     });
   });
 
   describe("勤務帯の希望", () => {
     it("「B」は B勤務の希望", () => {
-      const result = mapping.interpret("B");
-      expect(result).toEqual({
+      expect(mapping.interpret("B")).toEqual({
         kind: "wish",
-        options: [{ optionKey: dutyWishKey("shift-B"), preference: "want" }],
+        options: [{ optionKey: "work:B", preference: "want" }],
       });
     });
 
     it("「①」は ①勤務の希望", () => {
-      const result = mapping.interpret("①");
-      expect(result).toEqual({
+      expect(mapping.interpret("①")).toEqual({
         kind: "wish",
-        options: [{ optionKey: dutyWishKey("shift-①"), preference: "want" }],
+        options: [{ optionKey: "work:①", preference: "want" }],
       });
     });
   });
 
-  describe("曖昧な希望（カンマ/or 区切り）", () => {
+  describe("曖昧な希望（カンマ/or/か 区切り）", () => {
     it("「①ｏｒ②」は ①と② 両方の want", () => {
-      const result = mapping.interpret("①ｏｒ②");
-      expect(result).toEqual({
+      expect(mapping.interpret("①ｏｒ②")).toEqual({
         kind: "wish",
         options: [
-          { optionKey: dutyWishKey("shift-①"), preference: "want" },
-          { optionKey: dutyWishKey("shift-②"), preference: "want" },
+          { optionKey: "work:①", preference: "want" },
+          { optionKey: "work:②", preference: "want" },
         ],
       });
     });
 
     it("半角の「①or②」も同じ", () => {
-      const result = mapping.interpret("①or②");
-      expect(result).toEqual({
+      expect(mapping.interpret("①or②")).toEqual({
         kind: "wish",
         options: [
-          { optionKey: dutyWishKey("shift-①"), preference: "want" },
-          { optionKey: dutyWishKey("shift-②"), preference: "want" },
+          { optionKey: "work:①", preference: "want" },
+          { optionKey: "work:②", preference: "want" },
         ],
       });
     });
 
     it("半角カンマ「①,②」も同じ", () => {
-      const result = mapping.interpret("①,②");
-      expect(result).toEqual({
+      expect(mapping.interpret("①,②")).toEqual({
         kind: "wish",
         options: [
-          { optionKey: dutyWishKey("shift-①"), preference: "want" },
-          { optionKey: dutyWishKey("shift-②"), preference: "want" },
+          { optionKey: "work:①", preference: "want" },
+          { optionKey: "work:②", preference: "want" },
         ],
       });
     });
 
     it("全角カンマ「①，②」も同じ", () => {
-      const result = mapping.interpret("①，②");
-      expect(result).toEqual({
+      expect(mapping.interpret("①，②")).toEqual({
         kind: "wish",
         options: [
-          { optionKey: dutyWishKey("shift-①"), preference: "want" },
-          { optionKey: dutyWishKey("shift-②"), preference: "want" },
+          { optionKey: "work:①", preference: "want" },
+          { optionKey: "work:②", preference: "want" },
+        ],
+      });
+    });
+
+    it("「か」区切り「週か代」は週と代の希望", () => {
+      expect(mapping.interpret("週か代")).toEqual({
+        kind: "wish",
+        options: [
+          { optionKey: "day-off:週", preference: "want" },
+          { optionKey: "day-off:代", preference: "want" },
         ],
       });
     });
 
     it("カンマの前後に空白があっても解釈できる", () => {
-      const result = mapping.interpret("① , ②");
-      expect(result).toEqual({
+      expect(mapping.interpret("① , ②")).toEqual({
         kind: "wish",
         options: [
-          { optionKey: dutyWishKey("shift-①"), preference: "want" },
-          { optionKey: dutyWishKey("shift-②"), preference: "want" },
+          { optionKey: "work:①", preference: "want" },
+          { optionKey: "work:②", preference: "want" },
         ],
       });
     });
 
     it("3つ以上の希望もカンマで並べられる", () => {
-      const result = mapping.interpret("①,②,A");
-      expect(result).toEqual({
+      expect(mapping.interpret("①,②,A")).toEqual({
         kind: "wish",
         options: [
-          { optionKey: dutyWishKey("shift-①"), preference: "want" },
-          { optionKey: dutyWishKey("shift-②"), preference: "want" },
-          { optionKey: dutyWishKey("shift-A"), preference: "want" },
+          { optionKey: "work:①", preference: "want" },
+          { optionKey: "work:②", preference: "want" },
+          { optionKey: "work:A", preference: "want" },
         ],
       });
     });
 
     it("休暇と勤務帯を混ぜてカンマで並べられる", () => {
-      const result = mapping.interpret("年,B");
-      expect(result).toEqual({
+      expect(mapping.interpret("年,B")).toEqual({
         kind: "wish",
         options: [
-          { optionKey: dutyWishKey("annual-leave"), preference: "want" },
-          { optionKey: dutyWishKey("shift-B"), preference: "want" },
+          { optionKey: "day-off:年", preference: "want" },
+          { optionKey: "work:B", preference: "want" },
         ],
       });
     });
@@ -158,19 +170,10 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       expect(mapping.interpret("①,不明")).toBeUndefined();
     });
 
-    it("確定休みが混ざると全体が undefined", () => {
-      const withDayOff = mapping.addEntry({
-        symbol: "確休",
-        interpretation: { kind: "confirmed-day-off", reason: "weekly" },
-        label: "確定休み",
-      });
-      expect(withDayOff.interpret("確休,①")).toBeUndefined();
-    });
-
     it("1つだけの記号はカンマ区切りとして扱わない", () => {
       expect(mapping.interpret("①")).toEqual({
         kind: "wish",
-        options: [{ optionKey: dutyWishKey("shift-①"), preference: "want" }],
+        options: [{ optionKey: "work:①", preference: "want" }],
       });
     });
   });
@@ -197,28 +200,23 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
 
   describe("逆引き", () => {
     it("週休の記号を逆引き", () => {
-      expect(mapping.symbolForWish(dutyWishKey("weekly"))).toBe("週");
-    });
-
-    it("祝日の記号を逆引き", () => {
-      expect(mapping.symbolForWish(dutyWishKey("holiday"))).toBe("祝");
+      expect(mapping.symbolForWish("day-off:週")).toBe("週");
     });
 
     it("年休の記号を逆引き", () => {
-      expect(mapping.symbolForWish(dutyWishKey("annual-leave"))).toBe("年");
+      expect(mapping.symbolForWish("day-off:年")).toBe("年");
     });
 
     it("B勤務の記号を逆引き", () => {
-      expect(mapping.symbolForWish(dutyWishKey("shift-B"))).toBe("B");
+      expect(mapping.symbolForWish("work:B")).toBe("B");
     });
   });
 
   describe("前後の空白はトリムする", () => {
     it("「 B 」でも B として解釈する", () => {
-      const result = mapping.interpret(" B ");
-      expect(result).toEqual({
+      expect(mapping.interpret(" B ")).toEqual({
         kind: "wish",
-        options: [{ optionKey: dutyWishKey("shift-B"), preference: "want" }],
+        options: [{ optionKey: "work:B", preference: "want" }],
       });
     });
   });
@@ -281,63 +279,73 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
   });
 });
 
-describe("buildSymbolEntriesFromDutyTypeSet", () => {
-  const gov = createGovernmentDutyTypeSet("test");
-  const entries = buildSymbolEntriesFromDutyTypeSet(gov);
+describe("buildSymbolEntriesFromAttendanceKindSet", () => {
+  const gov = createGovernmentAttendanceKindSet("test");
+  const entries = buildSymbolEntriesFromAttendanceKindSet(gov);
 
-  it("全 DutyType からエントリが生成される", () => {
-    expect(entries.length).toBe(gov.types.length);
+  it("全 AttendanceKind からエントリが生成される", () => {
+    expect(entries.length).toBe(gov.kinds.length);
   });
 
-  it("在席の勤務帯は duty:<id> の希望になる", () => {
+  it("work の勤務帯は work:<shortName> の希望になる", () => {
     const aEntry = entries.find((e) => e.symbol === "A");
     expect(aEntry).toBeDefined();
     expect(aEntry!.interpretation).toEqual({
       kind: "wish",
-      options: [{ optionKey: dutyWishKey("shift-A"), preference: "want" }],
+      options: [{ optionKey: "work:A", preference: "want" }],
     });
   });
 
-  it("在席の勤務帯は時間帯をラベルに含む", () => {
+  it("work の勤務帯は時間帯をラベルに含む", () => {
     const aEntry = entries.find((e) => e.symbol === "A");
     expect(aEntry!.label).toContain("8:00〜16:45");
   });
 
-  it("不在の休暇も duty:<id> の希望になる", () => {
+  it("dayOff の休日は day-off:<shortName> の希望になる", () => {
     const weekEntry = entries.find((e) => e.symbol === "週");
     expect(weekEntry).toBeDefined();
     expect(weekEntry!.interpretation).toEqual({
       kind: "wish",
-      options: [{ optionKey: dutyWishKey("weekly"), preference: "want" }],
+      options: [{ optionKey: "day-off:週", preference: "want" }],
     });
   });
 
-  it("不在勤務（研修・出張）も duty:<id> になる", () => {
+  it("leave の休暇も day-off:<shortName> の希望になる", () => {
+    const annualEntry = entries.find((e) => e.symbol === "年");
+    expect(annualEntry).toBeDefined();
+    expect(annualEntry!.interpretation).toEqual({
+      kind: "wish",
+      options: [{ optionKey: "day-off:年", preference: "want" }],
+    });
+  });
+
+  it("leave の研修も day-off:<shortName> になる", () => {
     const trainEntry = entries.find((e) => e.symbol === "研");
     expect(trainEntry).toBeDefined();
     expect(trainEntry!.interpretation).toEqual({
       kind: "wish",
-      options: [{ optionKey: dutyWishKey("training"), preference: "want" }],
+      options: [{ optionKey: "day-off:研", preference: "want" }],
     });
   });
 
-  it("半日休暇の shortName でエントリが生成される", () => {
+  it("半日休暇は時間帯をラベルに含む", () => {
     const amEntry = entries.find((e) => e.symbol === "AM年");
     expect(amEntry).toBeDefined();
+    expect(amEntry!.label).toContain("8:30〜12:15");
     expect(amEntry!.interpretation).toEqual({
       kind: "wish",
-      options: [{ optionKey: dutyWishKey("am-annual-leave"), preference: "want" }],
+      options: [{ optionKey: "day-off:AM年", preference: "want" }],
     });
   });
 
   it("aliases があるとエイリアス分もエントリに含まれる", () => {
-    const withAlias = DutyType.of("x", "X勤務", "X", {
-      present: true,
+    const withAlias = AttendanceKind.of("x", "X勤務", "X", {
+      category: "work",
       start: { hour: 9 },
       aliases: ["x", "eks"],
     });
-    const set = gov.addType(withAlias);
-    const built = buildSymbolEntriesFromDutyTypeSet(set);
+    const set = gov.add(withAlias);
+    const built = buildSymbolEntriesFromAttendanceKindSet(set);
     const aliasEntries = built.filter(
       (e) => e.symbol === "x" || e.symbol === "eks",
     );
@@ -348,50 +356,57 @@ describe("buildSymbolEntriesFromDutyTypeSet", () => {
   });
 });
 
-describe("buildSymbolMappingFromDutyTypeSet", () => {
-  const gov = createGovernmentDutyTypeSet("test");
+describe("buildSymbolMappingFromAttendanceKindSet", () => {
+  const gov = createGovernmentAttendanceKindSet("test");
 
   it("extraEntries なしでも SymbolMapping が作れる", () => {
-    const mapping = buildSymbolMappingFromDutyTypeSet(gov);
+    const mapping = buildSymbolMappingFromAttendanceKindSet(gov);
     expect(mapping.interpret("A")).toBeDefined();
     expect(mapping.interpret("週")).toBeDefined();
   });
 
-  it("extraEntries を渡すと追加エントリも解釈できる", () => {
-    const mapping = buildSymbolMappingFromDutyTypeSet(
-      gov,
-      GOVERNMENT_EXTRA_SYMBOL_ENTRIES,
-    );
-    expect(mapping.interpret("①ｏｒ②")).toEqual({
-      kind: "wish",
-      options: [
-        { optionKey: dutyWishKey("shift-①"), preference: "want" },
-        { optionKey: dutyWishKey("shift-②"), preference: "want" },
-      ],
-    });
-    expect(mapping.interpret("週か代")).toEqual({
-      kind: "confirmed-day-off",
-      reason: "weekly",
-    });
-  });
-
-  it("自動生成は全 DutyType の shortName を網羅する", () => {
-    const mapping = buildSymbolMappingFromDutyTypeSet(
-      gov,
-      GOVERNMENT_EXTRA_SYMBOL_ENTRIES,
-    );
-    for (const dt of gov.types) {
-      const entry = mapping.interpret(dt.shortName);
-      expect(entry, `symbol "${dt.shortName}" for ${dt.name}`).toBeDefined();
+  it("自動生成は全 AttendanceKind の shortName を網羅する", () => {
+    const mapping = buildSymbolMappingFromAttendanceKindSet(gov);
+    for (const kind of gov.kinds) {
+      const entry = mapping.interpret(kind.shortName);
+      expect(entry, `symbol "${kind.shortName}" for ${kind.name}`).toBeDefined();
       expect(entry!.kind).toBe("wish");
     }
   });
 
-  it("duty:<id> で逆引きできる", () => {
-    const mapping = buildSymbolMappingFromDutyTypeSet(gov);
-    expect(mapping.symbolForWish(dutyWishKey("shift-A"))).toBe("A");
-    expect(mapping.symbolForWish(dutyWishKey("weekly"))).toBe("週");
-    expect(mapping.symbolForWish(dutyWishKey("training"))).toBe("研");
-    expect(mapping.symbolForWish(dutyWishKey("am-annual-leave"))).toBe("AM年");
+  it("work:<shortName> で逆引きできる", () => {
+    const mapping = buildSymbolMappingFromAttendanceKindSet(gov);
+    expect(mapping.symbolForWish("work:A")).toBe("A");
+    expect(mapping.symbolForWish("work:B")).toBe("B");
+  });
+
+  it("day-off:<shortName> で逆引きできる", () => {
+    const mapping = buildSymbolMappingFromAttendanceKindSet(gov);
+    expect(mapping.symbolForWish("day-off:週")).toBe("週");
+    expect(mapping.symbolForWish("day-off:年")).toBe("年");
+    expect(mapping.symbolForWish("day-off:研")).toBe("研");
+    expect(mapping.symbolForWish("day-off:AM年")).toBe("AM年");
+  });
+
+  it("曖昧な希望（カンマ/or 区切り）が動く", () => {
+    const mapping = buildSymbolMappingFromAttendanceKindSet(gov);
+    expect(mapping.interpret("①ｏｒ②")).toEqual({
+      kind: "wish",
+      options: [
+        { optionKey: "work:①", preference: "want" },
+        { optionKey: "work:②", preference: "want" },
+      ],
+    });
+  });
+
+  it("「か」区切りが動く", () => {
+    const mapping = buildSymbolMappingFromAttendanceKindSet(gov);
+    expect(mapping.interpret("週か代")).toEqual({
+      kind: "wish",
+      options: [
+        { optionKey: "day-off:週", preference: "want" },
+        { optionKey: "day-off:代", preference: "want" },
+      ],
+    });
   });
 });

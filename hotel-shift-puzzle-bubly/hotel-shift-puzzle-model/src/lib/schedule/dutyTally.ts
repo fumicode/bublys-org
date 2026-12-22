@@ -1,11 +1,11 @@
 /**
- * dutyTally — DutyType の tallyContributions に基づく休み集計（#257-266）
+ * dutyTally — AttendanceKind の tallyContributions に基づく休み集計（#257-266）
  *
- * 勤務表のスタッフ×日の割当を DutyType に解決し、カテゴリごとに寄与量を合算する。
+ * 勤務表のスタッフ×日の割当を AttendanceKind に解決し、カテゴリごとに寄与量を合算する。
  * 純粋関数。React も Redux も import しない。
  */
 import type { SchedulingTable } from "./SchedulingTable.js";
-import type { DutyType } from "./DutyType.js";
+import type { AttendanceKind } from "./AttendanceKind.js";
 
 /** スタッフ1人のカテゴリ別集計 */
 export type StaffTally = {
@@ -16,7 +16,7 @@ export type StaffTally = {
   total: number;
 };
 
-/** カテゴリの並び順（DutyType[] に登場する順） */
+/** カテゴリの並び順（AttendanceKind[] に登場する順） */
 export type TallyCategory = {
   name: string;
   /** このカテゴリの値が「計」に算入されるか */
@@ -24,9 +24,9 @@ export type TallyCategory = {
 };
 
 /**
- * DutyType 配列から集計カテゴリ一覧を導出する（出現順を保つ）。
+ * AttendanceKind 配列から集計カテゴリ一覧を導出する（出現順を保つ）。
  */
-export function tallyCategories(dutyTypes: readonly DutyType[]): TallyCategory[] {
+export function tallyCategories(dutyTypes: readonly AttendanceKind[]): TallyCategory[] {
   const seen = new Map<string, TallyCategory>();
   const categories: TallyCategory[] = [];
   for (const dt of dutyTypes) {
@@ -49,14 +49,14 @@ export function hasTotalColumn(categories: readonly TallyCategory[]): boolean {
   return categories.some((c) => c.countsTowardTotal);
 }
 
-type DutyTypeLookup = {
-  byId: Map<string, DutyType>;
-  byShortName: Map<string, DutyType>;
+type AttendanceKindLookup = {
+  byId: Map<string, AttendanceKind>;
+  byShortName: Map<string, AttendanceKind>;
 };
 
-function buildLookup(dutyTypes: readonly DutyType[]): DutyTypeLookup {
-  const byId = new Map<string, DutyType>();
-  const byShortName = new Map<string, DutyType>();
+function buildLookup(dutyTypes: readonly AttendanceKind[]): AttendanceKindLookup {
+  const byId = new Map<string, AttendanceKind>();
+  const byShortName = new Map<string, AttendanceKind>();
   for (const dt of dutyTypes) {
     byId.set(dt.id, dt);
     byShortName.set(dt.shortName, dt);
@@ -65,17 +65,17 @@ function buildLookup(dutyTypes: readonly DutyType[]): DutyTypeLookup {
 }
 
 /**
- * 1つの割当（セル）を DutyType に解決する。
- *   - 出勤（shiftId あり）→ DutyType.id が一致するもの
+ * 1つの割当（セル）を AttendanceKind に解決する。
+ *   - 出勤（shiftId あり）→ AttendanceKind.id が一致するもの
  *   - 休み（dayOffReason あり）→ shortName が一致するもの
  *   - 休み（reason なし）/ 未定 → undefined
  */
-function resolveDutyType(
+function resolveAttendanceKind(
   shiftId: string | undefined,
   dayOffReason: string | undefined,
   isDayOff: boolean,
-  lookup: DutyTypeLookup,
-): DutyType | undefined {
+  lookup: AttendanceKindLookup,
+): AttendanceKind | undefined {
   if (shiftId) return lookup.byId.get(shiftId);
   if (isDayOff && dayOffReason) return lookup.byShortName.get(dayOffReason);
   return undefined;
@@ -87,12 +87,12 @@ function resolveDutyType(
 function tallyForStaff(
   schedule: SchedulingTable,
   staffId: string,
-  lookup: DutyTypeLookup,
+  lookup: AttendanceKindLookup,
   totalCategories: ReadonlySet<string>,
 ): StaffTally {
   const totals = new Map<string, number>();
   for (const a of schedule.assignmentsForStaff(staffId)) {
-    const dt = resolveDutyType(a.shiftId, a.dayOffReason, a.isDayOff, lookup);
+    const dt = resolveAttendanceKind(a.shiftId, a.dayOffReason, a.isDayOff, lookup);
     if (!dt) continue;
     for (const c of dt.tallyContributions) {
       totals.set(c.category, (totals.get(c.category) ?? 0) + c.weight);
@@ -111,7 +111,7 @@ function tallyForStaff(
 export function computeDutyTally(
   schedule: SchedulingTable,
   staffIds: readonly string[],
-  dutyTypes: readonly DutyType[],
+  dutyTypes: readonly AttendanceKind[],
   categories?: readonly TallyCategory[],
 ): StaffTally[] {
   const lookup = buildLookup(dutyTypes);
@@ -134,10 +134,10 @@ export function formatTallyValue(value: number): string {
 
 /**
  * 自動シフトが休みを置くときの既定の reason（shortName）を返す。
- * 「計」に算入される不在の DutyType のうち最初のもの（＝週休）。なければ undefined。
+ * 「計」に算入される不在の AttendanceKind のうち最初のもの（＝週休）。なければ undefined。
  */
 export function defaultWeeklyRestReason(
-  dutyTypes: readonly DutyType[],
+  dutyTypes: readonly AttendanceKind[],
 ): string | undefined {
   for (const dt of dutyTypes) {
     if (dt.present) continue;

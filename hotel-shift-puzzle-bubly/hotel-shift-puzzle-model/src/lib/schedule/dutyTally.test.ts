@@ -7,8 +7,8 @@ import {
   defaultWeeklyRestReason,
 } from "./dutyTally.js";
 import { SchedulingTable } from "./SchedulingTable.js";
-import { DutyType } from "./DutyType.js";
-import { createGovernmentDutyTypeSet, GOV_TALLY } from "./DutyTypeSet.js";
+import { AttendanceKind } from "./AttendanceKind.js";
+import { createGovernmentAttendanceKindSet, GOV_TALLY } from "./AttendanceKindSet.js";
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
 
 const period = CalendarMonthPeriod.of(2026, 6);
@@ -32,9 +32,9 @@ function makeSchedule(
 }
 
 describe("tallyCategories", () => {
-  it("DutyType[] から出現順でカテゴリ一覧を返す", () => {
-    const dts = createGovernmentDutyTypeSet("test");
-    const cats = tallyCategories(dts.types);
+  it("AttendanceKind[] から出現順でカテゴリ一覧を返す", () => {
+    const dts = createGovernmentAttendanceKindSet("test");
+    const cats = tallyCategories(dts.kinds);
     const names = cats.map((c) => c.name);
     expect(names).toContain(GOV_TALLY.WEEKLY_REST);
     expect(names).toContain(GOV_TALLY.ANNUAL_LEAVE);
@@ -43,8 +43,8 @@ describe("tallyCategories", () => {
   });
 
   it("countsTowardTotal を導出する", () => {
-    const dts = createGovernmentDutyTypeSet("test");
-    const cats = tallyCategories(dts.types);
+    const dts = createGovernmentAttendanceKindSet("test");
+    const cats = tallyCategories(dts.kinds);
     const weekly = cats.find((c) => c.name === GOV_TALLY.WEEKLY_REST);
     const holiday = cats.find((c) => c.name === GOV_TALLY.HOLIDAY_SUBSTITUTE);
     const annual = cats.find((c) => c.name === GOV_TALLY.ANNUAL_LEAVE);
@@ -56,8 +56,8 @@ describe("tallyCategories", () => {
 
 describe("hasTotalColumn", () => {
   it("countsTowardTotal なカテゴリがあれば true", () => {
-    const dts = createGovernmentDutyTypeSet("test");
-    expect(hasTotalColumn(tallyCategories(dts.types))).toBe(true);
+    const dts = createGovernmentAttendanceKindSet("test");
+    expect(hasTotalColumn(tallyCategories(dts.kinds))).toBe(true);
   });
 
   it("全部 false なら false", () => {
@@ -68,8 +68,8 @@ describe("hasTotalColumn", () => {
 });
 
 describe("computeDutyTally", () => {
-  const dts = createGovernmentDutyTypeSet("test");
-  const types = dts.types;
+  const dts = createGovernmentAttendanceKindSet("test");
+  const types = dts.kinds;
 
   it("週休を数える（全日 = 1.0）", () => {
     const schedule = makeSchedule([
@@ -165,22 +165,22 @@ describe("formatTallyValue", () => {
 });
 
 describe("defaultWeeklyRestReason", () => {
-  it("計に算入される不在 DutyType の shortName を返す", () => {
-    const dutyTypes = createGovernmentDutyTypeSet().types;
+  it("計に算入される不在 AttendanceKind の shortName を返す", () => {
+    const dutyTypes = createGovernmentAttendanceKindSet().kinds;
     expect(defaultWeeklyRestReason(dutyTypes)).toBe("週");
   });
 
-  it("不在の DutyType がなければ undefined", () => {
+  it("不在の AttendanceKind がなければ undefined", () => {
     const onlyPresent = [
-      DutyType.of("dt-day", "日勤", "日", { present: true, tallyContributions: [] }),
+      AttendanceKind.of("dt-day", "日勤", "日", { category: "work", tallyContributions: [] }),
     ];
     expect(defaultWeeklyRestReason(onlyPresent)).toBeUndefined();
   });
 
   it("countsTowardTotal: false だけなら undefined", () => {
     const annual = [
-      DutyType.of("dt-annual", "年休", "年休", {
-        present: false,
+      AttendanceKind.of("dt-annual", "年休", "年休", {
+        category: "leave",
         tallyContributions: [{ category: "年休", weight: 1.0, countsTowardTotal: false }],
       }),
     ];

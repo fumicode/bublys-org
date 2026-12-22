@@ -27,10 +27,7 @@ import type {
   StaffEntry,
   LegendSection,
 } from "./GovernmentShiftParser.js";
-import type {
-  SymbolMapping,
-  ConfirmedDayOffReason,
-} from "./SymbolMapping.js";
+import type { SymbolMapping } from "./SymbolMapping.js";
 import type { WorkShiftSet } from "../schedule/WorkShiftSet.js";
 
 // ========== 変換結果 ==========
@@ -101,7 +98,6 @@ function convertStaffEntry(
   mapping: SymbolMapping,
   staffId: string,
 ): StaffImportResult {
-  const confirmedDaysOff = new Map<string, ConfirmedDayOffReason>();
   const unknownSymbols = new Map<string, string>();
   const byDay: Record<string, Record<string, ShiftWishPreference>> = {};
 
@@ -115,18 +111,12 @@ function convertStaffEntry(
       continue;
     }
 
-    switch (interpretation.kind) {
-      case "confirmed-day-off":
-        confirmedDaysOff.set(day.key, interpretation.reason);
-        break;
-      case "wish": {
-        const dayMap: Record<string, ShiftWishPreference> = {};
-        for (const opt of interpretation.options) {
-          dayMap[opt.optionKey] = opt.preference;
-        }
-        byDay[day.key] = dayMap;
-        break;
+    if (interpretation.kind === "wish") {
+      const dayMap: Record<string, ShiftWishPreference> = {};
+      for (const opt of interpretation.options) {
+        dayMap[opt.optionKey] = opt.preference;
       }
+      byDay[day.key] = dayMap;
     }
   }
 
@@ -145,7 +135,6 @@ function convertStaffEntry(
     rowNumber: entry.rowNumber,
     subNumber: entry.subNumber,
     wish,
-    confirmedDaysOff,
     unknownSymbols,
   };
 }
@@ -163,7 +152,8 @@ function normalizeFullWidth(text: string): string {
  * 凡例セクションのシンボルから、対応する勤務帯IDの配列を返す。
  *
  * 凡例のシンボル（全角 "Ａ" 等）→ 半角化 → SymbolMapping で解釈 →
- * optionKey "duty:<id>" から DutyType の id を取り出し → WorkShiftSet に同じ id があれば採用
+ * optionKey "work:<shortName>" から shortName を取り出し →
+ * WorkShiftSet に同じ shortName を持つ勤務帯があれば採用
  */
 export function legendToShiftIds(
   section: LegendSection,
@@ -176,10 +166,10 @@ export function legendToShiftIds(
     const interp = mapping.interpret(normalized);
     if (interp?.kind !== "wish") continue;
     for (const opt of interp.options) {
-      const m = opt.optionKey.match(/^duty:(.+)$/);
+      const m = opt.optionKey.match(/^work:(.+)$/);
       if (!m) continue;
-      const dutyId = m[1];
-      const shift = shiftSet.shifts.find((s) => s.id === dutyId);
+      const shortName = m[1];
+      const shift = shiftSet.shifts.find((s) => s.shortName === shortName);
       if (shift) ids.push(shift.id);
     }
   }

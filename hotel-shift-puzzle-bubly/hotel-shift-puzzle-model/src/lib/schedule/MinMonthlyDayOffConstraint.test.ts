@@ -2,7 +2,7 @@ import { SchedulingTable } from "./SchedulingTable.js";
 import { WorkingDay } from "./WorkingDay.js";
 import { MinMonthlyDayOffConstraint } from "./MinMonthlyDayOffConstraint.js";
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
-import { DutyType } from "./DutyType.js";
+import { AttendanceKind } from "./AttendanceKind.js";
 
 describe("MinMonthlyDayOffConstraint", () => {
   it("空の勤務表（全員未定）は違反にしない（まだ達成不可能ではない）", () => {
@@ -65,18 +65,18 @@ describe("MinMonthlyDayOffConstraint", () => {
   });
 });
 
-// --- 行政版: DutyType の集計「計」で判定 ---
+// --- 行政版: AttendanceKind の集計「計」で判定 ---
 
-const govDutyTypes: DutyType[] = [
-  DutyType.of("dt-day", "日勤", "日", { present: true, start: { hour: 8, minute: 30 }, end: { hour: 17, minute: 15 }, tallyContributions: [] }),
-  DutyType.of("dt-weekly", "週休", "週休", { present: false, tallyContributions: [{ category: "週", weight: 1.0 }] }),
-  DutyType.of("dt-holiday-sub", "祝日・代休", "祝代", { present: false, tallyContributions: [{ category: "祝・代", weight: 1.0 }] }),
-  DutyType.of("dt-annual", "年休", "年休", { present: false, tallyContributions: [{ category: "年休", weight: 1.0, countsTowardTotal: false }] }),
-  DutyType.of("dt-am-annual", "AM年休", "AM年", { present: true, start: { hour: 13 }, end: { hour: 17, minute: 15 }, tallyContributions: [{ category: "年休", weight: 0.5, countsTowardTotal: false }] }),
+const govKinds: AttendanceKind[] = [
+  AttendanceKind.of("dt-day", "日勤", "日", { category: "work", start: { hour: 8, minute: 30 }, end: { hour: 17, minute: 15 }, tallyContributions: [] }),
+  AttendanceKind.of("dt-weekly", "週休", "週休", { category: "dayOff", tallyContributions: [{ category: "週", weight: 1.0 }] }),
+  AttendanceKind.of("dt-holiday-sub", "祝日・代休", "祝代", { category: "dayOff", tallyContributions: [{ category: "祝・代", weight: 1.0 }] }),
+  AttendanceKind.of("dt-annual", "年休", "年休", { category: "leave", tallyContributions: [{ category: "年休", weight: 1.0, countsTowardTotal: false }] }),
+  AttendanceKind.of("dt-am-annual", "AM年休", "AM年", { category: "work", start: { hour: 13 }, end: { hour: 17, minute: 15 }, tallyContributions: [{ category: "年休", weight: 0.5, countsTowardTotal: false }] }),
 ];
 
-describe("MinMonthlyDayOffConstraint（行政版・DutyType集計）", () => {
-  it("dutyTypes なしの場合は従来どおり生の休み日数で判定する", () => {
+describe("MinMonthlyDayOffConstraint（行政版・AttendanceKind集計）", () => {
+  it("attendanceKinds なしの場合は従来どおり生の休み日数で判定する", () => {
     let schedule = SchedulingTable.create({
       id: "sched-1",
       storeId: "store-1",
@@ -88,7 +88,7 @@ describe("MinMonthlyDayOffConstraint（行政版・DutyType集計）", () => {
         shiftId: "dt-day",
       });
     }
-    // dutyTypes なし → 生の休み日数 = 0, 未定 = 5 → 0+5 < 8 → 違反
+    // attendanceKinds なし → 生の休み日数 = 0, 未定 = 5 → 0+5 < 8 → 違反
     const constraint = new MinMonthlyDayOffConstraint(8);
     const violations = schedule.checkConstraints([constraint]);
     expect(violations.length).toBe(1);
@@ -120,7 +120,7 @@ describe("MinMonthlyDayOffConstraint（行政版・DutyType集計）", () => {
         reason: "祝代",
       });
     }
-    const constraint = new MinMonthlyDayOffConstraint(8, govDutyTypes);
+    const constraint = new MinMonthlyDayOffConstraint(8, govKinds);
     expect(schedule.checkConstraints([constraint])).toEqual([]);
   });
 
@@ -144,7 +144,7 @@ describe("MinMonthlyDayOffConstraint（行政版・DutyType集計）", () => {
       });
     }
     // 年休は countsTowardTotal: false → 計 = 0, 未定 = 0 → 0 < 8 → 違反
-    const constraint = new MinMonthlyDayOffConstraint(8, govDutyTypes);
+    const constraint = new MinMonthlyDayOffConstraint(8, govKinds);
     const violations = schedule.checkConstraints([constraint]);
     expect(violations.length).toBe(1);
     expect(violations[0].message).toContain("休みの計が");
@@ -163,7 +163,7 @@ describe("MinMonthlyDayOffConstraint（行政版・DutyType集計）", () => {
         shiftId: "dt-day",
       });
     }
-    const constraint = new MinMonthlyDayOffConstraint(8, govDutyTypes);
+    const constraint = new MinMonthlyDayOffConstraint(8, govKinds);
     expect(schedule.checkConstraints([constraint])).toEqual([]);
   });
 
@@ -187,18 +187,18 @@ describe("MinMonthlyDayOffConstraint（行政版・DutyType集計）", () => {
         reason: "週休",
       });
     }
-    const constraint = new MinMonthlyDayOffConstraint(8, govDutyTypes);
+    const constraint = new MinMonthlyDayOffConstraint(8, govKinds);
     const violations = schedule.checkConstraints([constraint]);
     expect(violations.length).toBe(1);
   });
 
-  it("空の勤務表（全員未定）は dutyTypes ありでも違反にしない", () => {
+  it("空の勤務表（全員未定）は attendanceKinds ありでも違反にしない", () => {
     const schedule = SchedulingTable.create({
       id: "sched-1",
       storeId: "store-1",
       period: CalendarMonthPeriod.of(2026, 6),
     });
-    const constraint = new MinMonthlyDayOffConstraint(8, govDutyTypes);
+    const constraint = new MinMonthlyDayOffConstraint(8, govKinds);
     expect(schedule.checkConstraints([constraint])).toEqual([]);
   });
 });

@@ -15,7 +15,7 @@
  */
 import type { WorkShift } from "./WorkShift.js";
 import type { ShiftCell } from "./SchedulingTable.js";
-import type { DutyType } from "./DutyType.js";
+import type { AttendanceKind } from "./AttendanceKind.js";
 
 /** 休みを表す入力語（大文字小文字は無視） */
 const DAY_OFF_WORDS = ["yasumi", "kyuu", "kyu", "kyuujitsu", "off", "休", "やすみ"];
@@ -56,7 +56,7 @@ export function resolveShiftInput(
 export type ShiftSuggestion =
   | { kind: "work"; shift: WorkShift }
   | { kind: "day-off"; reason?: string }
-  | { kind: "duty"; dutyType: DutyType }
+  | { kind: "duty"; dutyType: AttendanceKind }
   | { kind: "undecided" };
 
 /** その勤務帯が入力（前方一致）の候補になるか */
@@ -102,12 +102,12 @@ export function suggestShiftInputs(
 }
 
 /**
- * DutyType[] を使ったキーボード入力の確定解決（行政版）。
+ * AttendanceKind[] を使ったキーボード入力の確定解決（行政版）。
  * shortName・名前・別名・開始時刻の完全一致で ShiftCell に変換する。
  */
 export function resolveDutyInput(
   raw: string,
-  dutyTypes: readonly DutyType[],
+  dutyTypes: readonly AttendanceKind[],
 ): ShiftCell | undefined {
   const trimmed = raw.trim();
   const input = trimmed.toLowerCase();
@@ -136,8 +136,8 @@ export function resolveDutyInput(
     : { kind: "day-off", reason: match.shortName };
 }
 
-/** DutyType が入力（前方一致）の候補になるか */
-function dutyMatchesPrefix(dt: DutyType, input: string): boolean {
+/** AttendanceKind が入力（前方一致）の候補になるか */
+function dutyMatchesPrefix(dt: AttendanceKind, input: string): boolean {
   if (/^\d+$/.test(input)) {
     return dt.startHour != null && String(dt.startHour).startsWith(input);
   }
@@ -150,12 +150,12 @@ function dutyMatchesPrefix(dt: DutyType, input: string): boolean {
 }
 
 /**
- * DutyType[] から入力候補を組み立てる（行政版）。
+ * AttendanceKind[] から入力候補を組み立てる（行政版）。
  * 在席の勤務帯を先に、不在（休暇・研修等）をその後に並べ、末尾に「未定」。
  */
 export function suggestDutyInputs(
   raw: string,
-  dutyTypes: DutyType[],
+  dutyTypes: AttendanceKind[],
 ): ShiftSuggestion[] {
   const input = raw.trim().toLowerCase();
   const present: ShiftSuggestion[] = [];

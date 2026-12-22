@@ -11,7 +11,7 @@ import { WorkingDay } from "../schedule/WorkingDay.js";
 import { DAY_OFF, type ShiftValue } from "../schedule/ShiftAssignment.js";
 import type { ShiftWishPreference } from "../schedule/StaffPeriodShiftWish.js";
 import type { SchedulePeriod } from "../schedule/SchedulePeriod.js";
-import { type SymbolMapping, dutyWishKey } from "./SymbolMapping.js";
+import type { SymbolMapping } from "./SymbolMapping.js";
 
 // ========== 和暦生成 ==========
 
@@ -45,8 +45,10 @@ export type FormatInput = {
   wishesOf?: (staffId: string, dayKey: string) => Record<string, ShiftWishPreference>;
   /** 確定休みの短縮名（"週" / "祝" / "休" 等）を返す（feature層が注入） */
   dayOffReasonOf: (staffId: string, dayKey: string) => string | undefined;
-  /** 勤務帯ID → 勤務帯名（エクスポート時の逆引きに使う。省略時は shiftId をそのまま返す） */
+  /** 勤務帯ID → 勤務帯名（表示用） */
   shiftNameOf?: (shiftId: string) => string | undefined;
+  /** 勤務帯ID → shortName（SymbolMapping の逆引きに使う） */
+  shiftShortNameOf?: (shiftId: string) => string | undefined;
 };
 
 // ========== フォーマッタ ==========
@@ -184,22 +186,27 @@ function cellValueFor(
 
   // 確定した割当がある場合
   if (shiftValue === DAY_OFF) {
+    // reason は shortName（"週", "祝", "年" 等）
     const reason = input.dayOffReasonOf(staffId, dayKey);
     if (reason) {
-      return mapping.symbolForWish(dutyWishKey(reason)) ?? reason;
+      return mapping.symbolForWish(`day-off:${reason}`) ?? reason;
     }
     return "";
   }
 
   if (shiftValue !== null) {
-    // 勤務帯ID → duty:<id> → 記号の逆引き
-    return mapping.symbolForWish(dutyWishKey(shiftValue)) ?? shiftValue;
+    // 勤務帯ID → shortName → work:<shortName> → 記号の逆引き
+    const shortName = input.shiftShortNameOf?.(shiftValue);
+    if (shortName) {
+      return mapping.symbolForWish(`work:${shortName}`) ?? shortName;
+    }
+    return shiftValue;
   }
 
   // 未定の場合、確定休みを見る
   const dayOffReason = input.dayOffReasonOf(staffId, dayKey);
   if (dayOffReason) {
-    return mapping.symbolForWish(dutyWishKey(dayOffReason)) ?? dayOffReason;
+    return mapping.symbolForWish(`day-off:${dayOffReason}`) ?? dayOffReason;
   }
 
   return "";

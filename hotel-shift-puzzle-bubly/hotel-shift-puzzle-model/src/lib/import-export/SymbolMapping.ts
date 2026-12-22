@@ -4,8 +4,8 @@
  * Excelの勤務表で使われる記号（「週」「年」「B」「①」など）と、
  * ドメインの概念（DAY_OFF・シフト希望のオプションキー）を対応づける。
  *
- * 行政版では DutyTypeSet から自動生成する（buildSymbolMappingFromDutyTypeSet）。
- * 個別の DutyType からは導出できない曖昧希望（①ｏｒ②）や確定休み（週か代）は
+ * 行政版では AttendanceKindSet から自動生成する（buildSymbolMappingFromAttendanceKindSet）。
+ * 個別の AttendanceKind からは導出できない曖昧希望（①ｏｒ②）や確定休み（週か代）は
  * extraEntries として追加する。
  *
  * state は SymbolEntryPlain[] で、子を持たない平坦な構造なので state がそのまま plain を兼ねる。
@@ -13,8 +13,8 @@
  */
 
 import type { ShiftWishPreference } from "../schedule/StaffPeriodShiftWish.js";
-import type { DutyTypeSet } from "../schedule/DutyTypeSet.js";
-import type { DutyType } from "../schedule/DutyType.js";
+import type { AttendanceKindSet } from "../schedule/AttendanceKindSet.js";
+import type { AttendanceKind } from "../schedule/AttendanceKind.js";
 
 // ========== 記号の解釈結果 ==========
 
@@ -81,11 +81,11 @@ export class SymbolMapping {
   interpret(symbol: string): SymbolInterpretation | undefined {
     const trimmed = symbol.trim();
 
-    // 完全一致（1つの記号 or 事前登録された確定休み）
+    // 完全一致
     const exact = this.bySymbol.get(trimmed)?.interpretation;
     if (exact) return exact;
 
-    // カンマ区切り・or 区切りで複数の DutyType shortName を並べた希望
+    // カンマ・or・か 区切りで複数の shortName を並べた希望
     const parts = splitMultiWish(trimmed);
     if (parts.length < 2) return undefined;
 
@@ -98,34 +98,12 @@ export class SymbolMapping {
     return { kind: "wish", options };
   }
 
-  /** 確定休みの記号か */
-  isConfirmedDayOff(symbol: string): boolean {
-    const interp = this.interpret(symbol);
-    return interp?.kind === "confirmed-day-off";
-  }
-
   /** 空欄か */
   isEmpty(symbol: string): boolean {
     return symbol.trim() === "" || this.interpret(symbol)?.kind === "empty";
   }
 
-  /**
-   * ドメインの値から記号へ逆引き（エクスポート用）。
-   * 確定休みは reason で、希望は optionKey で探す。
-   * 見つからなければ undefined。
-   */
-  symbolForDayOff(reason: ConfirmedDayOffReason): string | undefined {
-    for (const entry of this.state.entries) {
-      if (
-        entry.interpretation.kind === "confirmed-day-off" &&
-        entry.interpretation.reason === reason
-      ) {
-        return entry.symbol;
-      }
-    }
-    return undefined;
-  }
-
+  /** ドメインの値から記号へ逆引き（エクスポート用）。見つからなければ undefined */
   symbolForWish(optionKey: string): string | undefined {
     for (const entry of this.state.entries) {
       if (
@@ -185,95 +163,81 @@ export class SymbolMapping {
 
 // ========== 複数希望の区切り ==========
 
-/** カンマ・or・ｏｒ で区切って各 shortName を返す。区切れなければ空配列 */
+/** カンマ・or・ｏｒ・か で区切って各 shortName を返す。区切れなければ空配列 */
 function splitMultiWish(text: string): string[] {
   // カンマ区切り（半角・全角）
   if (text.includes(",") || text.includes("，")) {
     return text.split(/[,，]/).map((s) => s.trim()).filter(Boolean);
   }
-  // or / ｏｒ 区切り（旧形式の互換）
+  // or / ｏｒ 区切り
   if (/(?:or|ｏｒ)/.test(text)) {
     return text.split(/or|ｏｒ/).map((s) => s.trim()).filter(Boolean);
+  }
+  // 「か」区切り（日本語の「AかB」）
+  if (text.includes("か")) {
+    return text.split("か").map((s) => s.trim()).filter(Boolean);
   }
   return [];
 }
 
-// ========== DutyTypeSet からの自動生成 ==========
-
-/** DutyType の id から希望オプションキーを作る。行政版の希望は全部この形式 */
-export const dutyWishKey = (dutyTypeId: string): string => `duty:${dutyTypeId}`;
+// ========== AttendanceKindSet からの自動生成 ==========
 
 /**
- * DutyType 1つから SymbolEntryPlain を生成する。
- * optionKey は在席/不在を問わず `duty:<id>` で統一する。
+ * AttendanceKind から希望オプションキーを作る。
+ * category で分岐: work → `work:<shortName>`, dayOff/leave → `day-off:<shortName>`
  */
-function entryFromDutyType(dt: DutyType): SymbolEntryPlain {
-  const timeNote = dt.timeRangeLabel ? `（${dt.timeRangeLabel}）` : "";
+export function wishKeyForAttendanceKind(kind: AttendanceKind): string {
+  return kind.category === "work"
+    ? `work:${kind.shortName}`
+    : `day-off:${kind.shortName}`;
+}
+
+function entryFromAttendanceKind(kind: AttendanceKind): SymbolEntryPlain {
+  const timeNote = kind.timeRangeLabel ? `（${kind.timeRangeLabel}）` : "";
   return {
-    symbol: dt.shortName,
+    symbol: kind.shortName,
     interpretation: {
       kind: "wish",
-      options: [{ optionKey: dutyWishKey(dt.id), preference: "want" }],
+      options: [
+        { optionKey: wishKeyForAttendanceKind(kind), preference: "want" },
+      ],
     },
-    label: `${dt.name}${timeNote}`,
+    label: `${kind.name}${timeNote}`,
   };
 }
 
-/**
- * DutyTypeSet から SymbolEntryPlain[] を自動生成する。
- * 各 DutyType の shortName が記号になり、aliases があればそれも同じ解釈で追加する。
- */
-export function buildSymbolEntriesFromDutyTypeSet(
-  set: DutyTypeSet,
+export function buildSymbolEntriesFromAttendanceKindSet(
+  set: AttendanceKindSet,
 ): SymbolEntryPlain[] {
   const entries: SymbolEntryPlain[] = [];
-  for (const dt of set.types) {
-    const primary = entryFromDutyType(dt);
+  for (const kind of set.kinds) {
+    const primary = entryFromAttendanceKind(kind);
     entries.push(primary);
-    for (const alias of dt.aliases) {
+    for (const alias of kind.aliases) {
       entries.push({ ...primary, symbol: alias });
     }
   }
   return entries;
 }
 
-/**
- * DutyTypeSet から SymbolMapping を生成する。
- * 各 DutyType の shortName が記号になる。カンマ/or 区切りの複数希望は
- * interpret が自動で分割するので、組み合わせエントリの事前登録は不要。
- * extraEntries には確定休み（週か代）など DutyType の希望では表せないものだけ渡す。
- */
-export function buildSymbolMappingFromDutyTypeSet(
-  set: DutyTypeSet,
+export function buildSymbolMappingFromAttendanceKindSet(
+  set: AttendanceKindSet,
   extraEntries: readonly SymbolEntryPlain[] = [],
 ): SymbolMapping {
   return new SymbolMapping({
-    entries: [...buildSymbolEntriesFromDutyTypeSet(set), ...extraEntries],
+    entries: [
+      ...buildSymbolEntriesFromAttendanceKindSet(set),
+      ...extraEntries,
+    ],
   });
 }
 
 // ========== 行政版のデフォルト ==========
 
-/**
- * DutyTypeSet からは導出できない追加エントリ。
- * 組み合わせ希望（①or②）は interpret のカンマ/or 区切り解釈で自動処理されるため、
- * ここには確定休みなど DutyType の希望では表せないエントリだけを置く。
- */
-export const GOVERNMENT_EXTRA_SYMBOL_ENTRIES: readonly SymbolEntryPlain[] = [
-  {
-    symbol: "週か代",
-    interpretation: { kind: "confirmed-day-off", reason: "weekly" },
-    label: "週休または代休",
-  },
-];
+import { createGovernmentAttendanceKindSet } from "../schedule/AttendanceKindSet.js";
 
-/**
- * 行政版のデフォルト SymbolMapping。
- * createGovernmentDutyTypeSet のプリセットから自動生成し、追加エントリを足す。
- */
-import { createGovernmentDutyTypeSet } from "../schedule/DutyTypeSet.js";
-
-export const GOVERNMENT_SYMBOL_MAPPING = buildSymbolMappingFromDutyTypeSet(
-  createGovernmentDutyTypeSet("_symbol-mapping"),
-  GOVERNMENT_EXTRA_SYMBOL_ENTRIES,
-);
+/** 行政版のデフォルト SymbolMapping。AttendanceKindSet から自動生成する */
+export const GOVERNMENT_SYMBOL_MAPPING =
+  buildSymbolMappingFromAttendanceKindSet(
+    createGovernmentAttendanceKindSet("_symbol-mapping"),
+  );

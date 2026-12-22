@@ -1,0 +1,186 @@
+/**
+ * AttendanceKind — 勤怠区分（勤務帯・休日・休暇を統一的に表す）
+ *
+ * DutyType の後継。`present: boolean` の代わりに `category` で分類する。
+ *
+ *   - work   : 勤務（職場にいる）。実勤務人数に算入。自動シフトが配置できる
+ *   - dayOff : 休日（制度）。週休・祝日・振替。自動シフトが配置できる。残日数管理不要
+ *   - leave  : 休暇（権利）。年休・代休・特休。自動シフトは配置しない（人が申請する）
+ *
+ * 不変。更新メソッドは新しいインスタンスを返す。
+ */
+
+export type AttendanceCategory = "work" | "dayOff" | "leave";
+
+export type TallyContribution = {
+  category: string;
+  weight: number;
+  countsTowardTotal?: boolean;
+};
+
+export type AttendanceKindState = {
+  id: string;
+  name: string;
+  shortName: string;
+  category: AttendanceCategory;
+  startMinute?: number;
+  endMinute?: number;
+  tallyContributions: TallyContribution[];
+  aliases?: string[];
+};
+
+export class AttendanceKind {
+  constructor(readonly state: AttendanceKindState) {}
+
+  static of(
+    id: string,
+    name: string,
+    shortName: string,
+    opts: {
+      category: AttendanceCategory;
+      start?: { hour: number; minute?: number };
+      end?: { hour: number; minute?: number };
+      tallyContributions?: TallyContribution[];
+      aliases?: string[];
+    },
+  ): AttendanceKind {
+    return new AttendanceKind({
+      id,
+      name,
+      shortName,
+      category: opts.category,
+      startMinute:
+        opts.start != null
+          ? opts.start.hour * 60 + (opts.start.minute ?? 0)
+          : undefined,
+      endMinute:
+        opts.end != null
+          ? opts.end.hour * 60 + (opts.end.minute ?? 0)
+          : undefined,
+      tallyContributions: opts.tallyContributions ?? [],
+      aliases: opts.aliases,
+    });
+  }
+
+  get id(): string {
+    return this.state.id;
+  }
+
+  get name(): string {
+    return this.state.name;
+  }
+
+  get shortName(): string {
+    return this.state.shortName;
+  }
+
+  get category(): AttendanceCategory {
+    return this.state.category;
+  }
+
+  /** 職場にいるか（category === "work"）。DutyType.present の後継 */
+  get present(): boolean {
+    return this.state.category === "work";
+  }
+
+  // ── 時間帯 ──
+
+  get startMinute(): number | undefined {
+    return this.state.startMinute;
+  }
+
+  get startHour(): number | undefined {
+    return this.state.startMinute != null
+      ? Math.floor(this.state.startMinute / 60)
+      : undefined;
+  }
+
+  get startMinuteOfHour(): number | undefined {
+    return this.state.startMinute != null
+      ? this.state.startMinute % 60
+      : undefined;
+  }
+
+  get endMinute(): number | undefined {
+    return this.state.endMinute;
+  }
+
+  get endHour(): number | undefined {
+    return this.state.endMinute != null
+      ? Math.floor(this.state.endMinute / 60)
+      : undefined;
+  }
+
+  get endMinuteOfHour(): number | undefined {
+    return this.state.endMinute != null
+      ? this.state.endMinute % 60
+      : undefined;
+  }
+
+  get startTimeLabel(): string | undefined {
+    return this.startHour != null && this.startMinuteOfHour != null
+      ? `${this.startHour}:${String(this.startMinuteOfHour).padStart(2, "0")}`
+      : undefined;
+  }
+
+  get endTimeLabel(): string | undefined {
+    return this.endHour != null && this.endMinuteOfHour != null
+      ? `${this.endHour}:${String(this.endMinuteOfHour).padStart(2, "0")}`
+      : undefined;
+  }
+
+  get timeRangeLabel(): string | undefined {
+    if (this.startTimeLabel == null) return undefined;
+    return this.endTimeLabel != null
+      ? `${this.startTimeLabel}〜${this.endTimeLabel}`
+      : `${this.startTimeLabel}〜`;
+  }
+
+  // ── 集計 ──
+
+  get tallyContributions(): readonly TallyContribution[] {
+    return this.state.tallyContributions;
+  }
+
+  get isFullDay(): boolean {
+    return this.state.tallyContributions.every((c) => c.weight >= 1.0);
+  }
+
+  get aliases(): string[] {
+    return this.state.aliases ?? [];
+  }
+
+  // ── 更新 ──
+
+  rename(name: string): AttendanceKind {
+    return new AttendanceKind({ ...this.state, name });
+  }
+
+  changeShortName(shortName: string): AttendanceKind {
+    return new AttendanceKind({ ...this.state, shortName });
+  }
+
+  changeCategory(category: AttendanceCategory): AttendanceKind {
+    return new AttendanceKind({ ...this.state, category });
+  }
+
+  changeStart(start: { hour: number; minute?: number } | undefined): AttendanceKind {
+    return new AttendanceKind({
+      ...this.state,
+      startMinute:
+        start != null ? start.hour * 60 + (start.minute ?? 0) : undefined,
+    });
+  }
+
+  changeEnd(end: { hour: number; minute?: number } | undefined): AttendanceKind {
+    return new AttendanceKind({
+      ...this.state,
+      endMinute:
+        end != null ? end.hour * 60 + (end.minute ?? 0) : undefined,
+    });
+  }
+
+  changeTallyContributions(tallyContributions: TallyContribution[]): AttendanceKind {
+    return new AttendanceKind({ ...this.state, tallyContributions });
+  }
+}
