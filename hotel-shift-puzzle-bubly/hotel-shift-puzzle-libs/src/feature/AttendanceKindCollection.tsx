@@ -8,7 +8,7 @@ import {
   createGovernmentAttendanceKindSet,
   type TallyContribution,
 } from "@bublys-org/hotel-shift-puzzle-model";
-import { DutyTypeListView } from "../ui/DutyTypeListView.js";
+import { AttendanceKindListView } from "../ui/AttendanceKindListView.js";
 import {
   useObjectShell,
   useObjectRepo,
@@ -118,8 +118,8 @@ export const AttendanceKindCollection: FC<AttendanceKindCollectionProps> = ({
       <div className="e-header">
         <h3>勤怠区分 ({types.length})</h3>
       </div>
-      <DutyTypeListView
-        dutyTypes={types}
+      <AttendanceKindListView
+        attendanceKinds={types}
         onCommit={handleCommit}
         onRemove={handleRemove}
       />

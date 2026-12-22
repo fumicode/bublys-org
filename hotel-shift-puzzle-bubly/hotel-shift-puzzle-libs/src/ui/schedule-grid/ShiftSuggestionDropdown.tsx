@@ -63,16 +63,16 @@ type ShiftSuggestionDropdownProps = {
  * 違反が出る選択肢も消さず・押せなくもしない（入れたら違反として出る、がルール。#216）。
  * 並び順もハイライトの初期位置（先頭）も変えない。
  */
-/** duty suggestions の在席→不在の区切り位置を返す（-1 = 区切り不要） */
-function dutySeparatorIndex(suggestions: ShiftSuggestion[]): number {
+/** attendance suggestions の在席→不在の区切り位置を返す（-1 = 区切り不要） */
+function attendanceSeparatorIndex(suggestions: ShiftSuggestion[]): number {
   let lastPresent = -1;
   for (let i = 0; i < suggestions.length; i++) {
     const s = suggestions[i];
-    if (s.kind === "duty" && s.dutyType.present) lastPresent = i;
+    if (s.kind === "attendance" && s.attendanceKind.present) lastPresent = i;
   }
   if (lastPresent < 0) return -1;
   const next = suggestions[lastPresent + 1];
-  if (next && next.kind === "duty" && !next.dutyType.present) return lastPresent;
+  if (next && next.kind === "attendance" && !next.attendanceKind.present) return lastPresent;
   return -1;
 }
 
@@ -84,7 +84,7 @@ export const ShiftSuggestionDropdown: FC<ShiftSuggestionDropdownProps> = ({
   onPick,
   faceOf,
 }) => {
-  const sepIdx = dutySeparatorIndex(suggestions);
+  const sepIdx = attendanceSeparatorIndex(suggestions);
   return (
     <Popper
       open={open && !!anchorEl && suggestions.length > 0}
@@ -95,7 +95,7 @@ export const ShiftSuggestionDropdown: FC<ShiftSuggestionDropdownProps> = ({
       <StyledList>
         {suggestions.map((s, i) => (
           <ShiftOptionRow
-            key={s.kind === "work" ? s.shift.id : s.kind === "duty" ? s.dutyType.id : s.kind}
+            key={s.kind === "work" ? s.shift.id : s.kind === "attendance" ? s.attendanceKind.id : s.kind}
             suggestion={s}
             face={faceOf(s)}
             active={i === activeIndex}
@@ -122,8 +122,8 @@ const ShiftOptionRow: FC<ShiftOptionRowProps> = ({ suggestion: s, face, active, 
   const name =
     s.kind === "work"
       ? s.shift.name
-      : s.kind === "duty"
-        ? s.dutyType.name
+      : s.kind === "attendance"
+        ? s.attendanceKind.name
         : s.kind === "day-off"
           ? "休み"
           : "未定（クリア）";
@@ -154,8 +154,8 @@ const ShiftOptionRow: FC<ShiftOptionRowProps> = ({ suggestion: s, face, active, 
       <span className="e-text">
         <span className="e-name">{name}</span>
         {s.kind === "work" && <span className="e-sub">{s.shift.startTimeLabel}</span>}
-        {s.kind === "duty" && s.dutyType.timeRangeLabel && (
-          <span className="e-sub">{s.dutyType.timeRangeLabel}</span>
+        {s.kind === "attendance" && s.attendanceKind.timeRangeLabel && (
+          <span className="e-sub">{s.attendanceKind.timeRangeLabel}</span>
         )}
         {face.proposed && <span className="e-proposed-label">提案</span>}
         {face.labels.length > 0 && (

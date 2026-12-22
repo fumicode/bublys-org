@@ -71,11 +71,11 @@ export const ATTENDANCE_KIND_SET_TYPE = "AttendanceKindSet";
 
 /** 形態ごとのグローバル勤怠区分セットID（WorkShiftSet と同じ命名規則） */
 export const globalAttendanceKindSetId = (formatId: string): string =>
-  `global-dutytype-${formatId}`;
+  `global-attendance-kind-${formatId}`;
 
 /** そのIDがグローバル勤怠区分セット（テンプレート）のものか */
 export const isGlobalAttendanceKindSetId = (id: string): boolean =>
-  id.startsWith("global-dutytype-");
+  id.startsWith("global-attendance-kind-");
 
 export const SCHEDULE_TYPE = "Schedule";
 /** 稼働日ごとの予約状況（宿泊人数・部屋数）。勤務表ごとに1つ（id=scheduleId）。 */
@@ -192,7 +192,7 @@ export const HOTEL_OBJECTS = defineObjects({
     class: AttendanceKindSet,
     getId: (s: AttendanceKindSet) => s.id,
     // 行政版の勤怠区分セット。WorkShiftSet と同じ2通りの使われ方:
-    //   - グローバルのテンプレート（id="global-dutytype-government"）… ローカル世界線を持たない
+    //   - グローバルのテンプレート（id="global-attendance-kind-government"）… ローカル世界線を持たない
     //   - 勤務表ごとの独自セット（id=scheduleId）… 親 Schedule の世界線に束ねる（case B）
     // 入れ子にインスタンス（AttendanceKind）を持つので codec を明示。
     serialize: {

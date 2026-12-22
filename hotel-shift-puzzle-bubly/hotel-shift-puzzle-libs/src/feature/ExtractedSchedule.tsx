@@ -172,7 +172,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
     store,
     schedule,
     workShifts,
-    dutyTypes: attendanceKinds,
+    attendanceKinds,
     onMessage: setAutoMessage,
   });
 
@@ -279,7 +279,7 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
         schedule={schedule}
         staffList={subset}
         workShifts={workShifts}
-        dutyTypes={attendanceKinds}
+        attendanceKinds={attendanceKinds}
         wishByStaff={wishByStaff}
         violations={violations}
         constraints={displayConstraints}

@@ -23,7 +23,7 @@ import {
   type StarEntry,
   type StaffProfile,
   tallyCategories as computeTallyCategories,
-  computeDutyTally,
+  computeAttendanceTally,
   hasTotalColumn as hasTallyTotal,
   type TallyCategory,
   parseAffinityConstraintType,
@@ -209,7 +209,7 @@ type ScheduleGridViewProps = {
     direction: ApproveDirection
   ) => boolean;
   /** 勤怠区分（行政用）。ドロップダウンの候補と希望表示に使う */
-  dutyTypes?: readonly AttendanceKind[];
+  attendanceKinds?: readonly AttendanceKind[];
 };
 
 /**
@@ -287,7 +287,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
   forcedCellOf,
   isDeadCell,
   onApproveForced,
-  dutyTypes,
+  attendanceKinds,
 }) => {
   const days = schedule.workingDays();
 
@@ -331,18 +331,18 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
 
   // 勤怠区分ベースのカテゴリ別集計（行政用）
   const tallyCats = useMemo<TallyCategory[]>(
-    () => (dutyTypes && dutyTypes.length > 0 ? computeTallyCategories(dutyTypes) : []),
-    [dutyTypes],
+    () => (attendanceKinds && attendanceKinds.length > 0 ? computeTallyCategories(attendanceKinds) : []),
+    [attendanceKinds],
   );
   const showTallyTotal = useMemo(() => hasTallyTotal(tallyCats), [tallyCats]);
   const tallyByStaff = useMemo(() => {
-    if (!dutyTypes || dutyTypes.length === 0 || tallyCats.length === 0) return undefined;
+    if (!attendanceKinds || attendanceKinds.length === 0 || tallyCats.length === 0) return undefined;
     const staffIds = staffList.map((s) => s.id);
-    const tallies = computeDutyTally(schedule, staffIds, dutyTypes, tallyCats);
+    const tallies = computeAttendanceTally(schedule, staffIds, attendanceKinds, tallyCats);
     const m = new Map<string, { byCategory: ReadonlyMap<string, number>; total: number }>();
     for (const t of tallies) m.set(t.staffId, { byCategory: t.byCategory, total: t.total });
     return m;
-  }, [schedule, staffList, dutyTypes, tallyCats]);
+  }, [schedule, staffList, attendanceKinds, tallyCats]);
 
   // 勤務帯名 → id（責任者ルールの担当勤務帯の色を引くため）
   const shiftIdByName = useMemo(() => {
@@ -499,14 +499,14 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     return m;
   }, [workShifts]);
 
-  const dutyTypeMap = useMemo(() => {
-    if (!dutyTypes || dutyTypes.length === 0) return undefined;
-    const m = new Map(dutyTypes.map((t) => [wishKeyForAttendanceKind(t), t]));
+  const attendanceKindMap = useMemo(() => {
+    if (!attendanceKinds || attendanceKinds.length === 0) return undefined;
+    const m = new Map(attendanceKinds.map((t) => [wishKeyForAttendanceKind(t), t]));
     return (key: string) => m.get(key);
-  }, [dutyTypes]);
+  }, [attendanceKinds]);
 
   const getWishEntries = (staffId: string, day: WorkingDay) =>
-    wishEntriesFor(wishByStaff, staffId, day, (name) => shiftByName.get(name), dutyTypeMap);
+    wishEntriesFor(wishByStaff, staffId, day, (name) => shiftByName.get(name), attendanceKindMap);
 
   // ----- 必要人数 -----
   const [editingRequired, setEditingRequired] = useState<EditingRequired | null>(null);
@@ -533,7 +533,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     staffList,
     days,
     shiftOptions,
-    dutyTypes: dutyTypes as AttendanceKind[] | undefined,
+    attendanceKinds: attendanceKinds as AttendanceKind[] | undefined,
     onChangeCells,
     selection,
     onSelectionChange,
@@ -566,9 +566,9 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
   const editingCell = kb.editing && kb.selection?.kind === "staff" ? kb.selection : null;
   const previewByOption = useMemo(() => {
     if (!editingCell || !constraints) return new Map<string, CellValuePreview>();
-    const cells: ShiftCell[] = dutyTypes && dutyTypes.length > 0
+    const cells: ShiftCell[] = attendanceKinds && attendanceKinds.length > 0
       ? [
-          ...dutyTypes.map((dt): ShiftCell =>
+          ...attendanceKinds.map((dt): ShiftCell =>
             dt.present
               ? { kind: "work", shiftId: dt.id }
               : { kind: "day-off", reason: dt.shortName }
@@ -589,7 +589,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     );
     return new Map(previews.map((p) => [optionKeyOf(p.cell), p]));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- セルは staffId と日で同定する
-  }, [editingCell?.staffId, editingCell?.day.key, constraints, schedule, shiftOptions, dutyTypes]);
+  }, [editingCell?.staffId, editingCell?.day.key, constraints, schedule, shiftOptions, attendanceKinds]);
   const optionFaceFor = (s: ShiftSuggestion): ShiftOptionFace => {
     const cell = suggestionToCell(s);
     if (!editingCell) {

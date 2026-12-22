@@ -41,10 +41,10 @@ export function useCellClipboard(args: {
   schedule: SchedulingTable | undefined;
   workShifts: WorkShift[];
   /** 行政版: AttendanceKind[] が渡されたらそちらで貼り付けの文字を解決する */
-  dutyTypes?: readonly AttendanceKind[];
+  attendanceKinds?: readonly AttendanceKind[];
   onMessage: (message: string) => void;
 }): CellClipboardHandlers {
-  const { store, schedule, workShifts, dutyTypes, onMessage } = args;
+  const { store, schedule, workShifts, attendanceKinds, onMessage } = args;
   const scheduleId = schedule?.id;
   const content = useCellClipboardContent();
 
@@ -96,7 +96,7 @@ export function useCellClipboard(args: {
                 statuses.slice(r * columns, (r + 1) * columns)
               ),
               workShifts,
-              dutyTypes,
+              attendanceKinds,
             );
       cellClipboardStore.set({
         scheduleId,
@@ -119,7 +119,7 @@ export function useCellClipboard(args: {
         staffIds,
         days,
         shifts: workShifts,
-        dutyTypes,
+        attendanceKinds,
       });
       // クリップボードの文字が、このカットで書いたものならカットとして貼る
       const current = cellClipboardStore.get();

@@ -19,7 +19,7 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import type { AttendanceKind, TallyContribution } from "../domain/index.js";
 
 /** 編集中フォームのドラフト */
-type DutyTypeDraft = {
+type AttendanceKindDraft = {
   id: string | null;
   name: string;
   shortName: string;
@@ -32,7 +32,7 @@ type DutyTypeDraft = {
   aliases: string[];
 };
 
-function draftFromType(dt: AttendanceKind): DutyTypeDraft {
+function draftFromType(dt: AttendanceKind): AttendanceKindDraft {
   return {
     id: dt.id,
     name: dt.name,
@@ -47,7 +47,7 @@ function draftFromType(dt: AttendanceKind): DutyTypeDraft {
   };
 }
 
-function emptyDraft(): DutyTypeDraft {
+function emptyDraft(): AttendanceKindDraft {
   return {
     id: null,
     name: "",
@@ -63,10 +63,10 @@ function emptyDraft(): DutyTypeDraft {
 }
 
 /** AttendanceKind[] から既存のカテゴリ名一覧を導出する */
-function existingCategories(dutyTypes: readonly AttendanceKind[]): string[] {
+function existingCategories(attendanceKinds: readonly AttendanceKind[]): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
-  for (const dt of dutyTypes) {
+  for (const dt of attendanceKinds) {
     for (const c of dt.tallyContributions) {
       if (!seen.has(c.category)) {
         seen.add(c.category);
@@ -77,19 +77,19 @@ function existingCategories(dutyTypes: readonly AttendanceKind[]): string[] {
   return result;
 }
 
-type DutyTypeListViewProps = {
-  dutyTypes: readonly AttendanceKind[];
-  onCommit: (id: string | null, draft: DutyTypeDraft) => void;
+type AttendanceKindListViewProps = {
+  attendanceKinds: readonly AttendanceKind[];
+  onCommit: (id: string | null, draft: AttendanceKindDraft) => void;
   onRemove: (id: string) => void;
 };
 
-export const DutyTypeListView: FC<DutyTypeListViewProps> = ({
-  dutyTypes,
+export const AttendanceKindListView: FC<AttendanceKindListViewProps> = ({
+  attendanceKinds,
   onCommit,
   onRemove,
 }) => {
-  const [draft, setDraft] = useState<DutyTypeDraft | null>(null);
-  const categories = existingCategories(dutyTypes);
+  const [draft, setDraft] = useState<AttendanceKindDraft | null>(null);
+  const categories = existingCategories(attendanceKinds);
 
   const commit = () => {
     if (draft) onCommit(draft.id, draft);
@@ -132,7 +132,7 @@ export const DutyTypeListView: FC<DutyTypeListViewProps> = ({
     });
   };
 
-  const renderContributions = (d: DutyTypeDraft) => (
+  const renderContributions = (d: AttendanceKindDraft) => (
     <div className="e-contributions">
       <div className="e-contributions-label">集計寄与</div>
       {d.tallyContributions.map((c, i) => (
@@ -205,7 +205,7 @@ export const DutyTypeListView: FC<DutyTypeListViewProps> = ({
     </div>
   );
 
-  const renderForm = (d: DutyTypeDraft) => (
+  const renderForm = (d: AttendanceKindDraft) => (
     <li className="e-item is-editing" onKeyDown={handleFormKeyDown}>
       <div className="e-form-row">
         <TextField
@@ -348,8 +348,8 @@ export const DutyTypeListView: FC<DutyTypeListViewProps> = ({
     </li>
   );
 
-  const presentTypes = dutyTypes.filter((t) => t.present);
-  const absentTypes = dutyTypes.filter((t) => !t.present);
+  const presentTypes = attendanceKinds.filter((t) => t.present);
+  const absentTypes = attendanceKinds.filter((t) => !t.present);
 
   const renderReadRow = (dt: AttendanceKind) =>
     draft && draft.id === dt.id ? (

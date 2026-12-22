@@ -39,7 +39,7 @@ const FALLBACK_COLOR = "#607d8b";
  * shiftOf（勤務帯名 → 勤務帯）を渡すと、勤務帯の希望を「開始時刻の時」1文字で出せる
  * （＝実際に入力した勤務帯セルと同じ見た目の粒度になる）。省略時は名前の頭1文字。
  *
- * dutyTypeOf を渡すと、work:<shortName> / day-off:<shortName> 形式の希望キーを
+ * attendanceKindOf を渡すと、work:<shortName> / day-off:<shortName> 形式の希望キーを
  * AttendanceKind の shortName で表示できる。在席の勤務帯は勤務帯色、不在（休暇）はグレーで描く。
  * 旧形式（day-off:<reason>）にも対応する。
  */
@@ -48,7 +48,7 @@ export function wishEntriesFor(
   staffId: string,
   day: WorkingDay,
   shiftOf?: (shiftName: string) => WorkShift | undefined,
-  dutyTypeOf?: (key: string) => AttendanceKind | undefined,
+  attendanceKindOf?: (key: string) => AttendanceKind | undefined,
 ): WishEntry[] {
   const wishes = wishByStaff?.get(staffId)?.wishesOn(day);
   if (!wishes) return [];
@@ -66,7 +66,7 @@ export function wishEntriesFor(
     // 種別つき休み希望キー（"day-off:年" など。旧形式）
     const reason = dayOffWishReason(key);
     if (reason) {
-      const dt = dutyTypeOf?.(key);
+      const dt = attendanceKindOf?.(key);
       return {
         key,
         label: dt?.name ?? reason,
@@ -75,8 +75,8 @@ export function wishEntriesFor(
         color: DAY_OFF_WISH_COLOR,
       };
     }
-    // duty:<id> 形式の希望キー（DutyType で解決）
-    const dt = dutyTypeOf?.(key);
+    // duty:<id> 形式の希望キー（AttendanceKind で解決）
+    const dt = attendanceKindOf?.(key);
     if (dt) {
       return {
         key,

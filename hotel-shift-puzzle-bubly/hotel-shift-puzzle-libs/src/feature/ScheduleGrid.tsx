@@ -649,7 +649,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     store,
     schedule,
     workShifts,
-    dutyTypes: attendanceKinds,
+    attendanceKinds,
     onMessage: setAutoMessage,
   });
 
@@ -1146,7 +1146,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           forcedCellOf={forcedCellOf}
           isDeadCell={isDeadCell}
           onApproveForced={handleApproveForced}
-          dutyTypes={attendanceKinds}
+          attendanceKinds={attendanceKinds}
         />
       </div>
 
