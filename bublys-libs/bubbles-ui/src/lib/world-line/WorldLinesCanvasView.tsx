@@ -105,7 +105,7 @@ function computeLayout(graph: WorldLineGraph, foldedData?: FoldedGraphData): Lay
 
   const rawChildrenMap = graph.getChildrenMap();
   const effectiveChildrenMap = foldedData
-    ? buildFoldedChildrenMap(rawChildrenMap, foldedData)
+    ? buildFoldedChildrenMap(rawChildrenMap, foldedData, nodes)
     : rawChildrenMap;
 
   // worldLineId → 色割り当て（全ノードから。折りたたまれたノードも色の種類に数える）
@@ -122,7 +122,9 @@ function computeLayout(graph: WorldLineGraph, foldedData?: FoldedGraphData): Lay
   const edges: Array<{ from: string; to: string }> = [];
   let nextRow = 0;
 
-  // DFS: 最初の子は親と同じ row、それ以降は新しい row を払い出して下に分岐させる。
+  // DFS: 最初の子は親と同じ worldLine なら同じ row に、異なれば新しい row に。
+  // undo 分岐（本線は同じ worldLine）では本線が横に続き、
+  // 解決案（別 worldLine）では全案が縦に並ぶ。
   const visit = (nodeId: string, depth: number, row: number) => {
     const node = nodes[nodeId];
     if (!node || positions.has(nodeId)) return;
@@ -136,7 +138,9 @@ function computeLayout(graph: WorldLineGraph, foldedData?: FoldedGraphData): Lay
     const children = effectiveChildrenMap[nodeId] ?? [];
     children.forEach((cid, i) => {
       edges.push({ from: nodeId, to: cid });
-      const childRow = i === 0 ? row : ++nextRow;
+      const childNode = nodes[cid];
+      const sameWorldLine = childNode && childNode.worldLineId === node.worldLineId;
+      const childRow = i === 0 && sameWorldLine ? row : ++nextRow;
       visit(cid, depth + 1, childRow);
     });
   };
@@ -677,7 +681,7 @@ export const WorldLinesCanvasView: FC<WorldLinesCanvasViewProps> = ({
       if (!bestId) return;
       const fi = layoutRef.current.nodes.get(bestId)?.foldInfo;
       if (fi && onToggleFold) {
-        onToggleFold(fi.commandGroupId);
+        onToggleFold(fi.foldKey);
       } else {
         onSelectNode(bestId);
       }

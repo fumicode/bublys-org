@@ -4,9 +4,97 @@ import type { CasScopeValue } from "@bublys-org/world-line-graph";
 import { useKeyBindings, type KeyBinding } from "../hooks/useKeyBindings.js";
 import { WorldLinesCanvasView, type WorldLinesCanvasViewProps } from "./WorldLinesCanvasView.js";
 import { isCommitKey } from "../utils/ime.js";
-import { createDefaultFoldState, toggleFold, foldAll, type FoldState } from "./commandFold.js";
+import {
+  createDefaultFoldState,
+  toggleFold,
+  foldAll,
+  foldGroupOfApex,
+  moveToFoldedSibling,
+  moveToFoldedParent,
+  moveToFoldedChild,
+  type FoldState,
+} from "./commandFold.js";
 
 const EMPTY_BINDINGS: KeyBinding[] = [];
+
+const keyGuideStyle: CSSProperties = {
+  position: "absolute",
+  bottom: 8,
+  right: 8,
+  zIndex: 2,
+  display: "grid",
+  gridTemplateColumns: "repeat(3, 1fr)",
+  gap: 2,
+  padding: 4,
+  borderRadius: 6,
+  background: "rgba(20,22,30,0.65)",
+  fontSize: 10,
+  lineHeight: "14px",
+  pointerEvents: "none",
+  userSelect: "none",
+};
+
+const keyGuideKeyStyle: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  flexDirection: "column",
+  minWidth: 36,
+  padding: "2px 4px",
+  borderRadius: 4,
+  background: "rgba(255,255,255,0.08)",
+  color: "rgba(235,240,255,0.7)",
+  textAlign: "center",
+};
+
+const keyGuideKeyActiveStyle: CSSProperties = {
+  ...keyGuideKeyStyle,
+  background: "rgba(120,160,255,0.2)",
+  color: "rgba(200,220,255,0.95)",
+};
+
+const keyGuideEmptyStyle: CSSProperties = {
+  minWidth: 36,
+};
+
+const keyGuideLabelStyle: CSSProperties = {
+  fontSize: 8,
+  opacity: 0.7,
+};
+
+const FoldKeyGuide: FC = () => (
+  <div style={keyGuideStyle}>
+    <div style={keyGuideEmptyStyle} />
+    <div style={keyGuideKeyActiveStyle}>
+      <span>8 ↑</span>
+      <span style={keyGuideLabelStyle}>前の案</span>
+    </div>
+    <div style={keyGuideEmptyStyle} />
+
+    <div style={keyGuideKeyActiveStyle}>
+      <span>u ←</span>
+      <span style={keyGuideLabelStyle}>戻る</span>
+    </div>
+    <div style={keyGuideKeyActiveStyle}>
+      <span>i ⏎</span>
+      <span style={keyGuideLabelStyle}>中を見る</span>
+    </div>
+    <div style={keyGuideKeyActiveStyle}>
+      <span>o →</span>
+      <span style={keyGuideLabelStyle}>進む</span>
+    </div>
+
+    <div style={keyGuideKeyActiveStyle}>
+      <span>m ␣</span>
+      <span style={keyGuideLabelStyle}>全畳</span>
+    </div>
+    <div style={keyGuideKeyActiveStyle}>
+      <span>k ↓</span>
+      <span style={keyGuideLabelStyle}>次の案</span>
+    </div>
+    <div style={keyGuideEmptyStyle} />
+  </div>
+);
 
 // 位置（left/top）は apex のスクリーン座標に合わせて ref 経由で動的に設定するので、
 // ここには入れない（入れると React の再レンダーで上書きされてしまう）。
@@ -96,12 +184,30 @@ export const WorldLineScopeView: FC<WorldLineScopeViewProps> = ({
     setFoldState((prev) => foldAll(prev));
   }, []);
 
+  const handleToggleApexFold = useCallback(() => {
+    const foldKey = foldGroupOfApex(scope, foldState);
+    if (foldKey) setFoldState((prev) => toggleFold(prev, foldKey));
+  }, [scope, foldState]);
+
   const foldBindings = useMemo<KeyBinding[]>(
     () =>
       foldable
-        ? [{ keys: "f", run: handleFoldAll }]
+        ? [
+            { keys: "m", run: handleFoldAll },
+            { keys: " ", run: handleFoldAll },
+            { keys: "8", run: () => moveToFoldedSibling(scope, foldState, -1) },
+            { keys: "ArrowUp", run: () => moveToFoldedSibling(scope, foldState, -1) },
+            { keys: "k", run: () => moveToFoldedSibling(scope, foldState, 1) },
+            { keys: "ArrowDown", run: () => moveToFoldedSibling(scope, foldState, 1) },
+            { keys: "u", run: () => moveToFoldedParent(scope, foldState) },
+            { keys: "ArrowLeft", run: () => moveToFoldedParent(scope, foldState) },
+            { keys: "o", run: () => moveToFoldedChild(scope, foldState) },
+            { keys: "ArrowRight", run: () => moveToFoldedChild(scope, foldState) },
+            { keys: "i", run: handleToggleApexFold },
+            { keys: "Enter", run: handleToggleApexFold },
+          ]
         : [],
-    [foldable, handleFoldAll]
+    [foldable, handleFoldAll, handleToggleApexFold, scope, foldState]
   );
   const mergedBindings = useMemo(
     () => [...(keyBindings ?? EMPTY_BINDINGS), ...foldBindings],
@@ -173,6 +279,7 @@ export const WorldLineScopeView: FC<WorldLineScopeViewProps> = ({
           : {}),
         milestoneNodeIds,
       })}
+      {foldable && <FoldKeyGuide />}
     </div>
   );
 };
