@@ -34,6 +34,7 @@ export * from './schedule/AttendanceKind.js';
 export * from './schedule/AttendanceKindSet.js';
 // 勤怠区分ベースの休み集計（カテゴリ別寄与量の合算）
 export * from './schedule/attendanceTally.js';
+export * from './schedule/AttendanceSlot.js';
 export * from './schedule/ShiftAssignment.js';
 export * from './schedule/resolveShiftInput.js';
 // セルのコピー・貼り付け（値のみ＝位置で / オブジェクトとして＝人と日で）

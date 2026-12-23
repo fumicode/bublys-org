@@ -661,6 +661,141 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
+      "name": "AttendanceSlot",
+      "file": "schedule/AttendanceSlot.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "workDayRole",
+          "type": "WorkDayRoleValue",
+          "optional": true
+        },
+        {
+          "name": "dayOffsOrLeaves",
+          "type": "DayOffOrLeaveValue[]",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "workDayRole",
+        "dayOffsOrLeaves",
+        "isUndecided",
+        "isWorking",
+        "hasDayOffOrLeave",
+        "isOffAllDay",
+        "isWorkingWithLeave"
+      ],
+      "methods": [
+        {
+          "name": "empty",
+          "params": [],
+          "returns": "AttendanceSlot",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "work",
+          "params": [
+            "kindId"
+          ],
+          "returns": "AttendanceSlot",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "dayOff",
+          "params": [
+            "kindId"
+          ],
+          "returns": "AttendanceSlot",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "dayOffOrLeaveKindIds",
+          "params": [],
+          "returns": "string[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "kindIds",
+          "params": [],
+          "returns": "string[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "hasDayOffOrLeaveOf",
+          "params": [
+            "kindId"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "withWorkDayRole",
+          "params": [
+            "kindId"
+          ],
+          "returns": "AttendanceSlot",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "addDayOffOrLeave",
+          "params": [
+            "kindId"
+          ],
+          "returns": "AttendanceSlot",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "removeDayOffOrLeave",
+          "params": [
+            "kindId"
+          ],
+          "returns": "AttendanceSlot",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "withoutDayOffsOrLeaves",
+          "params": [],
+          "returns": "AttendanceSlot",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "equals",
+          "params": [
+            "other"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "AttendanceSlotPlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "AttendanceSlot",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
       "name": "CalendarMonthPeriod",
       "file": "schedule/SchedulePeriod.ts",
       "kind": "value",
@@ -1497,6 +1632,59 @@ export const MODEL_GRAPH: ModelGraph = {
           "returnsSelf": true
         }
       ]
+    },
+    {
+      "name": "DayOffOrLeaveValue",
+      "file": "schedule/AttendanceSlot.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "kindId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "kindId",
+        "isGeneric"
+      ],
+      "methods": [
+        {
+          "name": "of",
+          "params": [
+            "kindId"
+          ],
+          "returns": "DayOffOrLeaveValue",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "equals",
+          "params": [
+            "other"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "DayOffOrLeaveValueState",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "DayOffOrLeaveValue",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ],
+      "doc": "その日に取る休日・休暇の1つ。休日・休暇の区分を id で指す"
     },
     {
       "name": "DayOffPlacementConfig",
@@ -3245,6 +3433,27 @@ export const MODEL_GRAPH: ModelGraph = {
           "returnsSelf": true
         },
         {
+          "name": "setSlot",
+          "params": [
+            "staffId",
+            "day",
+            "slot"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "slotOf",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "AttendanceSlot",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
           "name": "statusOf",
           "params": [
             "staffId",
@@ -3423,19 +3632,15 @@ export const MODEL_GRAPH: ModelGraph = {
           "optional": false
         },
         {
-          "name": "shift",
-          "type": "ShiftValue",
+          "name": "slot",
+          "type": "AttendanceSlot",
           "optional": false
-        },
-        {
-          "name": "dayOffReason",
-          "type": "string",
-          "optional": true
         }
       ],
       "getters": [
         "staffId",
         "day",
+        "slot",
         "shift",
         "isDayOff",
         "dayOffReason",
@@ -3444,6 +3649,15 @@ export const MODEL_GRAPH: ModelGraph = {
         "shiftId"
       ],
       "methods": [
+        {
+          "name": "of",
+          "params": [
+            "args"
+          ],
+          "returns": "ShiftAssignment",
+          "isStatic": true,
+          "returnsSelf": true
+        },
         {
           "name": "toPlain",
           "params": [],
@@ -4866,6 +5080,58 @@ export const MODEL_GRAPH: ModelGraph = {
       "doc": "時間帯。分で持つ（0 = その日の 0:00、1440 以上 = 翌日。26:00 = 1560）。 ToBe の Time（dateJumpCount ＋ その日の分）は、ここでは「通しの分」にまとめている。 不変条件：start < end"
     },
     {
+      "name": "WorkDayRoleValue",
+      "file": "schedule/AttendanceSlot.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "kindId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "kindId"
+      ],
+      "methods": [
+        {
+          "name": "of",
+          "params": [
+            "kindId"
+          ],
+          "returns": "WorkDayRoleValue",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "equals",
+          "params": [
+            "other"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "WorkDayRoleValueState",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "WorkDayRoleValue",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ],
+      "doc": "その日に担う勤務。勤務の区分を id で指す"
+    },
+    {
       "name": "WorkHoursByBreaks",
       "file": "schedule/workHours/WorkHours.ts",
       "kind": "value",
@@ -5753,6 +6019,22 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
+      "from": "AttendanceSlot",
+      "to": "DayOffOrLeaveValue",
+      "kind": "contains",
+      "via": "dayOffsOrLeaves",
+      "many": true,
+      "foundBy": "type"
+    },
+    {
+      "from": "AttendanceSlot",
+      "to": "WorkDayRoleValue",
+      "kind": "contains",
+      "via": "workDayRole",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
       "from": "ConfirmedSchedule",
       "to": "SchedulePeriod",
       "kind": "contains",
@@ -5962,6 +6244,14 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "from": "ShiftAssignment",
+      "to": "AttendanceSlot",
+      "kind": "contains",
+      "via": "slot",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "ShiftAssignment",
       "to": "Staff",
       "kind": "references",
       "via": "staffId",
@@ -6147,7 +6437,7 @@ export const MODEL_GRAPH: ModelGraph = {
   ],
   "diagnostics": {
     "sourceRoot": "hotel-shift-puzzle-bubly/hotel-shift-puzzle-model/src/lib",
-    "fileCount": 88,
+    "fileCount": 89,
     "classesWithoutState": [
       "AllowedShiftConstraint",
       "CalendarMonthRule",
@@ -6167,7 +6457,9 @@ export const MODEL_GRAPH: ModelGraph = {
     "unresolvedTypes": [],
     "unresolvedIdFields": [
       "ConfirmedSchedule.worldLineNodeId",
+      "DayOffOrLeaveValue.kindId",
       "ShiftLeaderRule.shiftId",
+      "WorkDayRoleValue.kindId",
       "WorkingStaffMember.allowedShiftIds"
     ]
   }

@@ -131,10 +131,23 @@ describe('ホテルの保存形を変えない（打ち消しスナップを保�
     },
   };
 
-  test('勤務表：読んで書くと、キーの増減もなく元と同じ形になる', () => {
+  test('勤務表：読んで書くと、期まわりはキーの増減もなく元と同じ形になる（セルは勤怠予定の形で書く）', () => {
     const schedule = SchedulingTable.fromPlain(legacySchedule);
     expect(schedule.period.equals(CalendarMonthPeriod.of(2026, 6))).toBe(true);
-    expect(schedule.toPlain()).toStrictEqual(legacySchedule);
+    // セルの保存形は勤怠予定（slot）にそろえた。古い shift の形は読むだけで、書かない。
+    // そのため、古い勤務表を書き戻すとセルの分だけ内容ハッシュが変わる。
+    expect(schedule.toPlain()).toStrictEqual({
+      ...legacySchedule,
+      assignments: [
+        {
+          staffId: 'A',
+          day: { year: 2026, month: 6, day: 1 },
+          slot: { workDayRole: { kindId: 'early' }, dayOffsOrLeaves: [] },
+        },
+      ],
+    });
+    // 新しい形どうしは、読んで書いても変わらない
+    expect(SchedulingTable.fromPlain(schedule.toPlain()).toPlain()).toStrictEqual(schedule.toPlain());
   });
 
   test('確定版：読んで書くと、キーの増減もなく元と同じ形になる', () => {

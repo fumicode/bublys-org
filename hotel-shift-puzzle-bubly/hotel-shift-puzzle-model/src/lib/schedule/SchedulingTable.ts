@@ -19,6 +19,7 @@
  * toPlain() / fromPlain() で橋渡しする。
  * 不変。更新メソッドは新しいインスタンスを返す。
  */
+import { AttendanceSlot } from "./AttendanceSlot.js";
 import { WorkingDay } from "./WorkingDay.js";
 import {
   type SchedulePeriod,
@@ -311,15 +312,25 @@ export class SchedulingTable {
     const filtered = this.state.assignments.filter(
       (a) => !(a.staffId === staffId && a.day.equals(day))
     );
-    const next = new ShiftAssignment({
-      staffId,
-      day,
-      shift,
-      ...(dayOffReason ? { dayOffReason } : {}),
-    });
+    const next = ShiftAssignment.of({ staffId, day, shift, dayOffReason });
     return new SchedulingTable({
       ...this.state,
       assignments: [...filtered, next],
+    });
+  }
+
+  /**
+   * 1セルの勤怠予定を置く。不変。勤務と休日・休暇を両方持つ日（半日休みなど）は
+   * ここから入れる。空の勤怠予定を置くと未定に戻る（割当を取り除く）。
+   */
+  setSlot(staffId: string, day: WorkingDay, slot: AttendanceSlot): SchedulingTable {
+    if (slot.isUndecided) return this.clearAssignment(staffId, day);
+    const filtered = this.state.assignments.filter(
+      (a) => !(a.staffId === staffId && a.day.equals(day))
+    );
+    return new SchedulingTable({
+      ...this.state,
+      assignments: [...filtered, new ShiftAssignment({ staffId, day, slot })],
     });
   }
 
@@ -330,6 +341,11 @@ export class SchedulingTable {
    * 割当レコードが無い場合・null の場合はどちらも "undecided"（未定）。
    * 出勤の場合は勤務帯ID を返す（WorkShift の解決は上位層で行う）。
    */
+  /** そのセルの勤怠予定（勤務＋休日・休暇）。割当が無ければ空（未定） */
+  slotOf(staffId: string, day: WorkingDay): AttendanceSlot {
+    return this.getAssignment(staffId, day)?.slot ?? AttendanceSlot.empty();
+  }
+
   statusOf(staffId: string, day: WorkingDay): ShiftCell {
     const assignment = this.getAssignment(staffId, day);
     if (assignment?.isWorking) {
