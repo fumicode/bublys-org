@@ -1,3 +1,6 @@
+// @vitest-environment node
+// jsdom では TextEncoder の返す Uint8Array が別物になり、fflate が 1 バイトずつを
+// 別ファイルとして zip してしまう（終わらない・落ちる）。ブラウザでは起きない。
 import { describe, it, expect } from "vitest";
 import * as XLSX from "xlsx";
 import {
