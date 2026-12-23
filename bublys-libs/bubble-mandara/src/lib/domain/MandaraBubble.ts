@@ -3,6 +3,8 @@ import type { Cell } from './cells.js';
 /** マスの中での寄り。-1（左・上）〜 1（右・下）。0 は真ん中 */
 export type Lean = { readonly x: number; readonly y: number };
 export const NO_LEAN: Lean = { x: 0, y: 0 };
+/** 手前の面（海）の中の場所。海の幅・高さに対する、泡の箱の左上の割合 */
+export type FloatAt = { readonly x: number; readonly y: number };
 
 /**
  * 前例として覚える席。**どの中心か**までは覚えない ── 中心にしたものの「種類」だけ。
@@ -33,6 +35,8 @@ export type MandaraBubbleState = {
   /** 開いた元。親が替わっても変わらない（帯はここから引く） */
   readonly openerId: string | null;
   readonly lean: Lean;
+  /** 手前に浮いている泡を、人が置いた所。置いていなければ null ＝ 中心の物のそばの席 */
+  readonly floatAt: FloatAt | null;
   /** 人が決めた大きさ（中身の px）。決めていなければ null ＝ 中身なりの大きさ */
   readonly size: { readonly w: number; readonly h: number } | null;
   /** この場の前例：関係 → 置いた席 */
@@ -42,7 +46,8 @@ export type MandaraBubbleState = {
 };
 
 /** 保存形。中心を持つ前の記録（`ring`・`origin`、前例がマスの番号だけ）も読める */
-export type MandaraBubblePlain = Omit<MandaraBubbleState, 'center' | 'precedents' | 'size'> & {
+export type MandaraBubblePlain = Omit<MandaraBubbleState, 'center' | 'precedents' | 'size' | 'floatAt'> & {
+  readonly floatAt?: FloatAt | null;
   readonly center?: string | null;
   readonly size?: { readonly w: number; readonly h: number } | null;
   readonly precedents: Readonly<Record<string, Seat | { ring: string; cell: Cell } | Cell>>;
@@ -67,6 +72,7 @@ export class MandaraBubble {
   get cell() { return this.state.cell; }
   get openerId() { return this.state.openerId; }
   get lean() { return this.state.lean; }
+  get floatAt() { return this.state.floatAt; }
   get size() { return this.state.size; }
   get touched() { return this.state.touched; }
   get seat(): Seat { return { cell: this.state.cell, aroundObject: this.isAroundObject }; }
@@ -78,9 +84,14 @@ export class MandaraBubble {
   private with(patch: Partial<MandaraBubbleState>): MandaraBubble {
     return new MandaraBubble({ ...this.state, ...patch });
   }
-  /** 席に着く。中心を言わなければ今の中心のまま */
+  /** 席に着く。中心を言わなければ今の中心のまま。人が置いた所（floatAt）は忘れる */
   placedAt(parentId: string | null, cell: Cell, center: string | null = this.state.center): MandaraBubble {
-    return this.with({ parentId, cell, center });
+    return this.with({ parentId, cell, center, floatAt: null });
+  }
+  /** 手前の面の、その所に置く（浮いている泡だけ）。席と中心は変わらない */
+  floatingAt(at: FloatAt): MandaraBubble {
+    const ratio = (v: number) => Math.max(0, Math.min(1, v));
+    return this.isAroundObject ? this.with({ floatAt: { x: ratio(at.x), y: ratio(at.y) } }) : this;
   }
   leaning(lean: Lean): MandaraBubble {
     return this.with({ lean: { x: clampLean(lean.x), y: clampLean(lean.y) } });
@@ -100,6 +111,7 @@ export class MandaraBubble {
     return {
       ...this.state,
       lean: { ...this.state.lean },
+      floatAt: this.state.floatAt ? { ...this.state.floatAt } : null,
       size: this.state.size ? { ...this.state.size } : null,
       precedents: { ...this.state.precedents },
     };
@@ -119,6 +131,7 @@ export class MandaraBubble {
       center: plain.center !== undefined ? plain.center : ring === 'inner' ? plain.url : null,
       size: plain.size ? { ...plain.size } : null,
       lean: { ...plain.lean },
+      floatAt: plain.floatAt ? { ...plain.floatAt } : null,
       precedents,
     });
   }

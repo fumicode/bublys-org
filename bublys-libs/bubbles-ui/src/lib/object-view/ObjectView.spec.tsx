@@ -158,4 +158,63 @@ describe('ObjectView が「開く」のはいつか', () => {
       expect(surfaceOf('佐藤').dataset.film).toBe('off');
     });
   });
+
+  /** 掴めるなら荷物が載る、荷物が載らないなら掴めない。どちらかが欠けると「掴めるのに落とせない」になる */
+  describe('掴む', () => {
+    const surfaceOf = (text: string) =>
+      screen.getByText(text).closest('[data-object-view]') as HTMLElement;
+    const dragStart = (el: HTMLElement) => {
+      const data = new Map<string, string>();
+      fireEvent.dragStart(el, {
+        dataTransfer: { effectAllowed: 'none', setData: (k: string, v: string) => data.set(k, v) },
+      });
+      return Object.fromEntries(data);
+    };
+
+    it('型と URL があれば、掴めて荷物が載る', () => {
+      renderWithContext(
+        <ObjectView type="User" url="users/1" label="佐藤さん">
+          <span>佐藤</span>
+        </ObjectView>
+      );
+      expect(surfaceOf('佐藤').draggable).toBe(true);
+      expect(dragStart(surfaceOf('佐藤'))).toMatchObject({ 'type/user': 'users/1', url: 'users/1', label: '佐藤さん' });
+    });
+
+    it('型か URL が無ければ掴ませない（載せる荷物が無い）', () => {
+      renderWithContext(
+        <>
+          <ObjectView url="users/1">
+            <span>型なし</span>
+          </ObjectView>
+          <ObjectView type="User" openingPosition="origin-side">
+            <span>URLなし</span>
+          </ObjectView>
+        </>
+      );
+      expect(surfaceOf('型なし').getAttribute('draggable')).toBe('false');
+      expect(surfaceOf('URLなし').getAttribute('draggable')).toBe('false');
+      expect(surfaceOf('URLなし').dataset.film).toBe('off');
+    });
+
+    it('入れ子のときは掴んだ本人の荷物だけが載る。外側の onDragStart には届く', () => {
+      const onWrapperDragStart = vi.fn();
+      renderWithContext(
+        <div onDragStart={onWrapperDragStart}>
+          <ObjectView type="Schedule" url="schedules/1" label="勤務表">
+            <span>
+              外側
+              <ObjectView type="User" url="users/1" label="佐藤さん">
+                <span>内側</span>
+              </ObjectView>
+            </span>
+          </ObjectView>
+        </div>
+      );
+      const payload = dragStart(surfaceOf('内側'));
+      expect(payload).toMatchObject({ 'type/user': 'users/1', url: 'users/1', label: '佐藤さん' });
+      expect(payload).not.toHaveProperty('type/schedule');
+      expect(onWrapperDragStart).toHaveBeenCalledTimes(1);
+    });
+  });
 });

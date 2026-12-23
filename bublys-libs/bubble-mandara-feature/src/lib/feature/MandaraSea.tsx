@@ -13,7 +13,7 @@ import { type Cell, type FirstChild, type OpenOptions, ROW_PREFIX, type ResolveU
 import { type BubbleSlots, DEFAULT_MANDARA_SETTINGS, MandaraField, type MandaraSettings, type MandaraSkin } from '@bublys-org/bubble-mandara-ui';
 import {
   BubbleChromeContext, Bubble, BubbleBoxContext, type BubbleRoute, BubblesContext, CurrentBubbleContext, KeyboardFocusContext,
-  CommentMark, OPENING_URL_SELECTOR, createBubble, getDragDataTypeList, matchBubbleRoute, parseDragPayload,
+  CommentMark, OPENING_URL_SELECTOR, anyObjectDragType, createBubble, matchBubbleRoute, parseDragPayload,
 } from '@bublys-org/bubbles-ui';
 import { type BubbleSpaceApi, BubbleSpaceContext, LayoutRoutesProvider, useBubbleSpace } from '@bublys-org/bubble-layout-feature';
 import { bridgeRoutes } from '@bublys-org/bubble-space-shell';
@@ -278,12 +278,18 @@ export const MandaraSea: FC<MandaraSeaProps> = ({
   /** 泡の角の印 ── その泡の url にコメントがあれば出る（OS の機能） */
   const renderMark = useCallback((url: string) => <CommentMark url={url} />, []);
 
-  const onDropData = useCallback((data: DataTransfer, cell: Cell) => {
-    const payload = parseDragPayload({ dataTransfer: data } as never);
-    if (payload?.url) api.open(payload.url, viewpoint.currentId, { cell, keep: true });
-  }, [api, viewpoint.currentId]);
+  /**
+   * 海は url を開くだけなので、型は知らなくてよい ── 物の型（`type/…`）を名乗っていれば受ける。
+   * 登録済みの型だけに絞ると、登録し忘れた型・まだ読み込んでいないバブリの物が、掴めるのに黙って弾かれる
+   */
+  const onDropData = useCallback((data: DataTransfer, cell: Cell, hostId: string) => {
+    const e = { dataTransfer: data } as never;
+    const type = anyObjectDragType(e);
+    const url = type && parseDragPayload(e, { acceptTypes: [type] })?.url;
+    if (url) api.open(url, hostId, { cell, keep: true });
+  }, [api]);
 
-  const canDrop = useCallback((types: readonly string[]) => getDragDataTypeList().some((t) => types.includes(t)), []);
+  const canDrop = useCallback((types: readonly string[]) => !!anyObjectDragType({ dataTransfer: { types } } as never), []);
 
   // キーボードは、膜が開いている泡のもの
   const keyboardFocus = useMemo(

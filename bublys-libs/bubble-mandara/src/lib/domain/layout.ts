@@ -525,7 +525,8 @@ export function layOut(
      * まわりの列・段は、そこに座る泡の要る分。座る泡は、もらったマスへ同じ `lay` で入る（自分の子も、並びも、そのまま）。
      * 違うのは 2 つだけ ── 中心が泡の中身でなく**物の矩形**であること、場が親のマスでなく**手前の面（海）**であること
      * （物は中身の中にあるので、まわりの泡は中身の上に出るしかない。だから奥の面の場所は取らない）。
-     * 泡どうし・物とは重ねない ── **あとから開いたほうが退く**（先に居た泡は 1px も動かさない）。退く先は下。下に入らなければ右。
+     * **人が置いた泡（`floatAt`）は、置いた所に居る**（退かない。海からは出さない）。
+     * ほかの泡どうし・物とは重ねない ── **あとから開いたほうが退く**（先に居た泡は 1px も動かさない）。退く先は下。下に入らなければ右。
      */
     const seated: Rect[] = [...objects.values()];
     const order = (b: { id: string }) => Number(b.id.replace(/\D/g, '')) || 0;
@@ -549,6 +550,9 @@ export function layOut(
         lay(c.id, { x: rx[col], y: ry[row], w: rx[col + 1] - rx[col], h: ry[row + 1] - ry[row] });
         let r = out.get(c.id);
         if (!r?.visible) continue;
+        const put = m.get(c.id).floatAt;
+        if (put && r.box) shift(c.id, plane.x + put.x * plane.w - r.box.x, plane.y + put.y * plane.h - r.box.y);
+        r = out.get(c.id) as Placement;
         // 面（海）からは出さない
         const e0 = extent(r.region);
         shift(c.id,
@@ -556,7 +560,7 @@ export function layOut(
           Math.max(plane.y - e0.y, Math.min(0, plane.y + plane.h - (e0.y + e0.h))));
         r = out.get(c.id) as Placement;
         const gap = 6 * box.scale;
-        for (let tries = 0; tries < 8; tries++) {
+        for (let tries = 0; tries < (put ? 0 : 8); tries++) {
           const cur = extent(r.region);
           const hit = seated.find((q) => cur.x < q.x + q.w && q.x < cur.x + cur.w && cur.y < q.y + q.h && q.y < cur.y + cur.h);
           if (!hit) break;

@@ -186,6 +186,21 @@ describe('最初の子：道筋が、新しく開いた泡と一緒に開く子�
     expect(newest.id).toBe(a.id);
   });
 
+  it('中心の物を言う子は、泡のまわりではなく、その物のまわり（手前）に浮く', () => {
+    const floating: ResolveUrl = (url) => {
+      const r = resolve(url);
+      return r?.pattern === 'staff/:id' ? { ...r, firstChildren: [{ url: 'staff/a/wishes', cell: 2, center: 'staff/a/wishes' }] } : r;
+    };
+    const m = Mandara.create('home', resolve);
+    const a = m.open('staff/a', m.rootId, floating)!;
+    const wishes = a.mandara.findByUrl('staff/a/wishes')!;
+    expect(wishes.parentId).toBe(a.id);
+    expect(wishes.center).toBe('staff/a/wishes');
+    expect(wishes.cell).toBe(2);
+    expect(a.mandara.isFloating(wishes.id)).toBe(true);
+    expect(a.mandara.around(a.id, null)).toHaveLength(0);
+  });
+
   it('解けない子は開かない（b には履歴が無い）', () => {
     let m = Mandara.create('home', resolve);
     const b = openK(m, 'staff/b', m.rootId); m = b.mandara;
@@ -344,13 +359,33 @@ describe('物を中心にした 9 マス（泡の中身の中の ObjectView の�
     const objB = p.get(sch)!.objects!.get('staff/a')!;
     const objectAt = () => ({ url: 'memo', rect: { x: objB.x + 360 * p.get(sch)!.box!.scale, y: objB.y, w: objB.w, h: objB.h } });
     const memoRect = objectAt().rect;
-    const t1 = windTarget(m, p, a.id, memoRect.x + memoRect.w + 20, memoRect.y + 5, objectAt)!;
+    // 泡のまわりに居る泡を、中身の上へ持ってきたとき
+    const around = m.place(a.id, 2, undefined, null);
+    const t1 = windTarget(around, p, a.id, memoRect.x + memoRect.w + 20, memoRect.y + 5, objectAt)!;
     expect(t1).toMatchObject({ kind: 'move', center: 'memo', cell: 6 });
-    expect(applyWind(m, a.id, t1, 0, 0).get(a.id)).toMatchObject({ center: 'memo', cell: 6 });
-    expect(windTarget(m, p, a.id, memoRect.x + 2, memoRect.y + 2, objectAt)).toBeNull();
+    expect(applyWind(around, a.id, t1, 0, 0).get(a.id)).toMatchObject({ center: 'memo', cell: 6 });
+    expect(windTarget(around, p, a.id, memoRect.x + 2, memoRect.y + 2, objectAt)).toBeNull();
     const outer = cellRect(p.get(sch)!, 2);
     const t2 = windTarget(m, p, a.id, outer.x + outer.w / 2, outer.y + outer.h * 0.8, objectAt);
     expect(t2).toMatchObject({ center: null });
+  });
+
+  it('風：浮いている泡は、中身の上なら落とした所に留まる（物の上でもよい。席・中心は変わらず、保存形を往復できる）', () => {
+    const { m: m0, sch } = setup();
+    const a = open(m0, 'staff/a', sch, { center: 'staff/a' });
+    const p = placeOf(a.mandara, a.id, sch, true);
+    const body = p.get(sch)!.box!, was = p.get(a.id)!.box!;
+    const objectAt = () => ({ url: 'memo', rect: { x: body.x, y: body.y, w: body.w, h: body.h } });
+    const t = windTarget(a.mandara, p, a.id, body.x + 5, body.y + 5, objectAt)!;
+    expect(t.kind).toBe('float');
+    const moved = applyWind(a.mandara, a.id, t, 0, 0, { x: 0.1, y: 0.2 });
+    expect(moved.get(a.id)).toMatchObject({ center: 'staff/a', cell: a.mandara.get(a.id).cell, floatAt: { x: 0.1, y: 0.2 } });
+    const now = placeOf(moved, a.id, sch, true).get(a.id)!.box!;
+    expect([now.x, now.y]).not.toEqual([was.x, was.y]);
+    expect([now.w, now.h]).toEqual([was.w, was.h]);
+    expect(Mandara.fromPlain(JSON.parse(JSON.stringify(moved.toPlain()))).get(a.id).floatAt).toEqual({ x: 0.1, y: 0.2 });
+    // 席に着き直せば、置いた所は忘れる
+    expect(moved.place(a.id, 2, undefined, null).get(a.id).floatAt).toBeNull();
   });
 
   it('浮いている泡が開いている間、浮かせている泡も開いたまま。視点も「中心＋マス」で動く', () => {

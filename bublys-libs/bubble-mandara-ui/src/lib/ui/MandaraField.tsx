@@ -38,8 +38,8 @@ export type MandaraFieldProps = {
   onClose: (id: string, withChildren: boolean) => void;
   /** 右下の角を引いて、泡の大きさを決めた（中身の px） */
   onResize?: (id: string, size: { w: number; h: number }) => void;
-  /** 外から掴んできたもの（HTML5 のドラッグ）をマスへ落とした */
-  onDropData?: (data: DataTransfer, cell: Cell) => void;
+  /** 外から掴んできたもの（HTML5 のドラッグ）を、泡 `hostId` のマスへ落とした */
+  onDropData?: (data: DataTransfer, cell: Cell, hostId: string) => void;
   /** 受け取れる種類か（dragover では中身を読めないので、種類の名前だけで決める）。無ければ何でも受ける */
   canDrop?: (types: readonly string[]) => boolean;
   /** テンキーの小窓・パンくず・道具を出すか */
@@ -281,8 +281,9 @@ const BubbleChrome: FC<{
 };
 
 type Press =
+  /** `fromUse`：使っている時間に引き始めた（並べる時間は、この引きで始まった） */
   /** `strayed`：引いている間に、一度でも自分の席の外へ出た（出ていなければ、離したときに寄せ留めになる） */
-  | { kind: 'film'; id: string; sx: number; sy: number; gx: number; gy: number; moved: boolean; strayed: boolean }
+  | { kind: 'film'; id: string; sx: number; sy: number; gx: number; gy: number; moved: boolean; strayed: boolean; fromUse: boolean }
   | { kind: 'x'; id: string; sx: number; sy: number }
   | { kind: 'needle'; fromX: boolean; popped: Set<string>; last: Point | null }
   | { kind: 'size'; id: string; sx: number; sy: number; w: number; h: number; scale: number }
@@ -308,6 +309,11 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
   const sheetEls = useRef(new Map<string, HTMLDivElement>());
   /** 数字を押したのと同じこと（キーと九枡で同じ道を通す） */
   const pressCell = useRef<(cell: number) => void>(() => { /* 入力の useEffect が差し替える */ });
+  /**
+   * 運ばれてきた物の受け口（入力の useEffect が差し替える）。React の props で受ける ── 中身（React）が先に受け、
+   * 使わなかったものだけが海へ上がってくる。DOM に直に付けると、React の中身より先に海が受けてしまう
+   */
+  const dnd = useRef<{ over: (e: DragEvent) => void; drop: (e: DragEvent) => void } | null>(null);
   const bandEls = useRef(new Map<string, SVGSVGElement>());
   /** デバッグ用：親子の関係を重ねて見せる */
   const debugRef = useRef<SVGSVGElement | null>(null);
@@ -384,6 +390,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
     slipBy: { dx: 0, dy: 0 },
     /** ずらす前の割り付け（寄せの出発点に使う。見えているのは、これを slipBy だけずらした s.placements） */
     unslipped: new Map<string, Placement>(),
+    /** いま描いている九枡の線（縦 4 本・横 4 本）。運んできた物を受けるのも、この線で決める */
+    grids: new Map<string, Pick<Placement, 'xs' | 'ys'>>(),
     raf: 0, last: 0,
   });
 
@@ -512,6 +520,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
        */
       const selId = v.isOpen || v.isAroundObject ? null
         : cursorCell === 5 ? v.currentId : m.at(v.currentId, cursorCell)?.id ?? null;
+      /** 九枡を広げる泡：今いる泡。運んでいる間は、空きマスが落とし先として開く泡（舞台）── 浮いた泡に居ても、開くのは舞台の枡 */
+      const place = carrying ? m.stageOf(v.currentId) : v.currentId;
       const now = performance.now();
       const k = 1 - Math.exp(-Math.min(50, now - s.rimT) / 120);
       s.rimT = now;
@@ -530,11 +540,11 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
         el?.classList.toggle('is-masu', show);
         const sheet = sheetEls.current.get(b.id);
         if (!show || !p?.box || !at) {
-          svg.style.display = 'none'; s.rims.delete(b.id);
+          svg.style.display = 'none'; s.rims.delete(b.id); s.grids.delete(b.id);
           if (sheet) sheet.style.display = 'none';
           continue;
         }
-        const focus = b.id === v.currentId && !m.isFloating(b.id) && s.drag?.id !== b.id && (carrying || P.current.mode === 'use');
+        const focus = b.id === place && !m.isFloating(b.id) && s.drag?.id !== b.id && (carrying || P.current.mode === 'use');
         const head = b.parentId ? LAYOUT.header : 0;
         const x1 = at.x, y1 = at.y - head, x2 = at.x + p.box.w, y2 = at.y + p.box.h;
         const sel = b.id === selId;
@@ -571,8 +581,11 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
         svg.classList.toggle('focus', focus);
         svg.classList.toggle('sel', sel);
                 svg.classList.toggle('carrying', focus && carrying);
-        const xs = [x1 - rim[0], x1, x2, x2 + rim[2]];
-        const ys = [y1 - rim[1], y1, y2, y2 + rim[3]];
+        const xs = [x1 - rim[0], x1, x2, x2 + rim[2]] as const;
+        const ys = [y1 - rim[1], y1, y2, y2 + rim[3]] as const;
+        // 外の辺は、ふくらみのぶんまで枡のうち（masuShape）
+        const swell = MASU.bulgeMax;
+        s.grids.set(b.id, { xs: [xs[0] - swell, x1, x2, xs[3] + swell], ys: [ys[0] - swell, y1, y2, ys[3] + swell] });
         /**
          * 泡の表面：九枡まるごと（真ん中もまわりの 8 枡も）に 1 枚。膜が開いている泡では、はじけて消える。
          * 泡のすぐ上・子の泡の下（DOM で泡の直後にいる）── 子の泡は、自分の表面を自分で持つ
@@ -1124,7 +1137,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       // 膜とヘッダーは同じもの：押せば膜を押した、引けば風
       else if ((target.closest('.bl-mn-film') || target.closest('.bl-mn-header')) && id) {
         const sc = s.screen.get(id) ?? { x: at.x, y: at.y };
-        press = { kind: 'film', id, sx: at.x, sy: at.y, gx: at.x - sc.x, gy: at.y - sc.y, moved: false, strayed: false };
+        press = { kind: 'film', id, sx: at.x, sy: at.y, gx: at.x - sc.x, gy: at.y - sc.y, moved: false, strayed: false, fromUse: md === 'use' };
       } else if (!id) press = { kind: 'bg' };
     };
     const slotsOn = () => P.current.mode === 'wind' || s.carrying;
@@ -1169,7 +1182,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
         const target = windTarget(m, s.placements, press.id, at.x, at.y, objectAt);
         if (target?.kind !== 'lean') press.strayed = true;
         s.drag = { id: press.id, x: at.x - press.gx, y: at.y - press.gy, target };
-        showDrop(target);
+        showDrop(target?.kind === 'float' ? null : target);     // どこへでも置けるので、落とし先のマスは無い
         kick.current();
       }
     };
@@ -1216,13 +1229,23 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       if (drag) {
         s.released = drag.id;                               // 掴んでいた所から、落ち着く所へ滑らせる（draw）
         const at = local(e);
-        if (drag.target) P.current.onMandara(applyWind(m, drag.id, drag.target, at.x, at.y));
+        if (drag.target) P.current.onMandara(applyWind(m, drag.id, drag.target, at.x, at.y, {
+          x: (drag.x - s.rect.x) / s.rect.w, y: (drag.y - s.rect.y) / s.rect.h,
+        }));
         /**
          * 寄せ留め：泡を引いて、一度もほかの席へ出ず、自分の席の中で離した ── 寄せた所に留まる
          * （膜が開いたまま、いまの大きさより縮まない。フォーカスではないので広がらない）。ほかの席を通ったら、それは並べ替え。
          * **もう留めてある泡に同じことをすれば、外れる**（同じ手で留めて、同じ手で外す）
          */
         if (!p.strayed && drag.target?.kind === 'lean' && m.has(drag.id)) P.current.onViewpoint(v.toggleHold(drag.id, scaleOf(drag.id)));
+        /**
+         * 浮いている泡を置いた：置いた所に留まる（動かすたびに外れては困るので、外すのは印から）。
+         * マスの並べ替えではないので、並べる時間は引いている間だけ ── 離したら、すぐ使える
+         */
+        if (drag.target?.kind === 'float' && m.has(drag.id)) {
+          P.current.onViewpoint(v.hold(drag.id, scaleOf(drag.id)));
+          if (p.fromUse) P.current.onMode('use');
+        }
       }
       kick.current();
     };
@@ -1351,48 +1374,63 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       }
     };
     // 外から掴んできたもの（HTML5 のドラッグ）：今いる泡のマスへ落とす
-    const dropCell = (e: DragEvent): Cell | null => {
-      const cur = s.placements.get(P.current.viewpoint.currentId);
-      if (!cur) return null;
-      const at = local(e), c = cellAtPoint(cur, at.x, at.y);
-      return c && c !== 5 ? c : null;
+    /**
+     * 落とす先の席。**見えている枡に、そのまま落とせる** ── 開くのも・描くのも・受けるのも、舞台の九枡 1 つ。
+     * 割り付けのマス（`Placement`）で当てると、描いた枡より細いぶんだけ「見えているのに落とせない所」が出来る
+     */
+    const seatAt = (e: DragEvent): { hostId: string; cell: Cell; rect: Rect } | null => {
+      const { mandara: m, viewpoint: v } = P.current;
+      const hostId = m.stageOf(v.currentId), p = s.placements.get(hostId);
+      if (!p) return null;
+      const grid = { ...p, ...s.grids.get(hostId) };
+      const at = local(e), cell = cellAtPoint(grid, at.x, at.y);
+      // 真ん中は中身のもの（中身を持たない泡なら、真ん中も席）
+      if (!cell || (cell === 5 && m.get(hostId).hasSelf)) return null;
+      return { hostId, cell, rect: cellRect(grid, cell) };
     };
+    /** 荷物が来た・上を動いている（dragenter も同じ ── 要素をまたいだ瞬間は、dragover ではなく dragenter の答えで受けるかが決まる） */
     const onDragOver = (e: DragEvent) => {
-      if (!P.current.onDropData || e.defaultPrevented || !e.dataTransfer) return;
+      // 中身が受けたものは、海は受けない
+      if (e.defaultPrevented) { showDrop(null); return; }
+      if (!P.current.onDropData || !e.dataTransfer) return;
       if (P.current.canDrop && !P.current.canDrop(Array.from(e.dataTransfer.types))) return;
       carry(true);
-      const c = dropCell(e), cur = s.placements.get(P.current.viewpoint.currentId);
-      if (!c || !cur) { showDrop(null); return; }
-      e.preventDefault();
-      showDrop({ rect: cellRect(cur, c) });
+      const seat = seatAt(e);
+      showDrop(seat);
+      if (seat) e.preventDefault();
     };
     const onDrop = (e: DragEvent) => {
-      showDrop(null);
-      carry(false);
       if (!P.current.onDropData || e.defaultPrevented || !e.dataTransfer) return;
-      const c = dropCell(e);
-      if (!c) return;
+      if (P.current.canDrop && !P.current.canDrop(Array.from(e.dataTransfer.types))) return;
+      const seat = seatAt(e);
+      if (!seat) return;
       e.preventDefault();
-      P.current.onDropData(e.dataTransfer, c);
+      P.current.onDropData(e.dataTransfer, seat.cell, seat.hostId);
     };
-    const onDragLeave = (e: DragEvent) => {
-      showDrop(null);
-      // 海の外へ出たときだけ畳む（中の要素をまたぐたびに出る dragleave では畳まない）
-      if (!(e.relatedTarget instanceof Node) || !stage.contains(e.relatedTarget)) carry(false);
-    };
+    // 運び終わった（落とした・やめた・海から出た）：誰が受けても、途中で止められても、必ず畳む
+    const onCarried = () => { showDrop(null); carry(false); };
+    /**
+     * 海の外へ出たか：**いちばん後に入った要素から出た**なら、海を出た。中で要素をまたいだときは、先に次の要素へ入っている
+     * （dragenter → dragleave の順）。relatedTarget では見分けない ── Safari では空で、またぐたびに枡が開け閉めされて揺れる
+     */
+    let entered: EventTarget | null = null;
+    const onDragEnter = (e: DragEvent) => { entered = e.target; showDrop(null); };   // 印は、受けると決まったら出し直す
+    const onDragLeave = (e: DragEvent) => { if (e.target === entered) onCarried(); };
+    dnd.current = { over: onDragOver, drop: onDrop };
 
     stage.addEventListener('pointerdown', onDown);
     stage.addEventListener('pointerover', onOver);
     stage.addEventListener('pointermove', onFollow);
     stage.addEventListener('pointerleave', onLeave);
     stage.addEventListener('wheel', onWheel, { passive: false });
-    stage.addEventListener('dragover', onDragOver);
-    stage.addEventListener('drop', onDrop);
-    stage.addEventListener('dragleave', onDragLeave);
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
+    stage.addEventListener('dragenter', onDragEnter, true);
+    stage.addEventListener('dragleave', onDragLeave, true);
     window.addEventListener('dragstart', onDragStart, true);
+    window.addEventListener('drop', onCarried, true);
+    window.addEventListener('dragend', onCarried, true);
     window.addEventListener('blur', onCancel);
     window.addEventListener('keydown', onKey);
     return () => {
@@ -1402,13 +1440,14 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       stage.removeEventListener('pointermove', onFollow);
       stage.removeEventListener('pointerleave', onLeave);
       stage.removeEventListener('wheel', onWheel);
-      stage.removeEventListener('dragover', onDragOver);
-      stage.removeEventListener('drop', onDrop);
-      stage.removeEventListener('dragleave', onDragLeave);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onCancel);
+      stage.removeEventListener('dragenter', onDragEnter, true);
+      stage.removeEventListener('dragleave', onDragLeave, true);
       window.removeEventListener('dragstart', onDragStart, true);
+      window.removeEventListener('drop', onCarried, true);
+      window.removeEventListener('dragend', onCarried, true);
       window.removeEventListener('blur', onCancel);
       window.removeEventListener('keydown', onKey);
     };
@@ -1447,6 +1486,9 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       ref={stageRef}
       className={`bl-mn${mode === 'wind' ? ' is-wind' : ''}${mode === 'needle' ? ' is-needle' : ''}`}
       data-skin={skin}
+      onDragEnter={(e) => dnd.current?.over(e.nativeEvent)}
+      onDragOver={(e) => dnd.current?.over(e.nativeEvent)}
+      onDrop={(e) => dnd.current?.drop(e.nativeEvent)}
     >
       <style>{CSS}</style>
       <svg className="bl-mn-debug" ref={debugRef} />

@@ -1,8 +1,11 @@
 import { type Cell, OUTER_CELLS, cellDistance } from './cells.js';
-import { type Lean, MandaraBubble, type MandaraBubblePlain, NO_LEAN, type Seat } from './MandaraBubble.js';
+import { type FloatAt, type Lean, MandaraBubble, type MandaraBubblePlain, NO_LEAN, type Seat } from './MandaraBubble.js';
 
-/** 道筋が言う「最初の子」の 1 つ：どの url を、どのマスに開くか */
-export type FirstChild = { readonly url: string; readonly cell: Cell };
+/**
+ * 道筋が言う「最初の子」の 1 つ：どの url を、どのマスに開くか。
+ * `center` は中心にする物（中身の中の ObjectView の印）。言えば物のまわり＝手前に浮き、省けば泡のまわり
+ */
+export type FirstChild = { readonly url: string; readonly cell: Cell; readonly center?: string };
 
 /**
  * url を「関係の名前」に解く。解けない url は null。
@@ -122,7 +125,7 @@ class Draft {
   create(url: string, pattern: string, group: boolean, openerId: string | null): MandaraBubble {
     const b = new MandaraBubble({
       id: `m${++this.seq}`, url, pattern, group, parentId: null, center: null, cell: 6, openerId,
-      lean: NO_LEAN, size: null, precedents: {}, touched: ++this.clock,
+      lean: NO_LEAN, floatAt: null, size: null, precedents: {}, touched: ++this.clock,
     });
     this.put(b);
     return b;
@@ -172,7 +175,7 @@ export class Mandara {
     if (!r) throw new Error(`Mandara: 根の url が解けません: ${rootUrl}`);
     const root = new MandaraBubble({
       id: 'm1', url: rootUrl, pattern: r.pattern, group: false, parentId: null, center: null, cell: 5,
-      openerId: null, lean: NO_LEAN, size: null, precedents: {}, touched: 1,
+      openerId: null, lean: NO_LEAN, floatAt: null, size: null, precedents: {}, touched: 1,
     });
     return new Mandara({ bubbles: new Map([[root.id, root]]), rootId: root.id, clock: 1, seq: 1 });
   }
@@ -181,7 +184,7 @@ export class Mandara {
   static createSea(): Mandara {
     const root = new MandaraBubble({
       id: 'm1', url: 'sea:', pattern: GROUP_PATTERN, group: true, parentId: null, center: null, cell: 5,
-      openerId: null, lean: NO_LEAN, size: null, precedents: {}, touched: 1,
+      openerId: null, lean: NO_LEAN, floatAt: null, size: null, precedents: {}, touched: 1,
     });
     return new Mandara({ bubbles: new Map([[root.id, root]]), rootId: root.id, clock: 1, seq: 1 });
   }
@@ -354,12 +357,12 @@ export class Mandara {
     let me = this.get(id);
     for (const c of children) {
       const pattern = resolve(c.url)?.pattern;
-      if (pattern) me = me.remembering(pattern, { cell: c.cell, aroundObject: false });
+      if (pattern) me = me.remembering(pattern, { cell: c.cell, aroundObject: c.center !== undefined });
     }
     const d = this.draft();
     d.put(me);
     let m = this.commit(d);
-    for (const c of children) m = m.open(c.url, id, resolve)?.mandara ?? m;
+    for (const c of children) m = m.open(c.url, id, resolve, { center: c.center })?.mandara ?? m;
     // 人が開いたのは親。いちばん最近触ったのは親のまま
     return { ...opened, mandara: m.touch(id) };
   }
@@ -452,6 +455,13 @@ export class Mandara {
   lean(id: string, lean: Lean): Mandara {
     const d = this.draft();
     d.put(d.get(id).leaning(lean));
+    return this.commit(d);
+  }
+
+  /** 手前に浮いている泡を、面のその所に置く。席・中心・前例は変わらない（動かしても、開いた元は同じ物） */
+  floatTo(id: string, at: FloatAt): Mandara {
+    const d = this.draft();
+    d.put(d.get(id).floatingAt(at));
     return this.commit(d);
   }
 
