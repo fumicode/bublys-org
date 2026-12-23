@@ -21,6 +21,7 @@ import RuleIcon from "@mui/icons-material/Rule";
 import EditCalendarIcon from "@mui/icons-material/EditCalendar";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import SaveIcon from "@mui/icons-material/Save";
+import CalendarTodayOutlinedIcon from "@mui/icons-material/CalendarTodayOutlined";
 
 /**
  * **このバブリで開けるもの。** 名乗るのはここ 1 か所。
@@ -40,6 +41,7 @@ export const menuItems: BublyMenuItem[] = [
   { label: "制約", url: 'hotel-shift-puzzle/constraints', icon: React.createElement(RuleIcon) },
   { label: "シフト希望", url: shiftWishListUrl(), icon: React.createElement(EditCalendarIcon) },
   { label: "勤務表", url: 'hotel-shift-puzzle/schedules', icon: React.createElement(CalendarMonthIcon) },
+  { label: "こよみ", url: 'koyomi/calendar', icon: React.createElement(CalendarTodayOutlinedIcon) },
   { label: "ファイル", url: 'hotel-shift-puzzle/file', icon: React.createElement(SaveIcon) },
 ];
 

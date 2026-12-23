@@ -2872,6 +2872,11 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "precedingTail",
           "type": "PrecedingPeriodTail",
           "optional": true
+        },
+        {
+          "name": "busyDays",
+          "type": "Set<string>",
+          "optional": true
         }
       ],
       "getters": [
@@ -2910,6 +2915,24 @@ export const MODEL_GRAPH: ModelGraph = {
           "returns": "WorkingDay[]",
           "isStatic": false,
           "returnsSelf": false
+        },
+        {
+          "name": "isBusyDay",
+          "params": [
+            "day"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "toggleBusyDay",
+          "params": [
+            "day"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": false,
+          "returnsSelf": true
         },
         {
           "name": "getAssignment",

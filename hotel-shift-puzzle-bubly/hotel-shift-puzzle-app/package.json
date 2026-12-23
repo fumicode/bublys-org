@@ -8,6 +8,7 @@
   "dependencies": {
     "@bublys-org/bubbles-ui": "*",
     "@bublys-org/hotel-shift-puzzle-libs": "*",
+    "@bublys-org/koyomi-libs": "*",
     "@bublys-org/hotel-shift-puzzle-model": "*",
     "@bublys-org/state-management": "*",
     "@bublys-org/world-line-graph": "*",

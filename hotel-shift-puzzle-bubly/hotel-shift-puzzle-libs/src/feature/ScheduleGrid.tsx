@@ -67,7 +67,8 @@ import { prioritizeStaffByStars } from "./starPriority.js";
 import { buildReview } from "./buildReview.js";
 import { useStore } from "./useStore.js";
 import { wishesOfPeriod } from "./shiftWishMonths.js";
-import { rokuyoNoteOf } from "./rokuyoNote.js";
+import { dayNotesOf } from "./rokuyoNote.js";
+import { useKoyomiColumnBook } from "./KoyomiColumnContext.js";
 import {
   captureInheritance,
   confirmedAtOf,
@@ -249,6 +250,11 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   const [groupByDept, setGroupByDept] = useState(false);
   // 日付の見出しに六曜を添えるか（見え方の切り替え。ドメインのデータは変わらない。既定は切る）
   const [showRokuyo, setShowRokuyo] = useState(false);
+  // 繁忙日設定モード（オンのとき日付ヘッダのクリックで繁忙日をトグルできる）
+  const [busyDayMode, setBusyDayMode] = useState(false);
+  // こよみバブリのカテゴリ列（Context から受け取る。app.tsx が Provider を置く）
+  const koyomiCtx = useKoyomiColumnBook();
+  const columnBook = koyomiCtx?.columnBook;
   const [deptFilter, setDeptFilter] = useState<string>(""); // "" = 全部署
 
   // ----- 抽出のためのスタッフ選択状態 -----
@@ -950,6 +956,16 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
       >
         六曜
       </button>
+      <button
+        type="button"
+        className={`e-icon-btn e-text-btn${busyDayMode ? " is-active" : ""}`}
+        onClick={() => setBusyDayMode((v) => !v)}
+        title="繁忙日の設定モード。オンにして日付の見出しをクリックすると繁忙日をトグルできる"
+        aria-label="繁忙日の設定"
+        aria-pressed={busyDayMode}
+      >
+        繁忙日
+      </button>
     </>
   );
 
@@ -1117,7 +1133,14 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           reservationInfo={reservationInfo}
           reservationInfoUrl={reservationInfoUrl}
           staffColumnActions={staffColumnActions}
-          dayNoteOf={showRokuyo ? rokuyoNoteOf : undefined}
+          dayNotesOf={showRokuyo ? (day) => dayNotesOf(day, columnBook) : undefined}
+          isBusyDay={(day) => schedule.isBusyDay(day)}
+          onToggleBusyDay={busyDayMode ? (day) => {
+            recordScheduleMutation(store, {
+              schedule,
+              transform: (s) => s.toggleBusyDay(day),
+            });
+          } : undefined}
           wishByStaff={wishByStaff}
           violations={violations}
           affinityRules={barConstraintSet.affinityRules}
