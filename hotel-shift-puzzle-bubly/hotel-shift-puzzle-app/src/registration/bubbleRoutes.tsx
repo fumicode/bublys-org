@@ -149,6 +149,7 @@ const WorkShiftListBubble: BubbleRoute["Component"] = () => {
 const ConstraintSetBubble: BubbleRoute["Component"] = () =>
   withObjects(
     <ConstraintSetCollection
+      formatId={availableStoreFormats[0].id}
       bubbleUrlOf={(kind, key) =>
         constraintBubbleUrlOf(GLOBAL_CONSTRAINT_SET_ID, kind, key)
       }

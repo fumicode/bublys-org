@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { WorkingDay } from '../schedule/WorkingDay.js';
 import { CalendarMonthPeriod, FourWeekPeriod } from '../schedule/SchedulePeriod.js';
 import { PeriodRule, FourWeekRule } from './PeriodRule.js';
-import { GOVERNMENT_FORMAT, HOTEL_FORMAT, StoreFormat, sundayOnOrBefore } from './StoreFormat.js';
+import { GOVERNMENT_FORMAT, HOSPITAL_FORMAT, HOTEL_FORMAT, StoreFormat, sundayOnOrBefore } from './StoreFormat.js';
 import { Store } from './Store.js';
 
 const day = (y: number, m: number, d: number) => WorkingDay.of(y, m, d);
@@ -59,11 +59,13 @@ describe('形態', () => {
     expect(StoreFormat.listOf('government,hotel,government')).toEqual([GOVERNMENT_FORMAT, HOTEL_FORMAT]);
     // 未設定・知らない ID だけならホテル（公開中のホテル版と同じ）
     expect(StoreFormat.listOf(undefined)).toEqual([HOTEL_FORMAT]);
-    expect(StoreFormat.listOf('hospital')).toEqual([HOTEL_FORMAT]);
+    expect(StoreFormat.listOf('unknown')).toEqual([HOTEL_FORMAT]);
+    expect(StoreFormat.listOf('hospital')).toEqual([HOSPITAL_FORMAT]);
   });
 
   test('組織の呼び方：形態が1つならその言葉、混ざるなら「店舗」', () => {
     expect(StoreFormat.nounFor([GOVERNMENT_FORMAT])).toBe('課');
+    expect(StoreFormat.nounFor([HOSPITAL_FORMAT])).toBe('病棟');
     expect(StoreFormat.nounFor([HOTEL_FORMAT])).toBe('店舗');
     expect(StoreFormat.nounFor([HOTEL_FORMAT, GOVERNMENT_FORMAT])).toBe('店舗');
   });

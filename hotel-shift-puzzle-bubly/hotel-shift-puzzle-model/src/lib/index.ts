@@ -11,6 +11,8 @@ export * from './store/Store.js';
 export * from './staff/Staff.js';
 export * from './staff/DayOffStyle.js';
 export * from './staff/EmojiTag.js';
+// 病院のチームと役割のプリセット
+export * from './staff/HospitalStaffPresets.js';
 // スタッフプロファイル（絵文字タグ＋組み込みの表示を束ねる。#236）
 export * from './staff/StaffProfile.js';
 // 勤務スタッフ群（勤務表とスタッフの間の入れ物。名簿から来た人と臨時の人を区別する）
@@ -19,6 +21,10 @@ export * from './staff/WorkingStaffGroup.js';
 
 // 月間スタッフ勤務表（シフト表）
 export * from './schedule/WorkingDay.js';
+// 勤務時間（全体＋休憩／勤務の時間帯）
+export * from './schedule/workHours/TimeRange.js';
+export * from './schedule/workHours/WorkHours.js';
+export * from './schedule/workHours/timeRangeLines.js';
 // 期（勤務表の区切り。暦月の期・4週の期。起点日で見分け、月には換算しない）
 export * from './schedule/SchedulePeriod.js';
 export * from './schedule/WorkShift.js';

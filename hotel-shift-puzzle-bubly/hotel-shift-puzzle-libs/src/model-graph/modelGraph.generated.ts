@@ -2758,6 +2758,17 @@ export const MODEL_GRAPH: ModelGraph = {
           "returnsSelf": false
         },
         {
+          "name": "fromDayTypePatterns",
+          "params": [
+            "days",
+            "patterns",
+            "holidays"
+          ],
+          "returns": "RequiredStaffing",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
           "name": "fromPlain",
           "params": [
             "plain"
@@ -3599,6 +3610,11 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "minCount",
           "type": "number",
           "optional": true
+        },
+        {
+          "name": "dayTypeFilter",
+          "type": "DayTypeFilter",
+          "optional": true
         }
       ],
       "getters": [
@@ -3606,9 +3622,19 @@ export const MODEL_GRAPH: ModelGraph = {
         "label",
         "shiftName",
         "leaderStaffIds",
-        "minCount"
+        "minCount",
+        "dayTypeFilter"
       ],
       "methods": [
+        {
+          "name": "appliesToDay",
+          "params": [
+            "day"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
         {
           "name": "countOnShift",
           "params": [
@@ -3671,6 +3697,15 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "withoutLeader",
           "params": [
             "staffId"
+          ],
+          "returns": "ShiftLeaderRule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "withDayTypeFilter",
+          "params": [
+            "dayTypeFilter"
           ],
           "returns": "ShiftLeaderRule",
           "isStatic": false,
@@ -3778,6 +3813,16 @@ export const MODEL_GRAPH: ModelGraph = {
           "optional": true
         },
         {
+          "name": "team",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "optional": true
+        },
+        {
           "name": "tags",
           "type": "EmojiTag[]",
           "optional": true
@@ -3787,6 +3832,8 @@ export const MODEL_GRAPH: ModelGraph = {
         "id",
         "name",
         "department",
+        "team",
+        "role",
         "hasDayOffStyle",
         "dayOffStyle",
         "tags"
@@ -3833,6 +3880,24 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "changeDepartment",
           "params": [
             "department"
+          ],
+          "returns": "Staff",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeTeam",
+          "params": [
+            "team"
+          ],
+          "returns": "Staff",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "changeRole",
+          "params": [
+            "role"
           ],
           "returns": "Staff",
           "isStatic": false,
@@ -4496,6 +4561,238 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
+      "name": "TimeRange",
+      "file": "schedule/workHours/TimeRange.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "start",
+          "type": "number",
+          "optional": false
+        },
+        {
+          "name": "end",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "start",
+        "end",
+        "minutes"
+      ],
+      "methods": [
+        {
+          "name": "of",
+          "params": [
+            "start",
+            "end"
+          ],
+          "returns": "TimeRange",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "contains",
+          "params": [
+            "other"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "containsStrictly",
+          "params": [
+            "other"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "overlaps",
+          "params": [
+            "other"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "intersect",
+          "params": [
+            "other"
+          ],
+          "returns": "TimeRange | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "subtract",
+          "params": [
+            "holes"
+          ],
+          "returns": "TimeRange[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "shift",
+          "params": [
+            "d"
+          ],
+          "returns": "TimeRange",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "TimeRangePlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "TimeRange",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "equals",
+          "params": [
+            "other"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "toString",
+          "params": [],
+          "returns": "string",
+          "isStatic": false,
+          "returnsSelf": false
+        }
+      ],
+      "doc": "時間帯。分で持つ（0 = その日の 0:00、1440 以上 = 翌日。26:00 = 1560）。 ToBe の Time（dateJumpCount ＋ その日の分）は、ここでは「通しの分」にまとめている。 不変条件：start < end"
+    },
+    {
+      "name": "WorkHoursByBreaks",
+      "file": "schedule/workHours/WorkHours.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "span",
+          "type": "TimeRange",
+          "optional": false
+        },
+        {
+          "name": "breaks",
+          "type": "readonly TimeRange[]",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "span",
+        "breaks",
+        "works",
+        "workMinutes"
+      ],
+      "methods": [
+        {
+          "name": "workMinutesWithin",
+          "params": [
+            "band"
+          ],
+          "returns": "number",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "equals",
+          "params": [
+            "other"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "WorkHoursPlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "addBreak",
+          "params": [
+            "b"
+          ],
+          "returns": "WorkHoursByBreaks",
+          "isStatic": false,
+          "returnsSelf": true
+        }
+      ],
+      "doc": "休憩で書いた勤務時間。 不変条件：休憩は span の内側（端に接してよい＝最初や最後が休憩でもよい）／休憩どうしは重ならない"
+    },
+    {
+      "name": "WorkHoursByWorks",
+      "file": "schedule/workHours/WorkHours.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "span",
+          "type": "TimeRange",
+          "optional": false
+        },
+        {
+          "name": "works",
+          "type": "readonly TimeRange[]",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "span",
+        "works",
+        "breaks",
+        "workMinutes"
+      ],
+      "methods": [
+        {
+          "name": "workMinutesWithin",
+          "params": [
+            "band"
+          ],
+          "returns": "number",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "equals",
+          "params": [
+            "other"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "WorkHoursPlain",
+          "isStatic": false,
+          "returnsSelf": false
+        }
+      ],
+      "doc": "勤務で書いた勤務時間。 不変条件：勤務が1つ以上ある／勤務は span の内側（最初や最後が休憩でもよい）／勤務どうしは重ならない"
+    },
+    {
       "name": "WorkingDay",
       "file": "schedule/WorkingDay.ts",
       "kind": "value",
@@ -4514,6 +4811,11 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "day",
           "type": "number",
           "optional": false
+        },
+        {
+          "name": "holiday",
+          "type": "boolean",
+          "optional": true
         }
       ],
       "getters": [
@@ -4522,7 +4824,10 @@ export const MODEL_GRAPH: ModelGraph = {
         "day",
         "key",
         "label",
-        "weekday"
+        "weekday",
+        "isHoliday",
+        "isWeekend",
+        "isWeekday"
       ],
       "methods": [
         {
@@ -4543,6 +4848,15 @@ export const MODEL_GRAPH: ModelGraph = {
           ],
           "returns": "WorkingDay",
           "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "withHoliday",
+          "params": [
+            "holiday"
+          ],
+          "returns": "WorkingDay",
+          "isStatic": false,
           "returnsSelf": true
         },
         {
@@ -4860,6 +5174,16 @@ export const MODEL_GRAPH: ModelGraph = {
           "optional": true
         },
         {
+          "name": "team",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "optional": true
+        },
+        {
           "name": "subNumber",
           "type": "number",
           "optional": true
@@ -4868,6 +5192,10 @@ export const MODEL_GRAPH: ModelGraph = {
       "getters": [
         "hasShiftLimit",
         "allowedShiftIds",
+        "hasTeamOverride",
+        "teamOverride",
+        "hasRoleOverride",
+        "roleOverride",
         "hasDayOffStyleOverride",
         "dayOffStyleOverride",
         "subNumber",
@@ -4925,6 +5253,42 @@ export const MODEL_GRAPH: ModelGraph = {
         {
           "name": "allowAllShifts",
           "params": [],
+          "returns": "WorkingStaffMember",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "teamOf",
+          "params": [
+            "staff"
+          ],
+          "returns": "string | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "overrideTeam",
+          "params": [
+            "team"
+          ],
+          "returns": "WorkingStaffMember",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "roleOf",
+          "params": [
+            "staff"
+          ],
+          "returns": "string | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "overrideRole",
+          "params": [
+            "role"
+          ],
           "returns": "WorkingStaffMember",
           "isStatic": false,
           "returnsSelf": true
@@ -5509,6 +5873,38 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
+      "from": "WorkHoursByBreaks",
+      "to": "TimeRange",
+      "kind": "contains",
+      "via": "breaks",
+      "many": true,
+      "foundBy": "type"
+    },
+    {
+      "from": "WorkHoursByBreaks",
+      "to": "TimeRange",
+      "kind": "contains",
+      "via": "span",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "WorkHoursByWorks",
+      "to": "TimeRange",
+      "kind": "contains",
+      "via": "span",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "WorkHoursByWorks",
+      "to": "TimeRange",
+      "kind": "contains",
+      "via": "works",
+      "many": true,
+      "foundBy": "type"
+    },
+    {
       "from": "WorkingStaffGroup",
       "to": "WorkingStaffMember",
       "kind": "contains",
@@ -5551,7 +5947,7 @@ export const MODEL_GRAPH: ModelGraph = {
   ],
   "diagnostics": {
     "sourceRoot": "hotel-shift-puzzle-bubly/hotel-shift-puzzle-model/src/lib",
-    "fileCount": 82,
+    "fileCount": 87,
     "classesWithoutState": [
       "AllowedShiftConstraint",
       "CalendarMonthRule",

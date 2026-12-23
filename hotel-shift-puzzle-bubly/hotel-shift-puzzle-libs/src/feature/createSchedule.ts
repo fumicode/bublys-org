@@ -27,7 +27,9 @@ import {
   createGovernmentAttendanceKindSet,
   WorkingStaffGroup,
   ConstraintSet,
+  constraintVocabularyOf,
   type PrecedingPeriodTail,
+  type StoreFormatId,
   type SchedulePeriod,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import {
@@ -49,7 +51,6 @@ import {
   GLOBAL_CONSTRAINT_SET_ID,
   globalWorkShiftSetId,
   globalAttendanceKindSetId,
-  getConstraintConfigDeserializer,
 } from "../objects/hotelObjects.js";
 
 type StoreLike = {
@@ -72,7 +73,7 @@ export function createSchedule(
     storeId: string;
     period: SchedulePeriod;
     /** 形態ID（"hotel" / "government"）。フォールバック勤務帯の選択に使う */
-    formatId?: string;
+    formatId?: StoreFormatId;
     /**
      * 前月の確定版から引き継ぐもの（月末の勤務と★。precedingMonth.ts の captureInheritance）。
      * 前月が確定していない・確定版が読めなければ省略（今月1日から数える）
@@ -115,7 +116,7 @@ export function createSchedule(
       CONSTRAINT_SET_TYPE,
       (global) => global.withId(schedule.constraintSetId),
       GLOBAL_CONSTRAINT_SET_ID
-    ) ?? ConstraintSet.empty(schedule.constraintSetId, getConstraintConfigDeserializer());
+    ) ?? ConstraintSet.empty(schedule.constraintSetId, constraintVocabularyOf(formatId ?? "hotel"));
 
   // 固定メンバー。**参照**だけを見るので、値が CAS から追い出されていても取りこぼさない。
   // 勤務スタッフ群はこの参照の id から作る（値を読まないのが要点）。

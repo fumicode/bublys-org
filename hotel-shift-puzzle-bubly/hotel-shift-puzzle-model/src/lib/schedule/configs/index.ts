@@ -20,3 +20,4 @@ export { DayOffPlacementConfig } from "./DayOffPlacementConfig.js";
 export type { DayOffPlacementState, DayOffStyleOverride } from "./DayOffPlacementConfig.js";
 export { hotelConfigDeserializer } from "./hotelConfigDeserializer.js";
 export { governmentConfigDeserializer } from "./governmentConfigDeserializer.js";
+export { allConfigDeserializer, constraintVocabularyOf } from "./constraintVocabulary.js";

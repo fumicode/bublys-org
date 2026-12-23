@@ -3,13 +3,17 @@
 import { FC, useEffect } from "react";
 import { BubbleHeader } from "@bublys-org/bubbles-ui";
 import styled from "styled-components";
-import { ConstraintSet, ShiftLeaderRule } from "@bublys-org/hotel-shift-puzzle-model";
+import {
+  ConstraintSet,
+  ShiftLeaderRule,
+  constraintVocabularyOf,
+  type StoreFormatId,
+} from "@bublys-org/hotel-shift-puzzle-model";
 import { ScheduleConstraintsBar } from "../ui/ScheduleConstraintsBar.js";
 import { useObjectRepo, useObjectsPending } from "../objects/repository.js";
 import {
   CONSTRAINT_SET_TYPE,
   GLOBAL_CONSTRAINT_SET_ID,
-  getConstraintConfigDeserializer,
 } from "../objects/hotelObjects.js";
 import { useConstraintSetEditor } from "./useConstraintSetEditor.js";
 
@@ -26,6 +30,8 @@ type ConstraintSetCollectionProps = {
     kind: "leaderRule" | "shiftInterval" | "limit" | "affinity" | "personal",
     key: string
   ) => string;
+  /** どの形態のテンプレートか（まだ無いときに、その形態が持つ制約で作る）。省略時はホテル */
+  formatId?: StoreFormatId;
 };
 
 /**
@@ -41,9 +47,10 @@ type ConstraintSetCollectionProps = {
  */
 export const ConstraintSetCollection: FC<ConstraintSetCollectionProps> = ({
   bubbleUrlOf,
+  formatId = "hotel",
 }) => {
   const { constraintSet, shiftNames, shiftColorOf, commit } =
-    useConstraintSetEditor(GLOBAL_CONSTRAINT_SET_ID);
+    useConstraintSetEditor(GLOBAL_CONSTRAINT_SET_ID, formatId);
   const repo = useObjectRepo<ConstraintSet>(CONSTRAINT_SET_TYPE);
 
   // 無ければ既定のグローバルセットをその場で用意する。
@@ -51,8 +58,8 @@ export const ConstraintSetCollection: FC<ConstraintSetCollectionProps> = ({
   const pending = useObjectsPending();
   useEffect(() => {
     if (pending) return;
-    if (!constraintSet) repo.save(ConstraintSet.empty(GLOBAL_CONSTRAINT_SET_ID, getConstraintConfigDeserializer()));
-  }, [pending, constraintSet, repo]);
+    if (!constraintSet) repo.save(ConstraintSet.empty(GLOBAL_CONSTRAINT_SET_ID, constraintVocabularyOf(formatId)));
+  }, [pending, constraintSet, repo, formatId]);
 
   if (!constraintSet) {
     return <div style={{ padding: 16, color: "#666" }}>読み込み中…</div>;

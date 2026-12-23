@@ -19,7 +19,10 @@ import { useAppStore } from "@bublys-org/state-management";
 import {
   ConstraintSet,
   SchedulingTable,
+  Store,
   WorkShiftSet,
+  constraintVocabularyOf,
+  type StoreFormatId,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import {
   useObject,
@@ -30,9 +33,9 @@ import {
 import {
   CONSTRAINT_SET_TYPE,
   GLOBAL_CONSTRAINT_SET_ID,
+  STORE_TYPE,
   WORKSHIFT_SET_TYPE,
   SCHEDULE_TYPE,
-  getConstraintConfigDeserializer,
 } from "../objects/hotelObjects.js";
 import { recordConstraintEdit } from "./recordScheduleEdit.js";
 import { shiftColorOfNames } from "../ui/ScheduleConstraintsBar.js";
@@ -57,10 +60,16 @@ export type ConstraintSetEditor = {
 };
 
 export function useConstraintSetEditor(
-  constraintSetId: string | undefined
+  constraintSetId: string | undefined,
+  /** グローバルのテンプレートを開くときの形態。勤務表の制約セットでは使わない（店舗から引く） */
+  templateFormatId: StoreFormatId = "hotel"
 ): ConstraintSetEditor {
   const store = useAppStore();
   const isGlobal = constraintSetId === GLOBAL_CONSTRAINT_SET_ID;
+  // 形態は店舗が持つ。勤務表の制約セット（id＝勤務表ID）は、その勤務表の店舗の形態で決まる
+  const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, isGlobal ? undefined : constraintSetId);
+  const ownerStore = useObject<Store>(STORE_TYPE, schedule?.storeId);
+  const formatId: StoreFormatId = isGlobal ? templateFormatId : ownerStore?.format.id ?? "hotel";
 
   const constraintSet = useObject<ConstraintSet>(
     CONSTRAINT_SET_TYPE,
@@ -79,11 +88,6 @@ export function useConstraintSetEditor(
   );
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
 
-  // 勤務表ごとのときだけ、世界線の起点に置くために勤務表が要る
-  const schedule = useObject<SchedulingTable>(
-    SCHEDULE_TYPE,
-    isGlobal ? undefined : constraintSetId
-  );
 
   const shiftNames = useMemo(() => {
     const seen = new Set<string>();
@@ -111,7 +115,7 @@ export function useConstraintSetEditor(
     (fn: (set: ConstraintSet) => ConstraintSet) => {
       if (constraintSetId === undefined) return;
       if (constraintSet === undefined && !absent) return; // 読めないだけかもしれない
-      const base = constraintSet ?? ConstraintSet.empty(constraintSetId, getConstraintConfigDeserializer());
+      const base = constraintSet ?? ConstraintSet.empty(constraintSetId, constraintVocabularyOf(formatId));
       const next = fn(base);
       if (next === base && constraintSet !== undefined) return; // 何も変わらなかった
 
@@ -124,7 +128,7 @@ export function useConstraintSetEditor(
       // 勤務表ごとは、その勤務表の世界線に載せる
       recordConstraintEdit(store, { schedule, nextConstraints: next });
     },
-    [store, constraintSetId, constraintSet, absent, isGlobal, repo, schedule]
+    [store, constraintSetId, constraintSet, absent, isGlobal, repo, schedule, formatId]
   );
 
   return { constraintSet, isGlobal, shiftNames, shiftColorOf, canEdit, commit };

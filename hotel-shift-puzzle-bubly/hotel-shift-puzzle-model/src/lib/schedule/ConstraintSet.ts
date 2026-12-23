@@ -19,7 +19,7 @@ import { ShiftIntervalConfig } from "./configs/ShiftIntervalConfig.js";
 import { AffinityRule, type AffinityRuleState } from "./AffinityRule.js";
 import { AffinityRulesConfig } from "./configs/AffinityRulesConfig.js";
 import { DayOffPlacementConfig, type DayOffStyleOverride } from "./configs/DayOffPlacementConfig.js";
-import { hotelConfigDeserializer } from "./configs/hotelConfigDeserializer.js";
+import { allConfigDeserializer } from "./configs/constraintVocabulary.js";
 import { DayOffStyle } from "../staff/DayOffStyle.js";
 
 // ConstraintSources は ConstraintConfig.ts に移動。後方互換のため re-export する。
@@ -109,7 +109,7 @@ export class ConstraintSet {
 
   /**
    * 既定値だけの制約セット。
-   * deserializer を渡すと、そのデプロイが知っている config だけを含む。
+   * deserializer を渡すと、その形態が持つ config だけを含む（constraintVocabularyOf）。
    * 省略すると全 config 入り（テスト・フォールバック用）。
    */
   static empty(id: string, deserializer?: ConstraintConfigDeserializer): ConstraintSet {
@@ -468,7 +468,7 @@ export class ConstraintSet {
 
   static fromPlain(
     plain: ConstraintSetPlain | ConstraintSetPlainV1,
-    deserializer: ConstraintConfigDeserializer = hotelConfigDeserializer,
+    deserializer: ConstraintConfigDeserializer = allConfigDeserializer,
   ): ConstraintSet {
     if (isV2(plain)) {
       return ConstraintSet.fromPlainV2(plain, deserializer);

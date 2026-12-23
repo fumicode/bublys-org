@@ -28,7 +28,6 @@ import {
   SchedulingTable,
   DailyReservationInfo,
   StaffPeriodShiftWish,
-  type ConstraintConfigDeserializer,
   type StaffPeriodShiftWishPlain,
   ConstraintSet,
   type ConstraintSetPlain,
@@ -95,21 +94,6 @@ export const GLOBAL_CONSTRAINT_SET_ID = "global";
  * クラスを ConfirmedSchedule に改めたあとも旧名 "ScheduleReport" のまま変えない。
  */
 export const CONFIRMED_SCHEDULE_TYPE = "ScheduleReport";
-
-/**
- * 制約セットの deserializer。デプロイの形態に応じて app 層がセットする。
- * 未設定なら ConstraintSet.fromPlain のデフォルト（hotelConfigDeserializer）が使われる。
- */
-let constraintDeserializer: ConstraintConfigDeserializer | undefined;
-
-/** デプロイの形態に合わせた制約 deserializer をセットする（app 層の初期化で1回呼ぶ）。 */
-export const setConstraintConfigDeserializer = (d: ConstraintConfigDeserializer): void => {
-  constraintDeserializer = d;
-};
-
-/** セットされた制約 deserializer を返す（未設定なら undefined）。 */
-export const getConstraintConfigDeserializer = (): ConstraintConfigDeserializer | undefined =>
-  constraintDeserializer;
 
 // 注: バブル URL（開く URL のスキーム）は app 層の関心事なので、ここ（libs）では持たない。
 // オブジェクトの正規 URL は app の registration/bubbleUrls.ts が registerObjectUrl で登録する。
@@ -254,9 +238,8 @@ export const HOTEL_OBJECTS = defineObjects({
     // 入れ子にインスタンス（ShiftLeaderRule）を持つので codec を明示。
     serialize: {
       toJSON: (c: ConstraintSet) => c.toPlain(),
-      fromJSON: (j) => constraintDeserializer
-        ? ConstraintSet.fromPlain(j as ConstraintSetPlain, constraintDeserializer)
-        : ConstraintSet.fromPlain(j as ConstraintSetPlain),
+      // 読むときは形態を問わずどの制約も読む（落とすと次の保存で消える）
+      fromJSON: (j) => ConstraintSet.fromPlain(j as ConstraintSetPlain),
     },
     membership: {
       kind: "live",
