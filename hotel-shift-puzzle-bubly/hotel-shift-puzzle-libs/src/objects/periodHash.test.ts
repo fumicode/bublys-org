@@ -4,6 +4,10 @@
  * 世界の同一性は載っているオブジェクトのハッシュで決まる（打ち消しスナップ）。期を入れる前に
  * 保存された勤務表を読んで書き戻したときにハッシュがずれると、同じ状態へ戻しても
  * 元のノードへ戻れなくなる。画面には何も出ないので、ここで落ちるようにしておく。
+ *
+ * ただし勤務表のセルは例外。保存形を勤怠予定（slot）にそろえたので、古い形（shift）の
+ * セルを持つ勤務表は、書き戻すとハッシュが変わる（＝古いノードへは打ち消しスナップしない）。
+ * 見張るのは、セル以外が変わらないことと、書き戻した後の形が安定していること。
  */
 import { describe, expect, test } from "vitest";
 import { computeStateHash } from "@bublys-org/world-line-graph";
@@ -14,7 +18,7 @@ const roundTrip = (codec: { toJSON: (o: never) => unknown; fromJSON: (j: unknown
   codec.toJSON(codec.fromJSON(JSON.parse(JSON.stringify(json))) as never);
 
 describe("期を入れる前のホテルのデータは、読んで書き戻しても同じハッシュになる", () => {
-  test("勤務表", () => {
+  test("勤務表（セルは勤怠予定の形になり、それ以外は変わらない）", () => {
     const legacy = {
       id: "sched-1",
       storeId: "store-1",
@@ -34,8 +38,24 @@ describe("期を入れる前のホテルのデータは、読んで書き戻し�
         cells: [{ staffId: "A", day: { year: 2026, month: 5, day: 31 }, value: { kind: "day-off" } }],
       },
     };
+    const inSlots = {
+      ...legacy,
+      assignments: [
+        {
+          staffId: "A",
+          day: { year: 2026, month: 6, day: 1 },
+          slot: { workDayRole: { kindId: "early" }, dayOffsOrLeaves: [] },
+        },
+        {
+          staffId: "B",
+          day: { year: 2026, month: 6, day: 2 },
+          slot: { dayOffsOrLeaves: [{ kindId: "day-off" }] },
+        },
+      ],
+    };
     const codec = HOTEL_OBJECTS.Schedule.serialize;
-    expect(computeStateHash(roundTrip(codec, legacy))).toBe(computeStateHash(legacy));
+    expect(computeStateHash(roundTrip(codec, legacy))).toBe(computeStateHash(inSlots));
+    expect(computeStateHash(roundTrip(codec, inSlots))).toBe(computeStateHash(inSlots));
   });
 
   test("確定版", () => {
