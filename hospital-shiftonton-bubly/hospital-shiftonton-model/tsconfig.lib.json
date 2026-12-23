@@ -13,6 +13,10 @@
     "types": ["node"]
   },
   "include": ["src/**/*.ts"],
-  "references": [],
+  "references": [
+    {
+      "path": "../../toki-bubly/toki-model/tsconfig.lib.json"
+    }
+  ],
   "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts"]
 }

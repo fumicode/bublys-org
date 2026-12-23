@@ -965,6 +965,132 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
+      "name": "DayHourAmount",
+      "file": "leave/DayHourAmount.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "Duration",
+          "optional": false
+        },
+        {
+          "name": "dayLength",
+          "type": "Duration",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "days",
+        "hours",
+        "minutes",
+        "dayLength",
+        "isZero",
+        "totalMinutes",
+        "label"
+      ],
+      "methods": [
+        {
+          "name": "of",
+          "params": [
+            "parts",
+            "dayLength"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "ofDays",
+          "params": [
+            "days",
+            "dayLength"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "zero",
+          "params": [
+            "dayLength"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "plus",
+          "params": [
+            "other"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "minus",
+          "params": [
+            "other"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "compareTo",
+          "params": [
+            "other"
+          ],
+          "returns": "number",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "min",
+          "params": [
+            "other"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "equals",
+          "params": [
+            "other"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "toString",
+          "params": [],
+          "returns": "string",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "DayHourAmountPlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ],
+      "doc": "日時間量 ── 休みの量を「何日と何時間」で言う値（年休・代休の付与と残高）。"
+    },
+    {
       "name": "DutyType",
       "file": "schedule/DutyType.ts",
       "kind": "part",
@@ -1507,6 +1633,527 @@ export const MODEL_GRAPH: ModelGraph = {
       "doc": "4週：起算日から4週ずつ"
     },
     {
+      "name": "LeaveBalance",
+      "file": "leave/LeaveBalance.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "grants",
+          "type": "readonly LeaveGrant[]",
+          "optional": false
+        },
+        {
+          "name": "usages",
+          "type": "readonly LeaveUsage[]",
+          "optional": false
+        },
+        {
+          "name": "validFor",
+          "type": "Duration",
+          "optional": false
+        },
+        {
+          "name": "dayLength",
+          "type": "Duration",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "grants",
+        "usages",
+        "validFor",
+        "dayLength",
+        "ledger",
+        "shortages",
+        "totalShortage"
+      ],
+      "methods": [
+        {
+          "name": "empty",
+          "params": [
+            "params"
+          ],
+          "returns": "LeaveBalance",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "amount",
+          "params": [
+            "parts"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "expiryFor",
+          "params": [
+            "grantedOn"
+          ],
+          "returns": "Day",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "remainingOf",
+          "params": [
+            "grantId"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "balanceOn",
+          "params": [
+            "day"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "holdingsOn",
+          "params": [
+            "day"
+          ],
+          "returns": "LeaveHolding[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "nextExpiring",
+          "params": [
+            "day"
+          ],
+          "returns": "LeaveHolding | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "shortageOf",
+          "params": [
+            "usageId"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "canUse",
+          "params": [
+            "amount",
+            "on"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "grant",
+          "params": [
+            "params"
+          ],
+          "returns": "LeaveBalance",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "use",
+          "params": [
+            "params"
+          ],
+          "returns": "LeaveBalance",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "cancel",
+          "params": [
+            "recordId"
+          ],
+          "returns": "LeaveBalance",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "replaceFrom",
+          "params": [
+            "source",
+            "movements"
+          ],
+          "returns": "LeaveBalance",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "LeaveBalancePlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "LeaveBalance",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ],
+      "doc": "休暇残高 ── 1 種類の休暇（年休・代休）の、付与と使用の記録。残高はそこから計算する。"
+    },
+    {
+      "name": "LeaveGrant",
+      "file": "leave/LeaveGrant.ts",
+      "kind": "part",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "amount",
+          "type": "DayHourAmount",
+          "optional": false
+        },
+        {
+          "name": "grantedOn",
+          "type": "Day",
+          "optional": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "expiresOn",
+          "type": "Day",
+          "optional": false
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "optional": true
+        }
+      ],
+      "getters": [
+        "id",
+        "amount",
+        "grantedOn",
+        "reason",
+        "expiresOn",
+        "source"
+      ],
+      "methods": [
+        {
+          "name": "isValidOn",
+          "params": [
+            "day"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "LeaveGrantPlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "LeaveGrant",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ],
+      "doc": "休暇付与 ── 「いつ・なぜ・どれだけもらって、いつ失効するか」。 年休の付与も代休の付与も同じ形（違うのは失効までの長さだけで、それは残高が決める）。"
+    },
+    {
+      "name": "LeaveHolding",
+      "file": "leave/LeaveHolding.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "grant",
+          "type": "LeaveGrant",
+          "optional": false
+        },
+        {
+          "name": "remaining",
+          "type": "DayHourAmount",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "grant",
+        "remaining",
+        "lastDay",
+        "grains"
+      ],
+      "methods": [
+        {
+          "name": "daysLeftFrom",
+          "params": [
+            "day"
+          ],
+          "returns": "number",
+          "isStatic": false,
+          "returnsSelf": false
+        }
+      ],
+      "doc": "持ち分 ── 1 回の付与と、その残り。同じ持ち分の粒は同じ日に消える。 記録ではなく、残高（`LeaveBalance`）が付与と使用から計算して出す。"
+    },
+    {
+      "name": "LeaveUsage",
+      "file": "leave/LeaveUsage.ts",
+      "kind": "part",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "usedOn",
+          "type": "Day",
+          "optional": false
+        },
+        {
+          "name": "amount",
+          "type": "DayHourAmount",
+          "optional": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "optional": true
+        }
+      ],
+      "getters": [
+        "id",
+        "usedOn",
+        "amount",
+        "reason",
+        "source"
+      ],
+      "methods": [
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "LeaveUsagePlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "LeaveUsage",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ],
+      "doc": "休暇使用 ── 「いつ・どれだけ休んだか」。"
+    },
+    {
+      "name": "LeaveWallet",
+      "file": "leave/LeaveWallet.ts",
+      "kind": "aggregate",
+      "fields": [
+        {
+          "name": "staffId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "annualLeave",
+          "type": "LeaveBalance",
+          "optional": false
+        },
+        {
+          "name": "compensatoryLeave",
+          "type": "LeaveBalance",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "id",
+        "staffId"
+      ],
+      "methods": [
+        {
+          "name": "idFor",
+          "params": [
+            "staffId"
+          ],
+          "returns": "string",
+          "isStatic": true,
+          "returnsSelf": false
+        },
+        {
+          "name": "open",
+          "params": [
+            "params"
+          ],
+          "returns": "LeaveWallet",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "balanceOn",
+          "params": [
+            "kind",
+            "day"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "holdingsOn",
+          "params": [
+            "kind",
+            "day"
+          ],
+          "returns": "LeaveHolding[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "nextExpiring",
+          "params": [
+            "kind",
+            "day"
+          ],
+          "returns": "LeaveHolding | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "canUse",
+          "params": [
+            "kind",
+            "amount",
+            "on"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "shortage",
+          "params": [
+            "kind"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "ledger",
+          "params": [
+            "kind"
+          ],
+          "returns": "readonly LeaveLedgerEntry[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "validFor",
+          "params": [
+            "kind"
+          ],
+          "returns": "Duration",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "amount",
+          "params": [
+            "kind",
+            "parts"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "grant",
+          "params": [
+            "kind",
+            "params"
+          ],
+          "returns": "LeaveWallet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "use",
+          "params": [
+            "kind",
+            "params"
+          ],
+          "returns": "LeaveWallet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "cancel",
+          "params": [
+            "kind",
+            "recordId"
+          ],
+          "returns": "LeaveWallet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "replaceFrom",
+          "params": [
+            "source",
+            "movements"
+          ],
+          "returns": "LeaveWallet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "LeaveWalletPlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "LeaveWallet",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ],
+      "doc": "おやすみ財布 ── スタッフ 1 人の、残高を数える休暇（年休・代休）をまとめて持つ集約。"
+    },
+    {
       "name": "MaxConsecutiveWorkdaysConstraint",
       "file": "schedule/MaxConsecutiveWorkdaysConstraint.ts",
       "kind": "value",
@@ -1578,324 +2225,6 @@ export const MODEL_GRAPH: ModelGraph = {
           "returns": "ConstraintViolation[]",
           "isStatic": false,
           "returnsSelf": false
-        }
-      ]
-    },
-    {
-      "name": "SchedulingTable",
-      "file": "schedule/SchedulingTable.ts",
-      "kind": "aggregate",
-      "fields": [
-        {
-          "name": "id",
-          "type": "string",
-          "optional": false
-        },
-        {
-          "name": "storeId",
-          "type": "string",
-          "optional": false
-        },
-        {
-          "name": "period",
-          "type": "SchedulePeriod",
-          "optional": false
-        },
-        {
-          "name": "workingStaffGroupId",
-          "type": "string",
-          "optional": false
-        },
-        {
-          "name": "constraintSetId",
-          "type": "string",
-          "optional": false
-        },
-        {
-          "name": "assignments",
-          "type": "ShiftAssignment[]",
-          "optional": false
-        },
-        {
-          "name": "requiredStaffing",
-          "type": "RequiredStaffing",
-          "optional": false
-        },
-        {
-          "name": "precedingTail",
-          "type": "PrecedingMonthTail",
-          "optional": true
-        }
-      ],
-      "getters": [
-        "id",
-        "storeId",
-        "period",
-        "workingStaffGroupId",
-        "constraintSetId",
-        "precedingTail",
-        "assignments",
-        "index",
-        "requiredStaffing"
-      ],
-      "methods": [
-        {
-          "name": "create",
-          "params": [
-            "params"
-          ],
-          "returns": "SchedulingTable",
-          "isStatic": true,
-          "returnsSelf": true
-        },
-        {
-          "name": "withPrecedingTail",
-          "params": [
-            "tail"
-          ],
-          "returns": "SchedulingTable",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "workingDays",
-          "params": [],
-          "returns": "WorkingDay[]",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "getAssignment",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "ShiftAssignment | undefined",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "assignShift",
-          "params": [
-            "staffId",
-            "day",
-            "shiftId"
-          ],
-          "returns": "SchedulingTable",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "assignDayOff",
-          "params": [
-            "staffId",
-            "day",
-            "reason"
-          ],
-          "returns": "SchedulingTable",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "markUndecided",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "SchedulingTable",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "clearAssignment",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "SchedulingTable",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "clearStaff",
-          "params": [
-            "staffId"
-          ],
-          "returns": "SchedulingTable",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "setCell",
-          "params": [
-            "staffId",
-            "day",
-            "to"
-          ],
-          "returns": "SchedulingTable",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "statusOf",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "ShiftCell",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "getShiftIdFor",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "string | undefined",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "isWorking",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "boolean",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "isDayOff",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "boolean",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "isUndecided",
-          "params": [
-            "staffId",
-            "day"
-          ],
-          "returns": "boolean",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "assignmentsOn",
-          "params": [
-            "day"
-          ],
-          "returns": "ShiftAssignment[]",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "assignmentsForStaff",
-          "params": [
-            "staffId"
-          ],
-          "returns": "ShiftAssignment[]",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "countWorkingByShift",
-          "params": [
-            "day"
-          ],
-          "returns": "Map<string, number>",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "countDayOffOn",
-          "params": [
-            "day"
-          ],
-          "returns": "number",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "countDayOffForStaff",
-          "params": [
-            "staffId"
-          ],
-          "returns": "number",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "countWorkingForStaff",
-          "params": [
-            "staffId",
-            "shiftIds"
-          ],
-          "returns": "number",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "requiredFor",
-          "params": [
-            "day",
-            "shiftName"
-          ],
-          "returns": "number",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "setRequired",
-          "params": [
-            "day",
-            "shiftName",
-            "count"
-          ],
-          "returns": "SchedulingTable",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "setRequiredForAllDays",
-          "params": [
-            "shiftName",
-            "count"
-          ],
-          "returns": "SchedulingTable",
-          "isStatic": false,
-          "returnsSelf": true
-        },
-        {
-          "name": "checkConstraints",
-          "params": [
-            "constraints"
-          ],
-          "returns": "ConstraintViolation[]",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "toPlain",
-          "params": [],
-          "returns": "SchedulingTablePlain",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "fromPlain",
-          "params": [
-            "plain"
-          ],
-          "returns": "SchedulingTable",
-          "isStatic": true,
-          "returnsSelf": true
         }
       ]
     },
@@ -2776,6 +3105,324 @@ export const MODEL_GRAPH: ModelGraph = {
             "plain"
           ],
           "returns": "SchedulePeriod",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
+      "name": "SchedulingTable",
+      "file": "schedule/SchedulingTable.ts",
+      "kind": "aggregate",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "storeId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "period",
+          "type": "SchedulePeriod",
+          "optional": false
+        },
+        {
+          "name": "workingStaffGroupId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "constraintSetId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "assignments",
+          "type": "ShiftAssignment[]",
+          "optional": false
+        },
+        {
+          "name": "requiredStaffing",
+          "type": "RequiredStaffing",
+          "optional": false
+        },
+        {
+          "name": "precedingTail",
+          "type": "PrecedingMonthTail",
+          "optional": true
+        }
+      ],
+      "getters": [
+        "id",
+        "storeId",
+        "period",
+        "workingStaffGroupId",
+        "constraintSetId",
+        "precedingTail",
+        "assignments",
+        "index",
+        "requiredStaffing"
+      ],
+      "methods": [
+        {
+          "name": "create",
+          "params": [
+            "params"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "withPrecedingTail",
+          "params": [
+            "tail"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "workingDays",
+          "params": [],
+          "returns": "WorkingDay[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "getAssignment",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "ShiftAssignment | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "assignShift",
+          "params": [
+            "staffId",
+            "day",
+            "shiftId"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "assignDayOff",
+          "params": [
+            "staffId",
+            "day",
+            "reason"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "markUndecided",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "clearAssignment",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "clearStaff",
+          "params": [
+            "staffId"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "setCell",
+          "params": [
+            "staffId",
+            "day",
+            "to"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "statusOf",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "ShiftCell",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "getShiftIdFor",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "string | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "isWorking",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "isDayOff",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "isUndecided",
+          "params": [
+            "staffId",
+            "day"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "assignmentsOn",
+          "params": [
+            "day"
+          ],
+          "returns": "ShiftAssignment[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "assignmentsForStaff",
+          "params": [
+            "staffId"
+          ],
+          "returns": "ShiftAssignment[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "countWorkingByShift",
+          "params": [
+            "day"
+          ],
+          "returns": "Map<string, number>",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "countDayOffOn",
+          "params": [
+            "day"
+          ],
+          "returns": "number",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "countDayOffForStaff",
+          "params": [
+            "staffId"
+          ],
+          "returns": "number",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "countWorkingForStaff",
+          "params": [
+            "staffId",
+            "shiftIds"
+          ],
+          "returns": "number",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "requiredFor",
+          "params": [
+            "day",
+            "shiftName"
+          ],
+          "returns": "number",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "setRequired",
+          "params": [
+            "day",
+            "shiftName",
+            "count"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "setRequiredForAllDays",
+          "params": [
+            "shiftName",
+            "count"
+          ],
+          "returns": "SchedulingTable",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "checkConstraints",
+          "params": [
+            "constraints"
+          ],
+          "returns": "ConstraintViolation[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "SchedulingTablePlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "SchedulingTable",
           "isStatic": true,
           "returnsSelf": true
         }
@@ -5043,6 +5690,126 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
+      "from": "LeaveBalance",
+      "to": "LeaveGrant",
+      "kind": "contains",
+      "via": "grants",
+      "many": true,
+      "foundBy": "type"
+    },
+    {
+      "from": "LeaveBalance",
+      "to": "LeaveUsage",
+      "kind": "contains",
+      "via": "usages",
+      "many": true,
+      "foundBy": "type"
+    },
+    {
+      "from": "LeaveGrant",
+      "to": "DayHourAmount",
+      "kind": "contains",
+      "via": "amount",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "LeaveHolding",
+      "to": "LeaveGrant",
+      "kind": "contains",
+      "via": "grant",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "LeaveHolding",
+      "to": "DayHourAmount",
+      "kind": "contains",
+      "via": "remaining",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "LeaveUsage",
+      "to": "DayHourAmount",
+      "kind": "contains",
+      "via": "amount",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "LeaveWallet",
+      "to": "LeaveBalance",
+      "kind": "contains",
+      "via": "annualLeave",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "LeaveWallet",
+      "to": "LeaveBalance",
+      "kind": "contains",
+      "via": "compensatoryLeave",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "LeaveWallet",
+      "to": "Staff",
+      "kind": "references",
+      "via": "staffId",
+      "many": false,
+      "foundBy": "id-naming"
+    },
+    {
+      "from": "PrecedingCell",
+      "to": "WorkingDay",
+      "kind": "contains",
+      "via": "day",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "PrecedingCell",
+      "to": "Staff",
+      "kind": "references",
+      "via": "staffId",
+      "many": false,
+      "foundBy": "id-naming"
+    },
+    {
+      "from": "PrecedingMonthTail",
+      "to": "PrecedingCell",
+      "kind": "contains",
+      "via": "cells",
+      "many": true,
+      "foundBy": "type"
+    },
+    {
+      "from": "PrecedingMonthTail",
+      "to": "WorkingDay",
+      "kind": "contains",
+      "via": "days",
+      "many": true,
+      "foundBy": "type"
+    },
+    {
+      "from": "ProfileItem",
+      "to": "ProfileValue",
+      "kind": "contains",
+      "via": "values",
+      "many": true,
+      "foundBy": "type"
+    },
+    {
+      "from": "ScheduleCandidates",
+      "to": "SchedulingTable",
+      "kind": "references",
+      "via": "scheduleId",
+      "many": false,
+      "foundBy": "id-naming"
+    },
+    {
       "from": "SchedulingTable",
       "to": "ShiftAssignment",
       "kind": "contains",
@@ -5095,54 +5862,6 @@ export const MODEL_GRAPH: ModelGraph = {
       "to": "WorkingStaffGroup",
       "kind": "references",
       "via": "workingStaffGroupId",
-      "many": false,
-      "foundBy": "id-naming"
-    },
-    {
-      "from": "PrecedingCell",
-      "to": "WorkingDay",
-      "kind": "contains",
-      "via": "day",
-      "many": false,
-      "foundBy": "type"
-    },
-    {
-      "from": "PrecedingCell",
-      "to": "Staff",
-      "kind": "references",
-      "via": "staffId",
-      "many": false,
-      "foundBy": "id-naming"
-    },
-    {
-      "from": "PrecedingMonthTail",
-      "to": "PrecedingCell",
-      "kind": "contains",
-      "via": "cells",
-      "many": true,
-      "foundBy": "type"
-    },
-    {
-      "from": "PrecedingMonthTail",
-      "to": "WorkingDay",
-      "kind": "contains",
-      "via": "days",
-      "many": true,
-      "foundBy": "type"
-    },
-    {
-      "from": "ProfileItem",
-      "to": "ProfileValue",
-      "kind": "contains",
-      "via": "values",
-      "many": true,
-      "foundBy": "type"
-    },
-    {
-      "from": "ScheduleCandidates",
-      "to": "SchedulingTable",
-      "kind": "references",
-      "via": "scheduleId",
       "many": false,
       "foundBy": "id-naming"
     },
@@ -5293,7 +6012,7 @@ export const MODEL_GRAPH: ModelGraph = {
   ],
   "diagnostics": {
     "sourceRoot": "hospital-shiftonton-bubly/hospital-shiftonton-model/src/lib",
-    "fileCount": 69,
+    "fileCount": 76,
     "classesWithoutState": [
       "AllowedShiftConstraint",
       "CalendarMonthRule",

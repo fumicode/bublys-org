@@ -19,6 +19,7 @@ import {
 import {
   STAFF_TYPE,
   SCHEDULE_TYPE,
+  LEAVE_WALLET_TYPE,
 } from "@bublys-org/hospital-shiftonton-libs";
 
 /** 店舗一覧バブル（名前・形態・区切り方・起算日） */
@@ -27,6 +28,17 @@ export const storeListUrl = (): string => `hospital-shiftonton/stores`;
 /** スタッフ詳細バブル */
 export const staffUrl = (staffId: string): string =>
   `hospital-shiftonton/staffs/${staffId}`;
+
+/** 全員のおやすみ財布の一覧バブル */
+export const leaveWalletListUrl = (): string => `hospital-shiftonton/leave-wallets`;
+
+/** スタッフのおやすみ財布バブル（年休・代休の付与と使用）。財布の id はスタッフの id */
+export const leaveWalletUrl = (staffId: string): string =>
+  `hospital-shiftonton/staffs/${staffId}/leave-wallet`;
+
+/** おやすみ財布の世界線バブル（残高の変わった経緯） */
+export const leaveWalletWorldLineUrl = (staffId: string): string =>
+  `${leaveWalletUrl(staffId)}/world-line`;
 
 /**
  * 勤務表から開いたスタッフ詳細バブル。どの勤務表から開いたかを URL で持つので、
@@ -170,3 +182,4 @@ export const modelClassDiagramUrl = (): string => `hospital-shiftonton/model-cla
 // import されるため、ルート登録と同じタイミングで一度だけ走る。
 registerObjectUrl(STAFF_TYPE, staffUrl);
 registerObjectUrl(SCHEDULE_TYPE, scheduleUrl);
+registerObjectUrl(LEAVE_WALLET_TYPE, leaveWalletUrl);

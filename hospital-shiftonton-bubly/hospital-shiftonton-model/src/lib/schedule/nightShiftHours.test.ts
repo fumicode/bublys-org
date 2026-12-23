@@ -130,7 +130,7 @@ describe("勤務時間の詳細を持つ夜勤（夜勤時間帯 16:30〜翌8:30
 
   test("勤務表の集計では、詳細を持つものは帯の中だけ、持たないものは今までどおり", () => {
     const types = [dayShift, pNightDetailed, dNight];
-    const schedule = MonthlyStaffSchedule.create({ id: "s1", storeId: "store-1", period })
+    const schedule = SchedulingTable.create({ id: "s1", storeId: "store-1", period })
       .assignShift("A", d1, "p-night")
       .assignShift("A", d2, "d-night");
     const [result] = computeNightShiftHours(schedule, ["A"], types, NIGHT_CATEGORIES);
