@@ -28,6 +28,7 @@ import {
   ConstraintSet,
   StaffPeriodShiftWish,
   Staff,
+  AttendanceKind,
   WorkShift,
   WorkingDay,
   WorkingStaffGroup,
@@ -62,6 +63,8 @@ export type UseScheduleCandidatesParams = {
   staffGroup?: WorkingStaffGroup;
   /** スタッフ一覧（違反メッセージの名前解決に使う） */
   staffList?: readonly Staff[];
+  /** 勤怠区分（行政版: dayOff カテゴリから休み種別を導出し、素の day-off を候補から除く） */
+  attendanceKinds?: readonly AttendanceKind[];
   /** 候補集合 worker を作る（app 層から注入）。省略時は main thread で同期計算する */
   createWorker?: () => Worker;
 };
@@ -83,10 +86,11 @@ export type ScheduleCandidatesResult = {
   diagnosing: boolean;
 };
 
-/** 希望から休み種別の reason を集める（"day-off:年" → "年"） */
+/** 希望と勤怠区分から休み種別の reason を集める */
 function collectDayOffReasons(
   wishByStaff: Map<string, StaffPeriodShiftWish>,
-  schedule: SchedulingTable
+  schedule: SchedulingTable,
+  attendanceKinds?: readonly AttendanceKind[],
 ): string[] | undefined {
   const reasonSet = new Set<string>();
   for (const wish of wishByStaff.values()) {
@@ -96,6 +100,11 @@ function collectDayOffReasons(
         const reason = dayOffWishReason(key);
         if (reason) reasonSet.add(reason);
       }
+    }
+  }
+  if (attendanceKinds) {
+    for (const kind of attendanceKinds) {
+      if (kind.category === "dayOff") reasonSet.add(kind.shortName);
     }
   }
   return reasonSet.size > 0 ? [...reasonSet] : undefined;
@@ -108,13 +117,15 @@ function buildScheduleContext(
   >> & Pick<UseScheduleCandidatesParams,
     "constraints" | "staffGroup" | "staffList"
   >,
-  dayOffReasons: string[] | undefined
+  dayOffReasons: string[] | undefined,
+  excludePlainDayOff?: boolean,
 ): ScheduleContext {
   return {
     schedule: params.schedule,
     workShifts: params.workShifts,
     staffIds: params.staffIds,
     dayOffReasons,
+    excludePlainDayOff,
     constraints: scheduleConstraintsOf({
       constraintSet: params.constraints,
       workShifts: params.workShifts,
@@ -133,6 +144,7 @@ function buildWorkerRequest(
     "constraints" | "staffGroup"
   >,
   dayOffReasons: string[] | undefined,
+  excludePlainDayOff: boolean,
   reusable: { candidates: ScheduleCandidates } | null,
   changed: { staffId: string; day: WorkingDay }[] | undefined
 ): CandidateRequest {
@@ -144,6 +156,7 @@ function buildWorkerRequest(
     wishes: [...params.wishByStaff.values()].map((w) => w.toPlain()),
     staffGroup: params.staffGroup?.toPlain() ?? null,
     dayOffReasons,
+    excludePlainDayOff,
     previous: reusable?.candidates.toPlain(),
     changed: changed?.map((cell) => ({
       staffId: cell.staffId,
@@ -161,6 +174,7 @@ export function useScheduleCandidates({
   staffIds,
   staffGroup,
   staffList,
+  attendanceKinds,
   createWorker,
 }: UseScheduleCandidatesParams): ScheduleCandidatesResult {
   const [candidates, setCandidates] = useState(() => ScheduleCandidates.empty(""));
@@ -250,7 +264,8 @@ export function useScheduleCandidates({
       ? diffScheduleCells(reusable.schedule, schedule)
       : undefined;
 
-    const dayOffReasons = collectDayOffReasons(wishByStaff, schedule);
+    const dayOffReasons = collectDayOffReasons(wishByStaff, schedule, attendanceKinds);
+    const excludePlainDayOff = !!(attendanceKinds && attendanceKinds.length > 0);
 
     const target = workerRef.current;
 
@@ -259,6 +274,7 @@ export function useScheduleCandidates({
       const request = buildWorkerRequest(
         { schedule, workShifts, staffIds, wishByStaff, checkShiftWish, constraints, staffGroup },
         dayOffReasons,
+        excludePlainDayOff,
         reusable,
         changed
       );
@@ -290,7 +306,8 @@ export function useScheduleCandidates({
       // --- 同期パス: ScheduleContext を直接組んで計算（plain 迂回なし） ---
       const ctx = buildScheduleContext(
         { schedule, workShifts, staffIds, wishByStaff, constraints, staffGroup, staffList },
-        dayOffReasons
+        dayOffReasons,
+        excludePlainDayOff,
       );
 
       // 同期パスの重複歯止め（signature は plain にせず JSON で比較）

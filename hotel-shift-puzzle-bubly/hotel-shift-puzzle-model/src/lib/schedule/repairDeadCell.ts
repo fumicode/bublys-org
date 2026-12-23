@@ -143,13 +143,15 @@ export function findRepairsForDeadCell(
   dead: ScheduleCellRef,
   limits: RepairSearchLimits = {}
 ): DeadCellDiagnosis {
-  const { schedule, constraints, workShifts } = input;
+  const { schedule, constraints, workShifts, dayOffReasons, excludePlainDayOff } = input;
   const blocked = evaluateCellCandidates(
     schedule,
     constraints,
     dead.staffId,
     dead.day,
-    workShifts
+    workShifts,
+    dayOffReasons,
+    excludePlainDayOff,
   );
 
   const diagnosis: DeadCellDiagnosis = {
@@ -188,7 +190,7 @@ export function findRepairsForDeadCell(
   }
 
   const beforeViolations = schedule.checkConstraints(constraints);
-  const values = enumerateCellCandidates(workShifts).filter(
+  const values = enumerateCellCandidates(workShifts, dayOffReasons, excludePlainDayOff).filter(
     (cell) => cell.kind !== "undecided"
   );
 
@@ -204,7 +206,9 @@ export function findRepairsForDeadCell(
         constraints,
         dead.staffId,
         dead.day,
-        workShifts
+        workShifts,
+        dayOffReasons,
+        excludePlainDayOff,
       );
       if (unlocks.length === 0) continue; // まだ詰んだまま
 

@@ -20,4 +20,6 @@ export type ScheduleContext = {
   staffIds: string[];
   /** 休み種別の reason 一覧（"年" "介護" など）。渡すと種別ごとの休み候補も加える */
   dayOffReasons?: readonly string[];
+  /** true にすると種別なしの素の day-off を候補から除く（行政版: 勤怠区分に「休」が無い） */
+  excludePlainDayOff?: boolean;
 };

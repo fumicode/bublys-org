@@ -97,6 +97,7 @@ import {
   CONSTRAINT_SET_TYPE,
   CONFIRMED_SCHEDULE_TYPE,
   STAFF_SHIFT_WISH_TYPE,
+  getConstraintConfigDeserializer,
 } from "../objects/hotelObjects.js";
 import {
   SHIFT_WISH_MONTH_VIEW_TYPE,
@@ -299,7 +300,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
    * 「本当に無い」と確かめてから作る）。
    */
   const barConstraintSet = useMemo(
-    () => constraints ?? ConstraintSet.empty(scheduleId ?? ""),
+    () => constraints ?? ConstraintSet.empty(scheduleId ?? "", getConstraintConfigDeserializer()),
     [constraints, scheduleId]
   );
 
@@ -484,6 +485,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     staffIds,
     staffGroup,
     staffList,
+    attendanceKinds,
     createWorker: createCandidatesWorker,
   });
 

@@ -62,6 +62,7 @@ export function computeAllCandidates(
         day,
         input.workShifts,
         input.dayOffReasons,
+        input.excludePlainDayOff,
       );
     }
   }
@@ -116,6 +117,7 @@ export function recomputeCandidates(
       cell.day,
       input.workShifts,
       input.dayOffReasons,
+      input.excludePlainDayOff,
     );
   }
 
