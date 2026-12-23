@@ -104,7 +104,7 @@ const ENTRY_LABEL: Record<LeaveLedgerEntry["type"], string> = {
 const KindSection: FC<KindSectionProps> = ({ kind, wallet, today, onRecord, onRemove }) => {
   const label = LEAVE_KIND_LABEL[kind];
   const [draft, setDraft] = useState<LeaveEntryInput | undefined>();
-  // 試すのは、本番と同じメソッドを呼んで保存しないだけ。入れている途中の増減が、表に試しの行として出る
+  // 試すのは、本番と同じメソッドを呼んで保存しないだけ。ボタンに触れているあいだ、その増減が表に試しの行として出る
   const tried = useMemo(() => draft && applyEntry(wallet, kind, draft, DRAFT_ID), [wallet, kind, draft]);
   const shown = tried ?? wallet;
   const shortage = shown.shortage(kind);
@@ -258,58 +258,47 @@ const BalanceBar: FC<{ entry: LeaveLedgerEntry; max: number }> = ({ entry, max }
   );
 };
 
+/** 日・量・理由（付与か使用かは、押すボタンで決まる） */
+type EntryDraft = Omit<LeaveEntryInput, "direction">;
+
 type EntryFormProps = {
   today: Day;
-  /** 入れている途中の増減（触っていない・まだ入れられない形なら undefined）。表に試しの行として映すため */
+  /** ボタンに触れているあいだの増減（触れていない・まだ入れられない形なら undefined）。表に試しの行として映すため */
   onDraft: (input: LeaveEntryInput | undefined) => void;
   onSubmit: (input: LeaveEntryInput) => void;
 };
 
-/** 増減を手で入れる 1 行（付与か使用か・日・量・理由）。触っているあいだ、上の表に結果が映る */
+const DIRECTIONS: readonly { direction: LeaveDirection; label: string }[] = [
+  { direction: "grant", label: "＋ 付与する" },
+  { direction: "use", label: "− 使う" },
+];
+
+/**
+ * 増減を手で入れる 1 行（日・量・理由）。付与と使用はボタンで分ける。
+ * ボタンに触れているあいだ（ホバー・フォーカス）、押したらどうなるかが上の表に映る。
+ */
 const EntryForm: FC<EntryFormProps> = ({ today, onDraft, onSubmit }) => {
-  const [direction, setDirection] = useState<LeaveDirection>("grant");
   const [date, setDate] = useState(today.notation);
   const [days, setDays] = useState("1");
   const [hours, setHours] = useState("0");
   const [reason, setReason] = useState("");
-  // 開いただけで試しの行が出ないように、触ってから映す
-  const [touched, setTouched] = useState(false);
+  const [pointed, setPointed] = useState<LeaveDirection | undefined>();
 
-  const input = useMemo<LeaveEntryInput | undefined>(() => {
+  const entry = useMemo<EntryDraft | undefined>(() => {
     const day = dayFromInput(date);
     const d = wholeNumber(days);
     const h = wholeNumber(hours);
     if (!day || d === undefined || h === undefined || d + h === 0) return undefined;
-    return { direction, amount: { days: d, hours: h }, day, reason: reason.trim() };
-  }, [direction, date, days, hours, reason]);
-  useEffect(() => onDraft(touched ? input : undefined), [touched, input, onDraft]);
+    return { amount: { days: d, hours: h }, day, reason: reason.trim() };
+  }, [date, days, hours, reason]);
+  useEffect(
+    () => onDraft(entry && pointed ? { ...entry, direction: pointed } : undefined),
+    [entry, pointed, onDraft]
+  );
 
   return (
-    <form
-      className="e-form"
-      onChange={() => setTouched(true)}
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!input) return;
-        onSubmit(input);
-        setReason("");
-        setTouched(false);
-      }}
-    >
-      <select
-        value={direction}
-        aria-label="付与か使用か"
-        onChange={(e) => setDirection(e.target.value as LeaveDirection)}
-      >
-        <option value="grant">付与</option>
-        <option value="use">使用</option>
-      </select>
-      <input
-        type="date"
-        value={date}
-        aria-label={direction === "grant" ? "付与日" : "休んだ日"}
-        onChange={(e) => setDate(e.target.value)}
-      />
+    <form className="e-form" onSubmit={(e) => e.preventDefault()}>
+      <input type="date" value={date} aria-label="日付" onChange={(e) => setDate(e.target.value)} />
       <label>
         <input type="number" min={0} step={1} value={days} onChange={(e) => setDays(e.target.value)} />日
       </label>
@@ -321,14 +310,30 @@ const EntryForm: FC<EntryFormProps> = ({ today, onDraft, onSubmit }) => {
         type="text"
         className="e-reason-input"
         aria-label="理由"
-        placeholder={direction === "grant" ? "理由（例：10/12 の休日出勤）" : "理由"}
+        placeholder="理由（例：10/12 の休日出勤）"
         value={reason}
         onChange={(e) => setReason(e.target.value)}
       />
-      <button type="submit" disabled={!input}>記録する</button>
-      {touched && (
-        <button type="button" onClick={() => setTouched(false)}>試しをやめる</button>
-      )}
+      {DIRECTIONS.map(({ direction, label }) => (
+        <button
+          key={direction}
+          type="button"
+          disabled={!entry}
+          onMouseEnter={() => setPointed(direction)}
+          onMouseLeave={() => setPointed(undefined)}
+          onFocus={() => setPointed(direction)}
+          onBlur={() => setPointed(undefined)}
+          onClick={() => {
+            if (!entry) return;
+            onSubmit({ ...entry, direction });
+            setReason("");
+            // 押した直後は試しの行を消す（記録された行と二重に見えるため）
+            setPointed(undefined);
+          }}
+        >
+          {label}
+        </button>
+      ))}
     </form>
   );
 };
@@ -572,7 +577,6 @@ const StyledWallet = styled.div`
     }
 
     .e-reason-input {
-      /* 1 行目（種類・日・量）に入りきらないので、理由と「記録する」で 2 行目を作る */
       flex: 1 1 160px;
       min-width: 0;
     }

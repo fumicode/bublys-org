@@ -6,6 +6,7 @@
  */
 import type { MonthlyStaffSchedule } from "./MonthlyStaffSchedule.js";
 import type { DutyType } from "./DutyType.js";
+import type { ShiftAssignment } from "./ShiftAssignment.js";
 
 /** スタッフ1人のカテゴリ別集計 */
 export type StaffTally = {
@@ -67,18 +68,21 @@ function buildLookup(dutyTypes: readonly DutyType[]): DutyTypeLookup {
 /**
  * 1つの割当（セル）を DutyType に解決する。
  *   - 出勤（shiftId あり）→ DutyType.id が一致するもの
- *   - 休み（dayOffReason あり）→ shortName が一致するもの
+ *   - 休み（dayOffReason あり）→ name が一致するもの
  *   - 休み（reason なし）/ 未定 → undefined
  */
-function resolveDutyType(
-  shiftId: string | undefined,
-  dayOffReason: string | undefined,
-  isDayOff: boolean,
-  lookup: DutyTypeLookup,
-): DutyType | undefined {
-  if (shiftId) return lookup.byId.get(shiftId);
-  if (isDayOff && dayOffReason) return lookup.byName.get(dayOffReason);
+function resolveDutyType(a: ShiftAssignment, lookup: DutyTypeLookup): DutyType | undefined {
+  if (a.shiftId) return lookup.byId.get(a.shiftId);
+  if (a.isDayOff && a.dayOffReason) return lookup.byName.get(a.dayOffReason);
   return undefined;
+}
+
+/** 割当（セル）→ 勤務区分 の引き方。集計と同じ解き方を、ほかの読み手にも使わせる */
+export function dutyTypeResolver(
+  dutyTypes: readonly DutyType[],
+): (assignment: ShiftAssignment) => DutyType | undefined {
+  const lookup = buildLookup(dutyTypes);
+  return (a) => resolveDutyType(a, lookup);
 }
 
 /**
@@ -92,7 +96,7 @@ function tallyForStaff(
 ): StaffTally {
   const totals = new Map<string, number>();
   for (const a of schedule.assignmentsForStaff(staffId)) {
-    const dt = resolveDutyType(a.shiftId, a.dayOffReason, a.isDayOff, lookup);
+    const dt = resolveDutyType(a, lookup);
     if (!dt) continue;
     for (const c of dt.tallyContributions) {
       totals.set(c.category, (totals.get(c.category) ?? 0) + c.weight);
