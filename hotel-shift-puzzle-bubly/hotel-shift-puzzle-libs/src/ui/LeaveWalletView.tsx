@@ -1,6 +1,6 @@
 'use client';
 
-import { FC, Fragment, useEffect, useMemo, useState } from "react";
+import { FC, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import styled from "styled-components";
 import { Day } from "@bublys-org/toki-model";
 import { ObjectView } from "@bublys-org/bubbles-ui";
@@ -128,7 +128,13 @@ const KindSection: FC<KindSectionProps> = ({ kind, wallet, today, onRecord, onRe
         <span className="e-rule">失効：付与から{wallet.validFor(kind).label}</span>
       </header>
 
-      <Ledger ledger={shown.ledger(kind)} today={today} onRemove={onRemove} />
+      {/* 試しているあいだも、場所を取るのは元の表。試しの表は同じ枠の中に重ねる */}
+      <div className="e-ledger">
+        <div className={tried ? "e-settled is-covered" : "e-settled"} aria-hidden={tried ? true : undefined}>
+          <Ledger ledger={wallet.ledger(kind)} today={today} onRemove={onRemove} />
+        </div>
+        {tried && <TriedLedger ledger={tried.ledger(kind)} today={today} />}
+      </div>
       {onRecord && (
         <EntryForm today={today} onDraft={setDraft} onSubmit={(input) => onRecord(kind, input)} />
       )}
@@ -148,6 +154,27 @@ export const applyEntry = (
   direction === "grant"
     ? wallet.grant(kind, { id, amount, grantedOn: day, reason })
     : wallet.use(kind, { id, amount, usedOn: day, reason });
+
+/**
+ * 試しの表。
+ *
+ * ルール：**試しているあいだ、箱の大きさは変えない。** 行が増えて箱が伸びると、触れているボタンが
+ * マウスの下から逃げ、試しが消えてまた戻る（画面が震える）。だから元の表の枠に重ね、
+ * 入りきらないときは試しの行が見える所まで送る。
+ */
+const TriedLedger: FC<{ ledger: readonly LeaveLedgerEntry[]; today: Day }> = ({ ledger, today }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = ref.current;
+    const row = box?.querySelector<HTMLElement>("tr.is-draft");
+    if (box && row) box.scrollTop = Math.max(0, row.offsetTop + row.offsetHeight - box.clientHeight);
+  }, [ledger]);
+  return (
+    <div ref={ref} className="e-tried">
+      <Ledger ledger={ledger} today={today} />
+    </div>
+  );
+};
 
 /** 増減の記録。上から読むと、残高の棒の伸び縮みがそのまま経緯になる */
 const Ledger: FC<{
@@ -314,26 +341,28 @@ const EntryForm: FC<EntryFormProps> = ({ today, onDraft, onSubmit }) => {
         value={reason}
         onChange={(e) => setReason(e.target.value)}
       />
-      {DIRECTIONS.map(({ direction, label }) => (
-        <button
-          key={direction}
-          type="button"
-          disabled={!entry}
-          onMouseEnter={() => setPointed(direction)}
-          onMouseLeave={() => setPointed(undefined)}
-          onFocus={() => setPointed(direction)}
-          onBlur={() => setPointed(undefined)}
-          onClick={() => {
-            if (!entry) return;
-            onSubmit({ ...entry, direction });
-            setReason("");
-            // 押した直後は試しの行を消す（記録された行と二重に見えるため）
-            setPointed(undefined);
-          }}
-        >
-          {label}
-        </button>
-      ))}
+      <span className="e-actions">
+        {DIRECTIONS.map(({ direction, label }) => (
+          <button
+            key={direction}
+            type="button"
+            disabled={!entry}
+            onMouseEnter={() => setPointed(direction)}
+            onMouseLeave={() => setPointed(undefined)}
+            onFocus={() => setPointed(direction)}
+            onBlur={() => setPointed(undefined)}
+            onClick={() => {
+              if (!entry) return;
+              onSubmit({ ...entry, direction });
+              setReason("");
+              // 押した直後は試しの行を消す（記録された行と二重に見えるため）
+              setPointed(undefined);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </span>
     </form>
   );
 };
@@ -382,10 +411,14 @@ const StyledWallet = styled.div`
     border-top: 1px solid #eceff1;
   }
 
+  /* 試しで文字が増えても、折り返して高くなったり、箱を広げたりしない */
   .e-kind-head {
     display: flex;
     align-items: baseline;
     gap: 10px;
+    width: 0;
+    min-width: 100%;
+    white-space: nowrap;
 
     h4 {
       margin: 0;
@@ -405,7 +438,10 @@ const StyledWallet = styled.div`
   }
 
   .e-rule {
+    min-width: 0;
     margin-left: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
     color: #90a4ae;
     font-size: 11px;
   }
@@ -425,9 +461,30 @@ const StyledWallet = styled.div`
     }
   }
 
+  .e-ledger {
+    position: relative;
+    margin-top: 8px;
+  }
+
+  /* 見えなくても場所は取り続ける */
+  .e-settled.is-covered {
+    visibility: hidden;
+  }
+
+  .e-tried {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+
+    th {
+      position: sticky;
+      top: 0;
+      background: #fff;
+    }
+  }
+
   .e-table {
     width: 100%;
-    margin-top: 8px;
     border-collapse: collapse;
 
     th,
@@ -574,6 +631,12 @@ const StyledWallet = styled.div`
     input[type="number"] {
       width: 36px;
       margin-right: 2px;
+    }
+
+    .e-actions {
+      display: flex;
+      flex: none;
+      gap: 6px;
     }
 
     .e-reason-input {

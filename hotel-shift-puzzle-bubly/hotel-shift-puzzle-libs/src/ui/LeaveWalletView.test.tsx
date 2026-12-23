@@ -117,6 +117,15 @@ describe('LeaveWalletView（おやすみ財布）', () => {
     expect(kindSection('代休').textContent).not.toContain('試し');
   });
 
+  test('★ 試しているあいだも、場所を取るのは元の表のまま（ボタンが逃げて震えない）', () => {
+    render(<Harness />);
+    const settled = () => kindSection('代休').querySelector('.e-settled') as HTMLElement;
+    const before = settled().innerHTML;
+    fireEvent.mouseEnter(fill('代休', '2026-10-12', '1', '0').getByRole('button', { name: BUTTON.grant }));
+    expect(settled().innerHTML).toBe(before);
+    expect(kindSection('代休').querySelector('.e-tried')?.textContent).toContain('試し');
+  });
+
   test('量が 0 のあいだは、どちらも押せない', () => {
     render(<Harness />);
     const section = fill('年休', '2026-10-20', '0', '0');
