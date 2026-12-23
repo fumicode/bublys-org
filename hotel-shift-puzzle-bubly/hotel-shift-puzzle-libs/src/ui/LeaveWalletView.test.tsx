@@ -27,18 +27,21 @@ const Harness = () => {
   );
 };
 
-/** 付与か使用か・日・日数・時間を入れる（まだ押さない） */
-const fill = (kind: string, direction: 'grant' | 'use', date: string, days: string, hours: string) => {
+const BUTTON = { grant: '＋ 付与する', use: '− 使う' } as const;
+
+/** 日・日数・時間を入れる（まだ押さない） */
+const fill = (kind: string, date: string, days: string, hours: string) => {
   const section = within(screen.getByRole('region', { name: kind }));
-  fireEvent.change(section.getByLabelText('付与か使用か'), { target: { value: direction } });
   const [dayInput, hourInput] = section.getAllByRole('spinbutton');
-  fireEvent.change(section.getByLabelText(/付与日|休んだ日/), { target: { value: date } });
+  fireEvent.change(section.getByLabelText('日付'), { target: { value: date } });
   fireEvent.change(dayInput, { target: { value: days } });
   fireEvent.change(hourInput, { target: { value: hours } });
   return section;
 };
-const enter = (...args: Parameters<typeof fill>) =>
-  fireEvent.click(fill(...args).getByRole('button', { name: '記録する' }));
+const enter = (kind: string, direction: 'grant' | 'use', date: string, days: string, hours: string) => {
+  const button = fill(kind, date, days, hours).getByRole('button', { name: BUTTON[direction] });
+  fireEvent.click(button);
+};
 
 /** 表の行（見出しを除く）の文字 */
 const rowsOf = (kind: string) =>
@@ -95,27 +98,30 @@ describe('LeaveWalletView（おやすみ財布）', () => {
     expect(within(kindSection('年休')).queryByLabelText(/を取り消す/)).toBeNull();
   });
 
-  test('入れている途中は、結果が残りと試しの行に映るだけで記録はされない', () => {
+  test('ボタンに触れているあいだは、結果が残りと試しの行に映るだけで記録はされない', () => {
     render(<Harness />);
     enter('代休', 'grant', '2026-10-12', '2', '0');
     expect(kindSection('代休').textContent).not.toContain('試し');
 
-    const section = fill('代休', 'use', '2026-10-20', '0', '4');
+    const useButton = fill('代休', '2026-10-20', '0', '4').getByRole('button', { name: BUTTON.use });
+    expect(kindSection('代休').textContent).not.toContain('試し');
+    fireEvent.mouseEnter(useButton);
     expect(kindSection('代休').textContent).toContain('残り 2日 → 1日4時間');
     const draft = rowsOf('代休').filter((r) => r?.includes('試し'));
     expect(draft).toHaveLength(1);
     expect(draft[0]).toContain('−4時間');
 
-    fireEvent.click(section.getByRole('button', { name: '試しをやめる' }));
+    fireEvent.mouseLeave(useButton);
     expect(kindSection('代休').textContent).toContain('残り 2日');
     expect(kindSection('代休').textContent).not.toContain('→');
     expect(kindSection('代休').textContent).not.toContain('試し');
   });
 
-  test('量が 0 のあいだは押せない', () => {
+  test('量が 0 のあいだは、どちらも押せない', () => {
     render(<Harness />);
-    const section = fill('年休', 'use', '2026-10-20', '0', '0');
-    expect(section.getByRole('button', { name: '記録する' })).toHaveProperty('disabled', true);
+    const section = fill('年休', '2026-10-20', '0', '0');
+    expect(section.getByRole('button', { name: BUTTON.grant })).toHaveProperty('disabled', true);
+    expect(section.getByRole('button', { name: BUTTON.use })).toHaveProperty('disabled', true);
   });
 });
 
