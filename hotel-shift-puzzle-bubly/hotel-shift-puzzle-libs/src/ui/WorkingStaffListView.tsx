@@ -15,6 +15,7 @@ import { Button, IconButton, TextField } from "@mui/material";
 import { ObjectView } from "@bublys-org/bubbles-ui";
 import { Staff, WorkShift, type StaffProfile } from "../domain/index.js";
 import { ProfileMarks, profileMarkStyles } from "./ProfileMarks.js";
+import { DepartmentName, DepartmentSelect } from "./departments.js";
 
 /** 勤務帯の編集フォームのドラフト。id が null なら新規追加、そうでなければ既存の編集。 */
 type ShiftDraft = { id: string | null; name: string; hour: number };
@@ -42,7 +43,7 @@ type WorkingStaffListViewProps = {
   onRemove: (staffId: string) => void;
   /** 行の並びを変える */
   onMove: (staffId: string, toIndex: number) => void;
-  /** 臨時の人の名前・部署を直す（名前と部署はまとめて1回で確定する） */
+  /** 臨時の人の名前・部署を直す（名前と部署はまとめて1回で確定する）。department は部署の id */
   onEditTemporary: (
     staffId: string,
     edit: { name: string; department: string }
@@ -174,7 +175,7 @@ export const WorkingStaffListView: FC<WorkingStaffListViewProps> = ({
   const handleAdd = () => {
     const trimmed = name.trim();
     if (!trimmed) return;
-    onAddTemporary(trimmed, department.trim());
+    onAddTemporary(trimmed, department);
     setName("");
     setDepartment("");
   };
@@ -182,7 +183,7 @@ export const WorkingStaffListView: FC<WorkingStaffListViewProps> = ({
   const startEdit = (staff: Staff) => {
     setEditingId(staff.id);
     setEditName(staff.name);
-    setEditDepartment(staff.department);
+    setEditDepartment(staff.departmentId);
   };
 
   const cancelEdit = () => {
@@ -194,7 +195,7 @@ export const WorkingStaffListView: FC<WorkingStaffListViewProps> = ({
   const commitEdit = (id: string) => {
     const name = editName.trim();
     // 名前は空にできない（行の見出しが消えてしまう）。部署は空でよい（＝未設定）
-    if (name) onEditTemporary(id, { name, department: editDepartment.trim() });
+    if (name) onEditTemporary(id, { name, department: editDepartment });
     cancelEdit();
   };
 
@@ -372,17 +373,10 @@ export const WorkingStaffListView: FC<WorkingStaffListViewProps> = ({
                                 if (e.key === "Escape") cancelEdit();
                               }}
                             />
-                            <TextField
+                            <DepartmentSelect
                               className="e-edit-dept"
-                              variant="standard"
-                              size="small"
-                              label="部署"
                               value={editDepartment}
-                              onChange={(e) => setEditDepartment(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") commitEdit(staff.id);
-                                if (e.key === "Escape") cancelEdit();
-                              }}
+                              onChange={setEditDepartment}
                             />
                             <IconButton
                               size="small"
@@ -405,8 +399,8 @@ export const WorkingStaffListView: FC<WorkingStaffListViewProps> = ({
                             >
                               臨時
                             </span>
-                            {staff.department && (
-                              <span className="e-dept">{staff.department}</span>
+                            {staff.departmentId && (
+                              <span className="e-dept"><DepartmentName id={staff.departmentId} /></span>
                             )}
                             <IconButton
                               size="small"
@@ -432,8 +426,8 @@ export const WorkingStaffListView: FC<WorkingStaffListViewProps> = ({
                           >
                             <PersonIcon fontSize="small" className="e-icon" />
                             <span className="e-label">{staff.name}</span>
-                            {staff.department && (
-                              <span className="e-dept">{staff.department}</span>
+                            {staff.departmentId && (
+                              <span className="e-dept"><DepartmentName id={staff.departmentId} /></span>
                             )}
                             {profileOf && (
                               <span className="e-emoji-tags">
@@ -491,16 +485,7 @@ export const WorkingStaffListView: FC<WorkingStaffListViewProps> = ({
                 if (e.key === "Enter") handleAdd();
               }}
             />
-            <TextField
-              variant="standard"
-              size="small"
-              label="部署"
-              value={department}
-              onChange={(e) => setDepartment(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") handleAdd();
-              }}
-            />
+            <DepartmentSelect value={department} onChange={setDepartment} />
             <Button
               size="small"
               startIcon={<AddIcon />}

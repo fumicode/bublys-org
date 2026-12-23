@@ -22,7 +22,7 @@ export const LeaveWalletList: FC<{ walletUrl: (staffId: string) => string }> = (
           return {
             staffId: staff.id,
             staffName: staff.name,
-            department: staff.department,
+            departmentId: staff.departmentId,
             wallet: unread.has(id)
               ? undefined
               : objects.get(id) ?? LeaveWallet.open({ staffId: staff.id }),

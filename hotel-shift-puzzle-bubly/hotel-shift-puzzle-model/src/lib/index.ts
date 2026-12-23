@@ -8,6 +8,7 @@ export * from './store/StoreFormat.js';
 export * from './store/Store.js';
 
 // Staff（スタッフ）
+export * from './staff/Department.js';
 export * from './staff/Staff.js';
 export * from './staff/DayOffStyle.js';
 export * from './staff/EmojiTag.js';

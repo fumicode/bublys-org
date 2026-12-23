@@ -185,7 +185,7 @@ export function useWorkingStaff(
         const staff = new Staff({
           id: newStaffId(),
           name,
-          department: department || undefined,
+          departmentId: department || undefined,
         });
         updateGroup((g) => g.addTemporary(staff));
       },

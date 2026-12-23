@@ -12,6 +12,8 @@ import {
   ModelClassDiagram,
   hotelNestedScope,
   StoreCollection,
+  DepartmentsScope,
+  DepartmentBoard,
   StaffCollection,
   StaffDetail,
   LeaveWalletList,
@@ -76,7 +78,10 @@ import { seaMode } from "./uiMode.js";
 // 全バブルは統一リポジトリ（アプリ全体の世界線スコープ）にアクセスするため、
 // HotelObjectsProvider（CASレジストリ）配下に置く。
 const withObjects = (node: ReactNode) => (
-  <HotelObjectsProvider>{node}</HotelObjectsProvider>
+  <HotelObjectsProvider>
+    {/* 部署の名前は、どのバブルでも部署から引く */}
+    <DepartmentsScope>{node}</DepartmentsScope>
+  </HotelObjectsProvider>
 );
 
 // --- スタッフ一覧バブル ---
@@ -85,6 +90,9 @@ const StoreListBubble: BubbleRoute["Component"] = () =>
   withObjects(
     <StoreCollection formats={availableStoreFormats} ruleKinds={availablePeriodRuleKinds} />
   );
+
+// --- 部署と所属のバブル ---
+const DepartmentBoardBubble: BubbleRoute["Component"] = () => withObjects(<DepartmentBoard />);
 
 const StaffListBubble: BubbleRoute["Component"] = () => withObjects(<StaffCollection />);
 
@@ -459,6 +467,7 @@ export const hotelShiftPuzzleBubbleRoutes: BubbleRoute[] = [
   { pattern: "hotel-shift-puzzle/staffs/:staffId/leave-wallet", type: "leave-wallet", Component: LeaveWalletBubble },
   { pattern: "hotel-shift-puzzle/staffs/:staffId", type: "staff", Component: StaffDetailBubble },
   { pattern: "hotel-shift-puzzle/stores", type: "store-list", Component: StoreListBubble },
+  { pattern: "hotel-shift-puzzle/departments", type: "department-board", Component: DepartmentBoardBubble, bubbleOptions: { defaultSize: { width: 680, height: 520 } } },
   { pattern: "hotel-shift-puzzle/staffs", type: "staff-list", Component: StaffListBubble },
   { pattern: "hotel-shift-puzzle/work-shifts", type: "work-shift-list", Component: WorkShiftListBubble },
   // 制約1つぶんのバブル。具体的な pattern を先に置く（constraints 単体より上）

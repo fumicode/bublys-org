@@ -12,10 +12,12 @@ import CheckIcon from "@mui/icons-material/Check";
 import CloseIcon from "@mui/icons-material/Close";
 import { Button, IconButton, TextField } from "@mui/material";
 import { ObjectView } from "@bublys-org/bubbles-ui";
+import { DepartmentName, DepartmentSelect } from "./departments.js";
 
 type StaffListViewProps = {
   staffList: Staff[];
-  onCreate: (name: string, department: string) => void;
+  /** departmentId は所属させる部署の id（空文字列＝未所属） */
+  onCreate: (name: string, departmentId: string) => void;
   /** スタッフ名を変更する */
   onRename?: (id: string, name: string) => void;
   /** スタッフを削除する */
@@ -42,7 +44,7 @@ export const StaffListView: FC<StaffListViewProps> = ({
   const handleCreate = () => {
     const trimmed = name.trim();
     if (!trimmed) return;
-    onCreate(trimmed, department.trim());
+    onCreate(trimmed, department);
     setName("");
     setDepartment("");
   };
@@ -119,8 +121,8 @@ export const StaffListView: FC<StaffListViewProps> = ({
                         <span className="e-name">{staff.name}</span>
                         {profileOf && <ProfileMarkGroups profile={profileOf(staff.id)} />}
                       </div>
-                      {staff.department && (
-                        <div className="e-dept">{staff.department}</div>
+                      {staff.departmentId && (
+                        <div className="e-dept"><DepartmentName id={staff.departmentId} /></div>
                       )}
                     </div>
                   </div>
@@ -163,17 +165,7 @@ export const StaffListView: FC<StaffListViewProps> = ({
             if (e.key === "Enter") handleCreate();
           }}
         />
-        <TextField
-          className="e-dept-input"
-          variant="standard"
-          size="small"
-          label="部署"
-          value={department}
-          onChange={(e) => setDepartment(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") handleCreate();
-          }}
-        />
+        <DepartmentSelect className="e-dept-input" value={department} onChange={setDepartment} />
         <Button
           variant="outlined"
           size="small"

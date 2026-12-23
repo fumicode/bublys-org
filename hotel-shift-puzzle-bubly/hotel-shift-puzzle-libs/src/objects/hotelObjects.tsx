@@ -16,8 +16,10 @@ import RuleIcon from "@mui/icons-material/Rule";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import StorefrontIcon from "@mui/icons-material/Storefront";
+import ApartmentIcon from "@mui/icons-material/Apartment";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import {
+  Department,
   Staff,
   type StaffPlain,
   WorkingStaffGroup,
@@ -51,6 +53,8 @@ import { LEAVE_WALLET_VIEW_TYPE } from "../ui/viewObjectTypes.js";
 /** 店舗（勤務表の外のデータ。勤務表を作るときに読むだけ） */
 export const STORE_TYPE = "Store";
 export const STAFF_TYPE = "Staff";
+/** 部署（スタッフの所属先。スタッフは id で指す） */
+export const DEPARTMENT_TYPE = "Department";
 /** 勤務表ごとの「働く人たち」。勤務表が workingStaffGroupId で指す（id=scheduleId） */
 export const WORKING_STAFF_GROUP_TYPE = "WorkingStaffGroup";
 export const WORKSHIFT_SET_TYPE = "WorkShiftSet";
@@ -118,6 +122,14 @@ export const HOTEL_OBJECTS = defineObjects({
       fromJSON: (j) => Store.fromPlain(j as StorePlain),
     },
   },
+  Department: {
+    class: Department,
+    getId: (d: Department) => d.id,
+    icon: React.createElement(ApartmentIcon, { fontSize: "small" }),
+    // 世界に属さない（external、既定）。スタッフは勤務表の世界に焼き付くが、部署の名前は
+    // 焼き付けない ── 名前を直したら、どの勤務表でも同じ名前で読めるように。
+    // 子を持たないので既定の state 規約のまま。
+  },
   Staff: {
     class: Staff,
     getId: (s: Staff) => s.id,
@@ -138,7 +150,7 @@ export const HOTEL_OBJECTS = defineObjects({
     shape: objectShape([
       { name: "id", shape: primitiveShape("string"), required: true, label: "ID" },
       { name: "name", shape: primitiveShape("string"), required: true, label: "名前" },
-      { name: "department", shape: primitiveShape("string"), required: false, label: "所属部署" },
+      { name: "department", shape: primitiveShape("string"), required: false, label: "所属部署（id）" },
     ]),
   },
   WorkingStaffGroup: {

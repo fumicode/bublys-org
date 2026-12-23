@@ -135,7 +135,7 @@ const firstChildrenOf = (url: string) => {
 
 /** 泡の札に出す名前。脇の帯と同じ呼び方にそろえ、あとは種類ごとに言う */
 const TITLE_BY_TYPE: Record<string, string> = {
-  'schedule-list': '勤務表一覧', schedule: '勤務表', 'staff-list': 'スタッフ一覧', staff: 'スタッフ',
+  'schedule-list': '勤務表一覧', schedule: '勤務表', 'staff-list': 'スタッフ一覧', 'department-board': '部署と所属', staff: 'スタッフ',
   'store-list': '店舗', 'work-shift-list': '勤務帯', 'constraint-set': '制約', 'constraint-limit': '制約（人数）',
   'constraint-leader-rule': '責任者ルール', 'constraint-shift-interval-rule': '勤務間隔ルール',
   'staff-shift-wish': '希望シフト', 'shift-wish-month': '希望シフト（月）', 'shift-wish-list': '希望シフト一覧',

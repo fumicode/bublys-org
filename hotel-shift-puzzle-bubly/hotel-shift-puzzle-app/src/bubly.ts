@@ -10,10 +10,11 @@ import { registerBubly, Bubly, BublyMenuItem } from "@bublys-org/bubbles-ui";
 import GridOnIcon from '@mui/icons-material/GridOn';
 
 // Bubble Routes
-import { hotelShiftPuzzleBubbleRoutes, leaveWalletListUrl, shiftWishListUrl, storeListUrl } from "./registration/index.js";
+import { departmentBoardUrl, hotelShiftPuzzleBubbleRoutes, leaveWalletListUrl, shiftWishListUrl, storeListUrl } from "./registration/index.js";
 
 import PeopleIcon from "@mui/icons-material/People";
 import StorefrontIcon from "@mui/icons-material/Storefront";
+import ApartmentIcon from "@mui/icons-material/Apartment";
 import { StoreFormat } from "@bublys-org/hotel-shift-puzzle-model";
 import { availableStoreFormats } from "./registration/storeFormats.js";
 import ScheduleIcon from "@mui/icons-material/Schedule";
@@ -38,6 +39,7 @@ export const menuItems: BublyMenuItem[] = [
   // 組織の呼び方は形態が決める（行政版なら「課」）
   { label: StoreFormat.nounFor(availableStoreFormats), url: storeListUrl(), icon: React.createElement(StorefrontIcon) },
   { label: "スタッフ一覧", url: 'hotel-shift-puzzle/staffs', icon: React.createElement(PeopleIcon) },
+  { label: "部署と所属", url: departmentBoardUrl(), icon: React.createElement(ApartmentIcon) },
   { label: "勤務帯", url: 'hotel-shift-puzzle/work-shifts', icon: React.createElement(ScheduleIcon) },
   { label: "制約", url: 'hotel-shift-puzzle/constraints', icon: React.createElement(RuleIcon) },
   { label: "シフト希望", url: shiftWishListUrl(), icon: React.createElement(EditCalendarIcon) },

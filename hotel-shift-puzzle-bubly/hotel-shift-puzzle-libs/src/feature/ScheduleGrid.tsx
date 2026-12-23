@@ -56,6 +56,7 @@ import {
 } from "./candidates/index.js";
 import { scheduleConstraintsOf, resolvedDayOffStyleOf } from "./scheduleConstraints.js";
 import { buildReview } from "./buildReview.js";
+import { useDepartmentLookup } from "../ui/departments.js";
 import { recordConfirmedLeave } from "./leaveFromConfirmed.js";
 import { useStore } from "./useStore.js";
 import { wishesOfPeriod } from "./shiftWishMonths.js";
@@ -274,19 +275,22 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   // 制約とシフトコマンドの 2 枚。表の上の段に置くときも、別の泡に置くときも同じものを動かす
   const panels = useSchedulePanels({ scheduleId, bubbleUrlOf, onOpenRule, onOpenWorldLine });
 
-  // 重複なしの部署一覧（未設定を除く）
+  // この勤務表の人が所属する部署（未所属を除く）。名前は部署から引く
+  const { nameOf: departmentNameOf } = useDepartmentLookup();
   const departments = useMemo(() => {
-    const set = new Set<string>();
+    const ids = new Set<string>();
     for (const s of staffList) {
-      if (s.department) set.add(s.department);
+      if (s.departmentId) ids.add(s.departmentId);
     }
-    return Array.from(set).sort();
-  }, [staffList]);
+    return Array.from(ids, (id) => ({ id, name: departmentNameOf(id) })).sort((a, b) =>
+      a.name.localeCompare(b.name, "ja")
+    );
+  }, [staffList, departmentNameOf]);
 
   // フィルタ適用後のスタッフ一覧
   const filteredStaffList = useMemo(() => {
     if (!deptFilter) return staffList;
-    return staffList.filter((s) => s.department === deptFilter);
+    return staffList.filter((s) => s.departmentId === deptFilter);
   }, [staffList, deptFilter]);
 
   // 責任者ルール（早責/夜責）は勤務表ごとの制約オブジェクトから読む（世界線に載る）。
@@ -745,8 +749,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           >
             <option value="">全部署</option>
             {departments.map((d) => (
-              <option key={d} value={d}>
-                {d}
+              <option key={d.id} value={d.id}>
+                {d.name}
               </option>
             ))}
           </select>

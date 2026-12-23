@@ -2,6 +2,8 @@
  * Feature 層（Redux と UI を接続するオーケストレーション）
  */
 export * from "./StoreCollection.js";
+export * from "./DepartmentsScope.js";
+export * from "./DepartmentBoard.js";
 export * from "./today.js";
 export * from "./useStore.js";
 export * from "./storesForNewSchedule.js";

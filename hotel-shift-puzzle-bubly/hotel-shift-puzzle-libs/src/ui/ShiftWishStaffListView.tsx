@@ -12,6 +12,7 @@ import {
   type ShiftWishStaffRow,
 } from "./shiftWishStatus.js";
 import { STAFF_SHIFT_WISH_SHEET_VIEW_TYPE } from "./viewObjectTypes.js";
+import { DepartmentName } from "./departments.js";
 
 type ShiftWishStaffListViewProps = {
   /** 希望を出す期 */
@@ -82,8 +83,8 @@ export const ShiftWishStaffListView: FC<ShiftWishStaffListViewProps> = ({
                     <span className="e-staff-name">
                       <PersonIcon fontSize="small" className="e-avatar" />
                       {row.staff.name}
-                      {row.staff.department && (
-                        <span className="e-dept">{row.staff.department}</span>
+                      {row.staff.departmentId && (
+                        <span className="e-dept"><DepartmentName id={row.staff.departmentId} /></span>
                       )}
                     </span>
                   </ObjectView>

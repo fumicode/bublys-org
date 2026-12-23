@@ -23,7 +23,7 @@ export const StaffCollection: FC = () => {
   );
 
   const handleCreate = (name: string, department: string) => {
-    actions.save(new Staff({ id: newStaffId(), name, department: department || undefined }));
+    actions.save(new Staff({ id: newStaffId(), name, departmentId: department || undefined }));
   };
 
   const handleRename = (id: string, name: string) => {

@@ -19,7 +19,6 @@ import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import { LEAVE_KIND_LABEL } from "./leaveWords.js";
 import { StaffAffinitySection } from "./StaffAffinitySection.js";
 import PersonIcon from "@mui/icons-material/Person";
-import EditIcon from "@mui/icons-material/Edit";
 import CheckIcon from "@mui/icons-material/Check";
 import CloseIcon from "@mui/icons-material/Close";
 import AddIcon from "@mui/icons-material/Add";
@@ -35,6 +34,7 @@ import {
   type ShiftWishPeriodSummary,
 } from "./shiftWishStatus.js";
 import { LEAVE_WALLET_VIEW_TYPE, STAFF_SHIFT_WISH_SHEET_VIEW_TYPE } from "./viewObjectTypes.js";
+import { DepartmentName, DepartmentSelect } from "./departments.js";
 
 /** 前月の振り返り（引き継いだ確定版の ConfirmedSchedule）のうち、このスタッフに関する部分だけの読み取り専用サマリ */
 export type StaffReviewSummary = {
@@ -47,8 +47,8 @@ export type StaffReviewSummary = {
 
 type StaffDetailViewProps = {
   staff: Staff;
-  /** 部署を変更する */
-  onChangeDepartment?: (department: string) => void;
+  /** 所属部署を変える（部署の id。空文字列＝未所属） */
+  onChangeDepartment?: (departmentId: string) => void;
   /** 絵文字タグを追加する */
   onAddTag?: (tag: EmojiTag) => void;
   /** 絵文字タグを外す */
@@ -89,8 +89,6 @@ export const StaffDetailView: FC<StaffDetailViewProps> = ({
   leaveWalletUrl,
   today,
 }) => {
-  const [editingDept, setEditingDept] = useState(false);
-  const [deptValue, setDeptValue] = useState("");
   const [addingTag, setAddingTag] = useState(false);
   const [tagEmoji, setTagEmoji] = useState("");
   const [tagLabel, setTagLabel] = useState("");
@@ -109,20 +107,6 @@ export const StaffDetailView: FC<StaffDetailViewProps> = ({
     setTagEmoji("");
     setTagLabel("");
     setAddingTag(false);
-  };
-
-  const startEditDept = () => {
-    setDeptValue(staff.department);
-    setEditingDept(true);
-  };
-
-  const commitDept = () => {
-    onChangeDepartment?.(deptValue.trim());
-    setEditingDept(false);
-  };
-
-  const cancelDept = () => {
-    setEditingDept(false);
   };
 
   const dayLabel = (dayKey: string) => WorkingDay.fromKey(dayKey).label;
@@ -160,43 +144,12 @@ export const StaffDetailView: FC<StaffDetailViewProps> = ({
           <dd>{staff.name}</dd>
           <dt>所属</dt>
           <dd className="e-dept-row">
-            {editingDept ? (
-              <>
-                <TextField
-                  variant="standard"
-                  size="small"
-                  autoFocus
-                  value={deptValue}
-                  onChange={(e) => setDeptValue(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") commitDept();
-                    if (e.key === "Escape") cancelDept();
-                  }}
-                  sx={{ flex: 1 }}
-                />
-                <IconButton size="small" aria-label="保存" onClick={commitDept}>
-                  <CheckIcon fontSize="small" sx={{ color: "#2e7d32" }} />
-                </IconButton>
-                <IconButton size="small" aria-label="キャンセル" onClick={cancelDept}>
-                  <CloseIcon fontSize="small" sx={{ color: "#999" }} />
-                </IconButton>
-              </>
+            {onChangeDepartment ? (
+              <DepartmentSelect label="" value={staff.departmentId} onChange={onChangeDepartment} />
             ) : (
-              <>
-                <span className="e-dept-label">
-                  {staff.department || "（未設定）"}
-                </span>
-                {onChangeDepartment && (
-                  <IconButton
-                    size="small"
-                    aria-label="部署を編集"
-                    onClick={startEditDept}
-                    sx={{ color: "#b0b0b0", "&:hover": { color: "#1976d2" } }}
-                  >
-                    <EditIcon fontSize="small" />
-                  </IconButton>
-                )}
-              </>
+              <span className="e-dept-label">
+                <DepartmentName id={staff.departmentId} fallback="（未所属）" />
+              </span>
             )}
           </dd>
         </dl>

@@ -25,6 +25,9 @@ import {
 /** 店舗一覧バブル（名前・形態・区切り方・起算日） */
 export const storeListUrl = (): string => `hotel-shift-puzzle/stores`;
 
+/** 部署と所属のバブル（部署を作る・名前を直す、スタッフの所属を選ぶ） */
+export const departmentBoardUrl = (): string => `hotel-shift-puzzle/departments`;
+
 /** スタッフ詳細バブル */
 export const staffUrl = (staffId: string): string =>
   `hotel-shift-puzzle/staffs/${staffId}`;

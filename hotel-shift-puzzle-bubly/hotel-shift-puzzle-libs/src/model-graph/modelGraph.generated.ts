@@ -2015,6 +2015,87 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
+      "name": "Department",
+      "file": "staff/Department.ts",
+      "kind": "aggregate",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "id",
+        "name"
+      ],
+      "methods": [
+        {
+          "name": "create",
+          "params": [
+            "params"
+          ],
+          "returns": "Department",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "fallback",
+          "params": [
+            "id"
+          ],
+          "returns": "Department",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "removed",
+          "params": [
+            "id"
+          ],
+          "returns": "Department",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "resolve",
+          "params": [
+            "departments",
+            "id",
+            "removedIds"
+          ],
+          "returns": "Department",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "listFor",
+          "params": [
+            "recorded",
+            "referencedIds",
+            "removedIds"
+          ],
+          "returns": "Department[]",
+          "isStatic": true,
+          "returnsSelf": false
+        },
+        {
+          "name": "rename",
+          "params": [
+            "name"
+          ],
+          "returns": "Department",
+          "isStatic": false,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
       "name": "EmojiTag",
       "file": "staff/EmojiTag.ts",
       "kind": "value",
@@ -4839,7 +4920,7 @@ export const MODEL_GRAPH: ModelGraph = {
           "optional": false
         },
         {
-          "name": "department",
+          "name": "departmentId",
           "type": "string",
           "optional": true
         },
@@ -4867,7 +4948,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "getters": [
         "id",
         "name",
-        "department",
+        "departmentId",
         "team",
         "role",
         "hasDayOffStyle",
@@ -4915,7 +4996,7 @@ export const MODEL_GRAPH: ModelGraph = {
         {
           "name": "changeDepartment",
           "params": [
-            "department"
+            "departmentId"
           ],
           "returns": "Staff",
           "isStatic": false,
@@ -7019,6 +7100,14 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "from": "Staff",
+      "to": "Department",
+      "kind": "references",
+      "via": "departmentId",
+      "many": false,
+      "foundBy": "id-naming"
+    },
+    {
+      "from": "Staff",
       "to": "EmojiTag",
       "kind": "contains",
       "via": "tags",
@@ -7156,7 +7245,7 @@ export const MODEL_GRAPH: ModelGraph = {
   ],
   "diagnostics": {
     "sourceRoot": "hotel-shift-puzzle-bubly/hotel-shift-puzzle-model/src/lib",
-    "fileCount": 97,
+    "fileCount": 98,
     "classesWithoutState": [
       "AllowedShiftConstraint",
       "CalendarMonthRule",

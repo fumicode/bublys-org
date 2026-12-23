@@ -72,6 +72,7 @@ import type {
   EditingRequired,
   RequiredChange,
 } from "./schedule-grid/types.js";
+import { EditableDepartmentName } from "./departments.js";
 
 type ScheduleGridViewProps = {
   /**
@@ -225,7 +226,7 @@ type ScheduleGridViewProps = {
 };
 
 /**
- * スタッフを部署でグループ化した配列（順序付き）を返す。
+ * スタッフを部署（の id）でグループ化した配列（順序付き）を返す。
  * 部署未設定のスタッフは最後の "（未設定）" グループに入る。
  */
 function groupStaffByDepartment(
@@ -233,7 +234,7 @@ function groupStaffByDepartment(
 ): Array<{ dept: string; members: Staff[] }> {
   const map = new Map<string, Staff[]>();
   for (const staff of staffList) {
-    const dept = staff.department || "";
+    const dept = staff.departmentId;
     if (!map.has(dept)) map.set(dept, []);
     map.get(dept)!.push(staff);
   }
@@ -714,7 +715,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
       <Fragment key={`dept-header:${dept || "__none__"}`}>
         {/* 部署名（左固定） ＋ 日列分のセパレーター */}
         <div className="e-dept-label">
-          {dept || "（部署未設定）"}
+          <EditableDepartmentName id={dept} fallback="（部署未設定）" />
         </div>
         <div
           className="e-dept-sep"

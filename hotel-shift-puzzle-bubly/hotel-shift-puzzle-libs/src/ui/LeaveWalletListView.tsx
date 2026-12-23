@@ -9,11 +9,13 @@ import { VIOLATION } from "./schedule-grid/cellSymbols.js";
 import { LeaveGrains } from "./LeaveGrains.js";
 import { LEAVE_KIND_LABEL, untilLabel } from "./leaveWords.js";
 import { LEAVE_WALLET_VIEW_TYPE } from "./viewObjectTypes.js";
+import { DepartmentName } from "./departments.js";
 
 export type LeaveWalletRow = {
   staffId: string;
   staffName: string;
-  department?: string;
+  /** 所属部署の id（空なら未所属） */
+  departmentId?: string;
   /** undefined ＝ まだ読めていない（空の財布とは違う） */
   wallet: LeaveWallet | undefined;
 };
@@ -49,7 +51,7 @@ export const LeaveWalletListView: FC<LeaveWalletListViewProps> = ({ rows, today,
             <td colSpan={3} className="e-none">スタッフがいません</td>
           </tr>
         )}
-        {rows.map(({ staffId, staffName, department, wallet }) => (
+        {rows.map(({ staffId, staffName, departmentId, wallet }) => (
           <tr key={staffId}>
             <td>
               <ObjectView
@@ -60,7 +62,7 @@ export const LeaveWalletListView: FC<LeaveWalletListViewProps> = ({ rows, today,
               >
                 <span className="e-name" title={`ダブルクリックで${staffName}の財布を開く`}>
                   {staffName}
-                  {department && <span className="e-dept">{department}</span>}
+                  {departmentId && <span className="e-dept"><DepartmentName id={departmentId} /></span>}
                 </span>
               </ObjectView>
             </td>

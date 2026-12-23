@@ -35,7 +35,7 @@ const filledWish = (staffId: string, year: number, m: number) =>
     'want'
   );
 
-const staff = (id: string, name: string) => new Staff({ id, name, department: '' });
+const staff = (id: string, name: string) => new Staff({ id, name, departmentId: '' });
 
 describe('periodsWithSchedule（希望を出す期＝勤務表がある期）', () => {
   const keys = (periods: { key: string }[]) => periods.map((p) => p.key);

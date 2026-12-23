@@ -15,7 +15,7 @@ const early = new ShiftLeaderRule({
 const staff = new Staff({
   id: 'a',
   name: '相田',
-  department: 'フロント',
+  departmentId: 'フロント',
   tags: [
     new EmojiTag({ emoji: '🔰', label: '新人' }),
     new EmojiTag({ emoji: '🍳' }),

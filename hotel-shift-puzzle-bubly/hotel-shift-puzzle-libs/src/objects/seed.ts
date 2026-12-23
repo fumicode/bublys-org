@@ -12,6 +12,7 @@
  */
 import {
   createSampleStaffList,
+  createSampleDepartments,
   createSampleAttendanceKindSet,
   createSampleSchedules,
   createSampleShiftWishes,
@@ -38,6 +39,7 @@ import {
 import type { BundleItem } from "./commit.js";
 import {
   STORE_TYPE,
+  DEPARTMENT_TYPE,
   STAFF_TYPE,
   WORKING_STAFF_GROUP_TYPE,
   ATTENDANCE_KIND_SET_TYPE,
@@ -72,6 +74,11 @@ export function buildSampleItems(): BundleItem[] {
       periodRule: PeriodRule.calendarMonth(),
     }),
   });
+
+  // 部署（スタッフが id で指す）
+  for (const department of createSampleDepartments()) {
+    items.push({ type: DEPARTMENT_TYPE, obj: department });
+  }
 
   for (const staff of createSampleStaffList()) {
     items.push({ type: STAFF_TYPE, obj: staff });
