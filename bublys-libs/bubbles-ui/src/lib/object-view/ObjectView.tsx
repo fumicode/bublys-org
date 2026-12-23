@@ -13,6 +13,7 @@ import {
 import { BubblesContext } from '../bubble-routing/BubbleRouting.js';
 import { CurrentBubbleContext } from '../context/CurrentBubbleContext.js';
 import type { OpeningPosition } from '../state/bubbles-slice.js';
+import { CommentMark } from '../comment/CommentMark.js';
 
 type ObjectViewProps = {
   /**
@@ -207,6 +208,8 @@ export const ObjectView: FC<ObjectViewProps> = ({
         }
       >
         {children}
+        {/* この URL にコメントがあれば右上の角に印が出る（OS の機能。無ければ何も描かない） */}
+        <CommentMark url={resolvedUrl} />
       </ObjectSurface>
     </UrledPlace>
   );

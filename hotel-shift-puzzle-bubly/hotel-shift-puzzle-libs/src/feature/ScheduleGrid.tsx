@@ -123,6 +123,8 @@ type ScheduleGridProps = {
    * バブルルート側から注入してもらう。グリッドはこれを ObjectView に渡すだけ。
    */
   dayBubbleUrl?: (dayKey: string) => string;
+  /** セル（スタッフ×日）が名乗る URL（右クリックでコメントを付けられる）。app 層から注入 */
+  cellUrl?: (staffId: string, dayKey: string) => string;
   /** 違反バブルの URL を作る（違反 key を渡す）。同上・app 層から注入。 */
   violationBubbleUrl?: (violationKey: string) => string;
   /**
@@ -182,6 +184,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   workingStaffUrl,
   shiftWishesUrl,
   dayBubbleUrl,
+  cellUrl,
   violationBubbleUrl,
   bubbleUrlOf,
   staffBubbleUrl,
@@ -966,6 +969,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           onChangeRequired={handleChangeRequired}
           onChangeRequiredAllDays={handleChangeRequiredAllDays}
           dayBubbleUrl={dayBubbleUrl ? (day) => dayBubbleUrl(day.key) : undefined}
+          cellUrl={cellUrl ? (staffId, day) => cellUrl(staffId, day.key) : undefined}
           violationUrl={
             violationBubbleUrl ? (v) => violationBubbleUrl(v.key) : undefined
           }

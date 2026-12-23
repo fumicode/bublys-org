@@ -151,6 +151,11 @@ type ScheduleGridViewProps = {
    * origin-side で近くに出す data-url）。URL スキームは app 層の関心事なので注入で受ける。
    */
   dayBubbleUrl?: (day: WorkingDay) => string;
+  /**
+   * セル（スタッフ×日）が名乗る URL。名乗るだけで何も開かない（右クリックでコメントを付ける）。
+   * URL スキームは app 層の関心事なので注入で受ける。
+   */
+  cellUrl?: (staffId: string, day: WorkingDay) => string;
   /** 違反バブルの URL。違反マーカーの ObjectView に渡す（同上・app 層から注入）。 */
   violationUrl?: (violation: ConstraintViolation) => string;
   /** 抽出対象として選択中のスタッフID。onToggleStaffSelected があるとき名前左にチェックを出す */
@@ -273,6 +278,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
   onChangeRequired,
   onChangeRequiredAllDays,
   dayBubbleUrl,
+  cellUrl,
   violationUrl,
   selectedStaffIds,
   onToggleStaffSelected,
@@ -674,6 +680,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
           isInRange={kb.isInRange}
           onOpenEditor={kb.openEditor}
           violationUrl={violationUrl}
+          cellUrl={cellUrl}
           selected={selectedStaffIds?.has(staff.id)}
           onToggleSelected={onToggleStaffSelected}
           profile={profileOf?.(staff.id)}
@@ -732,6 +739,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
           isInRange={kb.isInRange}
           onOpenEditor={kb.openEditor}
           violationUrl={violationUrl}
+          cellUrl={cellUrl}
           selected={selectedStaffIds?.has(staff.id)}
           onToggleSelected={onToggleStaffSelected}
           profile={profileOf?.(staff.id)}

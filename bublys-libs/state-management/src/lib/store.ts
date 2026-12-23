@@ -15,6 +15,7 @@ import storage from "redux-persist/es/storage"; // defaults to localStorage for 
 import { counterSlice } from "./slices/counter-slice.js";
 import { worldSlice } from "./slices/world-slice.js";
 import { pocketSlice } from "./slices/pocket-slice.js";
+import { commentsSlice } from "./slices/comment-slice.js";
 
 //iframe-slices
 import appReducer from './iframe-slices/apps.slice.js';
@@ -38,6 +39,8 @@ export const rootReducer = combineSlices(
    *   ここに残っていたのは、どちらにも繋がっていない 3 つ目の写しだった。
    */
   pocketSlice,
+  /** URL に付けたコメント（OS の機能。localStorage に残す） */
+  commentsSlice,
   // iframe-slices（単純なreducer）
   {
     app: appReducer,

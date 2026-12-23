@@ -17,6 +17,7 @@ import {
   shellBubbleListener,
   shellDeletionListener,
   bubbleSelectorCacheListener,
+  UrlMenuLayer,
 } from "@bublys-org/bubbles-ui";
 import * as BubblesUI from "@bublys-org/bubbles-ui";
 import * as MuiMaterial from "@mui/material";
@@ -155,6 +156,8 @@ export default function StoreProvider({
       <IntentBoundary />
       <PersistGate loading={<BootScreen />} persistor={persistor}>
         {bubliesRestored && edition.ready ? children : <BootScreen />}
+        {/* URL を名乗る場所の右クリック（8 方向メニュー）とコメント。OS の機能なので 1 つだけ置く */}
+        <UrlMenuLayer />
         <EditionPrompt
           open={edition.asking}
           busy={edition.busy}

@@ -184,6 +184,16 @@ export const MANDARA_STRUCT_CSS = `
 .bl-mn-x:hover{opacity:1;background:var(--bl-mn-chip)}
 .bl-mn-b.has-header:not(.lite)>:is(.bl-mn-body,.bl-mn-film){border-top-left-radius:0;border-top-right-radius:0}
 .bl-mn-b.dragging>.bl-mn-header{cursor:grabbing}
+/*
+ * 泡の角の印（コメント）。膜より手前なので、閉じた泡でも押せる。画面上の大きさで描く。
+ * 泡は画面いっぱいになり、右隣には別の泡が並ぶので、箱の右上の角から**内側**へ出す（外へ出すと見えなくなる）。
+ * ここは弱い層（@layer bl）なので、印そのものの位置ではなく、この包みを動かす
+ */
+.bl-mn-marks{position:absolute;left:calc(100% - 17px*var(--bl-mn-inv,1));top:calc(9px*var(--bl-mn-inv,1));width:0;height:0;z-index:3;
+  transform-origin:0 0;transform:scale(var(--bl-mn-inv,1))}
+.bl-mn-marks:has(.e-sticky){left:calc(100% - 169px*var(--bl-mn-inv,1))}
+/* 名前だけの小さな泡では、開いた付箋が名前を隠すので出さない（書いている間だけ出す。切り抜きなので、書き始めのフォーカスは受けられる） */
+.bl-mn-b.lite>.bl-mn-marks:has(.e-sticky):not(:focus-within){clip-path:inset(100%)}
 .bl-mn-b.lite>.bl-mn-header{display:none}
 .bl-mn-g span:empty{display:none}
 .bl-mn-ring.inner{z-index:46}

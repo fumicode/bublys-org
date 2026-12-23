@@ -26,6 +26,8 @@ export type MandaraFieldProps = {
   /** 泡の中身。id と url が同じ間は描き直さない */
   renderBubble: (id: string, slots: BubbleSlots) => ReactNode;
   titleOf: (id: string) => string;
+  /** 泡の角に付く印（OS が URL に付けたもの ── いまはコメント）。何を付けるかは外から渡す */
+  renderMark?: (url: string) => ReactNode;
   /** 中身の自前の大きさ（グループは null）。`grow` は広い所で箱ごと広がる中身 */
   sizeOf: (id: string) => NaturalSize | null;
   onViewpoint: (v: Viewpoint) => void;
@@ -49,6 +51,11 @@ export type MandaraFieldProps = {
 };
 
 const CSS = mandaraCss();
+/**
+ * 押すと泡を開きうる物の印。名乗るだけで何も開かない場所（勤務表のセルなど）は、
+ * 泡を浮かせる中心にも、泡がふくらむ元にもしない（bubbles-ui の `OPENING_URL_SELECTOR` と同じ）
+ */
+const OPENING_URL = '[data-url]:not([data-url-address-only])';
 const OUTER: Cell[] = [1, 2, 3, 4, 6, 7, 8, 9];
 /** 物から泡がふくらんで開くのにかける時間（ms） */
 /** 指で影を縮めるとき、泡が指の行き先へ追いつく時定数 */
@@ -225,7 +232,8 @@ const BubbleChrome: FC<{
   id: string; url: string; title: string; hasHeader: boolean; resizable: boolean; render: RenderBubble;
   /** 中身がヘッダーに差し込んだ題名を知らせる（道筋・テンキーの名前に使う） */
   onTitle?: (id: string, title: string) => void;
-}> = ({ id, url, title, hasHeader, resizable, render, onTitle }) => {
+  mark?: ReactNode;
+}> = ({ id, url, title, hasHeader, resizable, render, onTitle, mark }) => {
   const [header, setHeader] = useState<HTMLElement | null>(null);
   const [footer, setFooter] = useState<HTMLElement | null>(null);
   const slots = useMemo(() => ({ header, footer }), [header, footer]);
@@ -267,6 +275,7 @@ const BubbleChrome: FC<{
         </div>
       )}
       {resizable && <div className="bl-mn-size" title="引いて大きさを変える" />}
+      {mark && <div className="bl-mn-marks">{mark}</div>}
     </>
   );
 };
@@ -1029,7 +1038,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       const sr = stage.getBoundingClientRect();
       const dragged = s.drag ? P.current.mandara.find(s.drag.id)?.url : undefined;
       let best: { url: string; rect: Rect } | null = null, bestD = 80;
-      for (const el of Array.from(body.querySelectorAll('[data-url]'))) {
+      for (const el of Array.from(body.querySelectorAll(OPENING_URL))) {
         const url = el.getAttribute('data-url');
         const r = url && url !== dragged ? rectOfEl(el) : null;
         if (!url || !r || (!r.width && !r.height)) continue;
@@ -1500,6 +1509,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
         <div
           className={`bl-mn-b${b.id !== mandara.rootId ? ' has-header' : ''}`}
           data-id={b.id}
+          // 泡は自分の url を名乗る（右クリックでコメントを付けられる。bubbles-ui の `BUBBLE_URL_ATTR` と同じ名前）
+          data-bubble-url={b.url || undefined}
           ref={(el) => {
             // 泡の DOM が新しくなったら、前に書いた箱の大きさは忘れる（新しい DOM には、まだ何も書いていない）
             if (el && els.current.get(b.id) !== el) S.current.laid.delete(b.id);
@@ -1508,7 +1519,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
           style={{ display: 'none' }}
         >
           <BubbleChrome id={b.id} url={b.url} title={titleOf(b.id)} hasHeader={b.id !== mandara.rootId}
-            render={renderBubble} resizable={!!props.onResize} onTitle={onTitle} />
+            render={renderBubble} resizable={!!props.onResize} onTitle={onTitle}
+            mark={b.url ? props.renderMark?.(b.url) : undefined} />
         </div>
         {/* 泡の表面：閉じた泡の九枡まるごとにかぶさる 1 枚（押せない。押すのは下の膜） */}
         <div className="bl-mn-sheet" style={{ display: 'none' }}

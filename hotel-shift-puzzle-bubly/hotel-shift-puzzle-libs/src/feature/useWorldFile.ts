@@ -83,7 +83,19 @@ export interface WorldFileController {
   dismissMessage: () => void;
 }
 
-export function useWorldFile(formats: readonly StoreFormat[]): WorldFileController {
+export type WorldFileOptions = {
+  /**
+   * このバブリの URL の頭。渡すと、その頭の URL に付いたコメント（OS の機能）を
+   * ファイルに入れ、開く・白紙・例データでは一緒に置き換える。URL の形は app 層が知っている。
+   */
+  commentUrlPrefix?: string;
+};
+
+export function useWorldFile(
+  formats: readonly StoreFormat[],
+  options: WorldFileOptions = {}
+): WorldFileController {
+  const { commentUrlPrefix } = options;
   const store = useAppStore();
   const dispatch = useAppDispatch();
   const doc = useAppSelector(selectWorldFile);
@@ -135,9 +147,13 @@ export function useWorldFile(formats: readonly StoreFormat[]): WorldFileControll
 
   /** ファイル内容のテキストを作る（保存の共通部分） */
   const buildText = useCallback(async () => {
-    const { file, unresolvedHashes, stats } = await collectWorldFile(store, doc.note);
+    const { file, unresolvedHashes, stats } = await collectWorldFile(
+      store,
+      doc.note,
+      commentUrlPrefix
+    );
     return { text: serializeWorldFile(file), unresolvedHashes, stats };
-  }, [store, doc.note]);
+  }, [store, doc.note, commentUrlPrefix]);
 
   const writeTo = useCallback(
     async (handle: FileHandleLike) => {
@@ -220,7 +236,7 @@ export function useWorldFile(formats: readonly StoreFormat[]): WorldFileControll
           throw new WorldFileError("JSON として読めませんでした");
         }
         const { file, warnings } = validateWorldFile(parsed);
-        const result = await applyWorldFile(store, file);
+        const result = await applyWorldFile(store, file, commentUrlPrefix);
         // 改めた型名で保存されたファイルは、参照を新しい型名に移す（ほかの移行より先に）
         migrateLegacyTypeNames(store);
         // 古い形式（固定メンバーの無い世界線）を含むファイルは、ここで作り直す。
@@ -243,7 +259,7 @@ export function useWorldFile(formats: readonly StoreFormat[]): WorldFileControll
         }
         return { kind: "info" as const, text: summary };
       }),
-    [run, supported, store, dispatch]
+    [run, supported, store, dispatch, commentUrlPrefix]
   );
 
   /** 掴んでいるファイルを手放す（白紙・例データ読み込みの共通部分） */
@@ -256,10 +272,10 @@ export function useWorldFile(formats: readonly StoreFormat[]): WorldFileControll
 
   /** 白紙から始める。保存対象のスコープを空グラフにし、ファイルとの紐づけを解く。 */
   const startBlank = useCallback(() => {
-    clearDocumentScopes(store);
+    clearDocumentScopes(store, commentUrlPrefix);
     detach();
     setMessage({ kind: "info", text: "白紙から始めました" });
-  }, [store, detach]);
+  }, [store, detach, commentUrlPrefix]);
 
   /**
    * 例データ（デバッグ用のデータパターン）を読み込む。
@@ -273,7 +289,7 @@ export function useWorldFile(formats: readonly StoreFormat[]): WorldFileControll
   const loadSampleItems = useCallback(() => {
     const items = sampleItems;
     if (!items) return;
-    clearDocumentScopes(store);
+    clearDocumentScopes(store, commentUrlPrefix);
     commitBundle(store, APP_SCOPE_ID, items);
     // 例データの勤務表にもそれぞれの世界を持たせる。ここで誕生させておかないと、
     // 最初の編集まで固定メンバーが載らず、それまでは名簿を消すと行が消えてしまう。
@@ -283,7 +299,7 @@ export function useWorldFile(formats: readonly StoreFormat[]): WorldFileControll
       kind: "info",
       text: `例データを読み込みました（${items.length} 件）`,
     });
-  }, [store, detach, sampleItems]);
+  }, [store, detach, sampleItems, commentUrlPrefix]);
   const loadSample = sampleItems ? loadSampleItems : undefined;
 
   const setNote = useCallback(

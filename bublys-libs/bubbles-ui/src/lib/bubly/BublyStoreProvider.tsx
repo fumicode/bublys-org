@@ -16,6 +16,7 @@ import {
 } from '../state/index.js';
 import type { SnapshotCodec } from '../bubble-routing/SnapshotCodec.js';
 import { useBrowserRootArrangementWorldLine } from '../world-line/useBrowserRootArrangementWorldLine.js';
+import { UrlMenuLayer } from '../url-menu/UrlMenuLayer.js';
 
 /**
  * BublyStoreProvider のプロパティ
@@ -128,6 +129,8 @@ export function BublyStoreProvider({
       <IntentBoundary />
       <PersistGate loading={null} persistor={persistor}>
         {inner}
+        {/* URL を名乗る場所の右クリック（8 方向メニュー）とコメント（OS と同じ） */}
+        <UrlMenuLayer />
       </PersistGate>
     </Provider>
   );

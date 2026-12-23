@@ -1,12 +1,18 @@
 import { FC } from "react";
+import { addressOnlyUrlProps, CommentMark } from "@bublys-org/bubbles-ui";
 import { CellFace, type CellFaceProps } from "./CellFace.js";
 
 type ScheduleDataCellProps = Omit<
   CellFaceProps,
-  "onMouseDown" | "onMouseEnter" | "onDoubleClick"
+  "onMouseDown" | "onMouseEnter" | "onDoubleClick" | "accessory"
 > & {
   /** セルを一意に指すキー（"staffId:dayKey"）。候補ドロップダウンのアンカー特定に使う */
   cellKey: string;
+  /**
+   * このセルが名乗る URL。名乗るだけで何も開かない（押しても勤務表のフォーカスは奪わない）。
+   * 名乗っていれば、右クリックでコメントを付けられ、付いていれば角に印が出る（OS の機能）。
+   */
+  url?: string;
   /** 押した（左ボタン）。選択するのは受け取り側（修飾キーで範囲・飛び地） */
   onPress: (e: React.MouseEvent<HTMLDivElement>) => void;
   /** 押したまま入ってきた（ドラッグで範囲を広げる） */
@@ -22,6 +28,7 @@ type ScheduleDataCellProps = Omit<
  */
 export const ScheduleDataCell: FC<ScheduleDataCellProps> = ({
   cellKey,
+  url,
   onPress,
   onDragEnter,
   onOpenEditor,
@@ -29,6 +36,7 @@ export const ScheduleDataCell: FC<ScheduleDataCellProps> = ({
 }) => (
   <CellFace
     {...faceProps}
+    {...(url ? addressOnlyUrlProps(url) : {})}
     role="button"
     data-cell-key={cellKey}
     onMouseDown={(e) => {
@@ -39,5 +47,7 @@ export const ScheduleDataCell: FC<ScheduleDataCellProps> = ({
       if (e.buttons & 1) onDragEnter?.();
     }}
     onDoubleClick={onOpenEditor}
+    // 角は左上＝希望の円、右上＝違反の角、下端＝帯で埋まっているので、印は左下の内側に置く
+    accessory={<CommentMark url={url} className="e-cell-comment-mark" />}
   />
 );

@@ -12,8 +12,14 @@ import { profileMarkStyles } from "../ProfileMarks.js";
  * それらより上に置き、スクロールで下に入ったものが透けて前に出ないようにする。
  */
 const Z_FIXED = 6; // 固定の列（スタッフ名・休・早・見出し列）と固定の行（日付ヘッダ）
-const Z_FIXED_CROSS = 7; // 固定の列と行が交わる角（左上・休/早の見出し・予約の開閉）
-const Z_POPUP = 8; // 固定の列より手前に出すふきだし（制約の解消案）
+/**
+ * コメントの印を持つ固定のセル。印は箱の右上の角から外へはみ出すので、同じ高さ（Z_FIXED）の
+ * 隣のセルより手前に出す ── そうしないと DOM で後ろの隣（右の日付）が印の上に描かれ、半分隠れる。
+ * 交わる角（Z_FIXED_CROSS）よりは下（横に送ったとき、角の下へ入る）。
+ */
+const Z_FIXED_MARKED = 7;
+const Z_FIXED_CROSS = 8; // 固定の列と行が交わる角（左上・休/早の見出し・予約の開閉）
+const Z_POPUP = 9; // 固定の列より手前に出すふきだし（制約の解消案）
 
 /**
  * 勤務表グリッドのスタイル。
@@ -571,6 +577,12 @@ export const StyledWrap = styled.div`
       gap: 4px;
       font-weight: normal;
     }
+  }
+
+  /* 固定のセルのうち、コメントの印を持つもの（Z_FIXED_MARKED の注） */
+  .e-day-head:has([data-comment-mark]),
+  .e-staff-cell:has([data-comment-mark]) {
+    z-index: ${Z_FIXED_MARKED};
   }
 
   /* 日付ヘッダ（上に固定） */
