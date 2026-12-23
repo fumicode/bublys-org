@@ -37,6 +37,17 @@ describe('validateWorldFile（勤務表ファイルの検証）', () => {
     ...overrides,
   });
 
+  it('コメント（書類に添える付箋）を読む。無いファイルはコメント 0 件のまま読める', () => {
+    const comment = { url: 'x/schedules/s1/staffs/a/days/2026-12-01', body: '午後だけ', updatedAt: 't' };
+    expect(validateWorldFile(validFile({ comments: [comment] })).file.comments).toEqual([comment]);
+    expect(validateWorldFile(validFile()).file.comments).toBeUndefined();
+  });
+
+  it('コメントの形が壊れていたら読まない', () => {
+    expect(() => validateWorldFile(validFile({ comments: [{ url: 'x' }] }))).toThrow(WorldFileError);
+    expect(() => validateWorldFile(validFile({ comments: {} }))).toThrow(/comments/);
+  });
+
   it('正しいファイルを受け入れ、警告を出さない', () => {
     const { file, warnings } = validateWorldFile(validFile());
     expect(warnings).toEqual([]);

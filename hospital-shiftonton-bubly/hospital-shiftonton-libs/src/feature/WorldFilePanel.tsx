@@ -14,8 +14,10 @@ import { useWorldFile } from "./useWorldFile.js";
 export const WorldFilePanel: FC<{
   /** このデプロイで選べる形態（例データを出すかが決まる） */
   formats: readonly StoreFormat[];
-}> = ({ formats }) => {
-  const file = useWorldFile(formats);
+  /** このバブリの URL の頭。その URL に付いたコメントもファイルに入れる（`useWorldFile`） */
+  commentUrlPrefix?: string;
+}> = ({ formats, commentUrlPrefix }) => {
+  const file = useWorldFile(formats, { commentUrlPrefix });
 
   return (
     <WorldFileView

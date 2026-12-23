@@ -24,6 +24,7 @@
  * であり、世界線こそが資料的価値の本体なので、DAG と全 CAS を丸ごと保存する。
  */
 import type { WorldLineGraphJson, StateRef, WorldNode } from "@bublys-org/world-line-graph";
+import { UrlComment, type UrlCommentPlain } from "@bublys-org/state-management";
 
 /** ファイルの種類を見分けるためのタグ。他バブリのファイルを誤って開かないための印。 */
 export const WORLD_FILE_FORMAT = "hospital-shiftonton/world" as const;
@@ -47,6 +48,12 @@ export interface HotelWorldFile {
   graphs: Record<string, WorldLineGraphJson>;
   /** ハッシュ → 状態データ（CAS）。graphs の全ノードが参照する分をすべて含む */
   cas: Record<string, unknown>;
+  /**
+   * この書類の URL（このバブリの URL）に付いたコメント（OS の機能）。URL の順に並べる。
+   * 世界線には載せない ── コメントは勤務表の中身ではなく、書類に添える付箋なので、
+   * 書いても勤務表の世界は進まない。無い（入れる前のファイル）＝コメント 0 件。
+   */
+  comments?: UrlCommentPlain[];
 }
 
 /** 検証で落ちたときの例外。message はそのまま画面に出す前提で日本語にする。 */
@@ -235,6 +242,14 @@ export function validateWorldFile(json: unknown): {
     }
   }
 
+  let comments: UrlCommentPlain[] | undefined;
+  if (json.comments !== undefined) {
+    if (!Array.isArray(json.comments) || !json.comments.every(UrlComment.isPlain)) {
+      throw new WorldFileError("comments の形が不正です（url / body / updatedAt が要ります）");
+    }
+    comments = json.comments;
+  }
+
   return {
     file: {
       format: WORLD_FILE_FORMAT,
@@ -243,6 +258,7 @@ export function validateWorldFile(json: unknown): {
       note: typeof json.note === "string" ? json.note : undefined,
       graphs,
       cas,
+      ...(comments ? { comments } : {}),
     },
     warnings,
   };

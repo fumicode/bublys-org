@@ -14,6 +14,7 @@ import {
   type HotelWorldFile,
 } from "./worldFileFormat.js";
 import { isDocumentScope } from "./documentScopes.js";
+import type { UrlCommentPlain } from "@bublys-org/state-management";
 
 type StoreLike = {
   getState: () => {
@@ -21,6 +22,7 @@ type StoreLike = {
       graphs?: Record<string, WorldLineGraphJson>;
       cas?: Record<string, unknown>;
     };
+    comments?: { byUrl: Record<string, UrlCommentPlain> };
   };
 };
 
@@ -36,10 +38,12 @@ export interface CollectResult {
  * 保存対象のスコープと、そこから参照される全ハッシュを集めて `HotelWorldFile` を作る。
  *
  * `note` は人が付けるメモ（「9月・詰みシナリオ」など）。
+ * `commentUrlPrefix` を渡すと、その頭の URL に付いたコメントも入れる（URL の形は app 層が知っている）。
  */
 export async function collectWorldFile(
   store: StoreLike,
-  note?: string
+  note?: string,
+  commentUrlPrefix?: string
 ): Promise<CollectResult> {
   const wl = store.getState().worldLineGraph;
   const allGraphs = wl?.graphs ?? {};
@@ -88,6 +92,9 @@ export async function collectWorldFile(
     ...(note?.trim() ? { note: note.trim() } : {}),
     graphs,
     cas,
+    ...(commentUrlPrefix !== undefined
+      ? { comments: commentsUnder(store, commentUrlPrefix) }
+      : {}),
   };
 
   return {
@@ -99,6 +106,14 @@ export async function collectWorldFile(
       casCount: Object.keys(cas).length,
     },
   };
+}
+
+/** その頭の URL に付いたコメント。差分が読めるよう URL の順に並べる */
+function commentsUnder(store: StoreLike, prefix: string): UrlCommentPlain[] {
+  const byUrl = store.getState().comments?.byUrl ?? {};
+  return Object.values(byUrl)
+    .filter((c) => c.url.startsWith(prefix))
+    .sort((a, b) => (a.url < b.url ? -1 : a.url > b.url ? 1 : 0));
 }
 
 /**

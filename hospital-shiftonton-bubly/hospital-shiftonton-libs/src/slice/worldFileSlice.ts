@@ -9,6 +9,7 @@
  */
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import { setGraph } from "@bublys-org/world-line-graph";
+import { saveComment, removeComment } from "@bublys-org/state-management";
 import { isDocumentScope } from "../world-file/documentScopes.js";
 
 export interface WorldFileSliceState {
@@ -69,6 +70,15 @@ export const worldFileSlice = createSlice({
     builder.addMatcher(setGraph.match, (state, action) => {
       if (isDocumentScope(action.payload.scopeId)) state.dirty = true;
     });
+    // コメント（書類に添える付箋。ファイルに入る）を書いた・消したときも同じ。
+    // ★ どのバブリの URL かはここでは見ない（URL の形は app 層の関心事）。OS で別のバブリに
+    //   付けても「未保存」になるが、保存して困ることは無いので、見分ける口は作らない。
+    builder.addMatcher(
+      (action) => saveComment.match(action) || removeComment.match(action),
+      (state) => {
+        state.dirty = true;
+      }
+    );
   },
 });
 

@@ -48,6 +48,8 @@ import { availablePeriodRuleKinds, availableStoreFormats } from "./storeFormats.
 // registerObjectUrl 副作用も走る。
 import {
   scheduleDayUrl,
+  scheduleCellUrl,
+  HOSPITAL_URL_PREFIX,
   scheduleViolationUrl,
   scheduleStaffUrl,
   scheduleReservationInfoUrl,
@@ -226,6 +228,7 @@ const ScheduleBubble: BubbleRoute["Component"] = ({ bubble }) => {
         openOrigin(constraintBubbleUrlOf(scheduleId, "leaderRule", ruleKey))
       }
       dayBubbleUrl={(dayKey) => scheduleDayUrl(scheduleId, dayKey)}
+      cellUrl={(staffId, dayKey) => scheduleCellUrl(scheduleId, staffId, dayKey)}
       violationBubbleUrl={(violationKey) =>
         scheduleViolationUrl(scheduleId, violationKey)
       }
@@ -366,7 +369,9 @@ const ShiftExcelBubble: BubbleRoute["Component"] = ({ bubble }) =>
 // --- 勤務表ファイルバブル（世界線ごとローカルファイルへ保存・読み込み） ---
 // 世界全体を扱うので勤務表 ID は取らない。Provider 配下に置くのは他バブルと同じ。
 const WorldFileBubble: BubbleRoute["Component"] = () =>
-  withObjects(<WorldFilePanel formats={availableStoreFormats} />);
+  withObjects(
+    <WorldFilePanel formats={availableStoreFormats} commentUrlPrefix={HOSPITAL_URL_PREFIX} />
+  );
 
 // --- 世界線インスペクタ（デバッグ用） ---
 // 読み取り専用。Provider は要らない（Redux と IndexedDB を直接覗くだけ）が、
