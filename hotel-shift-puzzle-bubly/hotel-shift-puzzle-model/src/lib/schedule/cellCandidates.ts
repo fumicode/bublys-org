@@ -21,12 +21,15 @@ import type { WorkingDay } from "./WorkingDay.js";
 export function enumerateCellCandidates(
   workShifts: WorkShift[],
   dayOffReasons?: readonly string[],
+  excludePlainDayOff?: boolean,
 ): ShiftCell[] {
   const cells: ShiftCell[] = workShifts.map((w) => ({
     kind: "work",
     shiftId: w.id,
   }));
-  cells.push({ kind: "day-off" });
+  if (!excludePlainDayOff) {
+    cells.push({ kind: "day-off" });
+  }
   if (dayOffReasons) {
     for (const reason of dayOffReasons) {
       cells.push({ kind: "day-off", reason });
@@ -63,8 +66,9 @@ export function evaluateCellCandidates(
   day: WorkingDay,
   workShifts: WorkShift[],
   dayOffReasons?: readonly string[],
+  excludePlainDayOff?: boolean,
 ): CellCandidateEvaluation[] {
-  const cells = enumerateCellCandidates(workShifts, dayOffReasons).filter(
+  const cells = enumerateCellCandidates(workShifts, dayOffReasons, excludePlainDayOff).filter(
     (cell) => cell.kind !== "undecided"
   );
   const introduced = violationsIntroducedBy(schedule, constraints, staffId, day, cells);
@@ -129,8 +133,9 @@ export function legalCandidatesFor(
   day: WorkingDay,
   workShifts: WorkShift[],
   dayOffReasons?: readonly string[],
+  excludePlainDayOff?: boolean,
 ): ShiftCell[] {
-  return evaluateCellCandidates(schedule, constraints, staffId, day, workShifts, dayOffReasons)
+  return evaluateCellCandidates(schedule, constraints, staffId, day, workShifts, dayOffReasons, excludePlainDayOff)
     .filter((evaluation) => evaluation.blockedBy.length === 0)
     .map((evaluation) => evaluation.cell);
 }

@@ -485,6 +485,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     staffIds,
     staffGroup,
     staffList,
+    attendanceKinds,
     createWorker: createCandidatesWorker,
   });
 
