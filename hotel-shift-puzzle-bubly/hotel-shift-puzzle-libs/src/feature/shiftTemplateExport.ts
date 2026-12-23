@@ -329,7 +329,8 @@ function addBusyDayFill(
   const oldXfCount = parseInt(cellXfsMatch[1], 10);
   const styleRemap = new Map<number, number>();
 
-  const xfEntries = [...styles.matchAll(/<xf [^>]*(?:\/>|>[\s\S]*?<\/xf>)/g)];
+  const cellXfsBlock = styles.match(/<cellXfs[^>]*>([\s\S]*?)<\/cellXfs>/)?.[1] ?? "";
+  const xfEntries = [...cellXfsBlock.matchAll(/<xf [^>]*(?:\/>|>[\s\S]*?<\/xf>)/g)];
   const newXfs: string[] = [];
   for (const origId of rokuyoStyleIds) {
     const xf = xfEntries[origId]?.[0];

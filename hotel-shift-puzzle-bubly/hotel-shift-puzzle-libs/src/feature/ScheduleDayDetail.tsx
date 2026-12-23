@@ -4,6 +4,7 @@ import { FC, useMemo } from "react";
 import styled from "styled-components";
 import {
   WorkShiftSet,
+  AttendanceKindSet,
   SchedulingTable,
   ConstraintSet,
   StaffPeriodShiftWish,
@@ -20,6 +21,7 @@ import { useObjects, useObject } from "../objects/repository.js";
 import { recordSetCell } from "./recordScheduleEdit.js";
 import {
   WORKSHIFT_SET_TYPE,
+  ATTENDANCE_KIND_SET_TYPE,
   SCHEDULE_TYPE,
   CONSTRAINT_SET_TYPE,
   STAFF_SHIFT_WISH_TYPE,
@@ -54,6 +56,8 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
   const { staffList, group: staffGroup } = useWorkingStaff(scheduleId);
   const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
+  const attendanceKindSet = useObject<AttendanceKindSet>(ATTENDANCE_KIND_SET_TYPE, scheduleId);
+  const attendanceKinds = useMemo(() => attendanceKindSet?.kinds, [attendanceKindSet]);
   const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, scheduleId);
 
   // 責任者ルール（早責/夜責）は勤務表ごとの制約オブジェクトから読む。名前横のバッジに使う
@@ -85,6 +89,7 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
     staffIds,
     staffGroup,
     staffList,
+    attendanceKinds,
     createWorker: createCandidatesWorker,
   });
 
