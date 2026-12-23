@@ -320,7 +320,8 @@ function addBusyDayFill(
   const rokuyoStyleIds = new Set<number>();
   for (const col of busyColSet) {
     const ref = cellRef(ROKUYO_ROW, col);
-    const m = sheetXml.match(new RegExp(`<c r="${ref}" s="(\\d+)"`));
+    const m = sheetXml.match(new RegExp(`<c [^>]*?r="${ref}"[^>]*?s="(\\d+)"`))
+           ?? sheetXml.match(new RegExp(`<c [^>]*?s="(\\d+)"[^>]*?r="${ref}"`));
     if (m) rokuyoStyleIds.add(parseInt(m[1], 10));
   }
 
@@ -354,7 +355,14 @@ function addBusyDayFill(
   for (const col of busyColSet) {
     const ref = cellRef(ROKUYO_ROW, col);
     sheet = sheet.replace(
-      new RegExp(`(<c r="${ref}" s=")(\\d+)(")`),
+      new RegExp(`(<c\\b[^>]*?\\br="${ref}"[^>]*?\\bs=")(\\d+)(")`),
+      (_, pre, sId, post) => {
+        const newId = styleRemap.get(parseInt(sId, 10));
+        return newId !== undefined ? `${pre}${newId}${post}` : `${pre}${sId}${post}`;
+      },
+    );
+    sheet = sheet.replace(
+      new RegExp(`(<c\\b[^>]*?\\bs=")(\\d+)("[^>]*?\\br="${ref}")`),
       (_, pre, sId, post) => {
         const newId = styleRemap.get(parseInt(sId, 10));
         return newId !== undefined ? `${pre}${newId}${post}` : `${pre}${sId}${post}`;

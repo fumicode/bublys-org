@@ -206,7 +206,9 @@ export function findRepairsForDeadCell(
         constraints,
         dead.staffId,
         dead.day,
-        workShifts
+        workShifts,
+        dayOffReasons,
+        excludePlainDayOff,
       );
       if (unlocks.length === 0) continue; // まだ詰んだまま
 
