@@ -41,6 +41,7 @@ export * from './schedule/workHours/WorkHours.js';
 export * from './schedule/workHours/timeRangeLines.js';
 // 勤務区分ベースの休み集計（カテゴリ別寄与量の合算）
 export * from './schedule/dutyTally.js';
+export * from './schedule/annualLeaveUse.js';
 // 夜勤時間の集計（72時間ルールの参考値）
 export * from './schedule/nightShiftHours.js';
 export * from './schedule/ShiftAssignment.js';

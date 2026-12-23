@@ -6012,7 +6012,7 @@ export const MODEL_GRAPH: ModelGraph = {
   ],
   "diagnostics": {
     "sourceRoot": "hospital-shiftonton-bubly/hospital-shiftonton-model/src/lib",
-    "fileCount": 76,
+    "fileCount": 77,
     "classesWithoutState": [
       "AllowedShiftConstraint",
       "CalendarMonthRule",

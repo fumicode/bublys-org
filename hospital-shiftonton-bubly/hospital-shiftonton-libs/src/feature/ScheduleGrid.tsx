@@ -62,6 +62,7 @@ import {
 import { scheduleConstraintsOf, DAY_OFF_CANDIDATE_COUNT } from "./scheduleConstraints.js";
 import { prioritizeStaffByStars } from "./starPriority.js";
 import { buildReview } from "./buildReview.js";
+import { recordConfirmedLeave } from "./leaveFromConfirmed.js";
 import { useStore } from "./useStore.js";
 import { wishesOfPeriod } from "./shiftWishMonths.js";
 import { rokuyoNoteOf } from "./rokuyoNote.js";
@@ -797,6 +798,16 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
       currentConfirmed
     );
     reportRepo.save(report);
+    // 確定版に入っている年休を、各人のおやすみ財布の「使用」にする（出どころ＝この確定版）
+    const leave = await recordConfirmedLeave(store, {
+      confirmedId: report.id,
+      schedule: apexSchedule,
+      staffIds: staffList.map((s) => s.id),
+      dutyTypes: dutyTypes ?? [],
+    });
+    if (leave.unreadable.length > 0) {
+      console.warn(`おやすみ財布: ${leave.unreadable.length} 人の財布が読めず、年休の使用を記録できませんでした`);
+    }
 
     if (!apex.label) {
       const labels = Object.values(scope.graph.state.nodes).flatMap((n) => (n.label ? [n.label] : []));
