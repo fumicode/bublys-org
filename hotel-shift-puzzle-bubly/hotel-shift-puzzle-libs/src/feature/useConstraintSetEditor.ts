@@ -23,6 +23,7 @@ import {
   WorkShiftSet,
   constraintVocabularyOf,
   type StoreFormatId,
+  type WorkShift,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import {
   useObject,
@@ -47,9 +48,9 @@ export type ConstraintSetEditor = {
   /** グローバルのテンプレートか */
   isGlobal: boolean;
   /** このセットが向く勤務帯（担当勤務帯の選択肢） */
-  shiftNames: string[];
-  /** 担当勤務帯名 → 色 */
-  shiftColorOf: (shiftName: string) => IconColor;
+  workShifts: readonly WorkShift[];
+  /** 勤務帯を指す言葉（id・名前）→ 色 */
+  shiftColorOf: (shiftRef: string) => IconColor;
   /** いま編集してよいか（読めないだけのものを既定で上書きしないための番人） */
   canEdit: boolean;
   /**
@@ -89,18 +90,6 @@ export function useConstraintSetEditor(
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
 
 
-  const shiftNames = useMemo(() => {
-    const seen = new Set<string>();
-    const names: string[] = [];
-    for (const w of workShifts) {
-      if (!seen.has(w.name)) {
-        seen.add(w.name);
-        names.push(w.name);
-      }
-    }
-    return names;
-  }, [workShifts]);
-
   const shiftColorOf = useMemo(
     () => shiftColorOfNames(workShifts),
     [workShifts]
@@ -131,5 +120,5 @@ export function useConstraintSetEditor(
     [store, constraintSetId, constraintSet, absent, isGlobal, repo, schedule, formatId]
   );
 
-  return { constraintSet, isGlobal, shiftNames, shiftColorOf, canEdit, commit };
+  return { constraintSet, isGlobal, workShifts, shiftColorOf, canEdit, commit };
 }

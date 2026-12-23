@@ -354,12 +354,8 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     return m;
   }, [schedule, staffList, attendanceKinds, tallyCats]);
 
-  // 勤務帯名 → id（責任者ルールの担当勤務帯の色を引くため）
-  const shiftIdByName = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const w of workShifts) if (!m.has(w.name)) m.set(w.name, w.id);
-    return m;
-  }, [workShifts]);
+  // 責任者ルールは担当の勤務帯を id で指す。色と呼び名はそこから引く
+  const shiftVocabulary = useMemo(() => ShiftVocabulary.of(workShifts), [workShifts]);
 
   // ホバー中セル（"staffId:dayKey"）。制約関係オーバーレイの起点。
   const [hoveredCell, setHoveredCell] = useState<string | null>(null);
@@ -373,7 +369,6 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     const dayKey = hoveredCell.slice(sep + 1);
     const day = days.find((d) => d.key === dayKey);
     const visible = new Set(staffList.map((s) => s.id));
-    const shiftNameByIdLocal = new Map(workShifts.map((w) => [w.id, w.name]));
     const groups: ConstraintHoverGroup[] = [];
     for (const rule of leaderRules) {
       if (!rule.leaderStaffIds.includes(staffId)) continue;
@@ -383,10 +378,11 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
       // 各メンバーについて「その日に担当勤務帯へ入っているか（充足に寄与しているか）」と
       // 「これから入れるか（まだ未定か）」を添える。後者が点滅の対象を決める：休みや別の
       // 勤務帯で確定している人に「誰か入って」と点滅で促しても仕方がない。
+      const ruleShiftIds = shiftVocabulary.shiftIdsOf(rule.shiftId);
       const members = memberIds.map((id) => {
         const st = day ? schedule.statusOf(id, day) : { kind: "undecided" as const };
         const covering =
-          st.kind === "work" && shiftNameByIdLocal.get(st.shiftId) === rule.shiftName;
+          st.kind === "work" && ruleShiftIds.includes(st.shiftId);
         return { staffId: id, covering, available: st.kind === "undecided" };
       });
       // その日に責任者ルールが未充足なら違反が立つ（列警告と同じ導出）。無ければ充足。
@@ -398,8 +394,8 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
       // 全員が休みの日だけでなく、全員が別の勤務帯で確定している日もここに入る。
       const unfillable = !satisfied && !members.some((m) => m.available);
       groups.push({
-        shiftId: shiftIdByName.get(rule.shiftName),
-        shiftName: rule.shiftName,
+        shiftId: shiftVocabulary.shiftIdsOf(rule.shiftId)[0],
+        shiftName: shiftVocabulary.shiftLabelOf(rule.shiftId),
         ruleLabel: rule.label,
         minCount: rule.minCount,
         members,
@@ -409,7 +405,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     }
     if (groups.length === 0) return null;
     return { dayKey, groups };
-  }, [hoveredCell, leaderRules, staffList, shiftIdByName, days, violations, schedule, workShifts]);
+  }, [hoveredCell, leaderRules, staffList, shiftVocabulary, days, violations, schedule, workShifts]);
 
   // ホバー中セルの人が関わる相性ペアを、違反＋制約セットの AffinityRule から導く。
   // 違反があるペアは⚠️（点滅）、満たされているペアは✅（静止）で描く。

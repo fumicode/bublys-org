@@ -77,6 +77,19 @@ export class ShiftVocabulary {
     return findByRef(this.works, ref)?.id ?? ref;
   }
 
+  /**
+   * 勤務帯を指す言葉が指す id のすべて。id で指していればその1つ。
+   * 古い記録の略号・名前は、同じ略号・名前の勤務帯すべて（以前は「同名はまとめて1つ」と
+   * 扱っていたので、その意味を保つ）。引けなければ空。
+   */
+  shiftIdsOf(ref: string): string[] {
+    const works = this.works;
+    if (works.some((w) => w.id === ref)) return [ref];
+    const byShort = works.filter((w) => w.shortName !== undefined && w.shortName !== "" && w.shortName === ref);
+    if (byShort.length > 0) return byShort.map((w) => w.id);
+    return works.filter((w) => w.name === ref).map((w) => w.id);
+  }
+
   /** 休みの理由を指す言葉（id・古い記録の略号や名前）を勤怠区分の id にする。引けなければそのまま返す */
   dayOffKindIdOf(ref: string): string {
     return findByRef(this.absences, ref)?.id ?? ref;

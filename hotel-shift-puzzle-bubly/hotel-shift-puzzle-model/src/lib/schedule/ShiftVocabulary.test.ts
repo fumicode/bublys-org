@@ -3,6 +3,7 @@ import { ShiftVocabulary } from "./ShiftVocabulary.js";
 import { createGovernmentAttendanceKindSet } from "./AttendanceKindSet.js";
 import { AttendanceKind } from "./AttendanceKind.js";
 import { createDefaultWorkShiftSet, createGovernmentWorkShiftSet } from "./WorkShiftSet.js";
+import { WorkShift } from "./WorkShift.js";
 import { StaffPeriodShiftWish } from "./StaffPeriodShiftWish.js";
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
 import { WorkingDay } from "./WorkingDay.js";
@@ -76,5 +77,22 @@ describe("StaffPeriodShiftWish.canonicalizedWith", () => {
     const wish = StaffPeriodShiftWish.create({ staffId: "a", period })
       .setPreference(day, "day-off:annual-leave", "want");
     expect(wish.canonicalizedWith(gov)).toBe(wish);
+  });
+});
+
+describe("ShiftVocabulary.shiftIdsOf（ルールが指す勤務帯）", () => {
+  it("id で指していればその1つ", () => {
+    expect(hotel.shiftIdsOf("early")).toEqual(["early"]);
+  });
+
+  it("名前で書かれた古い記録は、同じ名前の勤務帯すべて（以前の「同名はまとめて1つ」を保つ）", () => {
+    const twoEarly = ShiftVocabulary.of([...hotelShifts, hotelShifts[0].rename("早番B")].map((w, i, all) =>
+      i === all.length - 1 ? WorkShift.of("early-2", "早番", { hour: 8 }) : w));
+    expect(twoEarly.shiftIdsOf("早番")).toEqual(["early", "early-2"]);
+    expect(twoEarly.shiftIdsOf("early-2")).toEqual(["early-2"]);
+  });
+
+  it("引けなければ空", () => {
+    expect(hotel.shiftIdsOf("どこにも無い")).toEqual([]);
   });
 });

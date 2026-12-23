@@ -207,7 +207,7 @@ export const useSchedulePanels = ({
     const next = base.addRule({
       key,
       label: "新責任者",
-      shiftName: workShifts[0]?.name ?? "",
+      shiftId: workShifts[0]?.id ?? "",
       leaderStaffIds: [],
       minCount: 1,
     });
@@ -309,6 +309,7 @@ export const useSchedulePanels = ({
       constraintSet: barConstraintSet,
       nameOf,
       shiftColorOf,
+      shiftLabelOf: (shiftId: string) => vocabulary.shiftLabelOf(shiftId),
       onSelectRule: selectRuleStaff,
       selectedStaffIds,
       bubbleUrlOf,

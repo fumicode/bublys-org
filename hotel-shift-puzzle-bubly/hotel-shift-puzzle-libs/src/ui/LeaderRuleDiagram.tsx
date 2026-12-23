@@ -33,10 +33,12 @@ type LeaderRuleDiagramProps = {
   dropAcceptTypes?: string[];
 
   // --- 編集（編集用コールバックを渡すと、その項目が編集可能になる） ---
-  /** 選べる勤務帯名の一覧（「入るべき時間帯」セレクトの選択肢）。onChangeShift と併せて渡す。 */
-  shiftNames?: string[];
-  /** 担当勤務帯（入るべき時間帯）を変えたとき呼ぶ。渡すとバッジがセレクトになる。 */
-  onChangeShift?: (shiftName: string) => void;
+  /** 担当勤務帯の呼び名（ルールは勤務帯を id で指すので、名前は外から渡す）。 */
+  shiftLabel?: string;
+  /** 選べる勤務帯の一覧（「入るべき時間帯」セレクトの選択肢）。onChangeShift と併せて渡す。 */
+  shifts?: readonly { id: string; name: string }[];
+  /** 担当勤務帯（入るべき時間帯）を変えたとき呼ぶ（勤務帯の id）。渡すとバッジがセレクトになる。 */
+  onChangeShift?: (shiftId: string) => void;
   /** 表示ラベルを変えたとき呼ぶ。渡すとチップが入力欄になる。 */
   onChangeLabel?: (label: string) => void;
   /** 最低必要人数を変えたとき呼ぶ。渡すと人数が数値入力になる。 */
@@ -90,7 +92,8 @@ export const LeaderRuleDiagram: FC<LeaderRuleDiagramProps> = ({
   shiftId,
   onDropUrl,
   dropAcceptTypes,
-  shiftNames,
+  shiftLabel,
+  shifts,
   onChangeShift,
   onChangeLabel,
   onChangeMinCount,
@@ -111,10 +114,15 @@ export const LeaderRuleDiagram: FC<LeaderRuleDiagramProps> = ({
   };
 
   // 勤務帯セレクトの選択肢。現在値が一覧に無い場合（新規ルール等）は先頭に補って必ず選べるようにする。
+  // 選択中の値は解決済みの id（shiftId）。名前で書かれた古い記録でも、いまの勤務帯が選ばれて見える。
+  const currentShiftId = shiftId ?? rule.shiftId;
+  const currentShiftLabel = shiftLabel ?? rule.shiftId;
   const shiftOptions = useMemo(() => {
-    const base = shiftNames ?? [];
-    return base.includes(rule.shiftName) ? base : [rule.shiftName, ...base];
-  }, [shiftNames, rule.shiftName]);
+    const base = shifts ?? [];
+    return base.some((w) => w.id === currentShiftId)
+      ? base
+      : [{ id: currentShiftId, name: currentShiftLabel }, ...base];
+  }, [shifts, currentShiftId, currentShiftLabel]);
 
   // 人（Staff）をドロップして候補に追加する drop ゾーン。
   const [dragOver, setDragOver] = useState(false);
@@ -205,7 +213,7 @@ export const LeaderRuleDiagram: FC<LeaderRuleDiagramProps> = ({
           </span>
         ) : (
           <span className="e-cond">
-            「{rule.shiftName}」に <strong>{quota}</strong>
+            「{currentShiftLabel}」に <strong>{quota}</strong>
           </span>
         )}
       </div>
@@ -292,19 +300,19 @@ export const LeaderRuleDiagram: FC<LeaderRuleDiagramProps> = ({
             <select
               className="e-shift-select"
               style={shiftBadgeStyle}
-              value={rule.shiftName}
+              value={currentShiftId}
               onChange={(e) => onChangeShift(e.target.value)}
               aria-label="入るべき時間帯（勤務帯）"
             >
-              {shiftOptions.map((nm) => (
-                <option key={nm} value={nm}>
-                  {nm || "（勤務帯を選択）"}
+              {shiftOptions.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.name || "（勤務帯を選択）"}
                 </option>
               ))}
             </select>
           ) : (
             <span className="e-leader-badge" style={shiftBadgeStyle}>
-              {rule.shiftName}
+              {currentShiftLabel}
             </span>
           )}
         </div>

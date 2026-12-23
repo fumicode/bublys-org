@@ -1,4 +1,4 @@
-import { ShiftLeaderRule, type ShiftLeaderRuleState } from "./ShiftLeaderRule.js";
+import { ShiftLeaderRule, type ShiftLeaderRuleState, type ShiftLeaderRulePlain } from "./ShiftLeaderRule.js";
 import { ShiftIntervalRule, type ShiftIntervalRuleState } from "./ShiftIntervalRule.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import type {
@@ -74,7 +74,7 @@ export const DEFAULT_SHIFT_INTERVAL_RULES: ShiftIntervalRuleState[] = [
 /** v1 シリアライズ形式（旧形式）。fromPlain で読み込んで v2 に変換する */
 type ConstraintSetPlainV1 = {
   id: string;
-  leaderRules: ShiftLeaderRuleState[];
+  leaderRules: ShiftLeaderRulePlain[];
   maxConsecutiveWorkdays?: number;
   checkShiftWish?: boolean;
   checkAllowedShift?: boolean;
@@ -436,9 +436,9 @@ export class ConstraintSet {
   }
 
   /** ルールの担当勤務帯を変える。新インスタンスを返す。 */
-  setRuleShift(ruleKey: string, shiftName: string): ConstraintSet {
+  setRuleShift(ruleKey: string, shiftId: string): ConstraintSet {
     return this.updateConfig<LeaderRulesConfig>(LeaderRulesConfig.KEY, (c) =>
-      c.mapRule(ruleKey, (r) => r.withShiftName(shiftName)),
+      c.mapRule(ruleKey, (r) => r.withShiftId(shiftId)),
     );
   }
 
@@ -524,7 +524,7 @@ export class ConstraintSet {
     configs.set(
       LeaderRulesConfig.KEY,
       new LeaderRulesConfig({
-        rules: plain.leaderRules.map((r) => new ShiftLeaderRule(r)),
+        rules: plain.leaderRules.map((r) => ShiftLeaderRule.fromPlain(r)),
       }),
     );
     configs.set(

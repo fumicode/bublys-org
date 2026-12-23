@@ -4,6 +4,7 @@ import type {
   WorkingDay,
   ShiftLeaderRule,
 } from "../../domain/index.js";
+import { ShiftVocabulary } from "../../domain/index.js";
 import { SHIFT_BG, SHIFT_FG } from "./constants.js";
 
 /**
@@ -38,8 +39,8 @@ export type SummaryRow = {
  * 勤務帯は「名前」で束ねる（同名なら同一勤務帯とみなす）。出現順を保ちつつ同名 ID をまとめ、
  * 色は代表（先頭）勤務帯 ID から引く。
  *
- * leaderRules は解決済み（leaderStaffIds 入り）。担当勤務帯名 → 勤務帯ID群へは
- * shiftOptions のグルーピングで解決し、その勤務帯に責任者が入っているかを判定する。
+ * leaderRules は解決済み（leaderStaffIds 入り）。担当の勤務帯は id で指す
+ * （名前で書かれた古い記録は ShiftVocabulary が id 群に読み替える）。
  */
 export function buildSummaryRows(
   schedule: SchedulingTable,
@@ -65,10 +66,8 @@ export function buildSummaryRows(
     shiftGroups[idx].shiftIds.push(w.id);
   }
 
-  // 勤務帯名 → その名前の勤務帯ID群（責任者がどの勤務帯に入っているかの判定に使う）
-  const shiftIdsByName = new Map(
-    shiftGroups.map((g) => [g.name, new Set(g.shiftIds)] as const)
-  );
+  // 責任者ルールは担当の勤務帯を id で指す（名前で書かれた古い記録は語彙が id 群に読み替える）
+  const vocabulary = ShiftVocabulary.of(shiftOptions);
 
   // 責任者ロール行（早責/夜責 など）。充足判定は宣言的ルール（ShiftLeaderRule）に委ねる。
   // 相方裏コマンドと同じ rule.isSatisfiedOn から導出するので、表示とロジックがズレない。
@@ -83,7 +82,7 @@ export function buildSummaryRows(
       rule.isSatisfiedOn(
         schedule,
         days[i],
-        shiftIdsByName.get(rule.shiftName) ?? new Set<string>()
+        vocabulary.shiftIdsOf(rule.shiftId)
       ),
   }));
 

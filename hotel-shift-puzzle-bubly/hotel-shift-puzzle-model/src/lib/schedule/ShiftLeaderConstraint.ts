@@ -6,7 +6,7 @@
  * 稼働日」を日単位の違反（staffId なし）として返す。これで責任者の未充足も、連勤違反などと
  * 同じ違反パイプラインで表に警告表示できる。
  *
- * 勤務帯の解決（shiftName → 勤務帯ID集合）は勤務表側の事情なので、呼び出し側が解決して渡す。
+ * 勤務帯の解決（ルールが指す勤務帯 → 勤務帯ID集合）は勤務表側の事情なので、呼び出し側が解決して渡す。
  */
 import { SchedulingTable } from "./SchedulingTable.js";
 import { ConstraintViolation } from "./ConstraintViolation.js";
@@ -22,11 +22,13 @@ export class ShiftLeaderConstraint implements ScheduleConstraint {
 
   /**
    * @param rule     解決済みの責任者ルール（leaderStaffIds 入り）
-   * @param shiftIds ルールの担当勤務帯（shiftName）に対応する勤務帯ID集合（呼び出し側で解決）
+   * @param shiftIds ルールの担当勤務帯に対応する勤務帯ID集合（呼び出し側で解決）
+   * @param shiftLabel 担当勤務帯の呼び名（メッセージに出す。ルールが持つのは id なので外から渡す）
    */
   constructor(
     readonly rule: ShiftLeaderRule,
-    readonly shiftIds: string[]
+    readonly shiftIds: string[],
+    readonly shiftLabel: string = rule.shiftId
   ) {
     this.type = `${SHIFT_LEADER_CONSTRAINT}:${rule.key}`;
     this.label = rule.label;
@@ -38,7 +40,7 @@ export class ShiftLeaderConstraint implements ScheduleConstraint {
   describe(): string {
     const who =
       this.rule.minCount <= 1 ? "誰か一人" : `最低${this.rule.minCount}人`;
-    return `${this.rule.shiftName}に${who}（${this.rule.label}）`;
+    return `${this.shiftLabel}に${who}（${this.rule.label}）`;
   }
 
   check(schedule: SchedulingTable): ConstraintViolation[] {
@@ -55,8 +57,8 @@ export class ShiftLeaderConstraint implements ScheduleConstraint {
             days: [day],
             message:
               this.rule.minCount <= 1
-                ? `${this.rule.label}が${this.rule.shiftName}に不在`
-                : `${this.rule.label}が${this.rule.shiftName}に不足（${count}/${this.rule.minCount}人）`,
+                ? `${this.rule.label}が${this.shiftLabel}に不在`
+                : `${this.rule.label}が${this.shiftLabel}に不足（${count}/${this.rule.minCount}人）`,
             // 狭い場所向けの要約。ルール名と「どうなっているか」だけを言う（勤務帯はホバーの文で読む）
             summary:
               this.rule.minCount <= 1

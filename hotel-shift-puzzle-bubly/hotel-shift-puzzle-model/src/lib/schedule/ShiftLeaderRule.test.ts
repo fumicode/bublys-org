@@ -17,7 +17,7 @@ describe('ShiftLeaderRule（責任者の宣言的ルール ＝ ORルール）', 
   const rule = new ShiftLeaderRule({
     key: 'early',
     label: '早責',
-    shiftName: '早番',
+    shiftId: 'early',
     leaderStaffIds: ['A', 'B'],
   });
 
@@ -45,7 +45,7 @@ describe('ShiftLeaderRule（責任者の宣言的ルール ＝ ORルール）', 
   });
 
   test('leaderStaffIds が空なら 0 / 非充足', () => {
-    const empty = new ShiftLeaderRule({ key: 'x', label: 'x', shiftName: '早番', leaderStaffIds: [] });
+    const empty = new ShiftLeaderRule({ key: 'x', label: 'x', shiftId: 'early', leaderStaffIds: [] });
     const schedule = emptySchedule().assignShift('A', june1, 'early');
     expect(empty.countOnShift(schedule, june1, ['early'])).toBe(0);
     expect(empty.isSatisfiedOn(schedule, june1, ['early'])).toBe(false);
@@ -55,7 +55,7 @@ describe('ShiftLeaderRule（責任者の宣言的ルール ＝ ORルール）', 
     const rule2 = new ShiftLeaderRule({
       key: 'early',
       label: '早責',
-      shiftName: '早番',
+      shiftId: 'early',
       leaderStaffIds: ['A', 'B'],
       minCount: 2,
     });
@@ -112,5 +112,19 @@ describe('ShiftLeaderRule（責任者の宣言的ルール ＝ ORルール）', 
       expect(cleared.dayTypeFilter).toBeUndefined();
       expect(cleared.appliesToDay(sat)).toBe(true);
     });
+  });
+});
+
+describe('ShiftLeaderRule の保存形（担当の勤務帯は id で指す）', () => {
+  test('書くのは shiftId', () => {
+    const rule = new ShiftLeaderRule({ key: 'early', label: '早責', shiftId: 'early', leaderStaffIds: ['a'] });
+    expect(rule.toPlain()).toEqual({ key: 'early', label: '早責', shiftId: 'early', leaderStaffIds: ['a'] });
+    expect(ShiftLeaderRule.fromPlain(rule.toPlain()).shiftId).toBe('early');
+  });
+
+  test('名前で書かれた古い保存形（shiftName）も読める。書き直すと shiftId になる', () => {
+    const old = ShiftLeaderRule.fromPlain({ key: 'early', label: '早責', shiftName: '早番', leaderStaffIds: [] });
+    expect(old.shiftId).toBe('早番');
+    expect(old.toPlain()).toEqual({ key: 'early', label: '早責', shiftId: '早番', leaderStaffIds: [] });
   });
 });

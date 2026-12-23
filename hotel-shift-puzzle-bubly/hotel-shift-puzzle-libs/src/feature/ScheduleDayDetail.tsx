@@ -97,8 +97,9 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
         staffList,
         staffGroup,
         leaderRules,
+        workShifts,
       }),
-    [staffList, staffGroup, leaderRules]
+    [staffList, staffGroup, leaderRules, workShifts]
   );
 
   const koyomiCtx = useKoyomiColumnBook();

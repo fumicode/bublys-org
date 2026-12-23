@@ -52,7 +52,10 @@ export function makeSatisfyLeaderRulesStep(
       const ambiguousLeaderSlots: AmbiguousLeaderSlot[] = [];
 
       const resolveCoverShiftId = (rule: ShiftLeaderRule): string | undefined => {
-        const coverShiftId = ctx.shiftIdByName.get(rule.shiftName);
+        // ルールは勤務帯を id で指す。名前で書かれた古い記録は代表の id に読み替える
+        const coverShiftId = ctx.shiftNameById.has(rule.shiftId)
+          ? rule.shiftId
+          : ctx.shiftIdByName.get(rule.shiftId);
         if (!coverShiftId || !ctx.shiftNameById.has(coverShiftId)) return undefined;
         return coverShiftId;
       };

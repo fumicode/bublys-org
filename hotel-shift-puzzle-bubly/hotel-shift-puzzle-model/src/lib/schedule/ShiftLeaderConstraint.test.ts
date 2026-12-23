@@ -15,7 +15,7 @@ describe("ShiftLeaderConstraint の違反の要約", () => {
     new ShiftLeaderRule({
       key: "early",
       label: "早責",
-      shiftName: "早番",
+      shiftId: "early",
       leaderStaffIds: ["L1", "L2"],
       minCount,
     });
@@ -50,7 +50,7 @@ describe("ShiftLeaderConstraint の dayTypeFilter", () => {
     const weekdayRule = new ShiftLeaderRule({
       key: "day-leader-a",
       label: "日勤L(A)",
-      shiftName: "リーダー",
+      shiftId: "leader",
       leaderStaffIds: [],
       minCount: 1,
       dayTypeFilter: "weekday",
@@ -77,7 +77,7 @@ describe("ShiftLeaderConstraint の dayTypeFilter", () => {
     const weekendRule = new ShiftLeaderRule({
       key: "weekend-leader",
       label: "休日L",
-      shiftName: "リーダー",
+      shiftId: "leader",
       leaderStaffIds: [],
       minCount: 1,
       dayTypeFilter: "weekend",
@@ -101,7 +101,7 @@ describe("ShiftLeaderConstraint の dayTypeFilter", () => {
     const allDayRule = new ShiftLeaderRule({
       key: "all-leader",
       label: "全日L",
-      shiftName: "リーダー",
+      shiftId: "leader",
       leaderStaffIds: [],
       minCount: 1,
     });
@@ -117,7 +117,7 @@ describe("ShiftLeaderConstraint の dayTypeFilter", () => {
     const weekdayRule = new ShiftLeaderRule({
       key: "day-leader",
       label: "日勤L",
-      shiftName: "リーダー",
+      shiftId: "leader",
       leaderStaffIds: [],
       minCount: 1,
       dayTypeFilter: "weekday",

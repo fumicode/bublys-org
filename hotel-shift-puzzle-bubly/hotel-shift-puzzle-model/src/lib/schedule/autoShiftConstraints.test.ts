@@ -85,7 +85,7 @@ describe('自動シフトは勤務表の制約を守る', () => {
       const rule = new ShiftLeaderRule({
         key: 'early',
         label: '早責',
-        shiftName: '早番',
+        shiftId: 'early',
         leaderStaffIds: ['A', 'B'],
       });
       const step = makeSatisfyLeaderRulesStep([rule], [rule]);
@@ -145,7 +145,7 @@ describe('自動シフトは勤務表の制約を守る', () => {
       [
         '責任者を満たす',
         makeSatisfyLeaderRulesStep(
-          [new ShiftLeaderRule({ key: 'early', label: '早責', shiftName: '早番', leaderStaffIds: ['s1'] })],
+          [new ShiftLeaderRule({ key: 'early', label: '早責', shiftId: 'early', leaderStaffIds: ['s1'] })],
           []
         ),
       ],

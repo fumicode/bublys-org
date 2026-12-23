@@ -7,6 +7,8 @@ import {
   type ShiftLeaderRule,
   type StaffProfile,
   type WorkingStaffGroup,
+  ShiftVocabulary,
+  type WorkShift,
 } from "../domain/index.js";
 import { useWorld } from "../objects/world.js";
 import { STAFF_TYPE } from "../objects/hotelObjects.js";
@@ -30,6 +32,7 @@ export const staffProfileResolver = ({
   affinityRules,
   globalStaffById,
   dayOffStyleOf,
+  workShifts,
 }: {
   staffList: readonly Staff[];
   staffGroup?: WorkingStaffGroup;
@@ -37,7 +40,11 @@ export const staffProfileResolver = ({
   affinityRules?: readonly AffinityRule[];
   globalStaffById?: ReadonlyMap<string, Staff>;
   dayOffStyleOf?: (staffId: string) => DayOffStyle;
+  /** 勤務帯（責任者マークの説明に呼び名を出すため。ルールは勤務帯を id で指す） */
+  workShifts?: readonly WorkShift[];
 }): ((staffId: string) => StaffProfile) => {
+  const vocabulary = workShifts ? ShiftVocabulary.of(workShifts) : undefined;
+  const shiftLabelOf = vocabulary ? (shiftId: string) => vocabulary.shiftLabelOf(shiftId) : undefined;
   const byId = new Map(staffList.map((s) => [s.id, s]));
   const cache = new Map<string, StaffProfile>();
   return (staffId) => {
@@ -63,6 +70,7 @@ export const staffProfileResolver = ({
       leaderRules,
       affinityRules,
       staffNameOf,
+      shiftLabelOf,
       dayOffStyleOf,
     });
     cache.set(staffId, profile);

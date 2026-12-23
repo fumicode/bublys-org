@@ -40,7 +40,7 @@ describe('makeSatisfyLeaderRulesStep（責任者制約を満たす）', () => {
   const soleCandidateRule = new ShiftLeaderRule({
     key: 'early',
     label: '早責',
-    shiftName: '早番',
+    shiftId: 'early',
     leaderStaffIds: ['A'],
   });
   const step = makeSatisfyLeaderRulesStep([soleCandidateRule], [soleCandidateRule]);
@@ -87,7 +87,7 @@ describe('makeSatisfyLeaderRulesStep（責任者制約を満たす）', () => {
     const rule = new ShiftLeaderRule({
       key: 'early',
       label: '早責',
-      shiftName: '早番',
+      shiftId: 'early',
       leaderStaffIds: ['A', 'B'],
     });
     const result = makeSatisfyLeaderRulesStep([rule], [rule]).run(
@@ -108,7 +108,7 @@ describe('makeSatisfyLeaderRulesStep（責任者制約を満たす）', () => {
     const rule = new ShiftLeaderRule({
       key: 'early',
       label: '早責',
-      shiftName: '早番',
+      shiftId: 'early',
       leaderStaffIds: ['A', 'B'],
     });
     const ctx = ctxOf(['A', 'B']);
@@ -130,7 +130,7 @@ describe('makeSatisfyLeaderRulesStep（責任者制約を満たす）', () => {
     const rule2 = new ShiftLeaderRule({
       key: 'early',
       label: '早責',
-      shiftName: '早番',
+      shiftId: 'early',
       leaderStaffIds: ['A', 'B'],
       minCount: 2,
     });
@@ -148,7 +148,7 @@ describe('makeSatisfyLeaderRulesStep（責任者制約を満たす）', () => {
     const rule3 = new ShiftLeaderRule({
       key: 'early',
       label: '早責',
-      shiftName: '早番',
+      shiftId: 'early',
       leaderStaffIds: ['A', 'B', 'C'],
       minCount: 2,
     });
@@ -169,7 +169,7 @@ describe('makeSatisfyLeaderRulesStep（責任者制約を満たす）', () => {
     const nightRule = new ShiftLeaderRule({
       key: 'night',
       label: '夜責',
-      shiftName: '遅番',
+      shiftId: 'late',
       leaderStaffIds: ['C'],
     });
     const result = makeSatisfyLeaderRulesStep(
@@ -186,13 +186,13 @@ describe('makeSatisfyLeaderRulesStep（責任者制約を満たす）', () => {
     const early = new ShiftLeaderRule({
       key: 'early',
       label: '早責',
-      shiftName: '早番',
+      shiftId: 'early',
       leaderStaffIds: ['X', 'Y'],
     });
     const night = new ShiftLeaderRule({
       key: 'night',
       label: '夜責',
-      shiftName: '遅番',
+      shiftId: 'late',
       leaderStaffIds: ['X'],
     });
     const result = makeSatisfyLeaderRulesStep([early, night], [early, night]).run(
@@ -209,13 +209,13 @@ describe('makeSatisfyLeaderRulesStep（責任者制約を満たす）', () => {
     const early = new ShiftLeaderRule({
       key: 'early',
       label: '早責',
-      shiftName: '早番',
+      shiftId: 'early',
       leaderStaffIds: ['X'],
     });
     const night = new ShiftLeaderRule({
       key: 'night',
       label: '夜責',
-      shiftName: '遅番',
+      shiftId: 'late',
       leaderStaffIds: ['X'],
     });
     const result = makeSatisfyLeaderRulesStep([early, night], [early, night]).run(

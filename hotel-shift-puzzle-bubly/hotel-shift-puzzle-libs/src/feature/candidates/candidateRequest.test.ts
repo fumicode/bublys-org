@@ -25,7 +25,7 @@ describe("computeCandidatesFor", () => {
     new ShiftLeaderRule({
       key: "early",
       label: "早責",
-      shiftName: "早番",
+      shiftId: "early",
       leaderStaffIds: ["L1", "L2"],
       minCount: 1,
     }),

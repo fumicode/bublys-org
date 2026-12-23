@@ -8,6 +8,7 @@ import {
   ShiftLeaderRule,
   constraintVocabularyOf,
   type StoreFormatId,
+  ShiftVocabulary,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { ScheduleConstraintsBar } from "../ui/ScheduleConstraintsBar.js";
 import { useObjectRepo, useObjectsPending } from "../objects/repository.js";
@@ -49,7 +50,7 @@ export const ConstraintSetCollection: FC<ConstraintSetCollectionProps> = ({
   bubbleUrlOf,
   formatId = "hotel",
 }) => {
-  const { constraintSet, shiftNames, shiftColorOf, commit } =
+  const { constraintSet, workShifts, shiftColorOf, commit } =
     useConstraintSetEditor(GLOBAL_CONSTRAINT_SET_ID, formatId);
   const repo = useObjectRepo<ConstraintSet>(CONSTRAINT_SET_TYPE);
 
@@ -69,7 +70,7 @@ export const ConstraintSetCollection: FC<ConstraintSetCollectionProps> = ({
     const rule = new ShiftLeaderRule({
       key: newRuleKey(),
       label: "新しい責任者",
-      shiftName: shiftNames[0] ?? "",
+      shiftId: workShifts[0]?.id ?? "",
       leaderStaffIds: [],
       minCount: 1,
     });
@@ -84,6 +85,7 @@ export const ConstraintSetCollection: FC<ConstraintSetCollectionProps> = ({
       <ScheduleConstraintsBar
         constraintSet={constraintSet}
         shiftColorOf={shiftColorOf}
+        shiftLabelOf={(shiftId) => ShiftVocabulary.of(workShifts).shiftLabelOf(shiftId)}
         bubbleUrlOf={bubbleUrlOf}
         onAddRule={handleAddRule}
       />

@@ -62,7 +62,7 @@ describe('introducesViolation（そのセルにその値を置くと、新しい
       new ShiftLeaderRule({
         key: 'early',
         label: '早責',
-        shiftName: '早番',
+        shiftId: 'early',
         leaderStaffIds: ['L1'],
         minCount: 1,
       })
@@ -94,7 +94,7 @@ describe('introducesViolation（そのセルにその値を置くと、新しい
         new ShiftLeaderRule({
           key: 'early',
           label: '早責',
-          shiftName: '早番',
+          shiftId: 'early',
           leaderStaffIds: ['s1', 's2'],
           minCount: 1,
         })

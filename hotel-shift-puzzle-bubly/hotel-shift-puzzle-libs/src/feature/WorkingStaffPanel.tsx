@@ -67,8 +67,9 @@ const WorkingStaffPanelBody: FC<Props> = ({ scheduleId }) => {
         staffGroup: group,
         leaderRules: constraintSet?.leaderRules,
         globalStaffById,
+        workShifts,
       }),
-    [staffList, group, constraintSet, globalStaffById]
+    [staffList, group, constraintSet, globalStaffById, workShifts]
   );
 
   // チェック欄の列＝この勤務表の勤務帯セット（id=scheduleId）

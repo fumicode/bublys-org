@@ -12,6 +12,7 @@ import {
   StaffPeriodShiftWish,
   type ShiftCell,
   type StaffProfile,
+  ShiftVocabulary,
 } from "../domain/index.js";
 import { SHIFT_BG, SHIFT_FG, WEEKDAY_LABELS } from "./schedule-grid/constants.js";
 import { leaderRoleStyle } from "./leaderRoleColors.js";
@@ -72,13 +73,9 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
   const countByShift = schedule.countWorkingByShift(day);
   const dayOffCount = schedule.countDayOffOn(day);
 
-  // 責任者制約（早責/予責/夜責）のこの日の充足。担当勤務帯名 → 勤務帯ID群。
-  const shiftIdsByName = new Map<string, string[]>();
-  for (const w of workShifts) {
-    const arr = shiftIdsByName.get(w.name) ?? [];
-    arr.push(w.id);
-    shiftIdsByName.set(w.name, arr);
-  }
+  // 責任者制約（早責/予責/夜責）のこの日の充足。ルールは担当の勤務帯を id で指す
+  // （名前で書かれた古い記録は語彙が id 群に読み替える）。
+  const vocabulary = ShiftVocabulary.of(workShifts);
   const nameOf = (id: string) => staffList.find((s) => s.id === id)?.name ?? id;
   // 希望を「実際の割当と同じ1文字」で出すために、勤務帯名から勤務帯を引けるようにする
   const shiftOf = (shiftId: string) => workShifts.find((w) => w.id === shiftId);
@@ -223,7 +220,8 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
 
         {/* 責任者制約（早責/予責/夜責）のこの日の充足。担当勤務帯の列に ◯/✕ */}
         {leaderRules.map((rule) => {
-          const shiftIds = shiftIdsByName.get(rule.shiftName) ?? [];
+          const shiftIds = vocabulary.shiftIdsOf(rule.shiftId);
+          const shiftLabel = vocabulary.shiftLabelOf(rule.shiftId);
           const covering = rule.leaderStaffIds.filter((id) => {
             const sid = schedule.getShiftIdFor(id, day);
             return sid !== undefined && shiftIds.includes(sid);
@@ -237,14 +235,14 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
                 </span>
               </td>
               {workShifts.map((w) =>
-                w.name === rule.shiftName ? (
+                shiftIds.includes(w.id) ? (
                   <td
                     key={w.id}
                     className={`e-foot e-leader-cell ${present ? "is-present" : "is-absent"}`}
                     title={
                       present
-                        ? `${rule.label}: ${covering.map(nameOf).join("・")} が${rule.shiftName}を担当`
-                        : `${rule.label}: ${rule.shiftName}に不在`
+                        ? `${rule.label}: ${covering.map(nameOf).join("・")} が${shiftLabel}を担当`
+                        : `${rule.label}: ${shiftLabel}に不在`
                     }
                   >
                     {present ? "◯" : "✕"}

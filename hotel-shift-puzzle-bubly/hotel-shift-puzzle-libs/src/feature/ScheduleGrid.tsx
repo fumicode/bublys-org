@@ -460,8 +460,9 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
         affinityRules,
         globalStaffById,
         dayOffStyleOf,
+        workShifts,
       }),
-    [staffList, staffGroup, leaderRules, affinityRules, globalStaffById, dayOffStyleOf]
+    [staffList, staffGroup, leaderRules, affinityRules, globalStaffById, dayOffStyleOf, workShifts]
   );
 
   // 絵文字タグのクリック: 同じタグを持つ人を選択に足す（全員入っていれば外す＝トグル）。

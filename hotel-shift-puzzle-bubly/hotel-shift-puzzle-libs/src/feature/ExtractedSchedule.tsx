@@ -131,8 +131,9 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
         staffGroup,
         leaderRules: relevantRules,
         dayOffStyleOf,
+        workShifts,
       }),
-    [allStaff, staffGroup, relevantRules, dayOffStyleOf]
+    [allStaff, staffGroup, relevantRules, dayOffStyleOf, workShifts]
   );
 
   // 勤務表の言葉。希望はここで id で指す形にそろえて引く（古い記録の読み替え）

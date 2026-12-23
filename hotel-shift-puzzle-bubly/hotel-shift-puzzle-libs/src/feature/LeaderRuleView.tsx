@@ -2,7 +2,7 @@
 
 import { FC, useCallback, useMemo } from "react";
 import { getDragType, extractIdFromUrl } from "@bublys-org/bubbles-ui";
-import { WorkShiftSet } from "@bublys-org/hotel-shift-puzzle-model";
+import { WorkShiftSet, ShiftVocabulary } from "@bublys-org/hotel-shift-puzzle-model";
 import { LeaderRuleDiagram } from "../ui/LeaderRuleDiagram.js";
 import { useObject } from "../objects/repository.js";
 import {
@@ -45,24 +45,14 @@ const LeaderRuleViewBody: FC<LeaderRuleViewProps> = ({
     [constraints, ruleKey]
   );
 
-  // 担当勤務帯の id（名前→id）。図の「流れ」を勤務帯の色で塗るために渡す。
+  // ルールは担当の勤務帯を id で指す。名前で書かれた古い記録は語彙が id に読み替える。
+  // 図の「流れ」を勤務帯の色で塗るための id と、説明に出す呼び名をここで引く。
+  const vocabulary = useMemo(() => ShiftVocabulary.of(workShifts), [workShifts]);
   const shiftId = useMemo(
-    () => (rule ? workShifts.find((w) => w.name === rule.shiftName)?.id : undefined),
-    [workShifts, rule]
+    () => (rule ? vocabulary.shiftIdsOf(rule.shiftId)[0] : undefined),
+    [vocabulary, rule]
   );
-
-  // 「入るべき時間帯」セレクトの選択肢＝重複を除いた勤務帯名の一覧。
-  const shiftNames = useMemo(() => {
-    const seen = new Set<string>();
-    const names: string[] = [];
-    for (const w of workShifts) {
-      if (!seen.has(w.name)) {
-        seen.add(w.name);
-        names.push(w.name);
-      }
-    }
-    return names;
-  }, [workShifts]);
+  const shiftLabel = rule ? vocabulary.shiftLabelOf(rule.shiftId) : undefined;
 
   /**
    * 編集は制約セットの編集口（useConstraintSetEditor）に任せる。
@@ -78,8 +68,8 @@ const LeaderRuleViewBody: FC<LeaderRuleViewProps> = ({
   }, [staffList]);
 
   const handleChangeShift = useCallback(
-    (shiftName: string) =>
-      editRule((set) => set.setRuleShift(ruleKey, shiftName)),
+    (shiftId: string) =>
+      editRule((set) => set.setRuleShift(ruleKey, shiftId)),
     [ruleKey, editRule]
   );
   const handleChangeLabel = useCallback(
@@ -129,7 +119,8 @@ const LeaderRuleViewBody: FC<LeaderRuleViewProps> = ({
       shiftId={shiftId}
       onDropUrl={handleDropStaffUrl}
       dropAcceptTypes={[getDragType(STAFF_TYPE)]}
-      shiftNames={shiftNames}
+      shiftLabel={shiftLabel}
+      shifts={workShifts}
       onChangeShift={handleChangeShift}
       onChangeLabel={handleChangeLabel}
       onChangeMinCount={handleChangeMinCount}

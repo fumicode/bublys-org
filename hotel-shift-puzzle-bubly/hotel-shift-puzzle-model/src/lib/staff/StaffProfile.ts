@@ -53,6 +53,8 @@ export type StaffProfileSources = {
   affinityRules?: readonly AffinityRule[];
   /** 相手の名前を引く関数（相性の🧲ツールチップ用） */
   staffNameOf?: (staffId: string) => string | undefined;
+  /** 勤務帯の呼び名を引く関数（責任者マークの説明用。ルールは勤務帯を id で指す） */
+  shiftLabelOf?: (shiftId: string) => string | undefined;
   dayOffStyleOf?: (staffId: string) => DayOffStyle;
 };
 
@@ -62,7 +64,7 @@ export type StaffProfileSources = {
  */
 export function staffProfileOf(
   staffId: string,
-  { staff, member, leaderRules = [], affinityRules = [], staffNameOf, dayOffStyleOf }: StaffProfileSources
+  { staff, member, leaderRules = [], affinityRules = [], staffNameOf, shiftLabelOf, dayOffStyleOf }: StaffProfileSources
 ): StaffProfile {
   const marks: ProfileMark[] = [];
 
@@ -91,7 +93,7 @@ export function staffProfileOf(
       kind: "leader",
       ruleKey: r.key,
       label: r.label,
-      shiftName: r.shiftName,
+      shiftName: shiftLabelOf?.(r.shiftId) ?? r.shiftId,
       staffIds: r.leaderStaffIds,
     });
   }

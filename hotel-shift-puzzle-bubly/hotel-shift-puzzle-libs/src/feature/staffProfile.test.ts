@@ -10,7 +10,7 @@ const staffList = createSampleStaffList();
 const night = new ShiftLeaderRule({
   key: "night",
   label: "夜責",
-  shiftName: "遅番",
+  shiftId: "late",
   leaderStaffIds: ["staff-tsuchiya"],
 });
 

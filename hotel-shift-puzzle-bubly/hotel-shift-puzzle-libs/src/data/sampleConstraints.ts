@@ -21,9 +21,9 @@ import {
 
 /** 責任者ロールの定義（会社ごとの雛形）。 */
 const LEADER_ROLE_DEFS: Omit<ShiftLeaderRuleState, "leaderStaffIds">[] = [
-  { key: "early", label: "早責", shiftName: "早番" },
-  { key: "reservation", label: "予責", shiftName: "早番" },
-  { key: "night", label: "夜責", shiftName: "遅番" },
+  { key: "early", label: "早責", shiftId: "early" },
+  { key: "reservation", label: "予責", shiftId: "early" },
+  { key: "night", label: "夜責", shiftId: "late" },
 ];
 
 /** ロール → 候補者（責任者）スタッフID。旧 Staff.leaderRoleKeys 相当。 */

@@ -103,7 +103,7 @@ describe("computeAllCandidates", () => {
     const rule = new ShiftLeaderRule({
       key: "early",
       label: "早責",
-      shiftName: "早番",
+      shiftId: "early",
       leaderStaffIds: ["L1", "L2"],
       minCount: 1,
     });
@@ -136,7 +136,7 @@ describe("recomputeCandidates", () => {
   const rule = new ShiftLeaderRule({
     key: "early",
     label: "早責",
-    shiftName: "早番",
+    shiftId: "early",
     leaderStaffIds: ["L1", "L2"],
     minCount: 1,
   });
@@ -218,7 +218,7 @@ describe("候補集合は盤面だけの関数である（編集履歴に依存�
   const earlyRule = new ShiftLeaderRule({
     key: "early",
     label: "早責",
-    shiftName: "早番",
+    shiftId: "early",
     leaderStaffIds: ["L1", "L2"],
     minCount: 1,
   });
@@ -315,7 +315,7 @@ describe("可能勤務帯（入れない勤務帯は、入れたら違反にな�
   const leaderRule = new ShiftLeaderRule({
     key: "early",
     label: "早責",
-    shiftName: "早番",
+    shiftId: "early",
     leaderStaffIds: ["L1", "L2"],
     minCount: 1,
   });

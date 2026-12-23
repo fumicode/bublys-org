@@ -52,8 +52,10 @@ type ScheduleConstraintsBarProps = {
    * グローバルの制約セットを描くときは渡さない。渡さなければ ID をそのまま出す。
    */
   nameOf?: (staffId: string) => string;
-  /** 担当勤務帯名 → 色（アイコンの流れを勤務帯色で塗る）。未解決は既定グレー。 */
-  shiftColorOf?: (shiftName: string) => IconColor;
+  /** 勤務帯を指す言葉（id・名前）→ 色（アイコンの流れを勤務帯色で塗る）。未解決は既定グレー。 */
+  shiftColorOf?: (shiftRef: string) => IconColor;
+  /** 勤務帯の id → 呼び名（責任者ルールは勤務帯を id で指すので、説明に出す名前はここで引く） */
+  shiftLabelOf?: (shiftId: string) => string;
   /** 責任者アイコンの単クリック: その関係者を選択（フォーカス/解決モード）。 */
   onSelectRule?: (staffIds: string[]) => void;
   /** 現在フォーカス中（選択中）のスタッフID。ルールの関係者が全員含まれればそのアイコンを強調する。 */
@@ -93,16 +95,19 @@ export const shiftColorById = (shiftId: string | undefined): IconColor => ({
  */
 export const shiftColorOfNames = (
   shifts: readonly { id: string; name: string }[]
-): ((shiftName: string) => IconColor) => {
+): ((shiftRef: string) => IconColor) => {
+  const ids = new Set(shifts.map((w) => w.id));
   const idByName = new Map<string, string>();
   for (const w of shifts) if (!idByName.has(w.name)) idByName.set(w.name, w.id);
-  return (shiftName: string) => shiftColorById(idByName.get(shiftName));
+  // 責任者ルールは id で、勤務間隔ルールは名前で勤務帯を指す。どちらでも引ける
+  return (shiftRef: string) => shiftColorById(ids.has(shiftRef) ? shiftRef : idByName.get(shiftRef));
 };
 
 export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
   constraintSet,
   nameOf,
   shiftColorOf,
+  shiftLabelOf,
   onSelectRule,
   selectedStaffIds,
   bubbleUrlOf,
@@ -138,7 +143,7 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
 
   // 責任者アイコン1つ（単クリック=選択 / ダブルクリック=図バブル）
   const renderLeader = (rule: ShiftLeaderRule): ReactNode => {
-    const color = shiftColorOf?.(rule.shiftName) ?? DEFAULT_SHIFT_COLOR;
+    const color = shiftColorOf?.(rule.shiftId) ?? DEFAULT_SHIFT_COLOR;
     const chip = leaderRoleColor(rule.key);
     const who =
       rule.leaderStaffIds.length > 0
@@ -146,7 +151,7 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
         : "（該当者なし）";
     const quota =
       rule.minCount <= 1 ? "のうちいずれか1人" : `のうち最低${rule.minCount}人`;
-    const title = `${rule.label}: ${rule.shiftName}に ${who} ${quota}`;
+    const title = `${rule.label}: ${shiftLabelOf?.(rule.shiftId) ?? rule.shiftId}に ${who} ${quota}`;
 
     // この制約にフォーカス中か＝関係者が全員いま選択されている（selectRuleStaff の判定と同じ）。
     const focused =

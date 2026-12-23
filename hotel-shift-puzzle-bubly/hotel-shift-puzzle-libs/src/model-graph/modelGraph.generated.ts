@@ -1212,7 +1212,7 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "setRuleShift",
           "params": [
             "ruleKey",
-            "shiftName"
+            "shiftId"
           ],
           "returns": "ConstraintSet",
           "isStatic": false,
@@ -3597,7 +3597,7 @@ export const MODEL_GRAPH: ModelGraph = {
           "optional": false
         },
         {
-          "name": "shiftName",
+          "name": "shiftId",
           "type": "string",
           "optional": false
         },
@@ -3620,12 +3620,28 @@ export const MODEL_GRAPH: ModelGraph = {
       "getters": [
         "key",
         "label",
-        "shiftName",
+        "shiftId",
         "leaderStaffIds",
         "minCount",
         "dayTypeFilter"
       ],
       "methods": [
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "ShiftLeaderRule",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "ShiftLeaderRulePlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
         {
           "name": "appliesToDay",
           "params": [
@@ -3667,9 +3683,9 @@ export const MODEL_GRAPH: ModelGraph = {
           "returnsSelf": true
         },
         {
-          "name": "withShiftName",
+          "name": "withShiftId",
           "params": [
-            "shiftName"
+            "shiftId"
           ],
           "returns": "ShiftLeaderRule",
           "isStatic": false,
@@ -3750,6 +3766,15 @@ export const MODEL_GRAPH: ModelGraph = {
             "ref"
           ],
           "returns": "string",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "shiftIdsOf",
+          "params": [
+            "ref"
+          ],
+          "returns": "string[]",
           "isStatic": false,
           "returnsSelf": false
         },
@@ -6097,6 +6122,7 @@ export const MODEL_GRAPH: ModelGraph = {
     "unresolvedTypes": [],
     "unresolvedIdFields": [
       "ConfirmedSchedule.worldLineNodeId",
+      "ShiftLeaderRule.shiftId",
       "WorkingStaffMember.allowedShiftIds"
     ]
   }
