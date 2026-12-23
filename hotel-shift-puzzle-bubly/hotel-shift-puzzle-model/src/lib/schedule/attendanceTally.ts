@@ -6,6 +6,7 @@
  */
 import type { SchedulingTable } from "./SchedulingTable.js";
 import type { AttendanceKind } from "./AttendanceKind.js";
+import type { AttendanceSlot } from "./AttendanceSlot.js";
 
 /** スタッフ1人のカテゴリ別集計 */
 export type StaffTally = {
@@ -65,20 +66,17 @@ function buildLookup(attendanceKinds: readonly AttendanceKind[]): AttendanceKind
 }
 
 /**
- * 1つの割当（セル）を AttendanceKind に解決する。
- *   - 出勤（shiftId あり）→ AttendanceKind.id が一致するもの
- *   - 休み（dayOffReason あり）→ id が一致するもの（古い記録の略号も引ける）
- *   - 休み（reason なし）/ 未定 → undefined
+ * 1つの割当（セル）に入っている AttendanceKind のすべて。勤務と休みを併せ持つ日は両方。
+ *   - 出勤 → AttendanceKind.id が一致するもの
+ *   - 休み → id が一致するもの（古い記録の略号も引ける）
+ *   - 種別なしの休み / 未定 → 無し
  */
-function resolveAttendanceKind(
-  shiftId: string | undefined,
-  dayOffReason: string | undefined,
-  isDayOff: boolean,
-  lookup: AttendanceKindLookup,
-): AttendanceKind | undefined {
-  if (shiftId) return lookup.byId.get(shiftId);
-  if (isDayOff && dayOffReason) return lookup.byId.get(dayOffReason) ?? lookup.byShortName.get(dayOffReason);
-  return undefined;
+function attendanceKindsIn(slot: AttendanceSlot, lookup: AttendanceKindLookup): AttendanceKind[] {
+  const work = slot.workDayRole && lookup.byId.get(slot.workDayRole.kindId);
+  const leaves = slot
+    .dayOffOrLeaveKindIds()
+    .map((id) => lookup.byId.get(id) ?? lookup.byShortName.get(id));
+  return [work, ...leaves].filter((kind) => kind !== undefined);
 }
 
 /**
@@ -92,10 +90,10 @@ function tallyForStaff(
 ): StaffTally {
   const totals = new Map<string, number>();
   for (const a of schedule.assignmentsForStaff(staffId)) {
-    const dt = resolveAttendanceKind(a.shiftId, a.dayOffReason, a.isDayOff, lookup);
-    if (!dt) continue;
-    for (const c of dt.tallyContributions) {
-      totals.set(c.category, (totals.get(c.category) ?? 0) + c.weight);
+    for (const kind of attendanceKindsIn(a.slot, lookup)) {
+      for (const c of kind.tallyContributions) {
+        totals.set(c.category, (totals.get(c.category) ?? 0) + c.weight);
+      }
     }
   }
   let total = 0;

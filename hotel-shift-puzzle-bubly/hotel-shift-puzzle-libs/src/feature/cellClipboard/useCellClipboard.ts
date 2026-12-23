@@ -17,7 +17,6 @@ import {
   type SchedulingTable,
   type PastePlan,
   type AttendanceKind,
-  type ShiftCell,
   type WorkShift,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import type { CellClipboardHandlers } from "../../ui/schedule-grid/types.js";
@@ -87,20 +86,20 @@ export function useCellClipboard(args: {
   return {
     onCopyCells: (cells, { cut, columns }) => {
       if (!schedule || !scheduleId || cells.length === 0) return undefined;
-      const statuses: ShiftCell[] = cells.map((c) => schedule.statusOf(c.staffId, c.day));
+      const slots = cells.map((c) => schedule.slotOf(c.staffId, c.day));
       const text =
         columns === null
           ? undefined
           : cellsToText(
-              Array.from({ length: Math.ceil(statuses.length / columns) }, (_, r) =>
-                statuses.slice(r * columns, (r + 1) * columns)
+              Array.from({ length: Math.ceil(slots.length / columns) }, (_, r) =>
+                slots.slice(r * columns, (r + 1) * columns)
               ),
               workShifts,
               attendanceKinds,
             );
       cellClipboardStore.set({
         scheduleId,
-        cells: cells.map((c, i) => copyCell(c.staffId, c.day, statuses[i], workShifts)),
+        cells: cells.map((c, i) => copyCell(c.staffId, c.day, slots[i], workShifts)),
         cut,
         text,
       });

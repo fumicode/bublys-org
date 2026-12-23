@@ -88,29 +88,42 @@ describe('ShiftLeaderRule（責任者の宣言的ルール ＝ ORルール）', 
     });
 
     test('weekday ルールは平日にだけ適用される', () => {
-      expect(weekdayRule.appliesToDay(mon)).toBe(true);
-      expect(weekdayRule.appliesToDay(sat)).toBe(false);
-      expect(weekdayRule.appliesToDay(sun)).toBe(false);
-      expect(weekdayRule.appliesToDay(holiday)).toBe(false);
+      expect(weekdayRule.appliesToDay(emptySchedule(), mon)).toBe(true);
+      expect(weekdayRule.appliesToDay(emptySchedule(), sat)).toBe(false);
+      expect(weekdayRule.appliesToDay(emptySchedule(), sun)).toBe(false);
+      expect(weekdayRule.appliesToDay(emptySchedule(), holiday)).toBe(false);
     });
 
     test('weekend ルールは土日・祝日にだけ適用される', () => {
-      expect(weekendRule.appliesToDay(mon)).toBe(false);
-      expect(weekendRule.appliesToDay(sat)).toBe(true);
-      expect(weekendRule.appliesToDay(sun)).toBe(true);
-      expect(weekendRule.appliesToDay(holiday)).toBe(true);
+      expect(weekendRule.appliesToDay(emptySchedule(), mon)).toBe(false);
+      expect(weekendRule.appliesToDay(emptySchedule(), sat)).toBe(true);
+      expect(weekendRule.appliesToDay(emptySchedule(), sun)).toBe(true);
+      expect(weekendRule.appliesToDay(emptySchedule(), holiday)).toBe(true);
     });
 
     test('dayTypeFilter 未設定はすべての日に適用される', () => {
-      expect(rule.appliesToDay(mon)).toBe(true);
-      expect(rule.appliesToDay(sat)).toBe(true);
-      expect(rule.appliesToDay(holiday)).toBe(true);
+      expect(rule.appliesToDay(emptySchedule(), mon)).toBe(true);
+      expect(rule.appliesToDay(emptySchedule(), sat)).toBe(true);
+      expect(rule.appliesToDay(emptySchedule(), holiday)).toBe(true);
+    });
+
+    test('staffed ルールは、必要人数を置いた日にだけ適用される', () => {
+      const staffedRule = rule.withDayTypeFilter('staffed');
+      const schedule = emptySchedule().setRequired(mon, '早番', 3);
+      expect(staffedRule.appliesToDay(schedule, mon)).toBe(true);
+      expect(staffedRule.appliesToDay(schedule, sat)).toBe(false);
+    });
+
+    test('適用されない日は 0 人でよく、誰もいなくても満たしている', () => {
+      expect(weekdayRule.requiredOn(emptySchedule(), sat)).toBe(0);
+      expect(weekdayRule.isSatisfiedOn(emptySchedule(), sat, ['early'])).toBe(true);
+      expect(weekdayRule.isSatisfiedOn(emptySchedule(), mon, ['early'])).toBe(false);
     });
 
     test('withDayTypeFilter(undefined) でフィルタを外せる', () => {
       const cleared = weekdayRule.withDayTypeFilter(undefined);
       expect(cleared.dayTypeFilter).toBeUndefined();
-      expect(cleared.appliesToDay(sat)).toBe(true);
+      expect(cleared.appliesToDay(emptySchedule(), sat)).toBe(true);
     });
   });
 });

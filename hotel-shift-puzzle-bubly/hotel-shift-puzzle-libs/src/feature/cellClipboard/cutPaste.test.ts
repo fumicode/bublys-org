@@ -1,15 +1,15 @@
-import { WorkingDay, type CellPaste, type CopiedCell } from "@bublys-org/hotel-shift-puzzle-model";
+import { AttendanceSlot, WorkingDay, type CellPaste, type CopiedCell } from "@bublys-org/hotel-shift-puzzle-model";
 import { withCutCleared } from "./cutPaste.js";
 
 describe("withCutCleared（カットを貼ったときに元を空ける）", () => {
   const d = (day: number) => WorkingDay.of(2026, 6, day);
-  const early = { kind: "work", shiftId: "early" } as const;
+  const early = AttendanceSlot.work("early");
   const cutCells: CopiedCell[] = [
-    { staffId: "s1", dayKey: d(1).key, cell: early, shiftName: "早番" },
-    { staffId: "s1", dayKey: d(2).key, cell: early, shiftName: "早番" },
+    { staffId: "s1", dayKey: d(1).key, slot: early, shiftName: "早番" },
+    { staffId: "s1", dayKey: d(2).key, slot: early, shiftName: "早番" },
   ];
   const labels = (changes: CellPaste[]) =>
-    changes.map((c) => `${c.staffId}:${c.day.day}=${c.to.kind === "work" ? c.to.shiftId : c.to.kind}`);
+    changes.map((c) => `${c.staffId}:${c.day.day}=${c.to.kindIds().join("+") || "undecided"}`);
 
   it("★ 同じ勤務表なら、元を空ける変更と貼る変更を1つにまとめ、重なるセルは貼る値が勝つ", () => {
     // s1 の1〜2日をカットして、1日右へずらして貼る（2日は重なる）

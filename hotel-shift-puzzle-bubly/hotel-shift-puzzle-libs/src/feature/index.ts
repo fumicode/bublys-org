@@ -62,4 +62,4 @@ export * from "./shiftExcelExport.js";
 export * from "./ShiftExcelPanel.js";
 export * from "./PersonalConstraintBubbleView.js";
 export * from "./shiftTemplateExport.js";
-export * from "./KoyomiColumnContext.js";
+export * from "./KoyomiContext.js";

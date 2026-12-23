@@ -1,3 +1,4 @@
+import { shiftCellKey } from "../../domain/index.js";
 import type {
   CellValuePreview,
   ConstraintViolation,
@@ -10,9 +11,8 @@ import type { ShiftOptionFace } from "./ShiftSuggestionDropdown.js";
 import { cellFaceMarksOf } from "./violationMarkPlacement.js";
 import type { WishEntry } from "./wishSummary.js";
 
-/** 選択肢（セルの値）を引くキー */
-export const optionKeyOf = (cell: ShiftCell): string =>
-  cell.kind === "work" ? `work:${cell.shiftId}` : cell.kind;
+/** 選択肢（セルの値）を引くキー。休みは種別ごとに別の選択肢 */
+export const optionKeyOf = shiftCellKey;
 
 const sameCell = (a: ShiftCell, b: ShiftCell): boolean => optionKeyOf(a) === optionKeyOf(b);
 

@@ -29,8 +29,8 @@ import { wishesOfPeriod } from "./shiftWishMonths.js";
 import { downloadShiftExcel } from "./shiftExcelExport.js";
 import { downloadShiftFromTemplate } from "./shiftTemplateExport.js";
 import { saveTemplate, loadTemplate } from "./shiftTemplateStorage.js";
-import { dayNotesOf } from "./rokuyoNote.js";
-import { useKoyomiColumnBook } from "./KoyomiColumnContext.js";
+import { rokuyoRowNotesOf } from "./rokuyoNote.js";
+import { useKoyomi } from "./KoyomiContext.js";
 import { ScheduleWorld } from "./ScheduleWorld.js";
 import { useStore } from "./useStore.js";
 import { recordMembershipEdit } from "./recordScheduleEdit.js";
@@ -54,7 +54,7 @@ const ShiftExcelPanelInner: FC<{
   scheduleId: string;
 }> = ({ scheduleId }) => {
   const store = useAppStore();
-  const koyomiCtx = useKoyomiColumnBook();
+  const koyomi = useKoyomi();
   const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, scheduleId);
   const roster = useObjects<Staff>(STAFF_TYPE);
   const staffGroup = useObject<WorkingStaffGroup>(WORKING_STAFF_GROUP_TYPE, scheduleId);
@@ -371,7 +371,7 @@ const ShiftExcelPanelInner: FC<{
       downloadShiftFromTemplate(formatInput, {
         mapping: symbolMapping,
         rokuyoOf: (day) => {
-          const notes = dayNotesOf(day, koyomiCtx?.columnBook);
+          const notes = rokuyoRowNotesOf(day, koyomi?.columnBook);
           return notes.length > 0 ? { label: notes.map((n) => n.label).join(" ") } : undefined;
         },
         isBusyDay: (day) => schedule.isBusyDay(day),
@@ -386,7 +386,7 @@ const ShiftExcelPanelInner: FC<{
     } finally {
       setBusy(false);
     }
-  }, [schedule, staffList, staffGroup, symbolMapping, resolvedStore, koyomiCtx, attendanceKindSet]);
+  }, [schedule, staffList, staffGroup, symbolMapping, resolvedStore, koyomi, attendanceKindSet]);
 
   const handleWishTemplateExport = useCallback(() => {
     if (!schedule) return;
@@ -426,7 +426,7 @@ const ShiftExcelPanelInner: FC<{
       downloadShiftFromTemplate(formatInput, {
         mapping: symbolMapping,
         rokuyoOf: (day) => {
-          const notes = dayNotesOf(day, koyomiCtx?.columnBook);
+          const notes = rokuyoRowNotesOf(day, koyomi?.columnBook);
           return notes.length > 0 ? { label: notes.map((n) => n.label).join(" ") } : undefined;
         },
         isBusyDay: (day) => schedule.isBusyDay(day),
@@ -442,7 +442,7 @@ const ShiftExcelPanelInner: FC<{
     } finally {
       setBusy(false);
     }
-  }, [schedule, staffList, staffGroup, symbolMapping, resolvedStore, koyomiCtx, attendanceKindSet]);
+  }, [schedule, staffList, staffGroup, symbolMapping, resolvedStore, koyomi, attendanceKindSet]);
 
   return (
     <ShiftExcelView

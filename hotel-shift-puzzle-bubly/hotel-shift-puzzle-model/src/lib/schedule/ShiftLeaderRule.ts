@@ -21,8 +21,11 @@
 import type { WorkingDay } from "./WorkingDay.js";
 import type { SchedulingTable } from "./SchedulingTable.js";
 
-/** ルールが適用される日の種類 */
-export type DayTypeFilter = "weekday" | "weekend";
+/**
+ * ルールが適用される日の種類。
+ * "staffed" は「必要人数を置いた日」── 祝日や閉庁日を別に数えなくても、人の要らない日には求めない。
+ */
+export type DayTypeFilter = "weekday" | "weekend" | "staffed";
 
 export type ShiftLeaderRuleState = {
   /** 一意キー（例: "early" / "night"） */
@@ -87,10 +90,22 @@ export class ShiftLeaderRule {
   }
 
   /** この日にルールが適用されるか */
-  appliesToDay(day: WorkingDay): boolean {
-    if (this.state.dayTypeFilter === undefined) return true;
-    if (this.state.dayTypeFilter === "weekday") return day.isWeekday;
-    return !day.isWeekday; // "weekend"
+  appliesToDay(schedule: SchedulingTable, day: WorkingDay): boolean {
+    switch (this.state.dayTypeFilter) {
+      case undefined:
+        return true;
+      case "weekday":
+        return day.isWeekday;
+      case "weekend":
+        return !day.isWeekday;
+      case "staffed":
+        return schedule.requiredStaffing.isStaffedOn(day);
+    }
+  }
+
+  /** その稼働日に要る人数。適用されない日は 0 */
+  requiredOn(schedule: SchedulingTable, day: WorkingDay): number {
+    return this.appliesToDay(schedule, day) ? this.minCount : 0;
   }
 
   /**
@@ -111,13 +126,13 @@ export class ShiftLeaderRule {
     return count;
   }
 
-  /** その稼働日にルールが充足しているか（担当勤務帯に最低 minCount 人いるか） */
+  /** その稼働日にルールが充足しているか（担当勤務帯に、その日に要る人数がいるか。適用されない日は満たしている） */
   isSatisfiedOn(
     schedule: SchedulingTable,
     day: WorkingDay,
     shiftIds: Iterable<string>
   ): boolean {
-    return this.countOnShift(schedule, day, shiftIds) >= this.minCount;
+    return this.countOnShift(schedule, day, shiftIds) >= this.requiredOn(schedule, day);
   }
 
   // ========== 更新（ルールに属する変更はここに置く） ==========

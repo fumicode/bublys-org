@@ -145,8 +145,8 @@ export function buildSampleItems(): BundleItem[] {
 /**
  * 行政版の例データ一式を「世界線へ書き込める形」で組み立てる。
  *
- * 中身: 課 1 つ、スタッフ 19 人、空の勤務表 1 つ（4週）とその辞書・勤務スタッフ群・制約、
- * 全員の希望。どれも組み込みの Excel テンプレートから読む（`sampleGovernment.ts`）。
+ * 中身: 課 1 つ、A・B のグループ、スタッフ 19 人、空の勤務表 1 つ（4週）とその辞書・勤務スタッフ群・制約。
+ * グループと必要人数のほかは、組み込みの Excel テンプレートから読む（`sampleGovernment.ts`）。
  */
 export function buildGovernmentSampleItems(): BundleItem[] {
   const sample = createGovernmentSample();
@@ -160,6 +160,7 @@ export function buildGovernmentSampleItems(): BundleItem[] {
         periodRule: PeriodRule.fourWeek(sample.period.days()[0]),
       }),
     },
+    ...sample.departments.map((obj) => ({ type: DEPARTMENT_TYPE, obj })),
     ...sample.staffList.map((obj) => ({ type: STAFF_TYPE, obj })),
     { type: SCHEDULE_TYPE, obj: sample.schedule },
     { type: ATTENDANCE_KIND_SET_TYPE, obj: sample.attendanceKindSet },

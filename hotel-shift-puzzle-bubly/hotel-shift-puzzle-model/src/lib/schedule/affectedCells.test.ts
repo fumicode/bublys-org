@@ -3,7 +3,8 @@ import { WorkingDay } from "./WorkingDay.js";
 import { MaxConsecutiveWorkdaysConstraint } from "./MaxConsecutiveWorkdaysConstraint.js";
 import { MaxDayOffPerDayConstraint } from "./MaxDayOffPerDayConstraint.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
-import { affectedCells } from "./affectedCells.js";
+import { AttendanceSlot } from "./AttendanceSlot.js";
+import { affectedCells, diffScheduleCells } from "./affectedCells.js";
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
 
 describe("affectedCells", () => {
@@ -62,6 +63,13 @@ describe("affectedCells", () => {
     expect(keys.has(`s2:${changed.day.key}`)).toBe(true); // day scope 由来
     expect(keys.has(`s1:${WorkingDay.of(2026, 6, 1).key}`)).toBe(true); // staff scope 由来
     expect(keys.has(`s2:${WorkingDay.of(2026, 6, 1).key}`)).toBe(false); // どちらにも該当しない
+  });
+
+  it("勤務はそのままで休暇だけ足した日も、変わったセルとして拾う", () => {
+    const before = schedule.assignShift("s1", changed.day, "early");
+    const after = before.setSlot("s1", changed.day, AttendanceSlot.work("early").addDayOffOrLeave());
+    expect(keysOf(diffScheduleCells(before, after))).toEqual(new Set([`s1:${changed.day.key}`]));
+    expect(diffScheduleCells(before, before)).toEqual([]);
   });
 
   it("制約が空でも、変更セル自身は含む", () => {

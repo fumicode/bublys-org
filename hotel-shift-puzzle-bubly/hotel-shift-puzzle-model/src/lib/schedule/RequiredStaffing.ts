@@ -49,6 +49,11 @@ export class RequiredStaffing {
     return this.state.byDay[day.key]?.[shiftName] ?? 0;
   }
 
+  /** その稼働日に、どれかの勤務帯で人が要るか */
+  isStaffedOn(day: WorkingDay): boolean {
+    return Object.values(this.requiredOn(day)).some((count) => count > 0);
+  }
+
   /** その稼働日の必要人数（勤務帯名→人数）。未設定は空 */
   requiredOn(day: WorkingDay): Record<string, number> {
     return this.state.byDay[day.key] ?? {};

@@ -4,7 +4,7 @@
  * 制約の scope 宣言（ScheduleConstraint.scope）だけを見て範囲を決める。ここが差分再計算の
  * 効き目を決めるので、制約側の scope 宣言が実態より狭いと再計算漏れになる。
  */
-import { shiftCellsEqual, type SchedulingTable } from "./SchedulingTable.js";
+import type { SchedulingTable } from "./SchedulingTable.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import type { WorkingDay } from "./WorkingDay.js";
 
@@ -37,10 +37,7 @@ export function diffScheduleCells(
   }
   return Array.from(cells.values()).filter(
     (cell) =>
-      !shiftCellsEqual(
-        before.statusOf(cell.staffId, cell.day),
-        after.statusOf(cell.staffId, cell.day)
-      )
+      !before.slotOf(cell.staffId, cell.day).equals(after.slotOf(cell.staffId, cell.day))
   );
 }
 

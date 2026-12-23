@@ -6,7 +6,7 @@
  * 時間移動でその編集に戻れないことを意味するので、静かに壊れると気づけない。
  */
 import { worldLineGraphSlice } from '@bublys-org/world-line-graph';
-import { CalendarMonthPeriod, EmojiTag, SchedulingTable, Staff } from '@bublys-org/hotel-shift-puzzle-model';
+import { AttendanceSlot, CalendarMonthPeriod, EmojiTag, SchedulingTable, Staff } from '@bublys-org/hotel-shift-puzzle-model';
 import { registerObjects } from './framework.js';
 import {
   HOTEL_OBJECTS,
@@ -72,7 +72,7 @@ describe('どの操作でどのスコープが伸びるか', () => {
         schedule: cur,
         staffId: 's1',
         day: days[k],
-        to: { kind: 'day-off' },
+        to: AttendanceSlot.dayOff(),
       });
     }
 
@@ -99,7 +99,7 @@ describe('どの操作でどのスコープが伸びるか', () => {
         schedule: cur,
         staffId: 's1',
         day: days[k],
-        to: { kind: 'day-off' },
+        to: AttendanceSlot.dayOff(),
       });
     }
 
@@ -116,7 +116,7 @@ describe('どの操作でどのスコープが伸びるか', () => {
       schedule,
       staffId: 's1',
       day: schedule.workingDays()[0],
-      to: { kind: 'day-off' },
+      to: AttendanceSlot.dayOff(),
     });
     expect(store.counts()[APP_SCOPE_ID]).toBeGreaterThan(before);
   });
@@ -131,7 +131,7 @@ describe('どの操作でどのスコープが伸びるか', () => {
       schedule,
       staffId: 's1',
       day: schedule.workingDays()[0],
-      to: { kind: 'day-off' },
+      to: AttendanceSlot.dayOff(),
     });
 
     expect(store.counts()[otherScope]).toBe(before);
@@ -154,7 +154,7 @@ describe('どの操作でどのスコープが伸びるか', () => {
       schedule,
       staffId: 's1',
       day,
-      to: { kind: 'day-off' },
+      to: AttendanceSlot.dayOff(),
     });
     expect(apexOf()).not.toBe(nodeA);
     const countAfterB = store.counts()[scopeId];
@@ -163,7 +163,7 @@ describe('どの操作でどのスコープが伸びるか', () => {
       schedule: toB,
       staffId: 's1',
       day,
-      to: { kind: 'undecided' },
+      to: AttendanceSlot.empty(),
     });
 
     expect(store.counts()[scopeId]).toBe(countAfterB);

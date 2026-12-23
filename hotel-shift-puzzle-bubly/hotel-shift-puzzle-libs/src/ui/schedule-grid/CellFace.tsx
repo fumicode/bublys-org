@@ -4,8 +4,15 @@ import {
   BubblesContext,
   CurrentBubbleContext,
 } from "@bublys-org/bubbles-ui";
-import type { WorkShift, ConstraintViolation, ShiftCell } from "../../domain/index.js";
+import {
+  slotOfCell,
+  type AttendanceSlot,
+  type WorkShift,
+  type ConstraintViolation,
+  type ShiftCell,
+} from "../../domain/index.js";
 import { SHIFT_BG, SHIFT_FG } from "./constants.js";
+import { DAY_OFF_BG } from "./cellSymbols.js";
 import { wishText, type WishEntry } from "./wishSummary.js";
 import { DAY_OFF_WISH, dayOffWishKey, workWishKey } from "../shiftWishOptions.js";
 import { ViolationMarks } from "./ViolationMarks.js";
@@ -16,8 +23,8 @@ import { DayOffStyleMarks } from "./DayOffStyleMarks.js";
 import type { DayOffStyleMark } from "./dayOffStyleMarkPlacement.js";
 
 export type CellFaceProps = {
-  /** セルの状態（出勤・休み・未定） */
-  cell: ShiftCell;
+  /** セルの中身（勤務・休日・休暇。併せ持てる。どちらも無ければ未定） */
+  slot: AttendanceSlot;
   /** 出勤のとき解決済みの勤務帯（未解決/休み/未定なら undefined） */
   shift?: WorkShift;
   /** 未割当セルに薄く出す希望ヒント */
@@ -72,7 +79,7 @@ export type CellFaceProps = {
   cellClassName?: string;
   /** セルの中に足す飾り（勤務表のセルのコメントの印など。選択肢には出さない） */
   accessory?: ReactNode;
-} & Omit<HTMLAttributes<HTMLDivElement>, "className" | "style" | "title">;
+} & Omit<HTMLAttributes<HTMLDivElement>, "className" | "style" | "title" | "slot">;
 
 
 /**
@@ -81,6 +88,7 @@ export type CellFaceProps = {
  * 押す・ドラッグ・ダブルクリックなどの操作は持たない。使う側が div の属性として渡す。
  *
  * 出勤＝開始時刻の「時」だけ（勤務帯は背景色で区別）、休み＝「休」、未定＝希望 or「·」。
+ * 勤務と休みを併せ持つなら、上の段に勤務・下の段に休みを、それぞれ同じ記号のまま並べる。
  *
  * シフト希望は、実際の割当と同じ1文字（休 / 7 …）を「文字色と同じ色の円」で囲んで出す。
  *   - まだ何も入っていないセル … 希望の候補すべてを円で横に並べる（中央・通常サイズ）
@@ -93,7 +101,7 @@ export type CellFaceProps = {
  * 違反1件に印1つ。違反が覆う範囲の末尾のセルに置き、そこから左へ伸ばす（ViolationMarks）。
  */
 export const CellFace: FC<CellFaceProps> = ({
-  cell,
+  slot,
   shift,
   wishEntries,
   violationMarks = [],
@@ -128,16 +136,43 @@ export const CellFace: FC<CellFaceProps> = ({
   let content: React.ReactNode;
   let title: string | undefined;
 
-  if (cell.kind === "work") {
-    const id = cell.shiftId;
-    className += " e-work";
-    style = { background: SHIFT_BG[id] ?? "#eee", color: SHIFT_FG[id] ?? "#333" };
-    content = <span className="e-shift-hour">{shift ? (shift.shortName ?? shift.startHour) : id}</span>;
-    if (shift) title = `${shift.name}（${shift.startTimeLabel}）`;
-  } else if (cell.kind === "day-off") {
-    className += " e-off";
-    content = dayOffLabelOf?.(cell.reason) ?? cell.reason ?? "休";
-    if (dayOffReason) title = dayOffReason;
+  const workId = slot.workDayRole?.kindId;
+  const leaves = slot.dayOffsOrLeaves.map((v) => ({
+    kindId: v.kindId,
+    label: v.isGeneric ? "休" : (dayOffLabelOf?.(v.kindId) ?? v.kindId),
+  }));
+
+  if (!slot.isUndecided) {
+    className += workId !== undefined ? " e-work" : " e-off";
+    const work = workId !== undefined && (
+      <span className="e-shift-hour">{shift ? (shift.shortName ?? shift.startHour) : workId}</span>
+    );
+    const workBg = workId !== undefined ? (SHIFT_BG[workId] ?? "#eee") : DAY_OFF_BG;
+    if (workId !== undefined) style = { background: workBg, color: SHIFT_FG[workId] ?? "#333" };
+
+    const lineCount = (work ? 1 : 0) + leaves.length;
+    if (lineCount === 1) {
+      content = work || leaves[0].label;
+    } else {
+      // 2つ以上入っている: 段に分ける。地の色は段の境目で切り替える
+      className += " is-stacked";
+      const edge = `${100 / lineCount}%`;
+      style = { ...style, background: `linear-gradient(${workBg} ${edge}, ${DAY_OFF_BG} ${edge})` };
+      content = (
+        <>
+          {work && <span className="e-line">{work}</span>}
+          {leaves.map((leave) => (
+            <span key={leave.kindId} className="e-line is-leave">
+              {leave.label}
+            </span>
+          ))}
+        </>
+      );
+    }
+
+    if (shift) {
+      title = [`${shift.name}（${shift.startTimeLabel}）`, ...leaves.map((l) => l.label)].join("＋");
+    } else if (dayOffReason) title = dayOffReason;
   } else if (dead) {
     // 詰み: 何を入れてもどれかの制約に反する。承認できる手が無いので値は描かず、
     // 「ここは埋まらない」ことだけを示す（理由は candidateHint が title に添える）。
@@ -184,7 +219,7 @@ export const CellFace: FC<CellFaceProps> = ({
   // ルール: セルの中央は主役（実際の値・唯一の提案の破線・詰みの ×）が使う。主役が居れば
   // 希望の円は小さくして左上へ退避する（#153。以前は値だけを見ていたので、提案の破線と
   // 希望の円が中央で重なっていた）。
-  const hasValue = cell.kind === "work" || cell.kind === "day-off";
+  const hasValue = !slot.isUndecided;
   const centerTaken = hasValue || !!forcedCandidate || dead;
   // 希望と違う勤務帯になったか。判定は宣言的な制約（希望違反）から導く（表示側で再実装しない）。
   const wishMismatch = !!wishViolation;
@@ -193,17 +228,23 @@ export const CellFace: FC<CellFaceProps> = ({
   // シフトの円を残す。決まった後に希望の候補を全部並べても読めないし、どれが叶ったのか分からないため。
   // 叶っていないとき（希望違反）は、破った × 希望 → 叶わなかった ○ 希望 の順に代表を1つ選び、
   // 警告色（is-mismatch）の円として残す＝違反バブルへの導線も1つに集まる。
-  const centerValue = hasValue ? cell : dead ? undefined : forcedCandidate;
-  const assignedWishKey =
-    centerValue?.kind === "day-off"
-      ? (centerValue.reason && wishEntries.some((e) => e.key === dayOffWishKey(centerValue.reason as string))
-          ? dayOffWishKey(centerValue.reason)
-          : DAY_OFF_WISH)
-      : centerValue?.kind === "work"
-        ? workWishKey(centerValue.shiftId)
-        : undefined;
+  // 勤務と休みを併せ持つときは、どちらかに対応する希望（種別なしの「休み」は丸1日の休みだけ）。
+  const centerSlot = hasValue
+    ? slot
+    : dead || !forcedCandidate
+      ? undefined
+      : slotOfCell(forcedCandidate);
+  const assignedWishKeys = centerSlot
+    ? [
+        ...centerSlot.dayOffOrLeaveKindIds().map(dayOffWishKey),
+        ...(centerSlot.workDayRole ? [workWishKey(centerSlot.workDayRole.kindId)] : []),
+        ...(centerSlot.isOffAllDay ? [DAY_OFF_WISH] : []),
+      ]
+    : [];
   const cornerWishEntry =
-    wishEntries.find((e) => e.key === assignedWishKey) ??
+    assignedWishKeys
+      .map((key) => wishEntries.find((e) => e.key === key))
+      .find((e) => e !== undefined) ??
     wishEntries.find((e) => e.pref === "want") ??
     wishEntries[0];
   const shownWishEntries: WishEntry[] =

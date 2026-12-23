@@ -550,6 +550,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     shiftOptions,
     attendanceKinds: attendanceKinds as AttendanceKind[] | undefined,
     allowedAttendanceKindIdsOf,
+    slotOf: (staffId, day) => schedule.slotOf(staffId, day),
     onChangeCells,
     selection,
     onSelectionChange,
@@ -992,7 +993,10 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
         suggestions={kb.suggestions}
         activeIndex={kb.activeIndex}
         onPick={kb.applySuggestion}
+        onToggle={kb.toggleSuggestion}
+        isInCell={kb.isInCells}
         faceOf={optionFaceFor}
+        dayOffLabelOf={dayOffLabelOf}
       />
     </StyledWrap>
   );

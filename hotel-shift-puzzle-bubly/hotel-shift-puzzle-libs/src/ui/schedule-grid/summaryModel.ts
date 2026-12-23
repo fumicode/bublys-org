@@ -22,8 +22,9 @@ export type SummaryRow = {
   /**
    * 責任者行のとき、その稼働日に担当勤務帯へ責任者が入っているか（◯/✕）。
    * これが定義されている行は人数（count）ではなく ◯/✕ を表示する。
+   * ルールが求めない日は undefined（空欄）。
    */
-  leaderPresent?: (dayIndex: number) => boolean;
+  leaderPresent?: (dayIndex: number) => boolean | undefined;
   /** 責任者行のロールキー（例: "early"）。未充足 ✕ から違反バブルを開く導線に使う。 */
   ruleKey?: string;
   /** この人数を超えた日は赤く警告する（休み行の「1日の休み上限」など） */
@@ -79,11 +80,9 @@ export function buildSummaryRows(
     fg: "#455a64",
     count: () => 0, // 責任者行は人数表示を使わない（leaderPresent を見る）
     leaderPresent: (i: number) =>
-      rule.isSatisfiedOn(
-        schedule,
-        days[i],
-        vocabulary.shiftIdsOf(rule.shiftId)
-      ),
+      rule.appliesToDay(schedule, days[i])
+        ? rule.isSatisfiedOn(schedule, days[i], vocabulary.shiftIdsOf(rule.shiftId))
+        : undefined,
   }));
 
   // 抽出ビューなど：該当制約（責任者ルール）の充足行だけ出す

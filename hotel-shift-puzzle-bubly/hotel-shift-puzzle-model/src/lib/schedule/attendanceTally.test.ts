@@ -6,6 +6,7 @@ import {
   formatTallyValue,
   defaultWeeklyRestReason,
 } from "./attendanceTally.js";
+import { AttendanceSlot } from "./AttendanceSlot.js";
 import { SchedulingTable } from "./SchedulingTable.js";
 import { AttendanceKind } from "./AttendanceKind.js";
 import { createGovernmentAttendanceKindSet, GOV_TALLY } from "./AttendanceKindSet.js";
@@ -89,6 +90,17 @@ describe("computeAttendanceTally", () => {
     ]);
     const [tally] = computeAttendanceTally(schedule, ["bob"], types);
     expect(tally.byCategory.get(GOV_TALLY.ANNUAL_LEAVE)).toBe(2.0);
+  });
+
+  it("★ 勤務と休みを併せ持つ日は、入っている区分それぞれの寄与を足す（勤務＋半日年休 = 0.5）", () => {
+    const both = AttendanceSlot.work("shift-A").addDayOffOrLeave("am-annual-leave");
+    const schedule = makeSchedule([]).setSlot("bob", days[0], both);
+    const [tally] = computeAttendanceTally(schedule, ["bob"], types);
+    expect(tally.byCategory.get(GOV_TALLY.ANNUAL_LEAVE)).toBe(0.5);
+    expect(tally.total).toBe(0);
+    // 出勤として数え、休みの日数には入らない
+    expect(schedule.countWorkingByShift(days[0]).get("shift-A")).toBe(1);
+    expect(schedule.countDayOffOn(days[0])).toBe(0);
   });
 
   it("H勤務（在席で週に寄与）を集計に含む", () => {

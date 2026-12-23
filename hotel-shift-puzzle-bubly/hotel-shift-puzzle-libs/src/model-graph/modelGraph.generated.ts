@@ -683,7 +683,8 @@ export const MODEL_GRAPH: ModelGraph = {
         "isWorking",
         "hasDayOffOrLeave",
         "isOffAllDay",
-        "isWorkingWithLeave"
+        "isWorkingWithLeave",
+        "key"
       ],
       "methods": [
         {
@@ -767,6 +768,33 @@ export const MODEL_GRAPH: ModelGraph = {
           "returns": "AttendanceSlot",
           "isStatic": false,
           "returnsSelf": true
+        },
+        {
+          "name": "merge",
+          "params": [
+            "other"
+          ],
+          "returns": "AttendanceSlot",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "without",
+          "params": [
+            "other"
+          ],
+          "returns": "AttendanceSlot",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "includes",
+          "params": [
+            "other"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
         },
         {
           "name": "equals",
@@ -3681,6 +3709,15 @@ export const MODEL_GRAPH: ModelGraph = {
           "returnsSelf": false
         },
         {
+          "name": "isStaffedOn",
+          "params": [
+            "day"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
           "name": "requiredOn",
           "params": [
             "day"
@@ -4632,9 +4669,20 @@ export const MODEL_GRAPH: ModelGraph = {
         {
           "name": "appliesToDay",
           "params": [
+            "schedule",
             "day"
           ],
           "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "requiredOn",
+          "params": [
+            "schedule",
+            "day"
+          ],
+          "returns": "number",
           "isStatic": false,
           "returnsSelf": false
         },

@@ -51,6 +51,9 @@ export const SHIFT_EXCEL_VIEW_TYPE = "ShiftExcel";
 /** 勤務表に効く制約の一覧（稼働日ごと・人ごと・全体のアイコン帯） */
 export const SCHEDULE_CONSTRAINTS_VIEW_TYPE = "ScheduleConstraints";
 
+/** 相性制約の一覧（斥力ペア）。制約の帯の「相性」アイコン（ScheduleConstraintsBar） */
+export const AFFINITY_RULES_VIEW_TYPE = "constraint-affinity-rules";
+
 /** 勤務表に打つシフトコマンド（希望を叶える・解決案生成・必要人数を埋める） */
 export const SHIFT_COMMANDS_VIEW_TYPE = "ShiftCommands";
 

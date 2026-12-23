@@ -1,6 +1,7 @@
 import { FC } from "react";
 import styled from "styled-components";
 import { Popper } from "@mui/material";
+import { slotOfCell } from "../../domain/index.js";
 import type {
   ConstraintViolation,
   ShiftCell,
@@ -43,10 +44,16 @@ type ShiftSuggestionDropdownProps = {
   suggestions: ShiftSuggestion[];
   /** ハイライト中の候補インデックス。 */
   activeIndex: number;
-  /** 候補を選んだとき（クリック）。 */
+  /** 候補を選んだとき（クリック）。セルはその候補だけになる */
   onPick: (s: ShiftSuggestion) => void;
+  /** 候補の横の「＋」「−」を押したとき。いまの中身に足す／それだけを外す */
+  onToggle: (s: ShiftSuggestion) => void;
+  /** その候補がいまの中身に入っているか（「＋」でなく「−」にする） */
+  isInCell: (s: ShiftSuggestion) => boolean;
   /** 選択肢の「入れたときのセルの姿」。 */
   faceOf: (s: ShiftSuggestion) => ShiftOptionFace;
+  /** 休みの理由（勤怠区分の id）→ セルに出す短い文字 */
+  dayOffLabelOf?: (reason: string | undefined) => string | undefined;
 };
 
 /**
@@ -62,6 +69,10 @@ type ShiftSuggestionDropdownProps = {
  *     候補が2つ以上残っているときや確定済みのセルでは使わない
  * 違反が出る選択肢も消さず・押せなくもしない（入れたら違反として出る、がルール。#216）。
  * 並び順もハイライトの初期位置（先頭）も変えない。
+ *
+ * 行を押すと「その候補だけ」になる。勤務と休みを併せ持たせる（午前休など）のは、行の右端の
+ * 「＋」（いまの中身に足す。勤務は1つなので替わる）と「−」（それだけを外す）。
+ * 使い方は一番下に1行で書いておく（見れば分かるように）。
  */
 /** attendance suggestions の在席→不在の区切り位置を返す（-1 = 区切り不要） */
 function attendanceSeparatorIndex(suggestions: ShiftSuggestion[]): number {
@@ -82,7 +93,10 @@ export const ShiftSuggestionDropdown: FC<ShiftSuggestionDropdownProps> = ({
   suggestions,
   activeIndex,
   onPick,
+  onToggle,
+  isInCell,
   faceOf,
+  dayOffLabelOf,
 }) => {
   const sepIdx = attendanceSeparatorIndex(suggestions);
   return (
@@ -100,9 +114,16 @@ export const ShiftSuggestionDropdown: FC<ShiftSuggestionDropdownProps> = ({
             face={faceOf(s)}
             active={i === activeIndex}
             onPick={() => onPick(s)}
+            onToggle={() => onToggle(s)}
+            inCell={isInCell(s)}
+            dayOffLabelOf={dayOffLabelOf}
             separator={i === sepIdx}
           />
         ))}
+        <div className="e-hint">
+          <div>クリック / Enter：これだけにする</div>
+          <div>＋ / Alt(⌥)+Enter：いまの中身に足す・外す</div>
+        </div>
       </StyledList>
     </Popper>
   );
@@ -113,12 +134,25 @@ type ShiftOptionRowProps = {
   face: ShiftOptionFace;
   active: boolean;
   onPick: () => void;
+  onToggle: () => void;
+  /** いまの中身に入っている */
+  inCell: boolean;
+  dayOffLabelOf?: (reason: string | undefined) => string | undefined;
   /** 在席→不在の区切り線をこの行の下に描く */
   separator?: boolean;
 };
 
 /** 選択肢1行（セルの姿・名前・違反の文） */
-const ShiftOptionRow: FC<ShiftOptionRowProps> = ({ suggestion: s, face, active, onPick, separator }) => {
+const ShiftOptionRow: FC<ShiftOptionRowProps> = ({
+  suggestion: s,
+  face,
+  active,
+  onPick,
+  onToggle,
+  inCell,
+  dayOffLabelOf,
+  separator,
+}) => {
   const name =
     s.kind === "work"
       ? s.shift.name
@@ -143,11 +177,12 @@ const ShiftOptionRow: FC<ShiftOptionRowProps> = ({ suggestion: s, face, active, 
     >
       <span className="e-face-frame">
         <CellFace
-          cell={face.cell}
+          slot={slotOfCell(face.cell)}
           shift={face.shift}
           wishEntries={face.wishEntries}
           violationMarks={face.marks}
           wishViolation={face.wishViolation}
+          dayOffLabelOf={dayOffLabelOf}
           cellClassName="is-option-face"
         />
       </span>
@@ -162,6 +197,22 @@ const ShiftOptionRow: FC<ShiftOptionRowProps> = ({ suggestion: s, face, active, 
           <span className="e-violation">{face.labels.join("・")}</span>
         )}
       </span>
+      {/* 「未定」は足せないので出さない */}
+      {s.kind !== "undecided" && (
+        <button
+          type="button"
+          tabIndex={-1}
+          className={`e-toggle${inCell ? " is-in-cell" : ""}`}
+          aria-label={inCell ? `${name}を外す` : `${name}を足す`}
+          title={inCell ? `${name}だけを外す` : `いまの中身に${name}を足す`}
+          onClick={(e) => {
+            e.stopPropagation(); // 行のクリック（これだけにする）にしない
+            onToggle();
+          }}
+        >
+          {inCell ? "−" : "＋"}
+        </button>
+      )}
     </div>
   );
 };
@@ -217,7 +268,8 @@ const StyledList = styled.div`
     border-radius: 5px;
   }
   .e-cell.is-option-face {
-    width: 26px;
+    width: 34px; /* 「AM年」が1行で入る幅 */
+    white-space: nowrap;
     min-height: 22px;
     height: 22px;
     padding: 0;
@@ -282,6 +334,41 @@ const StyledList = styled.div`
     flex: none;
     color: #9e9e9e;
     font-size: 11px;
+  }
+  /* いまの中身に足す「＋」・それだけを外す「−」（入っているものは塗って見分ける） */
+  .e-toggle {
+    flex: none;
+    margin-left: auto;
+    width: 22px;
+    height: 20px;
+    padding: 0;
+    border: 1px solid #cfd8dc;
+    border-radius: 4px;
+    background: #fff;
+    color: #546e7a;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    &:hover {
+      border-color: #1976d2;
+      color: #1976d2;
+    }
+    &.is-in-cell {
+      border-color: #90caf9;
+      background: #e3f2fd;
+      color: #1565c0;
+    }
+  }
+  .e-hint {
+    position: sticky;
+    bottom: -3px; /* リストの padding ぶん下げ、スクロールしても下端に貼りつく */
+    padding: 4px 4px 5px;
+    border-top: 1px solid #eee;
+    background: #fff;
+    color: #757575;
+    font-size: 10px;
+    line-height: 1.5;
+    z-index: 3; /* セルの姿の中の印（z-index 2 まで）より手前 */
   }
   .e-sub-arrow {
     flex: none;

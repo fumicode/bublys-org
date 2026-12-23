@@ -8,10 +8,11 @@ import {
   planValuePaste,
   type CellPaste,
 } from "./cellClipboard.js";
-import type { ShiftCell } from "./SchedulingTable.js";
+import { AttendanceSlot } from "./AttendanceSlot.js";
 import { WorkShift, createDefaultWorkShifts } from "./WorkShift.js";
 import { WorkingDay } from "./WorkingDay.js";
 import { AttendanceKind } from "./AttendanceKind.js";
+import { createGovernmentAttendanceKindSet } from "./AttendanceKindSet.js";
 
 /**
  * セルのコピー・貼り付け（#166）。
@@ -21,16 +22,14 @@ describe("cellClipboard（勤務表のセルのコピー・貼り付け）", () 
   const shifts = createDefaultWorkShifts(); // early 7:00 / middle 9:00 / late 13:00
   const days = [1, 2, 3, 4].map((d) => WorkingDay.of(2026, 6, d));
   const staffIds = ["s1", "s2", "s3"];
-  const early: ShiftCell = { kind: "work", shiftId: "early" };
-  const late: ShiftCell = { kind: "work", shiftId: "late" };
-  const off: ShiftCell = { kind: "day-off" };
-  const undecided: ShiftCell = { kind: "undecided" };
+  const early = AttendanceSlot.work("early");
+  const late = AttendanceSlot.work("late");
+  const off = AttendanceSlot.dayOff();
+  const undecided = AttendanceSlot.empty();
   const at = (staffId: string, d: number) => ({ staffId, day: days[d - 1] });
   /** 変更を「s2:1=early」の形で並べる */
   const labels = (changes: CellPaste[]) =>
-    changes.map(
-      (c) => `${c.staffId}:${c.day.day}=${c.to.kind === "work" ? c.to.shiftId : c.to.kind}`
-    );
+    changes.map((c) => `${c.staffId}:${c.day.day}=${c.to.kindIds().join("+") || "undecided"}`);
 
   describe("値のみ（位置で貼る）", () => {
     it("★ コピーした文字を別の人の行へ貼ると、同じパターンが写る", () => {
@@ -117,7 +116,7 @@ describe("cellClipboard（勤務表のセルのコピー・貼り付け）", () 
       const copied = [
         copyCell("s1", days[0], early, shifts), // ID 無し → 名前「早番」で
         copyCell("s1", days[1], late, shifts), // ID で
-        copyCell("s1", days[2], { kind: "work", shiftId: "night" }, [night]), // どちらも無い
+        copyCell("s1", days[2], AttendanceSlot.work("night"), [night]), // どちらも無い
         copyCell("s1", days[3], undecided, shifts),
       ];
 
@@ -137,33 +136,68 @@ describe("cellClipboard（勤務表のセルのコピー・貼り付け）", () 
     ];
 
     it("出勤セルは AttendanceKind.shortName を返す", () => {
-      const cell: ShiftCell = { kind: "work", shiftId: "dt-day" };
+      const cell = AttendanceSlot.work("dt-day");
       expect(cellText(cell, shifts, govKinds)).toBe("日");
     });
 
     it("休みセルは reason を返す（reason あり）", () => {
-      const cell: ShiftCell = { kind: "day-off", reason: "週" };
+      const cell = AttendanceSlot.dayOff("週");
       expect(cellText(cell, shifts, govKinds)).toBe("週");
     });
 
     it("休みセルは reason なしなら「休」を返す", () => {
-      const cell: ShiftCell = { kind: "day-off" };
+      const cell = AttendanceSlot.dayOff();
       expect(cellText(cell, shifts, govKinds)).toBe("休");
     });
 
     it("未定は空文字", () => {
-      const cell: ShiftCell = { kind: "undecided" };
+      const cell = AttendanceSlot.empty();
       expect(cellText(cell, shifts, govKinds)).toBe("");
     });
 
     it("AttendanceKind に無い shiftId はホテル版と同じフォールバック", () => {
-      const cell: ShiftCell = { kind: "work", shiftId: "early" };
+      const cell = AttendanceSlot.work("early");
       expect(cellText(cell, shifts, govKinds)).toBe("7");
     });
 
     it("attendanceKinds なしの場合はホテル版と同じ動作", () => {
-      expect(cellText({ kind: "work", shiftId: "early" }, shifts)).toBe("7");
-      expect(cellText({ kind: "day-off" }, shifts)).toBe("休");
+      expect(cellText(AttendanceSlot.work("early"), shifts)).toBe("7");
+      expect(cellText(AttendanceSlot.dayOff(), shifts)).toBe("休");
+    });
+  });
+
+  describe("勤務と休みを併せ持つセル", () => {
+    const kinds = createGovernmentAttendanceKindSet("gov").kinds;
+    const both = AttendanceSlot.work("shift-A").addDayOffOrLeave("am-annual-leave");
+    const paste = (text: string, attendanceKinds?: typeof kinds) =>
+      planValuePaste({
+        grid: parseClipboardText(text), targets: [at("s2", 1)], staffIds, days, shifts, attendanceKinds,
+      });
+
+    it("★ 値のみ：両方を「+」でつないだ文字にし、貼ると両方が入る（行政版・ホテル版）", () => {
+      const gov = cellsToText([[both]], shifts, kinds);
+      expect(gov).toBe("A+AM年");
+      expect(labels(paste(gov, kinds).changes)).toEqual(["s2:1=shift-A+am-annual-leave"]);
+
+      const hotel = cellsToText([[early.addDayOffOrLeave()]], shifts);
+      expect(hotel).toBe("7+休");
+      expect(labels(paste(hotel).changes)).toEqual(["s2:1=early+day-off"]);
+    });
+
+    it("片方でも読めない・勤務が2つある文字は貼らない", () => {
+      expect(paste("7+zzz").skipped.unreadable).toBe(1);
+      expect(paste("7+13").skipped.unreadable).toBe(1);
+      expect(paste("7+").skipped.unreadable).toBe(1);
+    });
+
+    it("★ オブジェクトとして：勤務帯を名前で合わせ直しても、休みは残る", () => {
+      const plan = planObjectPaste({
+        copied: [copyCell("s1", days[0], early.addDayOffOrLeave(), shifts)],
+        staffIds,
+        days,
+        shifts: [WorkShift.of("early-2", "早番", { hour: 7 })],
+      });
+      expect(labels(plan.changes)).toEqual(["s1:1=early-2+day-off"]);
     });
   });
 

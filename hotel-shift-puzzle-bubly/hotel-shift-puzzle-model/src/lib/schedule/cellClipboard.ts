@@ -9,9 +9,12 @@
  *
  * どちらも、貼れないセルは飛ばして理由ごとに数える。制約違反になる値は貼る（人の操作なので
  * セル入力と同じ）。可能勤務帯の外の値も同じで、貼ったうえで違反として出る（#216）。
+ *
+ * 勤務と休みを併せ持つセルは、どちらの貼り方でも両方を運ぶ。文字では「7+休」「A+AM年」と「+」でつなぐ。
  */
 import { ShiftVocabulary } from "./ShiftVocabulary.js";
-import type { ShiftCell } from "./SchedulingTable.js";
+import { AttendanceSlot } from "./AttendanceSlot.js";
+import { slotOfCell } from "./SchedulingTable.js";
 import type { AttendanceKind } from "./AttendanceKind.js";
 import type { WorkShift } from "./WorkShift.js";
 import type { WorkingDay } from "./WorkingDay.js";
@@ -21,7 +24,8 @@ import { resolveShiftInput, resolveAttendanceInput } from "./resolveShiftInput.j
 export type CopiedCell = {
   staffId: string;
   dayKey: string;
-  cell: ShiftCell;
+  /** 勤怠予定（勤務＋休日・休暇） */
+  slot: AttendanceSlot;
   /** 出勤のときの勤務帯名（別の勤務表で ID が無いときに名前で合わせる） */
   shiftName?: string;
 };
@@ -35,7 +39,7 @@ export type PasteSkipReason =
   | "out-of-grid";
 
 /** 貼る1セル */
-export type CellPaste = { staffId: string; day: WorkingDay; to: ShiftCell };
+export type CellPaste = { staffId: string; day: WorkingDay; to: AttendanceSlot };
 
 /** 貼り付けの計画：入れる変更と、理由ごとの貼れなかった件数 */
 export type PastePlan = {
@@ -54,48 +58,55 @@ const emptySkipped = (): Record<PasteSkipReason, number> => ({
 /** 休みの表示（セルの表示・打つ入力と同じ） */
 const DAY_OFF_TEXT = "休";
 
+/** 勤務と休みを併せ持つセルの文字のつなぎ（読むときは全角も受ける） */
+const JOIN = "+";
+const JOIN_PATTERN = /[+＋]/;
+
 /** セルを中身としてコピーする（勤務帯名を添える） */
 export function copyCell(
   staffId: string,
   day: WorkingDay,
-  cell: ShiftCell,
+  slot: AttendanceSlot,
   shifts: readonly WorkShift[]
 ): CopiedCell {
-  const shiftName =
-    cell.kind === "work" ? shifts.find((w) => w.id === cell.shiftId)?.name : undefined;
-  return { staffId, dayKey: day.key, cell, ...(shiftName ? { shiftName } : {}) };
+  const shiftId = slot.workDayRole?.kindId;
+  const shiftName = shiftId && shifts.find((w) => w.id === shiftId)?.name;
+  return { staffId, dayKey: day.key, slot, ...(shiftName ? { shiftName } : {}) };
 }
 
 /**
  * セル1つの見えている文字。
  * ホテル版: 出勤＝開始時刻の「時」、休み＝「休」、未定＝空
- * 行政版（attendanceKinds あり）: 出勤＝AttendanceKind.shortName、休み＝reason（なければ「休」）
+ * 行政版（attendanceKinds あり）: 出勤＝AttendanceKind.shortName、休み＝略号（種別なしは「休」）
+ * 併せ持つセルは「+」でつなぐ
  */
 export function cellText(
-  cell: ShiftCell,
+  slot: AttendanceSlot,
   shifts: readonly WorkShift[],
   attendanceKinds?: readonly AttendanceKind[],
 ): string {
-  if (cell.kind === "undecided") return "";
-  if (cell.kind === "day-off") {
-    if (!cell.reason) return DAY_OFF_TEXT;
-    return ShiftVocabulary.of(shifts, attendanceKinds ?? []).dayOffLabelOf(cell.reason) ?? DAY_OFF_TEXT;
-  }
-  if (attendanceKinds && attendanceKinds.length > 0) {
-    const dt = attendanceKinds.find((t) => t.id === cell.shiftId);
-    if (dt) return dt.shortName;
-  }
-  const shift = shifts.find((w) => w.id === cell.shiftId);
-  return shift ? String(shift.startHour) : cell.shiftId;
+  const vocabulary = ShiftVocabulary.of(shifts, attendanceKinds ?? []);
+  const workText = (id: string) => {
+    const kind = attendanceKinds?.find((t) => t.id === id);
+    if (kind) return kind.shortName;
+    const shift = shifts.find((w) => w.id === id);
+    return shift ? String(shift.startHour) : id;
+  };
+  return [
+    ...(slot.workDayRole ? [workText(slot.workDayRole.kindId)] : []),
+    ...slot.dayOffsOrLeaves.map((v) =>
+      v.isGeneric ? DAY_OFF_TEXT : (vocabulary.dayOffLabelOf(v.kindId) ?? DAY_OFF_TEXT)
+    ),
+  ].join(JOIN);
 }
 
 /** 行×列のセルを TSV にする（Excel に貼れる形） */
 export function cellsToText(
-  rows: ShiftCell[][],
+  rows: AttendanceSlot[][],
   shifts: readonly WorkShift[],
   attendanceKinds?: readonly AttendanceKind[],
 ): string {
-  return rows.map((row) => row.map((cell) => cellText(cell, shifts, attendanceKinds)).join("\t")).join("\n");
+  return rows.map((row) => row.map((slot) => cellText(slot, shifts, attendanceKinds)).join("\t")).join("\n");
 }
 
 /** クリップボードの文字（TSV）を行×列に分ける。改行は \r\n / \n、末尾の空行は捨てる */
@@ -121,6 +132,7 @@ type PasteLayout = {
  *   - 値が1つなら、選択の全セル（targets）へ
  *   - 表なら、選択の左上（targets の先頭）から。表の外にはみ出した分は out-of-grid
  * 文字は打って入力したのと同じ解釈（resolveShiftInput）で読む。空は未定、読めなければ unreadable。
+ * 「+」でつないだ文字は、1つずつ読んで重ねる（1つでも読めない・勤務が2つあるなら unreadable）。
  */
 export function planValuePaste(
   args: PasteLayout & {
@@ -133,14 +145,28 @@ export function planValuePaste(
   const skipped = emptySkipped();
   const changes: CellPaste[] = [];
 
-  const resolve = (text: string): ShiftCell | undefined =>
-    attendanceKinds && attendanceKinds.length > 0
-      ? resolveAttendanceInput(text, attendanceKinds)
-      : resolveShiftInput(text, [...shifts]);
+  const resolveOne = (text: string): AttendanceSlot | undefined => {
+    const cell =
+      attendanceKinds && attendanceKinds.length > 0
+        ? resolveAttendanceInput(text, attendanceKinds)
+        : resolveShiftInput(text, [...shifts]);
+    return cell && slotOfCell(cell);
+  };
+  const resolve = (text: string): AttendanceSlot | undefined => {
+    if (text.trim() === "") return AttendanceSlot.empty();
+    const whole = resolveOne(text);
+    if (whole) return whole;
+    let merged = AttendanceSlot.empty();
+    for (const part of text.split(JOIN_PATTERN)) {
+      const slot = resolveOne(part);
+      if (!slot || (slot.isWorking && merged.isWorking)) return undefined;
+      merged = merged.merge(slot);
+    }
+    return merged;
+  };
 
   const put = (staffId: string, day: WorkingDay, text: string) => {
-    const to: ShiftCell | undefined =
-      text.trim() === "" ? { kind: "undecided" } : resolve(text);
+    const to = resolve(text);
     if (!to) {
       skipped.unreadable++;
       return;
@@ -196,17 +222,17 @@ export function planObjectPaste(
       skipped["no-day"]++;
       continue;
     }
-    let to: ShiftCell = c.cell;
-    if (c.cell.kind === "work") {
-      const workCell = c.cell;
+    let to = c.slot;
+    const shiftId = c.slot.workDayRole?.kindId;
+    if (shiftId !== undefined) {
       const shift =
-        shifts.find((w) => w.id === workCell.shiftId) ??
+        shifts.find((w) => w.id === shiftId) ??
         (c.shiftName ? shifts.find((w) => w.name === c.shiftName) : undefined);
       if (!shift) {
         skipped["no-shift"]++;
         continue;
       }
-      to = { kind: "work", shiftId: shift.id };
+      to = c.slot.withWorkDayRole(shift.id);
     }
     changes.push({ staffId: c.staffId, day, to });
   }

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { ShiftWishConstraint } from "./ShiftWishConstraint.js";
 import { ShiftVocabulary } from "./ShiftVocabulary.js";
+import { AttendanceSlot } from "./AttendanceSlot.js";
 import { SchedulingTable } from "./SchedulingTable.js";
 import { StaffPeriodShiftWish } from "./StaffPeriodShiftWish.js";
 import { CalendarMonthPeriod } from "./SchedulePeriod.js";
@@ -38,6 +39,16 @@ describe("ShiftWishConstraint（希望と割当は id で比べる）", () => {
     expect(v.message).toContain("年○");
     expect(v.message).toContain("割当: 週");
     expect(v.message).not.toContain("annual-leave");
+  });
+
+  it("★ 勤務と休みを併せ持つ日は、どちらの希望とも比べる。種別なしの「休み」は丸1日の休みだけ", () => {
+    const both = table().setSlot("a", day, AttendanceSlot.work("shift-A").addDayOffOrLeave("am-annual-leave"));
+    const check = (key: string, pref?: "avoid") =>
+      new ShiftWishConstraint({ wishByStaff: wishOf(key, pref), shiftNameById, vocabulary: gov }).check(both);
+    expect(check("day-off:am-annual-leave")).toEqual([]);
+    expect(check("work:shift-A")).toEqual([]);
+    expect(check("work:shift-A", "avoid")).toHaveLength(1);
+    expect(check("day-off")[0].message).toContain("＋AM年");
   });
 
   it("名前で書かれた古い勤務帯の希望も、id の割当と比べられる（ホテル版）", () => {

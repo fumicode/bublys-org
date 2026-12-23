@@ -235,12 +235,10 @@ export const SchedulingTableRow: FC<SchedulingTableRowProps> = ({
 
       {/* 各稼働日のセル */}
       {days.map((day) => {
-        const cell = schedule.statusOf(staff.id, day);
-        const shift = cell.kind === "work" ? shiftMap.get(cell.shiftId) : undefined;
-        const forced =
-          cell.kind === "undecided" ? forcedCellOf?.(staff.id, day) : undefined;
-        const dead =
-          cell.kind === "undecided" ? isDeadCell?.(staff.id, day) : undefined;
+        const slot = schedule.slotOf(staff.id, day);
+        const shift = slot.workDayRole && shiftMap.get(slot.workDayRole.kindId);
+        const forced = slot.isUndecided ? forcedCellOf?.(staff.id, day) : undefined;
+        const dead = slot.isUndecided ? isDeadCell?.(staff.id, day) : undefined;
         // 希望の食い違いだけはセルの中＝希望の円で表す。
         // それ以外の違反（連勤・1セルの違反・勤務間インターバル）は marks（末尾のセルに置く印）が受け持つ。
         const wishViolation = violations.find(
@@ -254,7 +252,7 @@ export const SchedulingTableRow: FC<SchedulingTableRowProps> = ({
         return (
           <ScheduleDataCell
             key={`${staff.id}:${day.key}`}
-            cell={cell}
+            slot={slot}
             shift={shift}
             wishEntries={getWishEntries(staff.id, day)}
             violationMarks={marks.filter((m) => m.anchorDay.equals(day))}
@@ -274,7 +272,7 @@ export const SchedulingTableRow: FC<SchedulingTableRowProps> = ({
             onOpenEditor={() => onOpenEditor(staff.id, day)}
             candidateHint={candidateHintOf?.(staff.id, day)}
             dayOffReason={
-              cell.kind === "day-off" ? dayOffReasonOf?.(staff.id, day) : undefined
+              slot.isOffAllDay ? dayOffReasonOf?.(staff.id, day) : undefined
             }
             dayOffLabelOf={dayOffLabelOf}
             forcedCandidate={forced}

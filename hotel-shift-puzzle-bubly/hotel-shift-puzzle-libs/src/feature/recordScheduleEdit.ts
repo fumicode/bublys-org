@@ -11,7 +11,7 @@
 import type {
   SchedulingTable,
   ConstraintSet,
-  ShiftCell,
+  AttendanceSlot,
   WorkingDay,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import {
@@ -72,7 +72,8 @@ export function recordSetCell(
     schedule: SchedulingTable;
     staffId: string;
     day: WorkingDay;
-    to: ShiftCell;
+    /** セルの新しい中身（勤務＋休日・休暇） */
+    to: AttendanceSlot;
   }
 ): SchedulingTable {
   return recordSetCells(store, {
@@ -89,13 +90,13 @@ export function recordSetCells(
   store: StoreLike,
   args: {
     schedule: SchedulingTable;
-    changes: { staffId: string; day: WorkingDay; to: ShiftCell }[];
+    changes: { staffId: string; day: WorkingDay; to: AttendanceSlot }[];
   }
 ): SchedulingTable {
   return recordScheduleMutation(store, {
     schedule: args.schedule,
     transform: (s) =>
-      args.changes.reduce((acc, c) => acc.setCell(c.staffId, c.day, c.to), s),
+      args.changes.reduce((acc, c) => acc.setSlot(c.staffId, c.day, c.to), s),
   });
 }
 

@@ -1,5 +1,6 @@
 import { css } from "styled-components";
 import {
+  DAY_OFF_BG,
   DAY_OFF_STYLE_COLOR,
   OFF_RUN_COLOR,
   PROPOSAL_BORDER,
@@ -64,11 +65,11 @@ export const cellFaceStyles = css`
   /* 入力中バッファ（Enter 確定前に打った文字を選択セルに重ねて見せる） */
   .e-cell .e-input {
     position: absolute;
-    inset: 0;
+    inset: 2px; /* 選択の枠（2px）は隠さない */
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(25, 118, 210, 0.08);
+    background: #e8f1fb; /* 透かすと、入っている値と打った文字が重なって読めない */
     color: #0d47a1;
     font-weight: bold;
     font-variant-numeric: tabular-nums;
@@ -412,9 +413,32 @@ export const cellFaceStyles = css`
     }
   }
   .e-off {
-    background: #f5f5f5;
+    background: ${DAY_OFF_BG};
     color: #9e9e9e;
     font-weight: bold;
+  }
+  /* 2つ以上入っているセル（勤務＋午前休など）: 上下の段に分け、上＝勤務・下＝休み。行の高さは変えない。
+     段の地の色はセル自身の背景（CellFace が段の数で割って敷く）。段に敷くと選択の枠が隠れる。 */
+  .e-cell.is-stacked {
+    padding: 0;
+    .e-line {
+      flex: 1;
+      min-height: 0;
+      max-width: 100%;
+      display: flex;
+      align-items: center;
+      line-height: 1;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .e-line.is-leave {
+      color: #757575;
+      font-size: 10px;
+      font-weight: bold;
+    }
+    .e-shift-hour {
+      font-size: 1em;
+    }
   }
   .e-undecided {
     color: #d0d0d0;

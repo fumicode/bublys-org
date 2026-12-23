@@ -1,7 +1,7 @@
 import { BublyApp, BublyStoreProvider, BubbleRouteRegistry, BUBBLE_ARRANGEMENT_DOMAIN, makeSnapshotCodec, configureDepth, type BubbleRoute } from '@bublys-org/bubbles-ui';
 
 // hotel-shift-puzzle-libs のslices等をimport（副作用で自動注入される）
-import { useSampleWhenEmpty, KoyomiColumnContext, useKoyomiColumnBook } from '@bublys-org/hotel-shift-puzzle-libs';
+import { useSampleWhenEmpty, KoyomiContext, useKoyomi } from '@bublys-org/hotel-shift-puzzle-libs';
 import { availableStoreFormats } from "../registration/storeFormats.js";
 import { USE_MANDARA, seaMode } from "../registration/uiMode.js";
 
@@ -9,7 +9,7 @@ import { USE_MANDARA, seaMode } from "../registration/uiMode.js";
 import { hotelShiftPuzzleBubbleRoutes, scheduleUrl, scheduleConstraintsUrl, scheduleCommandsUrl, storeListUrl } from '../registration/index.js';
 import { sampleScheduleIdFor } from '@bublys-org/hotel-shift-puzzle-libs';
 import { KoyomiCalendar } from '@bublys-org/koyomi-libs';
-import { KoyomiColumnBook } from '@bublys-org/koyomi-model';
+import { DayMemoBook, KoyomiColumnBook } from '@bublys-org/koyomi-model';
 
 /** 開けるものは**バブリが名乗る**（`bubly.ts`）── 単体でも OS の中でも同じ 1 つ */
 import { menuItems } from "../bubly";
@@ -20,28 +20,32 @@ import { MANDARA_ARRANGEMENT_DOMAIN, MandaraSea, type MandaraSeaHandle, type Man
 import { useAppDispatch, setLightweightMode } from '@bublys-org/state-management';
 
 /**
- * こよみバブリのルートを、シフトントンの KoyomiColumnContext 付きで登録する。
- * koyomiBubbleRoutes をそのまま使うと columnBook が渡らないので、app 側で包む。
+ * こよみバブリのルートを、シフトントンの KoyomiContext 付きで登録する。
+ * koyomiBubbleRoutes をそのまま使うと、設定した内容が勤務表に渡らないので、app 側で包む。
  */
 const CalendarBubbleWithContext: BubbleRoute['Component'] = ({ bubble }) => {
   const year = Number(bubble.params.year);
   const month = Number(bubble.params.month);
   const valid = Number.isInteger(year) && Number.isInteger(month) && month >= 1 && month <= 12;
-  const ctx = useKoyomiColumnBook();
+  const ctx = useKoyomi();
   return (
     <KoyomiCalendar
       {...(valid ? { year, month } : {})}
       columnBook={ctx?.columnBook}
       onColumnBookChange={ctx?.onColumnBookChange}
+      memoBook={ctx?.memoBook}
+      onMemoBookChange={ctx?.onMemoBookChange}
     />
   );
 };
 
-BubbleRouteRegistry.registerRoutes(hotelShiftPuzzleBubbleRoutes);
-BubbleRouteRegistry.registerRoutes([
+/** このアプリで開ける泡のすべて。旧い海（登録簿）にも曼荼羅にも、この 1 つを渡す（片方に渡し忘れると開かない） */
+const ROUTES: BubbleRoute[] = [
+  ...hotelShiftPuzzleBubbleRoutes,
   { pattern: "koyomi/calendar/:year/:month", type: "koyomi-calendar", Component: CalendarBubbleWithContext },
   { pattern: "koyomi/calendar", type: "koyomi-calendar", Component: CalendarBubbleWithContext },
-]);
+];
+BubbleRouteRegistry.registerRoutes(ROUTES);
 // 曼荼羅を敷くのはここだけ。勤務表の泡は、曼荼羅の上では制約・シフトコマンドをまわりの泡に出す
 seaMode.mandara = USE_MANDARA;
 
@@ -92,16 +96,20 @@ function LightweightByDefault() {
 }
 
 /**
- * こよみバブリのカテゴリ列を、勤務表とこよみカレンダーの間で共有する。
+ * こよみバブリで設定した内容（カテゴリ列・メモ）を、勤務表とこよみカレンダーの間で共有する。
  * MVP では useState で持ち、永続化しない。
  */
-function KoyomiColumnProvider({ children }: { children: React.ReactNode }) {
+function KoyomiProvider({ children }: { children: React.ReactNode }) {
   const [columnBook, setColumnBook] = useState(() => KoyomiColumnBook.empty());
-  const value = useMemo(() => ({ columnBook, onColumnBookChange: setColumnBook }), [columnBook]);
+  const [memoBook, setMemoBook] = useState(() => DayMemoBook.empty());
+  const value = useMemo(
+    () => ({ columnBook, onColumnBookChange: setColumnBook, memoBook, onMemoBookChange: setMemoBook }),
+    [columnBook, memoBook],
+  );
   return (
-    <KoyomiColumnContext.Provider value={value}>
+    <KoyomiContext.Provider value={value}>
       {children}
-    </KoyomiColumnContext.Provider>
+    </KoyomiContext.Provider>
   );
 }
 
@@ -120,7 +128,8 @@ const MANDARA_SEEDS: MandaraSeed[] = SAMPLE_SCHEDULE_ID
 
 /**
  * 最初の子：**勤務表の中身はシフト表だけで、制約とシフトコマンドは勤務表の子。**
- * 勤務表を新しく開くと、制約は上（8）、シフトコマンドは右上（9）に一緒に開く（これまでの勤務表の画面で、表の上にあったもの）。
+ * 勤務表を新しく開くと、制約は上（8）に、シフトコマンドは**表の手前**（開く口のすぐ下）に浮いて一緒に開く。
+ * コマンドは表で選んだ人に効くので、表を見ながら使える所に置く。ヘッダーを引けば動かせる。
  * 最初の前例にすぎないので、並べ替えればそちらを覚える
  */
 const firstChildrenOf = (url: string) => {
@@ -129,7 +138,8 @@ const firstChildrenOf = (url: string) => {
   const scheduleId = url.split('/').pop() ?? '';
   return [
     { url: scheduleConstraintsUrl(scheduleId), cell: 8 as const },
-    { url: scheduleCommandsUrl(scheduleId), cell: 9 as const },
+    // 中心にする物＝勤務表の中の「シフトコマンド」の口（同じ URL を名乗っている）
+    { url: scheduleCommandsUrl(scheduleId), cell: 2 as const, center: scheduleCommandsUrl(scheduleId) },
   ];
 };
 
@@ -144,6 +154,7 @@ const TITLE_BY_TYPE: Record<string, string> = {
   'schedule-tree': '世界線の木', 'shift-excel': 'Excel', 'world-file': 'ファイル',
   'schedule-reservation-info': '予約情報',
   'schedule-constraints': '制約', 'schedule-commands': 'シフトコマンド',
+  'koyomi-calendar': 'こよみ',
   'leave-wallet': 'おやすみ財布',
   'leave-wallet-world-line': 'おやすみ財布の世界線',
 };
@@ -158,7 +169,7 @@ export function App() {
   const mandara = useMemo(
     () => (
       <MandaraSea
-        routes={hotelShiftPuzzleBubbleRoutes}
+        routes={ROUTES}
         rootUrl={SCHEDULE_LIST_URL}
         seeds={MANDARA_SEEDS}
         startIn={SAMPLE_SCHEDULE_ID ? scheduleUrl(SAMPLE_SCHEDULE_ID) : undefined}
@@ -188,7 +199,7 @@ export function App() {
       // アドレスを書くのは 1 人だけ。曼荼羅のときは曼荼羅の世界線が書く
       urlBinding={USE_MANDARA ? undefined : makeSnapshotCodec('universe')}
     >
-      <KoyomiColumnProvider>
+      <KoyomiProvider>
         <SampleWhenEmpty />
         {/* スマホで初めて開いたときに、PC での作成・編集を勧める（MobileNotice の註） */}
         <MobileNotice />
@@ -202,7 +213,7 @@ export function App() {
           isShowreEnabled={false}
           {...(USE_MANDARA ? { sea: mandara, onOpenUrl: openUrl } : {})}
         />
-      </KoyomiColumnProvider>
+      </KoyomiProvider>
     </BublyStoreProvider>
   );
 }

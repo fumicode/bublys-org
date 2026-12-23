@@ -85,7 +85,7 @@ export function makeSatisfyLeaderRulesStep(
           const otherCoverShiftId = resolveCoverShiftId(other);
           if (!otherCoverShiftId) continue;
           const otherRemainingNeed =
-            other.minCount - other.countOnShift(result, day, [otherCoverShiftId]);
+            other.requiredOn(result, day) - other.countOnShift(result, day, [otherCoverShiftId]);
           if (otherRemainingNeed <= 0) continue; // 既に充足済み＝この人は不要
           const otherEligible = eligibleFor(other, otherCoverShiftId, day);
           if (otherEligible.length <= otherRemainingNeed) return true; // hidden set 相当
@@ -100,7 +100,8 @@ export function makeSatisfyLeaderRulesStep(
           const coverShiftIds = new Set([coverShiftId]);
 
           while (!rule.isSatisfiedOn(result, day, coverShiftIds)) {
-            const remainingNeed = rule.minCount - rule.countOnShift(result, day, coverShiftIds);
+            const remainingNeed =
+              rule.requiredOn(result, day) - rule.countOnShift(result, day, coverShiftIds);
             const eligible = eligibleFor(rule, coverShiftId, day);
             if (eligible.length === 0) break; // これ以上埋められない（変更なし）
 

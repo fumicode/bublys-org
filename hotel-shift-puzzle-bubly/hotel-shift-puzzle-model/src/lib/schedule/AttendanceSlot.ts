@@ -204,6 +204,35 @@ export class AttendanceSlot {
     return new AttendanceSlot({ ...this.state, dayOffsOrLeaves: [] });
   }
 
+  /**
+   * もう1つの勤怠予定を重ねる。勤務は1つなので相手の勤務に替わり、休日・休暇は足される。
+   * 相手に勤務が無ければ、いまの勤務は残る。
+   */
+  merge(other: AttendanceSlot): AttendanceSlot {
+    const role = other.workDayRole;
+    const base = role ? this.withWorkDayRole(role.kindId) : this;
+    return other.dayOffOrLeaveKindIds().reduce((slot, id) => slot.addDayOffOrLeave(id), base);
+  }
+
+  /** もう1つの勤怠予定に入っているものだけを外す。ほかは残る（違う勤務は外さない） */
+  without(other: AttendanceSlot): AttendanceSlot {
+    const role = other.workDayRole;
+    const base = role && role.equals(this.workDayRole) ? this.withWorkDayRole(undefined) : this;
+    return other.dayOffOrLeaveKindIds().reduce((slot, id) => slot.removeDayOffOrLeave(id), base);
+  }
+
+  /** もう1つの勤怠予定に入っているものを、すべて持っているか */
+  includes(other: AttendanceSlot): boolean {
+    const role = other.workDayRole;
+    if (role && !role.equals(this.workDayRole)) return false;
+    return other.dayOffOrLeaveKindIds().every((id) => this.hasDayOffOrLeaveOf(id));
+  }
+
+  /** 中身を表すキー（同じ中身なら同じ文字） */
+  get key(): string {
+    return `${this.state.workDayRole?.kindId ?? ""}/${this.dayOffOrLeaveKindIds().join("+")}`;
+  }
+
   equals(other: AttendanceSlot): boolean {
     const a = this.state.workDayRole;
     const b = other.state.workDayRole;

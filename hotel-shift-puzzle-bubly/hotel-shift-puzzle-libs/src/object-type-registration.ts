@@ -36,6 +36,7 @@ import {
   SHIFT_EXCEL_VIEW_TYPE,
   SCHEDULE_CONSTRAINTS_VIEW_TYPE,
   SHIFT_COMMANDS_VIEW_TYPE,
+  AFFINITY_RULES_VIEW_TYPE,
 } from "./ui/viewObjectTypes.js";
 
 registerObjects(HOTEL_OBJECTS);
@@ -91,4 +92,8 @@ registerObjectType(
 registerObjectType(
   SHIFT_COMMANDS_VIEW_TYPE,
   React.createElement(BoltIcon, { fontSize: "small" })
+);
+registerObjectType(
+  AFFINITY_RULES_VIEW_TYPE,
+  React.createElement(TuneIcon, { fontSize: "small" })
 );

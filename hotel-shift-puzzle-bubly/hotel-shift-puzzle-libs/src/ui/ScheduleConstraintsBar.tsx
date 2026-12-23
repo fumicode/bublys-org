@@ -20,6 +20,7 @@ import {
   CONSTRAINT_LIMIT_VIEW_TYPE,
   PERSONAL_CONSTRAINT_VIEW_TYPE,
   SHIFT_INTERVAL_RULE_VIEW_TYPE,
+  AFFINITY_RULES_VIEW_TYPE,
 } from "./viewObjectTypes.js";
 import { ShiftIntervalRule, ShiftLeaderRule, ConstraintSet, AffinityRulesConfig } from "../domain/index.js";
 import { leaderRoleColor } from "./leaderRoleColors.js";
@@ -321,7 +322,7 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
             const affinityUrl = bubbleUrlOf?.("affinity", "");
             return affinityUrl ? (
               <ObjectView
-                type="constraint-affinity-rules"
+                type={AFFINITY_RULES_VIEW_TYPE}
                 url={affinityUrl}
                 label={affinityRules.length > 0 ? `相性制約: ${affinityRules.length}組の斥力ペア` : "相性制約"}
                 openingPosition="origin-side"

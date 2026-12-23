@@ -613,8 +613,12 @@ export const StyledWrap = styled.div`
     .e-day-note {
       font-size: 0.65em;
       line-height: 1.1;
-      color: #999;
-      white-space: nowrap;
+      color: #757575;
+      /* 日の列の幅の中で折り返して、全部読めるようにする（切ると、設定した内容が分からない） */
+      width: 100%;
+      margin-top: 2px;
+      text-align: center;
+      overflow-wrap: anywhere;
     }
 
     &.is-sun .e-day-num,

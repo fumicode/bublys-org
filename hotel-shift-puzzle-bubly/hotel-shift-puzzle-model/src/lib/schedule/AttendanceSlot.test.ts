@@ -31,6 +31,20 @@ describe("勤怠予定（AttendanceSlot）", () => {
     expect(slot.withWorkDayRole(undefined).isOffAllDay).toBe(true);
   });
 
+  it("重ねる・外す・持っているかを、勤怠予定どうしで言える", () => {
+    const am = AttendanceSlot.dayOff("am-annual-leave");
+    const both = AttendanceSlot.work("shift-A").merge(am);
+    expect(both.kindIds()).toEqual(["shift-A", "am-annual-leave"]);
+    // 勤務は1つなので替わり、休暇は残る
+    expect(both.merge(AttendanceSlot.work("shift-B")).kindIds()).toEqual(["shift-B", "am-annual-leave"]);
+    expect(both.includes(am)).toBe(true);
+    expect(both.includes(AttendanceSlot.work("shift-B"))).toBe(false);
+    // 片方だけ外す。入っていないものを外しても変わらない
+    expect(both.without(am).kindIds()).toEqual(["shift-A"]);
+    expect(both.without(AttendanceSlot.work("shift-A")).isOffAllDay).toBe(true);
+    expect(both.without(AttendanceSlot.work("shift-B"))).toBe(both);
+  });
+
   it("保存形を往復できる", () => {
     const slot = AttendanceSlot.work("early").addDayOffOrLeave("annual-leave");
     expect(slot.toPlain()).toEqual({

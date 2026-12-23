@@ -7,6 +7,8 @@ import {
   type RefObject,
 } from "react";
 import {
+  AttendanceSlot,
+  slotOfCell,
   suggestShiftInputs,
   suggestAttendanceInputs,
   type AttendanceKind,
@@ -47,6 +49,8 @@ type UseCellKeyboardEditingParams = {
   attendanceKinds?: AttendanceKind[];
   /** 行政版: そのスタッフが入れる勤怠区分の ID。undefined なら全勤怠区分。 */
   allowedAttendanceKindIdsOf?: (staffId: string) => string[] | undefined;
+  /** セルのいまの中身。「足す・外す」はこれに重ねる */
+  slotOf: (staffId: string, day: WorkingDay) => AttendanceSlot;
   /**
    * スタッフ行のセルの勤務割当を変更する（確定時に呼ぶ）。選択の全セルぶんを1回で渡す
    * （1回の操作＝世界線の1ノード）。可能勤務帯の外の勤務帯も入れる（違反として出る。#216）。
@@ -131,8 +135,15 @@ export type CellKeyboardEditing = {
   isInRange: (cell: CellSelection) => boolean;
   /** スタッフ行のセルを選択してリスト選択を開く（全候補表示。ダブルクリック）。 */
   openEditor: (staffId: string, day: WorkingDay) => void;
-  /** リストから選んだ候補で確定する（クリック）。**動かない。** */
+  /** リストから選んだ候補だけにする（クリック）。**動かない。** */
   applySuggestion: (s: ShiftSuggestion) => void;
+  /**
+   * 候補をいまの中身に足す。すでに入っていればそれだけを外す（「＋」「−」・Alt+Enter）。**動かない。**
+   * 範囲なら全セルに足し、全セルに入っているときだけ外す。
+   */
+  toggleSuggestion: (s: ShiftSuggestion) => void;
+  /** その候補が、選択中のセルぜんぶに入っているか（＝足すのではなく外すになる） */
+  isInCells: (s: ShiftSuggestion) => boolean;
   /** グリッドの onKeyDown ハンドラ。 */
   handleKeyDown: (e: KeyboardEvent<HTMLDivElement>) => void;
   /** グリッドの onCopy / onCut / onPaste ハンドラ（#166） */
@@ -152,6 +163,9 @@ export const suggestionToCell = (s: ShiftSuggestion): ShiftCell => {
   if (s.kind === "day-off") return { kind: "day-off", reason: s.reason };
   return { kind: "undecided" };
 };
+
+/** 候補だけを入れたときのセルの中身 */
+const suggestionToSlot = (s: ShiftSuggestion): AttendanceSlot => slotOfCell(suggestionToCell(s));
 
 /** 打ち込みの取り消し（打っている途中の Ctrl/Cmd+Z。Excel と同じ） */
 const CANCEL_TYPING = parseShortcut("mod+z");
@@ -202,6 +216,8 @@ const isDigit = (e: KeyboardEvent<HTMLDivElement>) => /^[0-9]$/.test(e.key);
  *   1. **打って入力した値は、押したキーの向きへ動いて確定する**
  *      （Enter↓ / Shift+Enter↑ / Tab→ / Shift+Tab← / 矢印はその向き）
  *   2. **リストから選んだ値は、その場に留まって確定する**（リストでの Enter・候補のクリック）
+ *      併せ持つ（勤務に午前休を足すなど）のもここ。候補を**足す・外す**（「＋」のクリック・Alt+Enter）。
+ *      Alt+Enter は Excel の「セルの中で改行」と同じく、同じセルに2つめを入れる
  *   3. **何も入力していないときの Enter / Tab は移動。** そのセルに確定提案（点線）があれば、
  *      承認してその向きの次の提案セルへ飛ぶ（次の提案を探すのは feature 層）
  *
@@ -209,8 +225,9 @@ const isDigit = (e: KeyboardEvent<HTMLDivElement>) => /^[0-9]$/.test(e.key);
  *   - 選択だけ  : 矢印・Enter・Tab で移動 / Alt+↓・F2 でリストを開く / 英数字で打つ入力を開く /
  *                 Backspace・Delete で未定に戻す / Esc で選択を外す
  *   - 打つ入力  : 英数字・Backspace で打つ / Enter・Tab・矢印で先頭の候補で確定して動く /
- *                 Esc で取り消す（動かない）
- *   - リスト選択: ↑↓で候補を選ぶ / Enter で確定して留まる / 英数字・Backspace で絞る /
+ *                 Alt+Enter で先頭の候補を足す・外す（動かない）/ Esc で取り消す（動かない）
+ *   - リスト選択: ↑↓で候補を選ぶ / Enter で確定して留まる / Alt+Enter で足す・外す /
+ *                 英数字・Backspace で絞る /
  *                 ←→・Tab で確定せずに閉じて動く / Esc で閉じる
  * 必要人数のセル:
  *   - 選択だけ  : 矢印・Enter・Tab で移動 / Alt+↓・F2 でメニューを開く / 数字で打つ入力を開く /
@@ -224,6 +241,7 @@ export function useCellKeyboardEditing({
   shiftOptions,
   attendanceKinds,
   allowedAttendanceKindIdsOf,
+  slotOf,
   onChangeCells,
   selection: controlledSelection,
   onSelectionChange,
@@ -291,7 +309,7 @@ export function useCellKeyboardEditing({
     ? allowedAttendanceKindIdsOf(staffSelection.staffId)
     : undefined;
   const filteredKinds = attendanceKinds
-    ? attendanceKinds.filter((t) => t.isFullDay && (!t.present || !allowedIds || allowedIds.includes(t.id)))
+    ? attendanceKinds.filter((t) => !t.present || !allowedIds || allowedIds.includes(t.id))
     : undefined;
   const suggestions: ShiftSuggestion[] =
     staffSelection && inputBuffer !== null
@@ -360,25 +378,49 @@ export function useCellKeyboardEditing({
     );
   };
 
-  /** 選択中のスタッフ行のセルぜんぶに入れる */
-  const setStaffCells = (to: ShiftCell) => {
+  /** 選択中のスタッフ行のセルぜんぶの中身を、いまの中身から決め直す */
+  const setStaffCells = (next: (current: AttendanceSlot) => AttendanceSlot) => {
     const changes: CellChange[] = [];
     for (const cell of targets) {
       if (cell.kind !== "staff") continue;
-      changes.push({ staffId: cell.staffId, day: cell.day, to });
+      changes.push({
+        staffId: cell.staffId,
+        day: cell.day,
+        to: next(slotOf(cell.staffId, cell.day)),
+      });
     }
     if (changes.length > 0) onChangeCells(changes);
   };
 
   /** 候補でスタッフ行のセル（範囲なら全セル）を確定して閉じる（動かない） */
   const commit = (s: ShiftSuggestion) => {
-    if (staffSelection) setStaffCells(suggestionToCell(s));
+    if (staffSelection) setStaffCells(() => suggestionToSlot(s));
     closeEditor();
   };
 
   // リストから選んだ（クリック）＝ルール2：確定して留まる
   const applySuggestion = (s: ShiftSuggestion) => {
     commit(s);
+    gridRef.current?.focus();
+  };
+
+  const isInCells = (s: ShiftSuggestion): boolean => {
+    const part = suggestionToSlot(s);
+    const cells = targets.filter((c) => c.kind === "staff");
+    return (
+      !part.isUndecided &&
+      cells.length > 0 &&
+      cells.every((c) => slotOf(c.staffId, c.day).includes(part))
+    );
+  };
+
+  // 足す・外す（「＋」「−」・Alt+Enter）＝ルール2：確定して留まる。「未定」は足せないので何もしない
+  const toggleSuggestion = (s: ShiftSuggestion) => {
+    const part = suggestionToSlot(s);
+    if (part.isUndecided) return;
+    const remove = isInCells(s);
+    setStaffCells((current) => (remove ? current.without(part) : current.merge(part)));
+    closeEditor();
     gridRef.current?.focus();
   };
 
@@ -591,7 +633,7 @@ export function useCellKeyboardEditing({
     e: KeyboardEvent<HTMLDivElement>,
     cursor: Extract<CellSelection, { kind: "staff" }>
   ) => {
-    const clearCell = () => setStaffCells({ kind: "undecided" });
+    const clearCell = () => setStaffCells(() => AttendanceSlot.empty());
 
     // ----- 打つ入力: 確定キーで確定して、その向きへ動く -----
     if (editMode === "type") {
@@ -756,6 +798,14 @@ export function useCellKeyboardEditing({
       }
       return;
     }
+    // Alt+Enter は候補をいまの中身に足す・外す（打つ入力・リスト選択とも）
+    if (e.altKey && e.key === "Enter") {
+      if (editing && selection?.kind === "staff") {
+        e.preventDefault();
+        if (suggestions.length > 0) toggleSuggestion(suggestions[activeClamped]);
+      }
+      return;
+    }
     // 打っている途中の Ctrl/Cmd+Z は打ち込みの取り消し（Esc と同じ。動かない）。
     // 打っていなければ素通しして、勤務表の世界線を戻すショートカットに任せる
     if (editing && matchesShortcut(e, CANCEL_TYPING)) {
@@ -816,6 +866,8 @@ export function useCellKeyboardEditing({
     isInRange,
     openEditor,
     applySuggestion,
+    toggleSuggestion,
+    isInCells,
     handleKeyDown,
     handleCopy: (e) => copyOrCut(e, false),
     handleCut: (e) => copyOrCut(e, true),

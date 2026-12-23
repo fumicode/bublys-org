@@ -127,6 +127,15 @@ export const SummaryRow: FC<SummaryRowProps> = ({
         // 未充足（✕）は違反なので、URL があればダブルクリックで違反バブルを開ける。
         if (row.leaderPresent) {
           const present = row.leaderPresent(i);
+          if (present === undefined) {
+            return (
+              <div
+                key={`sum:${row.key}:${day.key}`}
+                className={`e-sum-cell is-leader${firstCls}${dimCls}`}
+                title={`${row.label} ${day.label}: この日は不要`}
+              />
+            );
+          }
           const url =
             !present && row.ruleKey
               ? leaderViolationUrl?.(row.ruleKey, day)

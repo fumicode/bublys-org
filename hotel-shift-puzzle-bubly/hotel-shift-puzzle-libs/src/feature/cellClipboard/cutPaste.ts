@@ -8,6 +8,7 @@
  * 何も貼れなかったときは元も空けない（カットした値が消えるだけになるため）。
  */
 import {
+  AttendanceSlot,
   WorkingDay,
   type CellPaste,
   type CopiedCell,
@@ -36,7 +37,7 @@ export function withCutCleared(args: {
   const clears: CellPaste[] = cut.cells.map((c) => ({
     staffId: c.staffId,
     day: WorkingDay.fromKey(c.dayKey),
-    to: { kind: "undecided" },
+    to: AttendanceSlot.empty(),
   }));
 
   if (cut.scheduleId !== targetScheduleId) {

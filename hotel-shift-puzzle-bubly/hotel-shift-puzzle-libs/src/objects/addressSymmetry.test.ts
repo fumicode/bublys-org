@@ -8,7 +8,7 @@ import {
   computeStateHash,
   worldLineGraphSlice,
 } from "@bublys-org/world-line-graph";
-import { CalendarMonthPeriod, SchedulingTable, Staff } from "@bublys-org/hotel-shift-puzzle-model";
+import { AttendanceSlot, CalendarMonthPeriod, SchedulingTable, Staff } from "@bublys-org/hotel-shift-puzzle-model";
 import { registerObjects } from "./framework.js";
 import {
   GLOBAL_WORKSHIFT_SET_ID,
@@ -112,7 +112,7 @@ describe("古い形式の作り直しは、正しく生まれた世界を巻き�
         schedule: cur,
         staffId: "s1",
         day: schedule.workingDays()[k],
-        to: { kind: "day-off" },
+        to: AttendanceSlot.dayOff(),
       });
     }
     const grown = store.nodeCount(scopeId);

@@ -123,7 +123,7 @@ describe("ShiftLeaderConstraint の dayTypeFilter", () => {
       dayTypeFilter: "weekday",
     });
 
-    expect(weekdayRule.appliesToDay(day)).toBe(true);
-    expect(weekdayRule.appliesToDay(holiday)).toBe(false);
+    expect(weekdayRule.appliesToDay(schedule, day)).toBe(true);
+    expect(weekdayRule.appliesToDay(schedule, holiday)).toBe(false);
   });
 });

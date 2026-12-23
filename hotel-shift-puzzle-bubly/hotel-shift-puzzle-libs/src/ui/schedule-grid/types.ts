@@ -1,4 +1,4 @@
-import type { ShiftCell, WorkingDay } from "../../domain/index.js";
+import type { AttendanceSlot, WorkingDay } from "../../domain/index.js";
 
 /**
  * キーボード操作のカーソル（勤務表の中の居場所）。**カーソルは1つ**で、居場所の種類が違うだけ。
@@ -16,8 +16,8 @@ export type CellSelection =
  */
 export type SelectionArea = { anchor: CellSelection; extent: CellSelection };
 
-/** スタッフ行のセル1つへの入力 */
-export type CellChange = { staffId: string; day: WorkingDay; to: ShiftCell };
+/** スタッフ行のセル1つへの入力。to はセルの新しい中身（勤務と休みを併せ持てる） */
+export type CellChange = { staffId: string; day: WorkingDay; to: AttendanceSlot };
 
 /** 必要人数のセル1つへの入力。day が null なら全日まとめて（行の見出し） */
 export type RequiredChange = { shiftName: string; day: WorkingDay | null; count: number };

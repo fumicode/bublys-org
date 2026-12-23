@@ -10,7 +10,7 @@ import {
   WorkingDay,
   ShiftLeaderRule,
   StaffPeriodShiftWish,
-  type ShiftCell,
+  AttendanceSlot,
   type StaffProfile,
   ShiftVocabulary,
 } from "../domain/index.js";
@@ -40,13 +40,13 @@ type ScheduleDayViewProps = {
    */
   candidates?: ScheduleCandidates;
   /** セルの勤務割当を変更する */
-  onChangeCell: (staffId: string, to: ShiftCell) => void;
+  onChangeCell: (staffId: string, to: AttendanceSlot) => void;
 };
 
 /**
  * 稼働日 1 日ぶんの詳細ビュー。
  * 縦にスタッフ、横に勤務帯（早番・中番・遅番）＋休みを並べた表。各スタッフのその日の割当を
- * 立て、クリックでその勤務帯へ割当（再クリックで未定へ）。可能勤務帯の外の勤務帯も選べる
+ * 立て、クリックでその勤務帯へ割当（再クリックでそれだけを外す。勤務と休みを併せ持つ人は両方の列が立つ）。可能勤務帯の外の勤務帯も選べる
  * （選ぶと勤務表に違反として出る。#216）。
  * 表の下部に、勤務帯ごとの「現在/必要」を出して必要人数が満たされているかを示す。
  *
@@ -80,8 +80,6 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
   // 希望を「実際の割当と同じ1文字」で出すために、勤務帯名から勤務帯を引けるようにする
   const shiftOf = (shiftId: string) => workShifts.find((w) => w.id === shiftId);
 
-  const toggle = (staffId: string, selected: boolean, to: ShiftCell) =>
-    onChangeCell(staffId, selected ? { kind: "undecided" } : to);
 
   /**
    * 希望の円。セルの左上に小さく置く（中央は値＝割当・候補のためのゾーン）。
@@ -118,8 +116,8 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
 
       <tbody>
         {staffList.map((staff) => {
-          const status = schedule.statusOf(staff.id, day);
-          const isOff = status.kind === "day-off";
+          const slot = schedule.slotOf(staff.id, day);
+          const isOff = slot.hasDayOffOrLeave;
           const wishes = wishEntriesFor(wishByStaff, staff.id, day, shiftOf);
           // 候補が1つに絞られた未定セルの、その値（確定提案）。候補が複数・0件のときは
           // 出さない（まだ人の判断に委ねる／どうやっても埋まらない、を提案として描かない）。
@@ -137,7 +135,7 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
               </td>
 
               {workShifts.map((w) => {
-                const selected = status.kind === "work" && status.shiftId === w.id;
+                const selected = slot.workDayRole?.kindId === w.id;
                 const forced =
                   forcedCell?.kind === "work" && forcedCell.shiftId === w.id;
                 const wish = wishes.find((e) => e.shiftId === w.id);
@@ -155,7 +153,12 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
                     style={selected ? { background: SHIFT_BG[w.id], color: SHIFT_FG[w.id] } : undefined}
                     role="button"
                     title={title}
-                    onClick={() => toggle(staff.id, selected, { kind: "work", shiftId: w.id })}
+                    onClick={() =>
+                      onChangeCell(
+                        staff.id,
+                        selected ? slot.withWorkDayRole(undefined) : AttendanceSlot.work(w.id)
+                      )
+                    }
                   >
                     {selected ? (
                       <span className="e-shift-hour">{w.startHour}</span>
@@ -182,7 +185,12 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
                     className={`e-cell e-off-col${isOff ? " is-off" : ""}`}
                     role="button"
                     title={title}
-                    onClick={() => toggle(staff.id, isOff, { kind: "day-off" })}
+                    onClick={() =>
+                      onChangeCell(
+                        staff.id,
+                        isOff ? slot.withoutDayOffsOrLeaves() : AttendanceSlot.dayOff()
+                      )
+                    }
                   >
                     {isOff ? "休" : forced ? <span className="e-forced-value">休</span> : null}
                     {offWish && wishMark(offWish)}
@@ -219,14 +227,14 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
         </tr>
 
         {/* 責任者制約（早責/予責/夜責）のこの日の充足。担当勤務帯の列に ◯/✕ */}
-        {leaderRules.map((rule) => {
+        {leaderRules.filter((rule) => rule.appliesToDay(schedule, day)).map((rule) => {
           const shiftIds = vocabulary.shiftIdsOf(rule.shiftId);
           const shiftLabel = vocabulary.shiftLabelOf(rule.shiftId);
           const covering = rule.leaderStaffIds.filter((id) => {
             const sid = schedule.getShiftIdFor(id, day);
             return sid !== undefined && shiftIds.includes(sid);
           });
-          const present = covering.length >= rule.minCount;
+          const present = covering.length >= rule.requiredOn(schedule, day);
           return (
             <tr key={`leader:${rule.key}`}>
               <td className="e-foot-label">

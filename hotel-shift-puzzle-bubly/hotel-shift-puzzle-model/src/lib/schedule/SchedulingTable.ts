@@ -10,6 +10,7 @@
  *   - 出勤   : いずれかの勤務帯（勤務帯ID で参照）
  *   - 休み   : DAY_OFF
  *   - 未定   : null（割当レコードが無い場合も未定として扱う）
+ * 出勤と休み（休日・休暇）は併せ持てる（半日休みなど）。セルの中身は {@link AttendanceSlot}。
  *
  * 勤務帯（WorkShift）は独立した集約であり、この勤務表は勤務帯を ID で参照する。
  * 勤務帯ID → WorkShift の解決は上位層（WorkShift 集約のストア）で行う。
@@ -87,7 +88,11 @@ export type SchedulingTablePlain = PeriodFields & {
   busyDays?: string[];
 };
 
-/** セルの状態（出勤／休み／未定）。出勤は勤務帯ID で表す */
+/**
+ * セルに入れる「1つの値」（出勤／休み／未定）。出勤は勤務帯ID で表す。
+ * 候補・提案・制約の判定など、1つの値で足りる側が使う。勤務と休みを併せ持つことは表せないので、
+ * **セルの中身を表示する・書き換える・写すときは AttendanceSlot を使う**（{@link slotOfCell} で移る）。
+ */
 export type ShiftCell =
   | { kind: "work"; shiftId: string }
   | { kind: "day-off"; reason?: string }
@@ -102,6 +107,13 @@ export function shiftCellKey(cell: ShiftCell): string {
 
 export function shiftCellsEqual(a: ShiftCell, b: ShiftCell): boolean {
   return shiftCellKey(a) === shiftCellKey(b);
+}
+
+/** 1つの値だけを入れたときの勤怠予定 */
+export function slotOfCell(cell: ShiftCell): AttendanceSlot {
+  if (cell.kind === "work") return AttendanceSlot.work(cell.shiftId);
+  if (cell.kind === "day-off") return AttendanceSlot.dayOff(cell.reason || undefined);
+  return AttendanceSlot.empty();
 }
 
 export class SchedulingTable {
@@ -292,15 +304,13 @@ export class SchedulingTable {
   }
 
   /**
-   * 1セル（スタッフ×稼働日）の勤務割当を、指定の状態へ変更する。不変。
+   * 1セル（スタッフ×稼働日）を、指定の1つの値だけにする。不変（併せ持っていたものは残らない）。
    * - work      : その勤務帯で出勤
    * - day-off   : 休み
    * - undecided : 未定（割当を取り除く）
    */
   setCell(staffId: string, day: WorkingDay, to: ShiftCell): SchedulingTable {
-    if (to.kind === "work") return this.assignShift(staffId, day, to.shiftId);
-    if (to.kind === "day-off") return this.assignDayOff(staffId, day, to.reason);
-    return this.clearAssignment(staffId, day);
+    return this.setSlot(staffId, day, slotOfCell(to));
   }
 
   private withAssignment(
@@ -336,16 +346,17 @@ export class SchedulingTable {
 
   // ========== 問い合わせ ==========
 
-  /**
-   * そのセルの状態を返す。
-   * 割当レコードが無い場合・null の場合はどちらも "undecided"（未定）。
-   * 出勤の場合は勤務帯ID を返す（WorkShift の解決は上位層で行う）。
-   */
   /** そのセルの勤怠予定（勤務＋休日・休暇）。割当が無ければ空（未定） */
   slotOf(staffId: string, day: WorkingDay): AttendanceSlot {
     return this.getAssignment(staffId, day)?.slot ?? AttendanceSlot.empty();
   }
 
+  /**
+   * そのセルの状態を「1つの値」に畳んで返す。勤務と休みを併せ持つ日は出勤に見える
+   * （中身のすべては {@link slotOf}）。
+   * 割当レコードが無い場合・null の場合はどちらも "undecided"（未定）。
+   * 出勤の場合は勤務帯ID を返す（WorkShift の解決は上位層で行う）。
+   */
   statusOf(staffId: string, day: WorkingDay): ShiftCell {
     const assignment = this.getAssignment(staffId, day);
     if (assignment?.isWorking) {

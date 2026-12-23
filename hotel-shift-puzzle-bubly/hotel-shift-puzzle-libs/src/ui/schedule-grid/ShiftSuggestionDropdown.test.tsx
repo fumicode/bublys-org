@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import {
   ALLOWED_SHIFT_CONSTRAINT,
   ConstraintViolation,
@@ -45,7 +45,9 @@ describe("ShiftSuggestionDropdown", () => {
     };
   };
 
-  const renderRows = () => {
+  const renderRows = (
+    handlers: { onPick?: () => void; onToggle?: (s: ShiftSuggestion) => void } = {}
+  ) => {
     const anchor = document.createElement("div");
     document.body.appendChild(anchor);
     render(
@@ -54,7 +56,9 @@ describe("ShiftSuggestionDropdown", () => {
         anchorEl={anchor}
         suggestions={suggestions}
         activeIndex={0}
-        onPick={() => undefined}
+        onPick={handlers.onPick ?? (() => undefined)}
+        onToggle={handlers.onToggle ?? (() => undefined)}
+        isInCell={(s) => s.kind === "work" && s.shift.id === "early"}
         faceOf={faceOf}
       />
     );
@@ -97,5 +101,19 @@ describe("ShiftSuggestionDropdown", () => {
       false,
       false,
     ]);
+  });
+
+  it("★ 行の「＋」は足す、入っているものは「−」で外す。未定には出さない。行のクリックとは別", () => {
+    const onPick = vi.fn();
+    const onToggle = vi.fn();
+    const rows = renderRows({ onPick, onToggle });
+    const buttons = rows.map((r) => r.querySelector<HTMLButtonElement>(".e-toggle"));
+    expect(buttons.map((b) => b?.textContent)).toEqual(["−", "＋", "＋", undefined]);
+    expect(buttons[2]?.title).toBe("いまの中身に休みを足す");
+
+    fireEvent.click(buttons[2] as HTMLButtonElement);
+    expect(onToggle).toHaveBeenCalledWith({ kind: "day-off" });
+    expect(onPick).not.toHaveBeenCalled();
+    expect(document.querySelector(".e-hint")?.textContent).toContain("足す・外す");
   });
 });

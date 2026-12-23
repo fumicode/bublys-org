@@ -9,6 +9,7 @@
  * 食い違いの定義（その日に割当があり、希望が設定されている場合のみ判定）:
  *   - 割当が「避けたい(×)」オプションに一致する          → 違反
  *   - 「したい(○)」が1つ以上あるのに、割当がそのどれでもない → 違反
+ *   - 勤務と休みを併せ持つ日は、どちらの希望とも比べる（種別なしの「休み」は丸1日の休みだけ）
  *   - 未割当（undecided）は判定しない（希望は薄く表示されるだけ）
  *
  * 希望は店舗・勤務表に依存しない別集約なので、ここに注入する（constraints は注入式）。
@@ -62,6 +63,7 @@ export type WishMismatch = {
 
 /**
  * ある稼働日・あるスタッフについて、希望と実際の割当（オプションキー）が食い違っているかを判定する。
+ * 割当のキーは、その日に入っているもののすべて（勤務と休みを併せ持つ日は2つ以上）。
  * 食い違いの定義:
  *   - 割当が「避けたい(×)」オプションに一致する          → 食い違い
  *   - 「したい(○)」が1つ以上あるのに、割当がそのどれでもない → 食い違い
@@ -72,7 +74,7 @@ export type WishMismatch = {
 export function wishMismatchFor(
   day: WorkingDay,
   wish: StaffPeriodShiftWish,
-  assignedOptionKey: string,
+  assignedOptionKeys: readonly string[],
   /** オプションキーの呼び名（キーの中身は id なので、人が読む言葉に直す） */
   wishOptionLabel: (key: string) => string = (key) => key
 ): WishMismatch | null {
@@ -83,27 +85,21 @@ export function wishMismatchFor(
   const wants = keys.filter((k) => wishes[k] === "want");
   const avoids = keys.filter((k) => wishes[k] === "avoid");
 
-  // avoid の判定: 種別なし "day-off" の avoid は全ての休み割当に効く
-  const violatesAvoid = avoids.some((k) => {
-    if (k === assignedOptionKey) return true;
-    if (k === DAY_OFF_WISH && isDayOffWish(assignedOptionKey)) return true;
-    return false;
-  });
-  // want の充足判定:
-  //   - 完全一致（"day-off:annual-leave" want → "day-off:annual-leave" 割当）
-  //   - 種別なし "day-off" want は全ての休み割当で充足
-  const satisfiesWant = wants.some((k) => {
-    if (k === assignedOptionKey) return true;
-    if (k === DAY_OFF_WISH && isDayOffWish(assignedOptionKey)) return true;
-    return false;
-  });
+  // 希望が指すものが割当に入っているか:
+  //   - 完全一致（"day-off:annual-leave" → "day-off:annual-leave" 割当）
+  //   - 種別なし "day-off" は、種別を問わず丸1日の休みに当たる（出勤していれば当たらない）
+  const isOffAllDay = assignedOptionKeys.length > 0 && assignedOptionKeys.every(isDayOffWish);
+  const hits = (k: string) =>
+    assignedOptionKeys.includes(k) || (k === DAY_OFF_WISH && isOffAllDay);
+  const violatesAvoid = avoids.some(hits);
+  const satisfiesWant = wants.some(hits);
   const violatesWant = wants.length > 0 && !satisfiesWant;
   if (!violatesAvoid && !violatesWant) return null;
 
   const wishText = keys
     .map((k) => `${wishOptionLabel(k)}${wishes[k] === "want" ? "○" : "×"}`)
     .join("・");
-  const assignedText = wishOptionLabel(assignedOptionKey);
+  const assignedText = assignedOptionKeys.map(wishOptionLabel).join("＋");
 
   return { wishText, assignedText };
 }
@@ -133,14 +129,16 @@ export class ShiftWishConstraint implements ScheduleConstraint {
 
     for (const day of schedule.workingDays()) {
       for (const [staffId, wish] of wishes) {
-        const status = schedule.statusOf(staffId, day);
-        if (status.kind === "undecided") continue; // 未割当は判定しない
+        const slot = schedule.slotOf(staffId, day);
+        if (slot.isUndecided) continue; // 未割当は判定しない
 
         // 指すのは id。古い記録の略号は語彙が id に読み替える
-        const assigned =
-          status.kind === "day-off"
-            ? (status.reason ? dayOffWishKey(vocabulary?.dayOffKindIdOf(status.reason) ?? status.reason) : DAY_OFF_WISH)
-            : workWishKey(status.shiftId);
+        const assigned = [
+          ...(slot.workDayRole ? [workWishKey(slot.workDayRole.kindId)] : []),
+          ...slot.dayOffsOrLeaves.map((v) =>
+            v.isGeneric ? DAY_OFF_WISH : dayOffWishKey(vocabulary?.dayOffKindIdOf(v.kindId) ?? v.kindId)
+          ),
+        ];
 
         const mismatch = wishMismatchFor(day, wish, assigned, labelOf);
         if (!mismatch) continue;

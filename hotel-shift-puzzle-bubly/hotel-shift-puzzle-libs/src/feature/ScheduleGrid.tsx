@@ -26,6 +26,7 @@ import {
   dayOffReasonText,
   type ScheduleRepair,
   type ShiftCell,
+  slotOfCell,
   ShiftVocabulary,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { useAppStore } from "@bublys-org/state-management";
@@ -61,7 +62,7 @@ import { recordConfirmedLeave } from "./leaveFromConfirmed.js";
 import { useStore } from "./useStore.js";
 import { wishesOfPeriod } from "./shiftWishMonths.js";
 import { dayNotesOf } from "./rokuyoNote.js";
-import { useKoyomiColumnBook } from "./KoyomiColumnContext.js";
+import { useKoyomi } from "./KoyomiContext.js";
 import {
   captureInheritance,
   confirmedAtOf,
@@ -253,13 +254,12 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
 
   // ----- 部署フィルタ / グルーピング状態 -----
   const [groupByDept, setGroupByDept] = useState(false);
-  // 日付の見出しに六曜を添えるか（見え方の切り替え。ドメインのデータは変わらない。既定は切る）
+  // 日付の見出しにこよみの内容（六曜・祝日・カテゴリ・メモ）を添えるか（見え方の切り替え。ドメインのデータは変わらない。既定は切る）
   const [showRokuyo, setShowRokuyo] = useState(false);
   // 繁忙日設定モード（オンのとき日付ヘッダのクリックで繁忙日をトグルできる）
   const [busyDayMode, setBusyDayMode] = useState(false);
-  // こよみバブリのカテゴリ列（Context から受け取る。app.tsx が Provider を置く）
-  const koyomiCtx = useKoyomiColumnBook();
-  const columnBook = koyomiCtx?.columnBook;
+  // こよみバブリで設定した内容（Context から受け取る。app.tsx が Provider を置く）
+  const koyomi = useKoyomi();
   const [deptFilter, setDeptFilter] = useState<string>(""); // "" = 全部署
 
   // ----- 抽出のためのスタッフ選択状態 -----
@@ -578,7 +578,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   // セル編集: この勤務表の世界線に記録。
   // 選択の移動は UI 層（打った値は押したキーの向きへ）と handleApproveForced（Enter / Tab）に任せる。
   const handleChangeCell = (staffId: string, day: WorkingDay, to: ShiftCell) => {
-    recordSetCell(store, { schedule, staffId, day, to });
+    recordSetCell(store, { schedule, staffId, day, to: slotOfCell(to) });
   };
   // 範囲選択でまとめて入れた分も1ノードに（#157）
   const handleChangeCells = (changes: CellChange[]) => {
@@ -599,7 +599,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
         ? orderForcedCells(orderedForcedCells, staffIds, "column")
         : orderedForcedCells;
     const next = nextForcedCellAfter(ordered, { staffId, dayKey: day.key });
-    recordSetCell(store, { schedule, staffId, day, to: cell });
+    recordSetCell(store, { schedule, staffId, day, to: slotOfCell(cell) });
     if (!next) return false;
     setCellSelection({ kind: "staff", staffId: next.staffId, day: next.day });
     return true;
@@ -757,14 +757,14 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
         </label>
       )}
 
-      {/* 日付の見出しに六曜を添える（#235）。表の左上の角は、スタッフ列と日付の見出しが
+      {/* 日付の見出しに、こよみの内容を全部添える（#235。六曜・祝日・カテゴリ・メモ）。表の左上の角は、スタッフ列と日付の見出しが
           交わる所なので、日付の見え方の切り替えもここに置く */}
       <button
         type="button"
         className={`e-icon-btn e-text-btn${showRokuyo ? " is-active" : ""}`}
         onClick={() => setShowRokuyo((v) => !v)}
-        title="日付の見出しに六曜（大安・仏滅など）を出す"
-        aria-label="日付の見出しに六曜を出す"
+        title="日付の見出しに、こよみの内容（六曜・祝日・カテゴリー・メモ）を出す"
+        aria-label="日付の見出しにこよみの内容を出す"
         aria-pressed={showRokuyo}
       >
         六曜
@@ -784,6 +784,19 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
 
   const confirmArea = (
     <div className="e-confirm-area">
+      {/* シフトコマンドの泡は、この口のそば＝表の手前に浮く。口が隠れると浮く所を失うので、畳まずいつも出す */}
+      {panelsApart && (
+        <ObjectView
+          type={SHIFT_COMMANDS_VIEW_TYPE}
+          url={commandsUrl}
+          label={`${schedule.period.label}のシフトコマンド`}
+          openingPosition="origin-side"
+        >
+          <span className="e-link" title="ダブルクリックでシフトコマンドを表の手前に開く">
+            ⚡ シフトコマンド
+          </span>
+        </ObjectView>
+      )}
       <button
         type="button"
         className="e-confirm"
@@ -832,37 +845,25 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
             title="シフト希望・参照レポート・制約・シフトコマンド"
             onClick={() => setPanelsOpen((open) => !open)}
           >
-            {panelsOpen ? "▴ 閉じる" : "▾ 制約・コマンド"}
+            {panelsOpen ? "▴ 閉じる" : panelsApart ? "▾ 制約・希望・Excel" : "▾ 制約・コマンド"}
           </button>
         )}
 
         {/* 見出し行には、スタッフ列の見え方ではなく勤務表（この月）そのものに紐づくものを置く */}
         {showPanels && (
         <div className="e-actions e-actions-left">
-          {/* 制約・シフトコマンドは勤務表のまわりの泡。ダブルクリックで開く（開いていればそこへ） */}
+          {/* 制約は勤務表のまわりの泡。ダブルクリックで開く（開いていればそこへ） */}
           {panelsApart && (
-            <>
-              <ObjectView
-                type={SCHEDULE_CONSTRAINTS_VIEW_TYPE}
-                url={constraintsUrl}
-                label={`${schedule.period.label}の制約`}
-                openingPosition="bubble-side-top"
-              >
-                <span className="e-link" title="ダブルクリックで制約を開く">
-                  制約
-                </span>
-              </ObjectView>
-              <ObjectView
-                type={SHIFT_COMMANDS_VIEW_TYPE}
-                url={commandsUrl}
-                label={`${schedule.period.label}のシフトコマンド`}
-                openingPosition="bubble-side-top"
-              >
-                <span className="e-link" title="ダブルクリックでシフトコマンドを開く">
-                  シフトコマンド
-                </span>
-              </ObjectView>
-            </>
+            <ObjectView
+              type={SCHEDULE_CONSTRAINTS_VIEW_TYPE}
+              url={constraintsUrl}
+              label={`${schedule.period.label}の制約`}
+              openingPosition="bubble-side-top"
+            >
+              <span className="e-link" title="ダブルクリックで制約を開く">
+                制約
+              </span>
+            </ObjectView>
           )}
 
           {/* この期のシフト希望（回収状況）。押す前から在るものなのでダブルクリックで開く。 */}
@@ -931,7 +932,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           />
         </div>
         )}
-        {/* 右上：確定する＋振り返り */}
+        {/* 右上：シフトコマンドの口＋確定する＋振り返り */}
         {confirmArea}
       </div>
 
@@ -955,7 +956,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
           reservationInfo={reservationInfo}
           reservationInfoUrl={reservationInfoUrl}
           staffColumnActions={staffColumnActions}
-          dayNotesOf={showRokuyo ? (day) => dayNotesOf(day, columnBook) : undefined}
+          dayNotesOf={showRokuyo ? (day) => dayNotesOf(day, koyomi) : undefined}
           isBusyDay={(day) => schedule.isBusyDay(day)}
           onToggleBusyDay={busyDayMode ? (day) => {
             recordScheduleMutation(store, {

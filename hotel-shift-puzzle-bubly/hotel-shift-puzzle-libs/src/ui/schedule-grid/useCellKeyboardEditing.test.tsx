@@ -1,9 +1,12 @@
 import { useState, type KeyboardEvent } from "react";
 import { act, renderHook } from "@testing-library/react";
 import {
+  AttendanceSlot,
   Staff,
   WorkingDay,
   createDefaultWorkShifts,
+  createGovernmentAttendanceKindSet,
+  type AttendanceKind,
   type ShiftCell,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import type { CellClipboardHandlers, CellSelection } from "./types.js";
@@ -36,8 +39,10 @@ describe("useCellKeyboardEditing（Excel 準拠のカーソル移動）", () => 
     onChangeRequiredCell?: (shiftName: string, day: WorkingDay | null, count: number) => void;
     onOpenRequiredList?: (shiftName: string, day: WorkingDay | null) => void;
     clipboard?: CellClipboardHandlers;
+    slotOf?: (staffId: string, day: WorkingDay) => AttendanceSlot;
+    attendanceKinds?: AttendanceKind[];
   } = {}) => {
-    const { onChangeRequiredCell, ...rest } = opts;
+    const { onChangeRequiredCell, slotOf = () => AttendanceSlot.empty(), ...rest } = opts;
     // 1回の操作で渡る変更（範囲なら全セルぶん）。1セルずつ見る既存のテストは onChangeCell で読む
     const onChangeCells = vi.fn();
     const onChangeCell = vi.fn();
@@ -49,6 +54,7 @@ describe("useCellKeyboardEditing（Excel 準拠のカーソル移動）", () => 
         staffList,
         days,
         shiftOptions,
+        slotOf,
         selection,
         onSelectionChange: setOutside,
         onChangeCells: (changes) => {
@@ -101,7 +107,9 @@ describe("useCellKeyboardEditing（Excel 準拠のカーソル移動）", () => 
     return { hook, onChangeCell, onChangeCells, onChangeRequiredCells, press, at, inRange };
   };
 
-  const early: ShiftCell = { kind: "work", shiftId: "early" };
+  const early = AttendanceSlot.work("early");
+  /** 確定提案（1つの値） */
+  const earlyCell: ShiftCell = { kind: "work", shiftId: "early" };
 
   describe("★ ルール1：打って入力した値は、押したキーの向きへ動いて確定する", () => {
     it.each([
@@ -161,7 +169,7 @@ describe("useCellKeyboardEditing（Excel 準拠のカーソル移動）", () => 
       press("ArrowDown"); // 早番 → 中番
       press("Enter");
 
-      expect(onChangeCell).toHaveBeenCalledWith("s2", days[1], { kind: "work", shiftId: "middle" });
+      expect(onChangeCell).toHaveBeenCalledWith("s2", days[1], AttendanceSlot.work("middle"));
       expect(at()).toBe("s2:2");
       expect(hook.result.current.editing).toBe(false);
     });
@@ -197,6 +205,66 @@ describe("useCellKeyboardEditing（Excel 準拠のカーソル移動）", () => 
     });
   });
 
+  describe("★ 足す・外す（勤務と休みを併せ持つ）", () => {
+    const kinds = [...createGovernmentAttendanceKindSet("gov").kinds];
+    const amLeave = AttendanceSlot.dayOff("am-annual-leave");
+    const workA = AttendanceSlot.work("shift-A");
+    const optionOf = (id: string) => ({
+      kind: "attendance" as const,
+      attendanceKind: kinds.find((k) => k.id === id) as AttendanceKind,
+    });
+
+    it("「am」→ Alt+Enter で、勤務を残して午前年休を足す。動かない", () => {
+      const { hook, onChangeCell, press, at } = setUp({ attendanceKinds: kinds, slotOf: () => workA });
+      press("a");
+      press("m");
+      const preventDefault = press("Enter", { altKey: true });
+
+      expect(onChangeCell).toHaveBeenCalledWith("s2", days[1], workA.merge(amLeave));
+      expect(at()).toBe("s2:2");
+      expect(hook.result.current.editing).toBe(false);
+      expect(preventDefault).toHaveBeenCalled();
+    });
+
+    it("入っているものは「外す」になり、もう片方は残る。勤務を足すと勤務だけ替わる", () => {
+      const both = workA.merge(amLeave);
+      const { hook, onChangeCell } = setUp({ attendanceKinds: kinds, slotOf: () => both });
+      expect(hook.result.current.isInCells(optionOf("am-annual-leave"))).toBe(true);
+      expect(hook.result.current.isInCells(optionOf("shift-B"))).toBe(false);
+      const results = ["am-annual-leave", "shift-A", "shift-B"].map((id) => {
+        act(() => hook.result.current.toggleSuggestion(optionOf(id)));
+        return onChangeCell.mock.lastCall?.[2].kindIds();
+      });
+      expect(results).toEqual([["shift-A"], ["am-annual-leave"], ["shift-B", "am-annual-leave"]]);
+    });
+
+    it("ふつうの確定（Enter・クリック）は今までどおり、その候補だけにする", () => {
+      const { hook, onChangeCell } = setUp({ attendanceKinds: kinds, slotOf: () => workA.merge(amLeave) });
+      act(() => hook.result.current.applySuggestion(optionOf("shift-B")));
+      expect(onChangeCell.mock.lastCall?.[2].kindIds()).toEqual(["shift-B"]);
+    });
+
+    it("範囲：セルごとの中身を残して足し、全セルに入っているときだけ外す。1回で渡す", () => {
+      const slotOf = (_: string, day: WorkingDay) =>
+        day.day === 2 ? AttendanceSlot.work("early") : AttendanceSlot.work("late").addDayOffOrLeave();
+      const { hook, onChangeCells, press } = setUp({ slotOf });
+      press("ArrowRight", { shiftKey: true });
+      expect(hook.result.current.isInCells({ kind: "day-off" })).toBe(false);
+      act(() => hook.result.current.toggleSuggestion({ kind: "day-off" }));
+      expect(onChangeCells).toHaveBeenCalledTimes(1);
+      expect(
+        onChangeCells.mock.calls[0][0].map((c: { to: AttendanceSlot }) => c.to.kindIds())
+      ).toEqual([["early", "day-off"], ["late", "day-off"]]);
+    });
+
+    it("「未定」は足せない。Alt+Enter は開いていなければ何もしない", () => {
+      const { hook, onChangeCell, press } = setUp({ slotOf: () => workA });
+      act(() => hook.result.current.toggleSuggestion({ kind: "undecided" }));
+      press("Enter", { altKey: true });
+      expect(onChangeCell).not.toHaveBeenCalled();
+    });
+  });
+
   describe("★ ルール3：何も入力していないときの Enter / Tab", () => {
     it.each([
       ["Enter", {}, "s3:2"],
@@ -218,17 +286,17 @@ describe("useCellKeyboardEditing（Excel 準拠のカーソル移動）", () => 
       ["Tab", "right"],
     ])("確定提案があれば %s で承認し、%s 方向の次の提案を探してもらう", (key, direction) => {
       const onApproveForced = vi.fn(() => true);
-      const { press, at } = setUp({ forcedCellOf: () => early, onApproveForced });
+      const { press, at } = setUp({ forcedCellOf: () => earlyCell, onApproveForced });
 
       press(key);
 
-      expect(onApproveForced).toHaveBeenCalledWith("s2", days[1], early, direction);
+      expect(onApproveForced).toHaveBeenCalledWith("s2", days[1], earlyCell, direction);
       // 次の提案へ移すのは呼び出し側（true を返した）。ここでは動かさない
       expect(at()).toBe("s2:2");
     });
 
     it("次の提案が無ければ（false）、その向きへ1マス動く", () => {
-      const { press, at } = setUp({ forcedCellOf: () => early, onApproveForced: () => false });
+      const { press, at } = setUp({ forcedCellOf: () => earlyCell, onApproveForced: () => false });
 
       press("Enter");
 
@@ -237,7 +305,7 @@ describe("useCellKeyboardEditing（Excel 準拠のカーソル移動）", () => 
 
     it("Shift+Enter / Shift+Tab は承認しない（戻るだけ）", () => {
       const onApproveForced = vi.fn(() => true);
-      const { press, at } = setUp({ forcedCellOf: () => early, onApproveForced });
+      const { press, at } = setUp({ forcedCellOf: () => earlyCell, onApproveForced });
 
       press("Tab", { shiftKey: true });
 
@@ -261,7 +329,7 @@ describe("useCellKeyboardEditing（Excel 準拠のカーソル移動）", () => 
 
     press("Delete");
 
-    expect(onChangeCell).toHaveBeenCalledWith("s2", days[1], { kind: "undecided" });
+    expect(onChangeCell).toHaveBeenCalledWith("s2", days[1], AttendanceSlot.empty());
   });
 
   /**
@@ -594,8 +662,8 @@ describe("useCellKeyboardEditing（Excel 準拠のカーソル移動）", () => 
       press("Delete");
 
       expect(onChangeCells).toHaveBeenCalledWith([
-        { staffId: "s2", day: days[0], to: { kind: "undecided" } },
-        { staffId: "s2", day: days[1], to: { kind: "undecided" } },
+        { staffId: "s2", day: days[0], to: AttendanceSlot.empty() },
+        { staffId: "s2", day: days[1], to: AttendanceSlot.empty() },
       ]);
     });
 
@@ -611,7 +679,7 @@ describe("useCellKeyboardEditing（Excel 準拠のカーソル移動）", () => 
 
     it("範囲では確定提案を承認しない（Enter は範囲を解いて動く）", () => {
       const onApproveForced = vi.fn(() => true);
-      const { press, at, inRange } = setUp({ forcedCellOf: () => early, onApproveForced });
+      const { press, at, inRange } = setUp({ forcedCellOf: () => earlyCell, onApproveForced });
       press("ArrowRight", { shiftKey: true });
 
       press("Enter");

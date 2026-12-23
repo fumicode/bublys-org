@@ -327,6 +327,7 @@ const StyledBar = styled.div`
 
   /* コマンドの実行結果メッセージ（ボタンのすぐ下） */
   .e-cmd-message {
+    max-width: 440px; /* 折り返さない幅で測られるので、長い文で泡ごと広がらないように */
     display: flex;
     align-items: center;
     gap: 8px;

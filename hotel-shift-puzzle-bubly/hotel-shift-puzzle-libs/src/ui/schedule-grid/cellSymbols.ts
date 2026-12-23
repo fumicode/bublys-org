@@ -10,6 +10,7 @@
  * |------------------------|----------------------------------------------|
  * | 値（勤務帯）           | 勤務帯色の地＋開始時刻の「時」（SHIFT_BG/FG）|
  * | 値（休み）             | グレーの地＋「休」                           |
+ * | 勤務と休みを併せ持つ   | 上下の段。上＝勤務、下＝休み（それぞれ上の記号のまま） |
  * | 未定                   | 「·」                                        |
  * | 唯一の提案             | 破線の枠（PROPOSAL_BORDER）＋薄く            |
  * | 希望                   | 円（○＝実線 / ×＝破線＋取り消し線）          |
@@ -35,6 +36,9 @@
 export const BUSY_DAY = "#3949ab";
 /** 繁忙日の日付ヘッダの背景。違反の橙と紛れないよう藍系にする */
 export const BUSY_DAY_BG = "rgba(57, 73, 171, 0.12)";
+
+/** 休みの地（グレー） */
+export const DAY_OFF_BG = "#f5f5f5";
 
 /** 違反の赤（印・叶わない希望の円） */
 export const VIOLATION = "#e53935";
@@ -80,7 +84,7 @@ export type DayNoteTone = keyof typeof DAY_NOTE_COLOR;
 
 /**
  * 日付に添える注記（六曜など）。勤務表は中身を知らず、渡されたものを日付の見出しの下に出すだけ。
- * 何を添えるかは feature 層が決める（いまは六曜。feature/rokuyoNote.ts）。
+ * 何を添えるかは feature 層が決める（いまは、こよみの内容の全部。feature/rokuyoNote.ts）。
  */
 export type DayNote = {
   /** 見出しに出す短い文字（"大安"） */

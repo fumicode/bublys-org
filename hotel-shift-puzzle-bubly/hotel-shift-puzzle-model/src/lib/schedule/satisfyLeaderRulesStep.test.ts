@@ -45,6 +45,14 @@ describe('makeSatisfyLeaderRulesStep（責任者制約を満たす）', () => {
   });
   const step = makeSatisfyLeaderRulesStep([soleCandidateRule], [soleCandidateRule]);
 
+  test('ルールが適用されない日には置かない', () => {
+    const rule = soleCandidateRule.withDayTypeFilter('weekday');
+    const { schedule } = makeSatisfyLeaderRulesStep([rule], [rule]).run(emptySchedule(), ctxOf(['A']));
+    for (const day of schedule.workingDays()) {
+      expect(schedule.getShiftIdFor('A', day)).toBe(day.isWeekday ? 'early' : undefined);
+    }
+  });
+
   test('候補が1人しかいなければ、他に選択肢が無いので即ただちに確定する（連勤上限に達するまで）', () => {
     const result = step.run(emptySchedule(), {
       ...ctxOf(['A']),

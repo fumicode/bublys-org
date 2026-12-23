@@ -254,10 +254,10 @@ describe("テンプレートExcelエクスポート（B案）", () => {
     expect(cellVal(sheet, 4, 48)).toBe("時間帯");
     // 正規職員の凡例: Ａ (row 5)
     expect(cellVal(sheet, 5, 48)).toBe("Ａ");
-    // 会計年度任用の凡例ヘッダー AW18 (row 17)
-    expect(cellVal(sheet, 17, 48)).toBe("時間帯");
-    // 会計年度任用の凡例: ① (row 18)
-    expect(cellVal(sheet, 18, 48)).toBe("①");
+    // 会計年度任用の凡例ヘッダー AW17 (row 16)
+    expect(cellVal(sheet, 16, 48)).toBe("時間帯");
+    // 会計年度任用の凡例: ① (row 17)
+    expect(cellVal(sheet, 17, 48)).toBe("①");
   });
 
   it("セル結合が保持される", () => {

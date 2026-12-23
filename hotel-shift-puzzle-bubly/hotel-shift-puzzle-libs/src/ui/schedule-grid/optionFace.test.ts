@@ -66,5 +66,10 @@ describe("optionFaceOf — 選択肢の「入れたときのセルの姿」", ()
       optionFaceOf(early, undefined, { ...ctx, forced: { kind: "day-off" } }).proposed
     ).toBe(false);
     expect(optionFaceOf(early, undefined, ctx).proposed).toBe(false);
+    // 休みは種別ごとに別の選択肢
+    const forced: ShiftCell = { kind: "day-off", reason: "weekly" };
+    expect(
+      optionFaceOf({ kind: "day-off", reason: "annual-leave" }, undefined, { ...ctx, forced }).proposed
+    ).toBe(false);
   });
 });
