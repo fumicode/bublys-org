@@ -171,6 +171,25 @@ export class StaffPeriodShiftWish {
     return new StaffPeriodShiftWish({ ...this.state, byDay });
   }
 
+  /**
+   * オプションキーを id で指す形にそろえた希望を返す（古い記録の読み替え）。
+   * 何も変わらなければ自分自身。同じ id に重なったキーは、あとのものが勝つ。
+   */
+  canonicalizedWith(vocabulary: { canonicalWishKey(key: string): string }): StaffPeriodShiftWish {
+    let changed = false;
+    const byDay: Record<string, Record<string, ShiftWishPreference>> = {};
+    for (const [dayKey, byOption] of Object.entries(this.state.byDay)) {
+      const next: Record<string, ShiftWishPreference> = {};
+      for (const [key, preference] of Object.entries(byOption)) {
+        const canonical = vocabulary.canonicalWishKey(key);
+        if (canonical !== key) changed = true;
+        next[canonical] = preference;
+      }
+      byDay[dayKey] = next;
+    }
+    return changed ? new StaffPeriodShiftWish({ ...this.state, byDay }) : this;
+  }
+
   toPlain(): StaffPeriodShiftWishPlain {
     return {
       staffId: this.state.staffId,

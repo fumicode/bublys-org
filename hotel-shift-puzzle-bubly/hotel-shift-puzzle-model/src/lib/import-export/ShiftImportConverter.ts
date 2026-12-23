@@ -16,6 +16,7 @@
  * 純粋関数。React も Redux も import しない。
  */
 
+import { ShiftVocabulary } from "../schedule/ShiftVocabulary.js";
 import { WorkingDay } from "../schedule/WorkingDay.js";
 import {
   StaffPeriodShiftWish,
@@ -160,14 +161,15 @@ function normalizeFullWidth(text: string): string {
  * 凡例セクションのシンボルから、対応する勤務帯IDの配列を返す。
  *
  * 凡例のシンボル（全角 "Ａ" 等）→ 半角化 → SymbolMapping で解釈 →
- * optionKey "work:<shortName>" から shortName を取り出し →
- * WorkShiftSet に同じ shortName を持つ勤務帯があれば採用
+ * optionKey "work:<勤務帯の id>" から id を取り出し →
+ * WorkShiftSet にその勤務帯があれば採用（古い記号表の略号も ShiftVocabulary が id に読み替える）
  */
 export function legendToShiftIds(
   section: LegendSection,
   mapping: SymbolMapping,
   shiftSet: WorkShiftSet,
 ): string[] {
+  const vocabulary = ShiftVocabulary.of(shiftSet.shifts);
   const ids: string[] = [];
   for (const symbol of section.symbols) {
     const normalized = normalizeFullWidth(symbol);
@@ -176,9 +178,8 @@ export function legendToShiftIds(
     for (const opt of interp.options) {
       const m = opt.optionKey.match(/^work:(.+)$/);
       if (!m) continue;
-      const shortName = m[1];
-      const shift = shiftSet.shifts.find((s) => s.shortName === shortName);
-      if (shift) ids.push(shift.id);
+      const shiftId = vocabulary.shiftIdOf(m[1]);
+      if (shiftSet.shifts.some((s) => s.id === shiftId)) ids.push(shiftId);
     }
   }
   return ids;

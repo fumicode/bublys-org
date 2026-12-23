@@ -117,11 +117,7 @@ function cellValueFor(
   }
 
   if (shiftValue !== null) {
-    const shortName = input.shiftShortNameOf?.(shiftValue);
-    if (shortName) {
-      return mapping.symbolForWish(`work:${shortName}`) ?? shortName;
-    }
-    return shiftValue;
+    return mapping.symbolForWish(`work:${shiftValue}`) ?? input.shiftShortNameOf?.(shiftValue) ?? shiftValue;
   }
 
   const dayOffReason = input.dayOffReasonOf(staffId, dayKey);

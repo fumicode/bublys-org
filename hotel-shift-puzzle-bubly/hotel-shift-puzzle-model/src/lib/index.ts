@@ -78,8 +78,10 @@ export * from './schedule/dayOffReason.js';
 export * from './schedule/restPressure.js';
 export * from './schedule/autoShiftSteps.js';
 
-// 希望キーのエンコード／デコード規約（"work:早番", "day-off:年" 等）
+// 希望キーのエンコード／デコード規約（"work:early", "day-off:annual-leave" 等）
 export * from './schedule/wishKey.js';
+// 勤務表の言葉（勤務帯と勤怠区分）と、その指し方の決まり（指すのは id）
+export * from './schedule/ShiftVocabulary.js';
 
 // 制約（シフト表が満たすべきルール）
 export * from './schedule/ConstraintViolation.js';

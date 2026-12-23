@@ -14,7 +14,7 @@ import { DAY_OFF_WISH, workWishKey } from "../ui/shiftWishOptions.js";
  *
  * 入力仕様（#74）に合わせ、1日に出せるのは「休」か「勤務帯×の集合」のどちらか一方:
  * - 休みたい            : DAY_OFF_WISH を "want"（＝入力表の「休」）
- * - この帯には入れない  : workWishKey(名前) を "avoid"（＝入力表の「×」）
+ * - この帯には入れない  : workWishKey(勤務帯の id) を "avoid"（＝入力表の「×」）
  *
  * そのため「この帯がいい」は **他の帯すべてに×** として書く。
  * 例: 「3日は早番がいい」→ 3日の 中番×・遅番×（残るのは早番だけ）。
@@ -45,72 +45,72 @@ function augustWishes(): StaffPeriodShiftWish[] {
     .setPreference(d(5), DAY_OFF_WISH, "want")
     .setPreference(d(12), DAY_OFF_WISH, "want")
     .setPreference(d(26), DAY_OFF_WISH, "want")
-    .setPreference(d(3), workWishKey("中番"), "avoid")
-    .setPreference(d(3), workWishKey("遅番"), "avoid");
+    .setPreference(d(3), workWishKey("middle"), "avoid")
+    .setPreference(d(3), workWishKey("late"), "avoid");
 
   // 鈴木 一郎: 休み 4(火)11(火)25(火) / 遅番に積極的 7(金)29(土)
   const suzuki = wish("staff-2")
     .setPreference(d(4), DAY_OFF_WISH, "want")
     .setPreference(d(11), DAY_OFF_WISH, "want")
     .setPreference(d(25), DAY_OFF_WISH, "want")
-    .setPreference(d(7), workWishKey("早番"), "avoid")
-    .setPreference(d(7), workWishKey("中番"), "avoid")
-    .setPreference(d(29), workWishKey("早番"), "avoid")
-    .setPreference(d(29), workWishKey("中番"), "avoid");
+    .setPreference(d(7), workWishKey("early"), "avoid")
+    .setPreference(d(7), workWishKey("middle"), "avoid")
+    .setPreference(d(29), workWishKey("early"), "avoid")
+    .setPreference(d(29), workWishKey("middle"), "avoid");
 
   // 高橋 美里（早責）: 休み 6(木)13(木)27(木) / 中番がいい 22(土)
   const takahashi = wish("staff-3")
     .setPreference(d(6), DAY_OFF_WISH, "want")
     .setPreference(d(13), DAY_OFF_WISH, "want")
     .setPreference(d(27), DAY_OFF_WISH, "want")
-    .setPreference(d(22), workWishKey("早番"), "avoid")
-    .setPreference(d(22), workWishKey("遅番"), "avoid");
+    .setPreference(d(22), workWishKey("early"), "avoid")
+    .setPreference(d(22), workWishKey("late"), "avoid");
 
   // 田中 健太（予責）: 休み 3(月)10(月)24(月) / 早番がいい 21(金)
   const tanaka = wish("staff-4")
     .setPreference(d(3), DAY_OFF_WISH, "want")
     .setPreference(d(10), DAY_OFF_WISH, "want")
     .setPreference(d(24), DAY_OFF_WISH, "want")
-    .setPreference(d(21), workWishKey("中番"), "avoid")
-    .setPreference(d(21), workWishKey("遅番"), "avoid");
+    .setPreference(d(21), workWishKey("middle"), "avoid")
+    .setPreference(d(21), workWishKey("late"), "avoid");
 
   // 伊藤 さくら: 休み 8(土)18(火)28(金) / 早番は避けたい 19(水)
   const ito = wish("staff-5")
     .setPreference(d(8), DAY_OFF_WISH, "want")
     .setPreference(d(18), DAY_OFF_WISH, "want")
     .setPreference(d(28), DAY_OFF_WISH, "want")
-    .setPreference(d(19), workWishKey("早番"), "avoid");
+    .setPreference(d(19), workWishKey("early"), "avoid");
 
   // 土屋 健司（夜責）: 休み 14(金)21(金)31(月) / 遅番がいい 16(日)
   const tsuchiya = wish("staff-tsuchiya")
     .setPreference(d(14), DAY_OFF_WISH, "want")
     .setPreference(d(21), DAY_OFF_WISH, "want")
     .setPreference(d(31), DAY_OFF_WISH, "want")
-    .setPreference(d(16), workWishKey("早番"), "avoid")
-    .setPreference(d(16), workWishKey("中番"), "avoid");
+    .setPreference(d(16), workWishKey("early"), "avoid")
+    .setPreference(d(16), workWishKey("middle"), "avoid");
 
   // 中村 大輔（夜責）: 休み 9(日)23(日)30(日) / 21(金)は早番を避けたい（朝が続いたので）
   const nakamura = wish("staff-6")
     .setPreference(d(9), DAY_OFF_WISH, "want")
     .setPreference(d(23), DAY_OFF_WISH, "want")
     .setPreference(d(30), DAY_OFF_WISH, "want")
-    .setPreference(d(21), workWishKey("早番"), "avoid");
+    .setPreference(d(21), workWishKey("early"), "avoid");
 
   // 山本 由美（早責・予責）: 休み 7(金)21(金)28(金) / 中番がいい 22(土)
   const yamamoto = wish("staff-7")
     .setPreference(d(7), DAY_OFF_WISH, "want")
     .setPreference(d(21), DAY_OFF_WISH, "want")
     .setPreference(d(28), DAY_OFF_WISH, "want")
-    .setPreference(d(22), workWishKey("早番"), "avoid")
-    .setPreference(d(22), workWishKey("遅番"), "avoid");
+    .setPreference(d(22), workWishKey("early"), "avoid")
+    .setPreference(d(22), workWishKey("late"), "avoid");
 
   // 小林 恵（早責）: 休み 2(日)15(土)29(土) / 早番がいい 5(水)
   const kobayashi = wish("staff-8")
     .setPreference(d(2), DAY_OFF_WISH, "want")
     .setPreference(d(15), DAY_OFF_WISH, "want")
     .setPreference(d(29), DAY_OFF_WISH, "want")
-    .setPreference(d(5), workWishKey("中番"), "avoid")
-    .setPreference(d(5), workWishKey("遅番"), "avoid");
+    .setPreference(d(5), workWishKey("middle"), "avoid")
+    .setPreference(d(5), workWishKey("late"), "avoid");
 
   return [sato, suzuki, takahashi, tanaka, ito, tsuchiya, nakamura, yamamoto, kobayashi];
 }
@@ -125,10 +125,10 @@ function juneWishes(): StaffPeriodShiftWish[] {
     .setPreference(d(12), DAY_OFF_WISH, "want")
     .setPreference(d(17), DAY_OFF_WISH, "want")
     .setPreference(d(24), DAY_OFF_WISH, "want")
-    .setPreference(d(5), workWishKey("中番"), "avoid")
-    .setPreference(d(5), workWishKey("遅番"), "avoid")
-    .setPreference(d(22), workWishKey("中番"), "avoid")
-    .setPreference(d(22), workWishKey("遅番"), "avoid");
+    .setPreference(d(5), workWishKey("middle"), "avoid")
+    .setPreference(d(5), workWishKey("late"), "avoid")
+    .setPreference(d(22), workWishKey("middle"), "avoid")
+    .setPreference(d(22), workWishKey("late"), "avoid");
 
   // 鈴木 一郎: 休み 9(火)16(火)23(火)27(土) / 遅番に積極的 2(火)11(木)
   const suzuki = StaffPeriodShiftWish.create({ staffId: "staff-2", period: CalendarMonthPeriod.of(2026, 6) })
@@ -136,10 +136,10 @@ function juneWishes(): StaffPeriodShiftWish[] {
     .setPreference(d(16), DAY_OFF_WISH, "want")
     .setPreference(d(23), DAY_OFF_WISH, "want")
     .setPreference(d(27), DAY_OFF_WISH, "want")
-    .setPreference(d(2), workWishKey("早番"), "avoid")
-    .setPreference(d(2), workWishKey("中番"), "avoid")
-    .setPreference(d(11), workWishKey("早番"), "avoid")
-    .setPreference(d(11), workWishKey("中番"), "avoid");
+    .setPreference(d(2), workWishKey("early"), "avoid")
+    .setPreference(d(2), workWishKey("middle"), "avoid")
+    .setPreference(d(11), workWishKey("early"), "avoid")
+    .setPreference(d(11), workWishKey("middle"), "avoid");
 
   // 高橋 美里: 休み 4(木)15(月)18(木)25(木) / 中番がいい 20(土) / 早番がいい 26(金)
   const takahashi = StaffPeriodShiftWish.create({ staffId: "staff-3", period: CalendarMonthPeriod.of(2026, 6) })
@@ -147,10 +147,10 @@ function juneWishes(): StaffPeriodShiftWish[] {
     .setPreference(d(15), DAY_OFF_WISH, "want")
     .setPreference(d(18), DAY_OFF_WISH, "want")
     .setPreference(d(25), DAY_OFF_WISH, "want")
-    .setPreference(d(20), workWishKey("早番"), "avoid")
-    .setPreference(d(20), workWishKey("遅番"), "avoid")
-    .setPreference(d(26), workWishKey("中番"), "avoid")
-    .setPreference(d(26), workWishKey("遅番"), "avoid");
+    .setPreference(d(20), workWishKey("early"), "avoid")
+    .setPreference(d(20), workWishKey("late"), "avoid")
+    .setPreference(d(26), workWishKey("middle"), "avoid")
+    .setPreference(d(26), workWishKey("late"), "avoid");
 
   // 田中 健太: 休み 8(月)14(日)19(金)29(月)
   const tanaka = StaffPeriodShiftWish.create({ staffId: "staff-4", period: CalendarMonthPeriod.of(2026, 6) })
@@ -165,7 +165,7 @@ function juneWishes(): StaffPeriodShiftWish[] {
     .setPreference(d(13), DAY_OFF_WISH, "want")
     .setPreference(d(22), DAY_OFF_WISH, "want")
     .setPreference(d(30), DAY_OFF_WISH, "want")
-    .setPreference(d(1), workWishKey("早番"), "avoid");
+    .setPreference(d(1), workWishKey("early"), "avoid");
 
   // 土屋 健司（夜責）: 休み 2(火)10(水)18(木)26(金) / 遅番に積極的 5(金)20(土)
   const tsuchiya = StaffPeriodShiftWish.create({ staffId: "staff-tsuchiya", period: CalendarMonthPeriod.of(2026, 6) })
@@ -173,10 +173,10 @@ function juneWishes(): StaffPeriodShiftWish[] {
     .setPreference(d(10), DAY_OFF_WISH, "want")
     .setPreference(d(18), DAY_OFF_WISH, "want")
     .setPreference(d(26), DAY_OFF_WISH, "want")
-    .setPreference(d(5), workWishKey("早番"), "avoid")
-    .setPreference(d(5), workWishKey("中番"), "avoid")
-    .setPreference(d(20), workWishKey("早番"), "avoid")
-    .setPreference(d(20), workWishKey("中番"), "avoid");
+    .setPreference(d(5), workWishKey("early"), "avoid")
+    .setPreference(d(5), workWishKey("middle"), "avoid")
+    .setPreference(d(20), workWishKey("early"), "avoid")
+    .setPreference(d(20), workWishKey("middle"), "avoid");
 
   // 中村 大輔（夜責）: 休み 4(木)11(木)19(金)25(木) / 遅番がいい 12(金)
   const nakamura = StaffPeriodShiftWish.create({ staffId: "staff-6", period: CalendarMonthPeriod.of(2026, 6) })
@@ -184,8 +184,8 @@ function juneWishes(): StaffPeriodShiftWish[] {
     .setPreference(d(11), DAY_OFF_WISH, "want")
     .setPreference(d(19), DAY_OFF_WISH, "want")
     .setPreference(d(25), DAY_OFF_WISH, "want")
-    .setPreference(d(12), workWishKey("早番"), "avoid")
-    .setPreference(d(12), workWishKey("中番"), "avoid");
+    .setPreference(d(12), workWishKey("early"), "avoid")
+    .setPreference(d(12), workWishKey("middle"), "avoid");
 
   // 山本 由美（早責）: 休み 1(月)9(火)14(日)16(火)23(火) / 早番がいい 6(土)
   const yamamoto = StaffPeriodShiftWish.create({ staffId: "staff-7", period: CalendarMonthPeriod.of(2026, 6) })
@@ -194,8 +194,8 @@ function juneWishes(): StaffPeriodShiftWish[] {
     .setPreference(d(14), DAY_OFF_WISH, "want")
     .setPreference(d(16), DAY_OFF_WISH, "want")
     .setPreference(d(23), DAY_OFF_WISH, "want")
-    .setPreference(d(6), workWishKey("中番"), "avoid")
-    .setPreference(d(6), workWishKey("遅番"), "avoid");
+    .setPreference(d(6), workWishKey("middle"), "avoid")
+    .setPreference(d(6), workWishKey("late"), "avoid");
 
   // 小林 恵（早責）: 休み 3(水)15(月)17(水)24(水) / 早番がいい 13(土)
   const kobayashi = StaffPeriodShiftWish.create({ staffId: "staff-8", period: CalendarMonthPeriod.of(2026, 6) })
@@ -203,8 +203,8 @@ function juneWishes(): StaffPeriodShiftWish[] {
     .setPreference(d(15), DAY_OFF_WISH, "want")
     .setPreference(d(17), DAY_OFF_WISH, "want")
     .setPreference(d(24), DAY_OFF_WISH, "want")
-    .setPreference(d(13), workWishKey("中番"), "avoid")
-    .setPreference(d(13), workWishKey("遅番"), "avoid");
+    .setPreference(d(13), workWishKey("middle"), "avoid")
+    .setPreference(d(13), workWishKey("late"), "avoid");
 
   return [sato, suzuki, takahashi, tanaka, ito, tsuchiya, nakamura, yamamoto, kobayashi];
 }
@@ -219,8 +219,8 @@ function julyWishes(): StaffPeriodShiftWish[] {
     .setPreference(d(9), DAY_OFF_WISH, "want")
     .setPreference(d(16), DAY_OFF_WISH, "want")
     .setPreference(d(23), DAY_OFF_WISH, "want")
-    .setPreference(d(20), workWishKey("中番"), "avoid")
-    .setPreference(d(20), workWishKey("遅番"), "avoid");
+    .setPreference(d(20), workWishKey("middle"), "avoid")
+    .setPreference(d(20), workWishKey("late"), "avoid");
 
   // 鈴木 一郎: 休み 7(火)14(火)21(火)28(火) / 遅番に積極的 19(日)
   const suzuki = StaffPeriodShiftWish.create({ staffId: "staff-2", period: CalendarMonthPeriod.of(2026, 7) })
@@ -228,8 +228,8 @@ function julyWishes(): StaffPeriodShiftWish[] {
     .setPreference(d(14), DAY_OFF_WISH, "want")
     .setPreference(d(21), DAY_OFF_WISH, "want")
     .setPreference(d(28), DAY_OFF_WISH, "want")
-    .setPreference(d(19), workWishKey("早番"), "avoid")
-    .setPreference(d(19), workWishKey("中番"), "avoid");
+    .setPreference(d(19), workWishKey("early"), "avoid")
+    .setPreference(d(19), workWishKey("middle"), "avoid");
 
   // 高橋 美里: 休み 3(金)10(金)17(金)24(金) / 早番がいい 31(金)
   const takahashi = StaffPeriodShiftWish.create({ staffId: "staff-3", period: CalendarMonthPeriod.of(2026, 7) })
@@ -237,8 +237,8 @@ function julyWishes(): StaffPeriodShiftWish[] {
     .setPreference(d(10), DAY_OFF_WISH, "want")
     .setPreference(d(17), DAY_OFF_WISH, "want")
     .setPreference(d(24), DAY_OFF_WISH, "want")
-    .setPreference(d(31), workWishKey("中番"), "avoid")
-    .setPreference(d(31), workWishKey("遅番"), "avoid");
+    .setPreference(d(31), workWishKey("middle"), "avoid")
+    .setPreference(d(31), workWishKey("late"), "avoid");
 
   // 田中 健太: 休み 1(水)6(月)15(水)18(土)
   const tanaka = StaffPeriodShiftWish.create({ staffId: "staff-4", period: CalendarMonthPeriod.of(2026, 7) })
@@ -260,8 +260,8 @@ function julyWishes(): StaffPeriodShiftWish[] {
     .setPreference(d(10), DAY_OFF_WISH, "want")
     .setPreference(d(17), DAY_OFF_WISH, "want")
     .setPreference(d(24), DAY_OFF_WISH, "want")
-    .setPreference(d(18), workWishKey("早番"), "avoid")
-    .setPreference(d(18), workWishKey("中番"), "avoid");
+    .setPreference(d(18), workWishKey("early"), "avoid")
+    .setPreference(d(18), workWishKey("middle"), "avoid");
 
   // 中村 大輔（夜責）: 休み 1(水)8(水)15(水)22(水) / 遅番がいい 4(土)
   const nakamura = StaffPeriodShiftWish.create({ staffId: "staff-6", period: CalendarMonthPeriod.of(2026, 7) })
@@ -269,8 +269,8 @@ function julyWishes(): StaffPeriodShiftWish[] {
     .setPreference(d(8), DAY_OFF_WISH, "want")
     .setPreference(d(15), DAY_OFF_WISH, "want")
     .setPreference(d(22), DAY_OFF_WISH, "want")
-    .setPreference(d(4), workWishKey("早番"), "avoid")
-    .setPreference(d(4), workWishKey("中番"), "avoid");
+    .setPreference(d(4), workWishKey("early"), "avoid")
+    .setPreference(d(4), workWishKey("middle"), "avoid");
 
   // 山本 由美（早責）: 休み 3(金)9(水)15(水)16(水)23(水) / 早番がいい 5(日)
   const yamamoto = StaffPeriodShiftWish.create({ staffId: "staff-7", period: CalendarMonthPeriod.of(2026, 7) })
@@ -279,8 +279,8 @@ function julyWishes(): StaffPeriodShiftWish[] {
     .setPreference(d(15), DAY_OFF_WISH, "want")
     .setPreference(d(16), DAY_OFF_WISH, "want")
     .setPreference(d(23), DAY_OFF_WISH, "want")
-    .setPreference(d(5), workWishKey("中番"), "avoid")
-    .setPreference(d(5), workWishKey("遅番"), "avoid");
+    .setPreference(d(5), workWishKey("middle"), "avoid")
+    .setPreference(d(5), workWishKey("late"), "avoid");
 
   // 小林 恵（早責）: 休み 6(月)13(月)20(月)27(月) / 早番がいい 12(日)
   const kobayashi = StaffPeriodShiftWish.create({ staffId: "staff-8", period: CalendarMonthPeriod.of(2026, 7) })
@@ -288,8 +288,8 @@ function julyWishes(): StaffPeriodShiftWish[] {
     .setPreference(d(13), DAY_OFF_WISH, "want")
     .setPreference(d(20), DAY_OFF_WISH, "want")
     .setPreference(d(27), DAY_OFF_WISH, "want")
-    .setPreference(d(12), workWishKey("中番"), "avoid")
-    .setPreference(d(12), workWishKey("遅番"), "avoid");
+    .setPreference(d(12), workWishKey("middle"), "avoid")
+    .setPreference(d(12), workWishKey("late"), "avoid");
 
   return [sato, suzuki, takahashi, tanaka, ito, tsuchiya, nakamura, yamamoto, kobayashi];
 }

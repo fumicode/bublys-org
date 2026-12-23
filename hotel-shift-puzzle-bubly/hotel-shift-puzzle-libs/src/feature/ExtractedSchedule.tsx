@@ -18,6 +18,7 @@ import {
   makeMinDayOffStep,
   defaultWeeklyRestReason,
   type AutoShiftStep,
+  ShiftVocabulary,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { useAppStore } from "@bublys-org/state-management";
 import { ScheduleGridView } from "../ui/ScheduleGridView.js";
@@ -134,12 +135,17 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
     [allStaff, staffGroup, relevantRules, dayOffStyleOf]
   );
 
+  // 勤務表の言葉。希望はここで id で指す形にそろえて引く（古い記録の読み替え）
+  const vocabulary = useMemo(
+    () => ShiftVocabulary.of(workShifts, attendanceKinds ?? []),
+    [workShifts, attendanceKinds]
+  );
   const wishByStaff = useMemo(
     () =>
       schedule
-        ? wishesOfPeriod(allWishes, schedule.period)
+        ? wishesOfPeriod(allWishes, schedule.period, vocabulary)
         : new Map<string, StaffPeriodShiftWish>(),
-    [allWishes, schedule]
+    [allWishes, schedule, vocabulary]
   );
 
   // 自動シフトが守る制約は、抽出ビューでも勤務表全体と同じリスト（同じ勤務表を編集しているので）。

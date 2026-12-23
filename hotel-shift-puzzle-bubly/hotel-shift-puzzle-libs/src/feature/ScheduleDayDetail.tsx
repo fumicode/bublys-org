@@ -10,6 +10,7 @@ import {
   StaffPeriodShiftWish,
   WorkingDay,
   type ShiftCell,
+  ShiftVocabulary,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { useAppStore } from "@bublys-org/state-management";
 import { ScheduleDayView, dayHeadingLabel } from "../ui/ScheduleDayView.js";
@@ -69,9 +70,9 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
   const wishByStaff = useMemo(
     () =>
       schedule
-        ? wishesOfPeriod(allWishes, schedule.period)
+        ? wishesOfPeriod(allWishes, schedule.period, ShiftVocabulary.of(workShifts))
         : new Map<string, StaffPeriodShiftWish>(),
-    [allWishes, schedule]
+    [allWishes, schedule, workShifts]
   );
 
   // まだ決まっていないセルに入れられる値（候補集合）。勤務表グリッドと同じフックを通すので、

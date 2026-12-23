@@ -18,6 +18,7 @@ import {
   type StaffPeriodShiftWish,
   type WorkShift,
   type WorkingStaffGroup,
+  ShiftVocabulary,
 } from "@bublys-org/hotel-shift-puzzle-model";
 
 /** 休みの複数案を何案つくるか（世界線で見比べる） */
@@ -86,6 +87,7 @@ export const scheduleConstraintsOf = (args: {
   return set.allConstraints({
     shiftIdsOf,
     shiftNameById,
+    vocabulary: ShiftVocabulary.of(workShifts, attendanceKinds ?? []),
     wishByStaff,
     staffGroup,
     attendanceKinds,

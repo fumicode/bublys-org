@@ -11,6 +11,9 @@
 import {
   SchedulingTable,
   ScheduleCandidates,
+  AttendanceKind,
+  type AttendanceKindState,
+  ShiftVocabulary,
   ConstraintSet,
   StaffPeriodShiftWish,
   WorkShift,
@@ -50,7 +53,12 @@ export type CandidateRequest = {
    * 群がまだ無い勤務表なら null（可能勤務帯の制約は足さない）。
    */
   staffGroup: WorkingStaffGroupPlain | null;
-  /** 休み種別の reason 一覧（"年" "介護" など）。種別ごとの休み候補を加える */
+  /**
+   * 勤怠区分（使う形態だけ）。休みの理由と希望は勤怠区分の id で指すので、
+   * 古い記録の読み替えと、勤怠区分を見る制約（最低休日の数え方）に要る。
+   */
+  attendanceKinds?: AttendanceKindState[];
+  /** 休み種別の reason 一覧（勤怠区分の id）。種別ごとの休み候補を加える */
   dayOffReasons?: string[];
   /**
    * 差分計算するときだけ渡す。previous（前回の候補集合）と changed（変わったセル）が
@@ -79,6 +87,7 @@ function rebuildContext(request: CandidateRequest): ScheduleContext {
     : undefined;
 
   const { shiftIdsOf, shiftNameById } = buildShiftLookups(workShifts);
+  const attendanceKinds = request.attendanceKinds?.map((state) => new AttendanceKind(state));
 
   return {
     schedule,
@@ -88,8 +97,10 @@ function rebuildContext(request: CandidateRequest): ScheduleContext {
     constraints: constraintSet.allConstraints({
       shiftIdsOf,
       shiftNameById,
+      vocabulary: ShiftVocabulary.of(workShifts, attendanceKinds ?? []),
       wishByStaff,
       staffGroup,
+      attendanceKinds,
     }),
   };
 }

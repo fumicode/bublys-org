@@ -165,9 +165,9 @@ describe("formatTallyValue", () => {
 });
 
 describe("defaultWeeklyRestReason", () => {
-  it("計に算入される不在 AttendanceKind の shortName を返す", () => {
+  it("計に算入される不在 AttendanceKind の id を返す", () => {
     const attendanceKinds = createGovernmentAttendanceKindSet().kinds;
-    expect(defaultWeeklyRestReason(attendanceKinds)).toBe("週");
+    expect(defaultWeeklyRestReason(attendanceKinds)).toBe("weekly");
   });
 
   it("不在の AttendanceKind がなければ undefined", () => {

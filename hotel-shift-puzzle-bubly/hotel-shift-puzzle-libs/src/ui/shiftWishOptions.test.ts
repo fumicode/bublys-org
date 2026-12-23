@@ -11,9 +11,9 @@ import {
 describe('シフト希望の入力ルール（休みと勤務帯の希望は排他・後勝ち）', () => {
   const d1 = WorkingDay.of(2026, 6, 1);
   const d2 = WorkingDay.of(2026, 6, 2);
-  const early = workWishKey('早番');
-  const middle = workWishKey('中番');
-  const late = workWishKey('遅番');
+  const early = workWishKey('early');
+  const middle = workWishKey('middle');
+  const late = workWishKey('late');
   /** 入力表に並ぶ全オプション（休み + 早番・中番・遅番） */
   const OPTION_KEYS = [DAY_OFF_WISH, early, middle, late];
   /** クリック1回ぶん */

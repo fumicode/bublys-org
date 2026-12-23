@@ -86,6 +86,8 @@ type SchedulingTableRowProps = {
   candidateHintOf?: (staffId: string, day: WorkingDay) => string | undefined;
   /** 休みのセルの役目の説明（休みでないセルには undefined） */
   dayOffReasonOf?: (staffId: string, day: WorkingDay) => string | undefined;
+  /** 休みの理由（勤怠区分の id）→ セルに出す短い文字 */
+  dayOffLabelOf?: (reason: string | undefined) => string | undefined;
   /**
    * 候補が1つに絞られた未定セルの、その値（確定提案）。無ければ undefined。
    * 渡された値は薄く描かれ、Enter / Tab で承認できる。
@@ -140,6 +142,7 @@ export const SchedulingTableRow: FC<SchedulingTableRowProps> = ({
   earlyShiftIds,
   candidateHintOf,
   dayOffReasonOf,
+  dayOffLabelOf,
   forcedCellOf,
   isDeadCell,
   tallyCounts,
@@ -269,6 +272,7 @@ export const SchedulingTableRow: FC<SchedulingTableRowProps> = ({
             dayOffReason={
               cell.kind === "day-off" ? dayOffReasonOf?.(staff.id, day) : undefined
             }
+            dayOffLabelOf={dayOffLabelOf}
             forcedCandidate={forced}
             dead={dead}
             forcedShift={

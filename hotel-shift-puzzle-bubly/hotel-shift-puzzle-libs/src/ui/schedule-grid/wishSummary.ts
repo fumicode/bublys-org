@@ -3,8 +3,7 @@ import {
   DAY_OFF_WISH,
   dayOffWishReason,
   isWorkWish,
-  workWishName,
-  wishOptionLabel,
+  workWishShiftId,
 } from "../shiftWishOptions.js";
 import { SHIFT_FG } from "./constants.js";
 
@@ -15,7 +14,7 @@ import { SHIFT_FG } from "./constants.js";
  * その1文字を、文字色と同じ色の円で囲んで「これは希望であって確定ではない」ことを示す。
  */
 export type WishEntry = {
-  /** 希望のオプションキー（"day-off" / "work:早番"） */
+  /** 希望のオプションキー（"day-off" / "work:<勤務帯の id>"） */
   key: string;
   /** 表示ラベル（休み / 早番 …）。tooltip や希望行に使う */
   label: string;
@@ -36,63 +35,58 @@ const FALLBACK_COLOR = "#607d8b";
 /**
  * そのセルのシフト希望を WishEntry[] に要約する。
  *
- * shiftOf（勤務帯名 → 勤務帯）を渡すと、勤務帯の希望を「開始時刻の時」1文字で出せる
- * （＝実際に入力した勤務帯セルと同じ見た目の粒度になる）。省略時は名前の頭1文字。
+ * 希望のキーは id で指している（"work:<勤務帯の id>" / "day-off:<勤怠区分の id>"）。
+ * 表示の文字は、その id から引いた勤務帯・勤怠区分のものを使う。
  *
- * attendanceKindOf を渡すと、work:<shortName> / day-off:<shortName> 形式の希望キーを
- * AttendanceKind の shortName で表示できる。在席の勤務帯は勤務帯色、不在（休暇）はグレーで描く。
- * 旧形式（day-off:<reason>）にも対応する。
+ * shiftOf（勤務帯の id → 勤務帯）を渡すと、勤務帯の希望を「開始時刻の時」1文字で出せる
+ * （＝実際に入力した勤務帯セルと同じ見た目の粒度になる）。
+ * attendanceKindOf（勤怠区分の id → 勤怠区分）を渡すと、略号で出せる。
+ * 在席の勤務帯は勤務帯色、不在（休暇）はグレーで描く。
  */
 export function wishEntriesFor(
   wishByStaff: Map<string, StaffPeriodShiftWish> | undefined,
   staffId: string,
   day: WorkingDay,
-  shiftOf?: (shiftName: string) => WorkShift | undefined,
-  attendanceKindOf?: (key: string) => AttendanceKind | undefined,
+  shiftOf?: (shiftId: string) => WorkShift | undefined,
+  attendanceKindOf?: (kindId: string) => AttendanceKind | undefined,
 ): WishEntry[] {
   const wishes = wishByStaff?.get(staffId)?.wishesOn(day);
   if (!wishes) return [];
 
   return Object.entries(wishes).map(([key, pref]) => {
     if (key === DAY_OFF_WISH) {
-      return {
-        key,
-        label: wishOptionLabel(key),
-        char: "休",
-        pref,
-        color: DAY_OFF_WISH_COLOR,
-      };
+      return { key, label: "休み", char: "休", pref, color: DAY_OFF_WISH_COLOR };
     }
-    // 種別つき休み希望キー（"day-off:年" など。旧形式）
+    // 種別つきの休み（"day-off:<勤怠区分の id>"）
     const reason = dayOffWishReason(key);
     if (reason) {
-      const dt = attendanceKindOf?.(key);
+      const kind = attendanceKindOf?.(reason);
       return {
         key,
-        label: dt?.name ?? reason,
-        char: dt?.shortName ?? reason.slice(0, 1),
+        label: kind?.name ?? reason,
+        char: kind ? kind.shortName || kind.name.slice(0, 1) : reason.slice(0, 1),
         pref,
         color: DAY_OFF_WISH_COLOR,
       };
     }
-    // duty:<id> 形式の希望キー（AttendanceKind で解決）
-    const dt = attendanceKindOf?.(key);
-    if (dt) {
+    // 勤務（"work:<勤務帯の id>"）。勤怠区分で引ければその略号、なければ勤務帯の開始時刻
+    const shiftId = isWorkWish(key) ? workWishShiftId(key) : key;
+    const kind = attendanceKindOf?.(shiftId);
+    if (kind) {
       return {
         key,
-        label: dt.name,
-        char: dt.shortName,
+        label: kind.name,
+        char: kind.shortName || kind.name.slice(0, 1),
         pref,
-        shiftId: dt.present ? dt.id : undefined,
-        color: dt.present ? (SHIFT_FG[dt.id] || FALLBACK_COLOR) : DAY_OFF_WISH_COLOR,
+        shiftId: kind.present ? kind.id : undefined,
+        color: kind.present ? (SHIFT_FG[kind.id] || FALLBACK_COLOR) : DAY_OFF_WISH_COLOR,
       };
     }
-    const name = isWorkWish(key) ? workWishName(key) : key;
-    const shift = shiftOf?.(name);
+    const shift = shiftOf?.(shiftId);
     return {
       key,
-      label: wishOptionLabel(key),
-      char: shift ? (shift.shortName ?? String(shift.startHour)) : name.slice(0, 1),
+      label: shift?.name ?? shiftId,
+      char: shift ? (shift.shortName ?? String(shift.startHour)) : shiftId.slice(0, 1),
       pref,
       shiftId: shift?.id,
       color: (shift && SHIFT_FG[shift.id]) || FALLBACK_COLOR,

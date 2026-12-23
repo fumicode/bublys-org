@@ -117,17 +117,17 @@ describe("Excel ラウンドトリップ（確定値 export → reimport）", ()
         if (!interp || interp.kind === "empty") continue;
         if (interp.kind === "wish" && interp.options.length === 1) {
           const opt = interp.options[0].optionKey;
-          // work:<shortName> or day-off:<shortName>
+          // work:<id> or day-off:<id>
           const workMatch = opt.match(/^work:(.+)$/);
           const dayOffMatch = opt.match(/^day-off:(.+)$/);
           if (dayOffMatch) {
-            const kind = kindSet.findByShortName(dayOffMatch[1]);
+            const kind = kindSet.findById(dayOffMatch[1]);
             if (kind) {
               shifts.set(dayKey, "day-off");
-              reasons.set(dayKey, kind.shortName);
+              reasons.set(dayKey, kind.id);
             }
           } else if (workMatch) {
-            const kind = kindSet.findByShortName(workMatch[1]);
+            const kind = kindSet.findById(workMatch[1]);
             if (kind) {
               shifts.set(dayKey, kind.state.id);
             }

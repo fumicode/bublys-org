@@ -11,6 +11,7 @@ import {
   StaffPeriodShiftWish,
   type WorkingDay,
   type SchedulePeriod,
+  ShiftVocabulary,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { ShiftWishGridView } from "../ui/ShiftWishGridView.js";
 import { buildWishOptions, toggleWishInput } from "../ui/shiftWishOptions.js";
@@ -48,8 +49,11 @@ export const ShiftWishEditor: FC<Props> = ({ staffId, period, formatId = "hotel"
   const repo = useObjectRepo<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
 
   // 無ければ空の希望をその場で用意（保存は最初の編集時）
-  const wish = stored ?? StaffPeriodShiftWish.create({ staffId, period });
-  const options = buildWishOptions(workShifts.map((w) => w.name));
+  // 名前で書かれた古い希望は id で指す形にそろえてから扱う（そろえた形で保存される）
+  const wish = (stored ?? StaffPeriodShiftWish.create({ staffId, period })).canonicalizedWith(
+    ShiftVocabulary.of(workShifts)
+  );
+  const options = buildWishOptions(workShifts);
 
   const handleToggle = (day: WorkingDay, optionKey: string) => {
     repo.save(toggleWishInput(wish, day, optionKey, options.map((o) => o.key)));

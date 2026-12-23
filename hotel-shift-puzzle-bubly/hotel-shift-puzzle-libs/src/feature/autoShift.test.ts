@@ -9,23 +9,19 @@ import { DAY_OFF_WISH, toggleWishInput, workWishKey } from '../ui/shiftWishOptio
 
 describe('decodeWishForStaff（×で候補を絞る）', () => {
   const d1 = WorkingDay.of(2026, 6, 1);
-  const shiftIdByName = new Map([
-    ['早番', 'early'],
-    ['中番', 'middle'],
-    ['遅番', 'late'],
-  ]);
+  const shiftIds = new Set(['early', 'middle', 'late']);
   const empty = () =>
     StaffPeriodShiftWish.create({ staffId: 'staff-A', period: CalendarMonthPeriod.of(2026, 6) });
   const OPTION_KEYS = [
     DAY_OFF_WISH,
-    workWishKey('早番'),
-    workWishKey('中番'),
-    workWishKey('遅番'),
+    workWishKey('early'),
+    workWishKey('middle'),
+    workWishKey('late'),
   ];
   const click = (w: StaffPeriodShiftWish, key: string) =>
     toggleWishInput(w, d1, key, OPTION_KEYS);
   const decode = (wish: StaffPeriodShiftWish | undefined) =>
-    decodeWishForStaff(wish, d1, shiftIdByName);
+    decodeWishForStaff(wish, d1, shiftIds);
 
   test('希望が無ければ neutral（希望の無い人として需要充足に使える）', () => {
     expect(decode(undefined)).toEqual({ kind: 'neutral' });
@@ -37,19 +33,19 @@ describe('decodeWishForStaff（×で候補を絞る）', () => {
   });
 
   test('× で残りが1帯だけなら、その帯に決まる', () => {
-    const w = click(click(empty(), workWishKey('中番')), workWishKey('遅番'));
+    const w = click(click(empty(), workWishKey('middle')), workWishKey('late'));
     expect(decode(w)).toEqual({ kind: 'work', shiftId: 'early' });
   });
 
   test('× が1つだけ（残り2帯）なら neutral。どの帯かは需要充足に委ねる', () => {
-    const w = click(empty(), workWishKey('早番'));
+    const w = click(empty(), workWishKey('early'));
     expect(decode(w)).toEqual({ kind: 'neutral' });
   });
 
   test('× で全帯が消えたら day-off（入れる帯が無い＝休みたい）', () => {
     // 入力表は全帯×を休みへ畳むので、実際にはこの形（×のまま）は残らない。
     // 取り込んだ古いデータなどで残っていても、同じ結論になることを確かめる。
-    const w = ['早番', '中番', '遅番'].reduce(
+    const w = ['early', 'middle', 'late'].reduce(
       (acc, name) => acc.setPreference(d1, workWishKey(name), 'avoid'),
       empty()
     );
@@ -57,7 +53,7 @@ describe('decodeWishForStaff（×で候補を絞る）', () => {
   });
 
   test('入力表で全帯に×を付けた日は、休みとして読まれる', () => {
-    const w = ['早番', '中番', '遅番'].reduce(
+    const w = ['early', 'middle', 'late'].reduce(
       (acc, name) => click(acc, workWishKey(name)),
       empty()
     );
@@ -70,24 +66,24 @@ describe('decodeWishForStaff（×で候補を絞る）', () => {
   });
 
   test('「勤務帯○」は、その帯を希望していると読む', () => {
-    const w = empty().setPreference(d1, workWishKey('遅番'), 'want');
+    const w = empty().setPreference(d1, workWishKey('late'), 'want');
     expect(decode(w)).toEqual({ kind: 'work', shiftId: 'late' });
   });
 
   test('入力表で○を付けた日（2クリック）は、その帯に決まる', () => {
-    const w = click(click(empty(), workWishKey('遅番')), workWishKey('遅番'));
+    const w = click(click(empty(), workWishKey('late')), workWishKey('late'));
     expect(decode(w)).toEqual({ kind: 'work', shiftId: 'late' });
   });
 
   test('○が2帯なら neutral（どちらかは需要充足に委ねる）', () => {
     const twice = (acc: StaffPeriodShiftWish, name: string) =>
       click(click(acc, workWishKey(name)), workWishKey(name));
-    const w = twice(twice(empty(), '早番'), '中番');
+    const w = twice(twice(empty(), 'early'), 'middle');
     expect(decode(w)).toEqual({ kind: 'neutral' });
   });
 
   test('この勤務表に無い帯の希望は決め手にならない（ambiguous）', () => {
-    const w = empty().setPreference(d1, workWishKey('夜勤'), 'want');
+    const w = empty().setPreference(d1, workWishKey('night'), 'want');
     expect(decode(w)).toEqual({ kind: 'ambiguous' });
   });
 });

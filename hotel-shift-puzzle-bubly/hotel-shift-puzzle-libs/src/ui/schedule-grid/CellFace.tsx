@@ -7,7 +7,7 @@ import {
 import type { WorkShift, ConstraintViolation, ShiftCell } from "../../domain/index.js";
 import { SHIFT_BG, SHIFT_FG } from "./constants.js";
 import { wishText, type WishEntry } from "./wishSummary.js";
-import { DAY_OFF_WISH, workWishKey } from "../shiftWishOptions.js";
+import { DAY_OFF_WISH, dayOffWishKey, workWishKey } from "../shiftWishOptions.js";
 import { ViolationMarks } from "./ViolationMarks.js";
 import type { ViolationMark } from "./violationMarkPlacement.js";
 import { RunMarks } from "./RunMarks.js";
@@ -40,6 +40,8 @@ export type CellFaceProps = {
   candidateHint?: string;
   /** 休みのセルの役目の説明（「休み：外すと6連勤になります（分散型）」）。title に出す */
   dayOffReason?: string;
+  /** 休みの理由（勤怠区分の id）→ セルに出す短い文字。渡さなければ理由をそのまま出す */
+  dayOffLabelOf?: (reason: string | undefined) => string | undefined;
   /**
    * 候補が1つに絞られた＝制約から一意に決まる値（確定提案）。渡すと、確定済みセルと
    * 同じ形を薄く描いて「承認すればこうなる」を示す。承認前なので勤務表には入っていない。
@@ -98,6 +100,7 @@ export const CellFace: FC<CellFaceProps> = ({
   wishViolation,
   candidateHint,
   dayOffReason,
+  dayOffLabelOf,
   forcedCandidate,
   forcedShift,
   dead = false,
@@ -130,7 +133,7 @@ export const CellFace: FC<CellFaceProps> = ({
     if (shift) title = `${shift.name}（${shift.startTimeLabel}）`;
   } else if (cell.kind === "day-off") {
     className += " e-off";
-    content = cell.reason ?? "休";
+    content = dayOffLabelOf?.(cell.reason) ?? cell.reason ?? "休";
     if (dayOffReason) title = dayOffReason;
   } else if (dead) {
     // 詰み: 何を入れてもどれかの制約に反する。承認できる手が無いので値は描かず、
@@ -146,7 +149,7 @@ export const CellFace: FC<CellFaceProps> = ({
       forcedCandidate.kind === "work"
         ? (forcedShift?.shortName ?? forcedShift?.startHour ?? forcedCandidate.shiftId)
         : forcedCandidate.kind === "day-off"
-          ? (forcedCandidate.reason ?? "休")
+          ? (dayOffLabelOf?.(forcedCandidate.reason) ?? forcedCandidate.reason ?? "休")
           : "休";
     const forcedStyle =
       forcedCandidate.kind === "work"
@@ -188,12 +191,13 @@ export const CellFace: FC<CellFaceProps> = ({
   // 叶っていないとき（希望違反）は、破った × 希望 → 叶わなかった ○ 希望 の順に代表を1つ選び、
   // 警告色（is-mismatch）の円として残す＝違反バブルへの導線も1つに集まる。
   const centerValue = hasValue ? cell : dead ? undefined : forcedCandidate;
-  const centerShift = hasValue ? shift : forcedShift;
   const assignedWishKey =
     centerValue?.kind === "day-off"
-      ? DAY_OFF_WISH
+      ? (centerValue.reason && wishEntries.some((e) => e.key === dayOffWishKey(centerValue.reason as string))
+          ? dayOffWishKey(centerValue.reason)
+          : DAY_OFF_WISH)
       : centerValue?.kind === "work"
-        ? workWishKey(centerShift?.name ?? centerValue.shiftId)
+        ? workWishKey(centerValue.shiftId)
         : undefined;
   const cornerWishEntry =
     wishEntries.find((e) => e.key === assignedWishKey) ??

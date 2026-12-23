@@ -10,6 +10,7 @@
  * どちらも、貼れないセルは飛ばして理由ごとに数える。制約違反になる値は貼る（人の操作なので
  * セル入力と同じ）。可能勤務帯の外の値も同じで、貼ったうえで違反として出る（#216）。
  */
+import { ShiftVocabulary } from "./ShiftVocabulary.js";
 import type { ShiftCell } from "./SchedulingTable.js";
 import type { AttendanceKind } from "./AttendanceKind.js";
 import type { WorkShift } from "./WorkShift.js";
@@ -77,7 +78,8 @@ export function cellText(
 ): string {
   if (cell.kind === "undecided") return "";
   if (cell.kind === "day-off") {
-    return cell.reason ?? DAY_OFF_TEXT;
+    if (!cell.reason) return DAY_OFF_TEXT;
+    return ShiftVocabulary.of(shifts, attendanceKinds ?? []).dayOffLabelOf(cell.reason) ?? DAY_OFF_TEXT;
   }
   if (attendanceKinds && attendanceKinds.length > 0) {
     const dt = attendanceKinds.find((t) => t.id === cell.shiftId);

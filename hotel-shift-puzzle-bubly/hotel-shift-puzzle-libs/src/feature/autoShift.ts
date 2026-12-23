@@ -34,7 +34,7 @@ import {
   dayOffWishReason,
   isWorkWish,
   workWishKey,
-  workWishName,
+  workWishShiftId,
 } from "../ui/shiftWishOptions.js";
 
 export { AUTO_SHIFT_STEPS };
@@ -59,7 +59,7 @@ export type { AutoShiftStep, AutoShiftStepResult };
 export const decodeWishForStaff = (
   wish: StaffPeriodShiftWish | undefined,
   day: WorkingDay,
-  shiftIdByName: Map<string, string>
+  shiftIds: ReadonlySet<string>
 ): DecodedWish => {
   if (!wish) return { kind: "neutral" };
   const wishes = wish.wishesOn(day);
@@ -68,34 +68,35 @@ export const decodeWishForStaff = (
 
   if (wishes[DAY_OFF_WISH] === "want") return { kind: "day-off" };
 
-  // 種別つき休み希望（"day-off:年" など）
+  // 種別つき休み希望（"day-off:annual-leave" など）
   const dayOffWishKey = keys.find((k) => isDayOffWish(k) && k !== DAY_OFF_WISH && wishes[k] === "want");
   if (dayOffWishKey) {
     const reason = dayOffWishReason(dayOffWishKey);
     return { kind: "day-off", reason };
   }
 
-  const wantShiftNames = keys
+  // 希望は勤務帯の id で指している
+  const wantShiftIds = keys
     .filter((k) => isWorkWish(k) && wishes[k] === "want")
-    .map(workWishName);
-  const avoidShiftNames = keys
+    .map(workWishShiftId);
+  const avoidShiftIds = keys
     .filter((k) => isWorkWish(k) && wishes[k] === "avoid")
-    .map(workWishName);
+    .map(workWishShiftId);
 
   // ○が付いていればそれだけが候補、無ければ × を除いた残りが候補。
-  const wantedOnly = wantShiftNames.length > 0;
-  const allowedNames = (
-    wantedOnly ? wantShiftNames : [...shiftIdByName.keys()]
-  ).filter((name) => !avoidShiftNames.includes(name));
+  const wantedOnly = wantShiftIds.length > 0;
+  const allowedIds = (
+    wantedOnly ? wantShiftIds : [...shiftIds]
+  ).filter((id) => !avoidShiftIds.includes(id));
 
   // ×で全帯が消えたのなら「入れる帯が無い＝休みたい」（入力表が自動でそう畳むのと同じ）。
   // ○の帯がこの勤務表に無いだけのときは休みたいという意味ではないので人間へ。
-  if (allowedNames.length === 0) {
+  if (allowedIds.length === 0) {
     return wantedOnly ? { kind: "ambiguous" } : { kind: "day-off" };
   }
-  if (allowedNames.length === 1) {
-    const shiftId = shiftIdByName.get(allowedNames[0]);
-    return shiftId ? { kind: "work", shiftId } : { kind: "ambiguous" };
+  if (allowedIds.length === 1) {
+    const shiftId = allowedIds[0];
+    return shiftIds.has(shiftId) ? { kind: "work", shiftId } : { kind: "ambiguous" };
   }
   // 候補は絞れたが1つには決まらない。どの帯にするかは需要充足ステップに委ねる
   // （×の帯を選ばせないのは AutoShiftContext.isAvailable が担う）。
@@ -111,17 +112,17 @@ export const decodeWishForStaff = (
 const isWishedShift = (
   wish: StaffPeriodShiftWish | undefined,
   day: WorkingDay,
-  shiftName: string | undefined,
-  shiftIdByName: Map<string, string>
+  shiftId: string,
+  shiftIds: ReadonlySet<string>
 ): boolean => {
-  if (!wish || !shiftName) return true;
+  if (!wish) return true;
   const wishes = wish.wishesOn(day);
-  const wantedNames = Object.keys(wishes)
+  const wantedIds = Object.keys(wishes)
     .filter((k) => isWorkWish(k) && wishes[k] === "want")
-    .map(workWishName)
-    .filter((name) => shiftIdByName.has(name));
-  if (wantedNames.length > 0) return wantedNames.includes(shiftName);
-  return wishes[workWishKey(shiftName)] !== "avoid";
+    .map(workWishShiftId)
+    .filter((id) => shiftIds.has(id));
+  if (wantedIds.length > 0) return wantedIds.includes(shiftId);
+  return wishes[workWishKey(shiftId)] !== "avoid";
 };
 
 export type AutoShiftParams = {
@@ -217,6 +218,7 @@ const buildContext = (params: AutoShiftParams): AutoShiftContext => {
 
   const { shiftNameById, shiftIdByName } = buildShiftMaps(workShifts);
   const staffIds = staffList.map((s) => s.id);
+  const shiftIds = new Set(workShifts.map((w) => w.id));
 
   return {
     // ScheduleContext 部分
@@ -228,13 +230,13 @@ const buildContext = (params: AutoShiftParams): AutoShiftContext => {
     shiftIdByName,
     shiftNameById,
     preferenceOf: (staffId, day) =>
-      decodeWishForStaff(wishByStaff.get(staffId), day, shiftIdByName),
+      decodeWishForStaff(wishByStaff.get(staffId), day, shiftIds),
     isAvailable: (staffId, shiftId, day) =>
       isWishedShift(
         wishByStaff.get(staffId),
         day,
-        shiftNameById.get(shiftId),
-        shiftIdByName
+        shiftId,
+        shiftIds
       ),
     minDayOff,
     maxDayOffPerDay,

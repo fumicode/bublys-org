@@ -1,7 +1,7 @@
 /**
  * シフト希望の入力操作・表示（UI 層）
  *
- * オプションキーのエンコード／デコード規約（"day-off", "work:早番" 等）はモデル層の
+ * オプションキーのエンコード／デコード規約（"day-off", "work:early" 等）はモデル層の
  * wishKey.ts が持ち、ここから re-export する。入力の一巡・排他・表示マークなど
  * UI 固有の操作はここに残す。
  */
@@ -24,25 +24,24 @@ export {
   SHIFT_WISH_MISMATCH,
   workWishKey,
   isWorkWish,
-  workWishName,
+  workWishShiftId,
   dayOffWishKey,
   isDayOffWish,
   dayOffWishReason,
-  wishOptionLabel,
 } from "@bublys-org/hotel-shift-puzzle-model";
 
 /**
- * 編集UI・凡例の列順。休み + 勤務帯名（重複名は1つにまとめる＝名前が同じなら同一勤務帯）。
+ * 編集UI・凡例の列順。休み + 勤務帯。キーは勤務帯の id で指す（名前は見出しに出すだけ）。
  */
 export function buildWishOptions(
-  shiftNames: string[]
+  shifts: readonly { id: string; name: string }[]
 ): { key: string; label: string }[] {
   const options = [{ key: DAY_OFF_WISH, label: "休み" }];
   const seen = new Set<string>();
-  for (const name of shiftNames) {
-    if (!seen.has(name)) {
-      seen.add(name);
-      options.push({ key: workWishKey(name), label: name });
+  for (const shift of shifts) {
+    if (!seen.has(shift.id)) {
+      seen.add(shift.id);
+      options.push({ key: workWishKey(shift.id), label: shift.name });
     }
   }
   return options;
@@ -52,8 +51,8 @@ export function buildWishOptions(
  * 入力ルール: 1日の希望は「休」か「勤務帯ごとの×／○」のどちらか一方。
  *
  *   - 休み列   : 「休」＝その日は休みたい            （モデル上は day-off を want）
- *   - 勤務帯列 : 「×」＝この帯には入れない          （モデル上は work:<名前> を avoid）
- *                「○」＝この帯に入りたい            （モデル上は work:<名前> を want）
+ *   - 勤務帯列 : 「×」＝この帯には入れない          （モデル上は work:<勤務帯の id> を avoid）
+ *                「○」＝この帯に入りたい            （モデル上は work:<勤務帯の id> を want）
  *
  * セルはクリックのたびに決まった順番で一巡する（{@link nextWishPreference}）:
  *   - 休み列   : 空欄 → 休 → 空欄
@@ -98,7 +97,7 @@ export const wishMeaningOf = (
   return pref === "want" ? "この帯に入りたい" : "この帯には入れない";
 };
 
-/** その日は休み希望か（種別なし "day-off" でも種別あり "day-off:年" でも） */
+/** その日は休み希望か（種別なし "day-off" でも種別あり "day-off:annual-leave" でも） */
 export const isDayOffChosen = (
   wish: StaffPeriodShiftWish,
   day: WorkingDay

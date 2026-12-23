@@ -12,6 +12,7 @@ import {
   type SchedulingTable,
   type SchedulePeriod,
   type Staff,
+  type ShiftVocabulary,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import {
   shiftWishStatusOf,
@@ -43,9 +44,18 @@ export const periodsWithSchedule = (
  */
 export const wishesOfPeriod = (
   wishes: readonly StaffPeriodShiftWish[],
-  period: SchedulePeriod
+  period: SchedulePeriod,
+  /**
+   * 勤務表の言葉。渡すと、名前や略号で書かれた古い希望を id で指す形にそろえて返す
+   * （古い記録の読み替えはここ。下流は id だけを見ればよい）。
+   */
+  vocabulary?: ShiftVocabulary
 ): Map<string, StaffPeriodShiftWish> =>
-  new Map(wishes.filter((w) => w.period.equals(period)).map((w) => [w.staffId, w]));
+  new Map(
+    wishes
+      .filter((w) => w.period.equals(period))
+      .map((w) => [w.staffId, vocabulary ? w.canonicalizedWith(vocabulary) : w])
+  );
 
 /** 期の一覧の行：勤務表がある期ごとに、全スタッフぶんの回収の進み具合を数える */
 export const periodProgressList = (

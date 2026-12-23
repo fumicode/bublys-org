@@ -16,6 +16,7 @@ export class ShiftWishConfig implements ConstraintConfig<ShiftWishState> {
       new ShiftWishConstraint({
         wishByStaff: sources.wishByStaff,
         shiftNameById: sources.shiftNameById,
+        vocabulary: sources.vocabulary,
       }),
     ];
   }

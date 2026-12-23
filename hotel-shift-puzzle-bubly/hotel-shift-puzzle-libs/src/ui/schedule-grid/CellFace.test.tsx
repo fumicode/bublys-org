@@ -11,7 +11,7 @@ describe("CellFace の希望の円", () => {
   const early = WorkShift.of("early", "早番", { hour: 7 });
   const wishes: WishEntry[] = [
     { key: "day-off", label: "休み", char: "休", pref: "want", color: "#757575" },
-    { key: "work:早番", label: "早番", char: "7", pref: "want", shiftId: "early", color: "#1565c0" },
+    { key: "work:early", label: "早番", char: "7", pref: "want", shiftId: "early", color: "#1565c0" },
   ];
 
   const marksOf = (container: HTMLElement) => {

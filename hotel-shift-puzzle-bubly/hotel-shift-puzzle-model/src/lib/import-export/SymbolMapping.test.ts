@@ -10,19 +10,19 @@ import { createGovernmentAttendanceKindSet } from "../schedule/AttendanceKindSet
 import { AttendanceKind } from "../schedule/AttendanceKind.js";
 
 describe("wishKeyForAttendanceKind", () => {
-  it("work カテゴリは work:<shortName> を返す", () => {
+  it("work カテゴリは work:<id> を返す", () => {
     const kind = AttendanceKind.of("shift-B", "B勤務", "B", { category: "work" });
-    expect(wishKeyForAttendanceKind(kind)).toBe("work:B");
+    expect(wishKeyForAttendanceKind(kind)).toBe("work:shift-B");
   });
 
-  it("dayOff カテゴリは day-off:<shortName> を返す", () => {
+  it("dayOff カテゴリは day-off:<id> を返す", () => {
     const kind = AttendanceKind.of("weekly", "週休", "週", { category: "dayOff" });
-    expect(wishKeyForAttendanceKind(kind)).toBe("day-off:週");
+    expect(wishKeyForAttendanceKind(kind)).toBe("day-off:weekly");
   });
 
-  it("leave カテゴリは day-off:<shortName> を返す", () => {
+  it("leave カテゴリは day-off:<id> を返す", () => {
     const kind = AttendanceKind.of("annual-leave", "年次有給休暇", "年", { category: "leave" });
-    expect(wishKeyForAttendanceKind(kind)).toBe("day-off:年");
+    expect(wishKeyForAttendanceKind(kind)).toBe("day-off:annual-leave");
   });
 });
 
@@ -33,14 +33,14 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
     it("「週」は週休の希望", () => {
       expect(mapping.interpret("週")).toEqual({
         kind: "wish",
-        options: [{ optionKey: "day-off:週", preference: "want" }],
+        options: [{ optionKey: "day-off:weekly", preference: "want" }],
       });
     });
 
     it("「祝」は祝日の希望", () => {
       expect(mapping.interpret("祝")).toEqual({
         kind: "wish",
-        options: [{ optionKey: "day-off:祝", preference: "want" }],
+        options: [{ optionKey: "day-off:holiday", preference: "want" }],
       });
     });
   });
@@ -49,21 +49,21 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
     it("「年」は年休の希望", () => {
       expect(mapping.interpret("年")).toEqual({
         kind: "wish",
-        options: [{ optionKey: "day-off:年", preference: "want" }],
+        options: [{ optionKey: "day-off:annual-leave", preference: "want" }],
       });
     });
 
     it("「PM年」は午後年休の希望", () => {
       expect(mapping.interpret("PM年")).toEqual({
         kind: "wish",
-        options: [{ optionKey: "day-off:PM年", preference: "want" }],
+        options: [{ optionKey: "day-off:pm-annual-leave", preference: "want" }],
       });
     });
 
     it("「介護」は介護休暇の希望", () => {
       expect(mapping.interpret("介護")).toEqual({
         kind: "wish",
-        options: [{ optionKey: "day-off:介護", preference: "want" }],
+        options: [{ optionKey: "day-off:care-leave", preference: "want" }],
       });
     });
   });
@@ -72,14 +72,14 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
     it("「B」は B勤務の希望", () => {
       expect(mapping.interpret("B")).toEqual({
         kind: "wish",
-        options: [{ optionKey: "work:B", preference: "want" }],
+        options: [{ optionKey: "work:shift-B", preference: "want" }],
       });
     });
 
     it("「①」は ①勤務の希望", () => {
       expect(mapping.interpret("①")).toEqual({
         kind: "wish",
-        options: [{ optionKey: "work:①", preference: "want" }],
+        options: [{ optionKey: "work:shift-①", preference: "want" }],
       });
     });
   });
@@ -89,8 +89,8 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       expect(mapping.interpret("①ｏｒ②")).toEqual({
         kind: "wish",
         options: [
-          { optionKey: "work:①", preference: "want" },
-          { optionKey: "work:②", preference: "want" },
+          { optionKey: "work:shift-①", preference: "want" },
+          { optionKey: "work:shift-②", preference: "want" },
         ],
       });
     });
@@ -99,8 +99,8 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       expect(mapping.interpret("①or②")).toEqual({
         kind: "wish",
         options: [
-          { optionKey: "work:①", preference: "want" },
-          { optionKey: "work:②", preference: "want" },
+          { optionKey: "work:shift-①", preference: "want" },
+          { optionKey: "work:shift-②", preference: "want" },
         ],
       });
     });
@@ -109,8 +109,8 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       expect(mapping.interpret("①,②")).toEqual({
         kind: "wish",
         options: [
-          { optionKey: "work:①", preference: "want" },
-          { optionKey: "work:②", preference: "want" },
+          { optionKey: "work:shift-①", preference: "want" },
+          { optionKey: "work:shift-②", preference: "want" },
         ],
       });
     });
@@ -119,8 +119,8 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       expect(mapping.interpret("①，②")).toEqual({
         kind: "wish",
         options: [
-          { optionKey: "work:①", preference: "want" },
-          { optionKey: "work:②", preference: "want" },
+          { optionKey: "work:shift-①", preference: "want" },
+          { optionKey: "work:shift-②", preference: "want" },
         ],
       });
     });
@@ -129,8 +129,8 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       expect(mapping.interpret("週か代")).toEqual({
         kind: "wish",
         options: [
-          { optionKey: "day-off:週", preference: "want" },
-          { optionKey: "day-off:代", preference: "want" },
+          { optionKey: "day-off:weekly", preference: "want" },
+          { optionKey: "day-off:substitute", preference: "want" },
         ],
       });
     });
@@ -139,8 +139,8 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       expect(mapping.interpret("① , ②")).toEqual({
         kind: "wish",
         options: [
-          { optionKey: "work:①", preference: "want" },
-          { optionKey: "work:②", preference: "want" },
+          { optionKey: "work:shift-①", preference: "want" },
+          { optionKey: "work:shift-②", preference: "want" },
         ],
       });
     });
@@ -149,9 +149,9 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       expect(mapping.interpret("①,②,A")).toEqual({
         kind: "wish",
         options: [
-          { optionKey: "work:①", preference: "want" },
-          { optionKey: "work:②", preference: "want" },
-          { optionKey: "work:A", preference: "want" },
+          { optionKey: "work:shift-①", preference: "want" },
+          { optionKey: "work:shift-②", preference: "want" },
+          { optionKey: "work:shift-A", preference: "want" },
         ],
       });
     });
@@ -160,8 +160,8 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       expect(mapping.interpret("年,B")).toEqual({
         kind: "wish",
         options: [
-          { optionKey: "day-off:年", preference: "want" },
-          { optionKey: "work:B", preference: "want" },
+          { optionKey: "day-off:annual-leave", preference: "want" },
+          { optionKey: "work:shift-B", preference: "want" },
         ],
       });
     });
@@ -173,7 +173,7 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
     it("1つだけの記号はカンマ区切りとして扱わない", () => {
       expect(mapping.interpret("①")).toEqual({
         kind: "wish",
-        options: [{ optionKey: "work:①", preference: "want" }],
+        options: [{ optionKey: "work:shift-①", preference: "want" }],
       });
     });
   });
@@ -200,15 +200,15 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
 
   describe("逆引き", () => {
     it("週休の記号を逆引き", () => {
-      expect(mapping.symbolForWish("day-off:週")).toBe("週");
+      expect(mapping.symbolForWish("day-off:weekly")).toBe("週");
     });
 
     it("年休の記号を逆引き", () => {
-      expect(mapping.symbolForWish("day-off:年")).toBe("年");
+      expect(mapping.symbolForWish("day-off:annual-leave")).toBe("年");
     });
 
     it("B勤務の記号を逆引き", () => {
-      expect(mapping.symbolForWish("work:B")).toBe("B");
+      expect(mapping.symbolForWish("work:shift-B")).toBe("B");
     });
   });
 
@@ -216,7 +216,7 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
     it("「 B 」でも B として解釈する", () => {
       expect(mapping.interpret(" B ")).toEqual({
         kind: "wish",
-        options: [{ optionKey: "work:B", preference: "want" }],
+        options: [{ optionKey: "work:shift-B", preference: "want" }],
       });
     });
   });
@@ -287,12 +287,12 @@ describe("buildSymbolEntriesFromAttendanceKindSet", () => {
     expect(entries.length).toBe(gov.kinds.length);
   });
 
-  it("work の勤務帯は work:<shortName> の希望になる", () => {
+  it("work の勤務帯は work:<id> の希望になる", () => {
     const aEntry = entries.find((e) => e.symbol === "A");
     expect(aEntry).toBeDefined();
     expect(aEntry!.interpretation).toEqual({
       kind: "wish",
-      options: [{ optionKey: "work:A", preference: "want" }],
+      options: [{ optionKey: "work:shift-A", preference: "want" }],
     });
   });
 
@@ -301,30 +301,30 @@ describe("buildSymbolEntriesFromAttendanceKindSet", () => {
     expect(aEntry!.label).toContain("8:00〜16:45");
   });
 
-  it("dayOff の休日は day-off:<shortName> の希望になる", () => {
+  it("dayOff の休日は day-off:<id> の希望になる", () => {
     const weekEntry = entries.find((e) => e.symbol === "週");
     expect(weekEntry).toBeDefined();
     expect(weekEntry!.interpretation).toEqual({
       kind: "wish",
-      options: [{ optionKey: "day-off:週", preference: "want" }],
+      options: [{ optionKey: "day-off:weekly", preference: "want" }],
     });
   });
 
-  it("leave の休暇も day-off:<shortName> の希望になる", () => {
+  it("leave の休暇も day-off:<id> の希望になる", () => {
     const annualEntry = entries.find((e) => e.symbol === "年");
     expect(annualEntry).toBeDefined();
     expect(annualEntry!.interpretation).toEqual({
       kind: "wish",
-      options: [{ optionKey: "day-off:年", preference: "want" }],
+      options: [{ optionKey: "day-off:annual-leave", preference: "want" }],
     });
   });
 
-  it("leave の研修も day-off:<shortName> になる", () => {
+  it("leave の研修も day-off:<id> になる", () => {
     const trainEntry = entries.find((e) => e.symbol === "研");
     expect(trainEntry).toBeDefined();
     expect(trainEntry!.interpretation).toEqual({
       kind: "wish",
-      options: [{ optionKey: "day-off:研", preference: "want" }],
+      options: [{ optionKey: "day-off:training", preference: "want" }],
     });
   });
 
@@ -334,7 +334,7 @@ describe("buildSymbolEntriesFromAttendanceKindSet", () => {
     expect(amEntry!.label).toContain("8:30〜12:15");
     expect(amEntry!.interpretation).toEqual({
       kind: "wish",
-      options: [{ optionKey: "day-off:AM年", preference: "want" }],
+      options: [{ optionKey: "day-off:am-annual-leave", preference: "want" }],
     });
   });
 
@@ -374,18 +374,18 @@ describe("buildSymbolMappingFromAttendanceKindSet", () => {
     }
   });
 
-  it("work:<shortName> で逆引きできる", () => {
+  it("work:<id> で逆引きできる", () => {
     const mapping = buildSymbolMappingFromAttendanceKindSet(gov);
-    expect(mapping.symbolForWish("work:A")).toBe("A");
-    expect(mapping.symbolForWish("work:B")).toBe("B");
+    expect(mapping.symbolForWish("work:shift-A")).toBe("A");
+    expect(mapping.symbolForWish("work:shift-B")).toBe("B");
   });
 
-  it("day-off:<shortName> で逆引きできる", () => {
+  it("day-off:<id> で逆引きできる", () => {
     const mapping = buildSymbolMappingFromAttendanceKindSet(gov);
-    expect(mapping.symbolForWish("day-off:週")).toBe("週");
-    expect(mapping.symbolForWish("day-off:年")).toBe("年");
-    expect(mapping.symbolForWish("day-off:研")).toBe("研");
-    expect(mapping.symbolForWish("day-off:AM年")).toBe("AM年");
+    expect(mapping.symbolForWish("day-off:weekly")).toBe("週");
+    expect(mapping.symbolForWish("day-off:annual-leave")).toBe("年");
+    expect(mapping.symbolForWish("day-off:training")).toBe("研");
+    expect(mapping.symbolForWish("day-off:am-annual-leave")).toBe("AM年");
   });
 
   it("曖昧な希望（カンマ/or 区切り）が動く", () => {
@@ -393,8 +393,8 @@ describe("buildSymbolMappingFromAttendanceKindSet", () => {
     expect(mapping.interpret("①ｏｒ②")).toEqual({
       kind: "wish",
       options: [
-        { optionKey: "work:①", preference: "want" },
-        { optionKey: "work:②", preference: "want" },
+        { optionKey: "work:shift-①", preference: "want" },
+        { optionKey: "work:shift-②", preference: "want" },
       ],
     });
   });
@@ -404,8 +404,8 @@ describe("buildSymbolMappingFromAttendanceKindSet", () => {
     expect(mapping.interpret("週か代")).toEqual({
       kind: "wish",
       options: [
-        { optionKey: "day-off:週", preference: "want" },
-        { optionKey: "day-off:代", preference: "want" },
+        { optionKey: "day-off:weekly", preference: "want" },
+        { optionKey: "day-off:substitute", preference: "want" },
       ],
     });
   });

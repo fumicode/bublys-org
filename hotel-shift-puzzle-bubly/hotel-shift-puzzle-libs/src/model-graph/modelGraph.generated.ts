@@ -3714,6 +3714,111 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
+      "name": "ShiftVocabulary",
+      "file": "schedule/ShiftVocabulary.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "shifts",
+          "type": "readonly WorkShift[]",
+          "optional": false
+        },
+        {
+          "name": "attendanceKinds",
+          "type": "readonly AttendanceKind[]",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "works",
+        "absences"
+      ],
+      "methods": [
+        {
+          "name": "of",
+          "params": [
+            "shifts",
+            "attendanceKinds"
+          ],
+          "returns": "ShiftVocabulary",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "shiftIdOf",
+          "params": [
+            "ref"
+          ],
+          "returns": "string",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "dayOffKindIdOf",
+          "params": [
+            "ref"
+          ],
+          "returns": "string",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "dayOffKindOf",
+          "params": [
+            "ref"
+          ],
+          "returns": "AttendanceKind | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "canonicalWishKey",
+          "params": [
+            "key"
+          ],
+          "returns": "string",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "canonicalDayOffReason",
+          "params": [
+            "reason"
+          ],
+          "returns": "string | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "shiftLabelOf",
+          "params": [
+            "ref"
+          ],
+          "returns": "string",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "dayOffLabelOf",
+          "params": [
+            "reason"
+          ],
+          "returns": "string | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "wishLabelOf",
+          "params": [
+            "key"
+          ],
+          "returns": "string",
+          "isStatic": false,
+          "returnsSelf": false
+        }
+      ]
+    },
+    {
       "name": "ShiftWishConfig",
       "file": "schedule/configs/ShiftWishConfig.ts",
       "kind": "value",
@@ -4067,6 +4172,15 @@ export const MODEL_GRAPH: ModelGraph = {
             "day",
             "optionKey",
             "pref"
+          ],
+          "returns": "StaffPeriodShiftWish",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "canonicalizedWith",
+          "params": [
+            "vocabulary"
           ],
           "returns": "StaffPeriodShiftWish",
           "isStatic": false,
@@ -5801,6 +5915,22 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "id-naming"
     },
     {
+      "from": "ShiftVocabulary",
+      "to": "AttendanceKind",
+      "kind": "contains",
+      "via": "attendanceKinds",
+      "many": true,
+      "foundBy": "type"
+    },
+    {
+      "from": "ShiftVocabulary",
+      "to": "WorkShift",
+      "kind": "contains",
+      "via": "shifts",
+      "many": true,
+      "foundBy": "type"
+    },
+    {
       "from": "Staff",
       "to": "DayOffStyle",
       "kind": "contains",
@@ -5947,7 +6077,7 @@ export const MODEL_GRAPH: ModelGraph = {
   ],
   "diagnostics": {
     "sourceRoot": "hotel-shift-puzzle-bubly/hotel-shift-puzzle-model/src/lib",
-    "fileCount": 87,
+    "fileCount": 88,
     "classesWithoutState": [
       "AllowedShiftConstraint",
       "CalendarMonthRule",

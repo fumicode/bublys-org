@@ -2,6 +2,7 @@ import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import type { StaffPeriodShiftWish } from "./StaffPeriodShiftWish.js";
 import type { WorkingStaffGroup } from "../staff/WorkingStaffGroup.js";
 import type { AttendanceKind } from "./AttendanceKind.js";
+import type { ShiftVocabulary } from "./ShiftVocabulary.js";
 import type { DayOffStyle } from "../staff/DayOffStyle.js";
 
 /**
@@ -13,6 +14,8 @@ export type ConstraintSources = {
   shiftIdsOf: (shiftName: string) => string[];
   /** 勤務帯ID → 勤務帯名 */
   shiftNameById: Map<string, string>;
+  /** 勤務表の言葉（勤務帯と勤怠区分）。古い記録の読み替えと、メッセージの呼び名に使う */
+  vocabulary?: ShiftVocabulary;
   /** スタッフごとの希望（希望チェックに使う。省略時は希望チェックしない） */
   wishByStaff?: Map<string, StaffPeriodShiftWish>;
   /** 勤務スタッフ群（可能勤務帯チェックに使う。省略時は可能勤務帯チェックしない） */

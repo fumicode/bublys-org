@@ -24,16 +24,33 @@ import {
   isDayOffWish,
   dayOffWishKey,
   workWishKey,
-  wishOptionLabel,
+  workWishShiftId,
+  isWorkWish,
+  dayOffWishReason,
 } from "./wishKey.js";
+import type { ShiftVocabulary } from "./ShiftVocabulary.js";
 
 export { SHIFT_WISH_MISMATCH };
 
 type Context = {
   /** staffId → その月のシフト希望 */
   wishByStaff: Map<string, StaffPeriodShiftWish>;
-  /** 勤務帯ID → 勤務帯名（割当を希望オプションキーに変換するため） */
+  /** 勤務帯ID → 勤務帯名（違反メッセージに名前を出すため） */
   shiftNameById: Map<string, string>;
+  /**
+   * 勤務表の言葉。渡すと、名前や略号で書かれた古い希望・休みの理由を id に読み替えてから比べ、
+   * メッセージの呼び名もここから引く。
+   */
+  vocabulary?: ShiftVocabulary;
+};
+
+/** オプションキーの呼び名（語彙が無いときの読み方：勤務帯は名前の対応表から、休みの理由はそのまま） */
+const fallbackLabelOf = (shiftNameById: Map<string, string>) => (key: string): string => {
+  if (key === DAY_OFF_WISH) return "休み";
+  const reason = dayOffWishReason(key);
+  if (reason !== undefined) return reason;
+  if (isWorkWish(key)) return shiftNameById.get(workWishShiftId(key)) ?? workWishShiftId(key);
+  return key;
 };
 
 export type WishMismatch = {
@@ -55,7 +72,9 @@ export type WishMismatch = {
 export function wishMismatchFor(
   day: WorkingDay,
   wish: StaffPeriodShiftWish,
-  assignedOptionKey: string
+  assignedOptionKey: string,
+  /** オプションキーの呼び名（キーの中身は id なので、人が読む言葉に直す） */
+  wishOptionLabel: (key: string) => string = (key) => key
 ): WishMismatch | null {
   const wishes = wish.wishesOn(day);
   const keys = Object.keys(wishes);
@@ -71,7 +90,7 @@ export function wishMismatchFor(
     return false;
   });
   // want の充足判定:
-  //   - 完全一致（"day-off:年" want → "day-off:年" 割当）
+  //   - 完全一致（"day-off:annual-leave" want → "day-off:annual-leave" 割当）
   //   - 種別なし "day-off" want は全ての休み割当で充足
   const satisfiesWant = wants.some((k) => {
     if (k === assignedOptionKey) return true;
@@ -104,17 +123,26 @@ export class ShiftWishConstraint implements ScheduleConstraint {
   check(schedule: SchedulingTable): ConstraintViolation[] {
     const violations: ConstraintViolation[] = [];
 
+    const { vocabulary } = this.ctx;
+    const labelOf = vocabulary
+      ? (key: string) => vocabulary.wishLabelOf(key)
+      : fallbackLabelOf(this.ctx.shiftNameById);
+    const wishes = [...this.ctx.wishByStaff].map(
+      ([staffId, wish]) => [staffId, vocabulary ? wish.canonicalizedWith(vocabulary) : wish] as const
+    );
+
     for (const day of schedule.workingDays()) {
-      for (const [staffId, wish] of this.ctx.wishByStaff) {
+      for (const [staffId, wish] of wishes) {
         const status = schedule.statusOf(staffId, day);
         if (status.kind === "undecided") continue; // 未割当は判定しない
 
+        // 指すのは id。古い記録の略号は語彙が id に読み替える
         const assigned =
           status.kind === "day-off"
-            ? (status.reason ? dayOffWishKey(status.reason) : DAY_OFF_WISH)
-            : workWishKey(this.ctx.shiftNameById.get(status.shiftId) ?? status.shiftId);
+            ? (status.reason ? dayOffWishKey(vocabulary?.dayOffKindIdOf(status.reason) ?? status.reason) : DAY_OFF_WISH)
+            : workWishKey(status.shiftId);
 
-        const mismatch = wishMismatchFor(day, wish, assigned);
+        const mismatch = wishMismatchFor(day, wish, assigned, labelOf);
         if (!mismatch) continue;
 
         violations.push(

@@ -38,6 +38,7 @@ import {
   dayOffWishReason,
   type DeadCellDiagnosis,
   type ScheduleContext,
+  type AttendanceKind,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import {
   type CandidateCellRefPlain,
@@ -62,6 +63,8 @@ export type UseScheduleCandidatesParams = {
   staffGroup?: WorkingStaffGroup;
   /** スタッフ一覧（違反メッセージの名前解決と、休みの形制約の解決に使う） */
   staffList?: readonly Staff[];
+  /** 勤怠区分（使う形態だけ）。違反表示の制約リストと同じものを渡す */
+  attendanceKinds?: readonly AttendanceKind[];
   /** 候補集合 worker を作る（app 層から注入）。省略時は main thread で同期計算する */
   createWorker?: () => Worker;
 };
@@ -83,7 +86,7 @@ export type ScheduleCandidatesResult = {
   diagnosing: boolean;
 };
 
-/** 希望から休み種別の reason を集める（"day-off:年" → "年"） */
+/** 希望から休み種別の reason を集める（"day-off:annual-leave" → "年"） */
 function collectDayOffReasons(
   wishByStaff: Map<string, StaffPeriodShiftWish>,
   schedule: SchedulingTable
@@ -106,7 +109,7 @@ function buildScheduleContext(
   params: Required<Pick<UseScheduleCandidatesParams,
     "schedule" | "workShifts" | "staffIds" | "wishByStaff"
   >> & Pick<UseScheduleCandidatesParams,
-    "constraints" | "staffGroup" | "staffList"
+    "constraints" | "staffGroup" | "staffList" | "attendanceKinds"
   >,
   dayOffReasons: string[] | undefined
 ): ScheduleContext {
@@ -121,6 +124,7 @@ function buildScheduleContext(
       wishByStaff: params.wishByStaff,
       staffGroup: params.staffGroup,
       staffList: params.staffList,
+      attendanceKinds: params.attendanceKinds,
     }),
   };
 }
@@ -130,7 +134,7 @@ function buildWorkerRequest(
   params: Required<Pick<UseScheduleCandidatesParams,
     "schedule" | "workShifts" | "staffIds" | "wishByStaff" | "checkShiftWish"
   >> & Pick<UseScheduleCandidatesParams,
-    "constraints" | "staffGroup"
+    "constraints" | "staffGroup" | "attendanceKinds"
   >,
   dayOffReasons: string[] | undefined,
   reusable: { candidates: ScheduleCandidates } | null,
@@ -143,6 +147,7 @@ function buildWorkerRequest(
     constraints: params.constraints?.toPlain() ?? null,
     wishes: [...params.wishByStaff.values()].map((w) => w.toPlain()),
     staffGroup: params.staffGroup?.toPlain() ?? null,
+    attendanceKinds: params.attendanceKinds?.map((k) => k.state),
     dayOffReasons,
     previous: reusable?.candidates.toPlain(),
     changed: changed?.map((cell) => ({
@@ -161,6 +166,7 @@ export function useScheduleCandidates({
   staffIds,
   staffGroup,
   staffList,
+  attendanceKinds,
   createWorker,
 }: UseScheduleCandidatesParams): ScheduleCandidatesResult {
   const [candidates, setCandidates] = useState(() => ScheduleCandidates.empty(""));
@@ -257,7 +263,7 @@ export function useScheduleCandidates({
     if (target) {
       // --- worker パス: plain DTO を組んで worker に送る ---
       const request = buildWorkerRequest(
-        { schedule, workShifts, staffIds, wishByStaff, checkShiftWish, constraints, staffGroup },
+        { schedule, workShifts, staffIds, wishByStaff, checkShiftWish, constraints, staffGroup, attendanceKinds },
         dayOffReasons,
         reusable,
         changed
@@ -270,6 +276,7 @@ export function useScheduleCandidates({
         request.constraints,
         request.wishes,
         request.staffGroup,
+        request.attendanceKinds,
       ]);
       if (signature === lastSignatureRef.current && target === lastTargetRef.current) {
         return;
@@ -289,7 +296,7 @@ export function useScheduleCandidates({
     } else {
       // --- 同期パス: ScheduleContext を直接組んで計算（plain 迂回なし） ---
       const ctx = buildScheduleContext(
-        { schedule, workShifts, staffIds, wishByStaff, constraints, staffGroup, staffList },
+        { schedule, workShifts, staffIds, wishByStaff, constraints, staffGroup, staffList, attendanceKinds },
         dayOffReasons
       );
 
@@ -301,6 +308,7 @@ export function useScheduleCandidates({
         constraints?.toPlain() ?? null,
         [...wishByStaff.values()].map((w) => w.toPlain()),
         staffGroup?.toPlain() ?? null,
+        attendanceKinds?.map((k) => k.state) ?? null,
       ]);
       if (signature === lastSignatureRef.current && target === lastTargetRef.current) {
         return;
@@ -333,6 +341,7 @@ export function useScheduleCandidates({
     checkShiftWish,
     wishByStaff,
     staffGroup,
+    attendanceKinds,
   ]);
 
   const diagnoseDeadCell = useCallback((cell: CandidateCellRefPlain) => {

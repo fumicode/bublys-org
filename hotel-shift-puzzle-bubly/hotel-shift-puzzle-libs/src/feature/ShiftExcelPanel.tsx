@@ -16,6 +16,7 @@ import {
   type ShiftWishPreference,
   type StaffRow,
   type FormatInput,
+  ShiftVocabulary,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { useAppStore } from "@bublys-org/state-management";
 import {
@@ -25,6 +26,7 @@ import {
 } from "../objects/repository.js";
 import { ShiftExcelView } from "../ui/ShiftExcelView.js";
 import { importShiftFromExcel } from "./shiftExcelImport.js";
+import { wishesOfPeriod } from "./shiftWishMonths.js";
 import { downloadShiftExcel } from "./shiftExcelExport.js";
 import { downloadShiftFromTemplate } from "./shiftTemplateExport.js";
 import { saveTemplate, loadTemplate } from "./shiftTemplateStorage.js";
@@ -269,10 +271,11 @@ const ShiftExcelPanelInner: FC<{
       const days = schedule.workingDays();
       const dayMap = new Map(days.map((d: WorkingDay) => [d.key, d]));
 
-      const periodWishes = (allWishes ?? [])
-        .filter((w: StaffPeriodShiftWish) => schedule.state.period.equals(w.state.period));
-      const wishByStaff = new Map(
-        periodWishes.map((w: StaffPeriodShiftWish) => [w.state.staffId, w] as const),
+      // 希望は id で指す形にそろえて引く（記号表も id で引くので、古い記録のままだと記号に戻せない）
+      const wishByStaff = wishesOfPeriod(
+        allWishes ?? [],
+        schedule.state.period,
+        ShiftVocabulary.of(workShiftSet?.shifts ?? [], attendanceKindSet?.kinds ?? []),
       );
 
       const staffRows: StaffRow[] = staffList.map((s: Staff, i: number) => ({

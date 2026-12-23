@@ -23,6 +23,7 @@ import {
   makeSatisfyLeaderRulesStep,
   AUTO_SHIFT_STEPS,
   type AutoShiftStep,
+  ShiftVocabulary,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { useAppStore } from "@bublys-org/state-management";
 import { shiftColorOfNames } from "../ui/ScheduleConstraintsBar.js";
@@ -151,9 +152,14 @@ export const useSchedulePanels = ({
   }, [staffList]);
   const shiftColorOf = useMemo(() => shiftColorOfNames(workShifts), [workShifts]);
 
+  // 勤務表の言葉。希望はここで id で指す形にそろえて引く（古い記録の読み替え）
+  const vocabulary = useMemo(
+    () => ShiftVocabulary.of(workShifts, attendanceKinds ?? []),
+    [workShifts, attendanceKinds]
+  );
   const wishByStaff = useMemo(
-    () => (schedule ? wishesOfPeriod(allWishes, schedule.period) : new Map<string, StaffPeriodShiftWish>()),
-    [allWishes, schedule],
+    () => (schedule ? wishesOfPeriod(allWishes, schedule.period, vocabulary) : new Map<string, StaffPeriodShiftWish>()),
+    [allWishes, schedule, vocabulary],
   );
   // 表の違反・自動シフトと同じ制約リスト（scheduleConstraintsOf の 1 箇所で組む）
   const allConstraints = useMemo(

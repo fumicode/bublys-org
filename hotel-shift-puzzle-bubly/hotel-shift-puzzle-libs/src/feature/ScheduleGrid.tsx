@@ -26,6 +26,7 @@ import {
   dayOffReasonText,
   type ScheduleRepair,
   type ShiftCell,
+  ShiftVocabulary,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { useAppStore } from "@bublys-org/state-management";
 import { ScheduleGridView } from "../ui/ScheduleGridView.js";
@@ -340,13 +341,18 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   // グローバル名簿（相性・タグの最新値を持つ）。pinned の焼き付けは古い可能性があるので
   // APP スコープの最新値を使う。制約（相性チェック）とプロファイル（タグ表示）の両方が参照する。
   const globalStaffById = useGlobalStaffById();
+  // 勤務表の言葉。希望はここで id で指す形にそろえて引く（古い記録の読み替え）
+  const vocabulary = useMemo(
+    () => ShiftVocabulary.of(workShifts, attendanceKinds ?? []),
+    [workShifts, attendanceKinds]
+  );
   // この勤務表と同じ年月のシフト希望を staffId 別に引けるようにする
   const wishByStaff = useMemo(
     () =>
       schedule
-        ? wishesOfPeriod(allWishes, schedule.period)
+        ? wishesOfPeriod(allWishes, schedule.period, vocabulary)
         : new Map<string, StaffPeriodShiftWish>(),
-    [allWishes, schedule]
+    [allWishes, schedule, vocabulary]
   );
 
   // 制約チェックは変更のたびに再計算する（割当・希望が変わるたび）。
@@ -404,6 +410,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     staffIds,
     staffGroup,
     staffList,
+    attendanceKinds,
     createWorker: createCandidatesWorker,
   });
 
@@ -480,10 +487,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
 
   // 休みのセルに触れたときの説明：その休みがいまの表で何の役目を果たしているか。
   // 置いたときの経緯は保存せず、いまの表（前月の末尾ともひと続き）から読み解く。
-  const shiftIdByName = useMemo(
-    () => new Map(workShifts.map((w) => [w.name, w.id])),
-    [workShifts]
-  );
+  const shiftIds = useMemo(() => new Set(workShifts.map((w) => w.id)), [workShifts]);
   const dayOffReasonOf = useCallback(
     (staffId: string, day: WorkingDay): string | undefined => {
       if (!schedule) return undefined;
@@ -493,7 +497,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
         schedule,
         staffId,
         day,
-        wishOf: (d) => decodeWishForStaff(wish, d, shiftIdByName),
+        wishOf: (d) => decodeWishForStaff(wish, d, shiftIds),
         style,
         maxConsecutiveWorkdays: limits.maxConsecutiveWorkdays,
         minDayOff: limits.minDayOff,
@@ -507,7 +511,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
         })
       );
     },
-    [schedule, shiftIdByName, dayOffStyleOf, wishByStaff, limits]
+    [schedule, shiftIds, dayOffStyleOf, wishByStaff, limits]
   );
 
   // 候補が1つに絞られたセル＝制約から一意に決まる手。承認するまで勤務表には入れない。
@@ -644,7 +648,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     )?.obj as SchedulingTable | undefined;
     if (!apexSchedule) return;
 
-    const wishByStaffForApex = wishesOfPeriod(allWishes, apexSchedule.period);
+    const wishByStaffForApex = wishesOfPeriod(allWishes, apexSchedule.period, vocabulary);
     const reportConstraints = scheduleConstraintsOf({
       constraintSet: constraints,
       workShifts,

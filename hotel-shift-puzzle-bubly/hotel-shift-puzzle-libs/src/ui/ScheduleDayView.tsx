@@ -81,7 +81,7 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
   }
   const nameOf = (id: string) => staffList.find((s) => s.id === id)?.name ?? id;
   // 希望を「実際の割当と同じ1文字」で出すために、勤務帯名から勤務帯を引けるようにする
-  const shiftOf = (shiftName: string) => workShifts.find((w) => w.name === shiftName);
+  const shiftOf = (shiftId: string) => workShifts.find((w) => w.id === shiftId);
 
   const toggle = (staffId: string, selected: boolean, to: ShiftCell) =>
     onChangeCell(staffId, selected ? { kind: "undecided" } : to);

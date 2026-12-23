@@ -14,6 +14,7 @@ import {
   StaffPeriodShiftWish,
   ConstraintSet,
   AttendanceKindSet,
+  ShiftVocabulary,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { ConstraintViolationView } from "../ui/ConstraintViolationView.js";
 import { useObject, useObjects } from "../objects/repository.js";
@@ -51,7 +52,11 @@ const ScheduleViolationViewBody: FC<Props> = ({ scheduleId, violationKey }) => {
   // 集約から解決するので、責任者の日単位違反も同じ key で復元できる。
   const violation = useMemo(() => {
     if (!schedule) return undefined;
-    const wishByStaff = wishesOfPeriod(allWishes, schedule.period);
+    const wishByStaff = wishesOfPeriod(
+      allWishes,
+      schedule.period,
+      ShiftVocabulary.of(workShifts, attendanceKinds ?? [])
+    );
     return schedule
       .checkConstraints(
         scheduleConstraintsOf({ constraintSet: constraints, workShifts, wishByStaff, staffGroup, attendanceKinds, staffList })

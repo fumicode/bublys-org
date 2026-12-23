@@ -10,7 +10,7 @@ describe('StaffPeriodShiftWish（スタッフ月別シフト希望）の使い�
 
   // オプションキーは不透明な文字列（上位層が意味づけ）
   const DAY_OFF = 'day-off';
-  const EARLY = 'work:早番';
+  const EARLY = 'work:early';
 
   test('id はスタッフ×期で一意。暦月の期は期を入れる前と同じ ID', () => {
     expect(create().id).toBe('staff-A:2026-06');
@@ -64,7 +64,7 @@ describe('StaffPeriodShiftWish（スタッフ月別シフト希望）の使い�
       .setPreference(d2, DAY_OFF, 'avoid'); // 6/2 は休みは避けたい
 
     expect(w.preferenceFor(d1, DAY_OFF)).toBe('want');
-    expect(w.wishesOn(d2)).toEqual({ 'work:早番': 'want', 'day-off': 'avoid' });
+    expect(w.wishesOn(d2)).toEqual({ 'work:early': 'want', 'day-off': 'avoid' });
   });
 
   test('setPreference(null) で neutral に戻す。空日はキーごと消える', () => {

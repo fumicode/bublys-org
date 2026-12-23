@@ -12,7 +12,6 @@ import {
   ConstraintViolation,
   StaffPeriodShiftWish,
   type AttendanceKind,
-  wishKeyForAttendanceKind,
   type ShiftCell,
   type ShiftSuggestion,
   type ScheduleConstraint,
@@ -29,6 +28,7 @@ import {
   parseAffinityConstraintType,
   AffinityRule,
   precedingTailDisplayDays,
+  ShiftVocabulary,
 } from "../domain/index.js";
 import {
   STAFF_COL_WIDTH_COMPACT,
@@ -502,21 +502,23 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     };
   }, [violations, violationUrl]);
 
-  // 勤務帯名 → 勤務帯。希望を「実際の割当と同じ1文字（開始時刻の時）」で出すために渡す。
-  const shiftByName = useMemo(() => {
-    const m = new Map<string, WorkShift>();
-    for (const w of workShifts) if (!m.has(w.name)) m.set(w.name, w);
-    return m;
-  }, [workShifts]);
+  // 勤務帯の id → 勤務帯。希望を「実際の割当と同じ1文字（開始時刻の時）」で出すために渡す。
+  const shiftById = useMemo(() => new Map(workShifts.map((w) => [w.id, w])), [workShifts]);
 
   const attendanceKindMap = useMemo(() => {
     if (!attendanceKinds || attendanceKinds.length === 0) return undefined;
-    const m = new Map(attendanceKinds.map((t) => [wishKeyForAttendanceKind(t), t]));
-    return (key: string) => m.get(key);
+    const m = new Map(attendanceKinds.map((t) => [t.id, t]));
+    return (kindId: string) => m.get(kindId);
   }, [attendanceKinds]);
 
+  // 休みの理由は勤怠区分の id で持つ。セルに出す文字はそこから引く（古い記録の略号も同じ文字になる）
+  const dayOffLabelOf = useMemo(() => {
+    const vocabulary = ShiftVocabulary.of(workShifts, attendanceKinds ?? []);
+    return (reason: string | undefined) => vocabulary.dayOffLabelOf(reason);
+  }, [workShifts, attendanceKinds]);
+
   const getWishEntries = (staffId: string, day: WorkingDay) =>
-    wishEntriesFor(wishByStaff, staffId, day, (name) => shiftByName.get(name), attendanceKindMap);
+    wishEntriesFor(wishByStaff, staffId, day, (shiftId) => shiftById.get(shiftId), attendanceKindMap);
 
   // ----- 必要人数 -----
   const [editingRequired, setEditingRequired] = useState<EditingRequired | null>(null);
@@ -586,7 +588,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
           ...visibleKinds.map((dt): ShiftCell =>
             dt.present
               ? { kind: "work", shiftId: dt.id }
-              : { kind: "day-off", reason: dt.shortName }
+              : { kind: "day-off", reason: dt.id }
           ),
           { kind: "undecided" },
         ]
@@ -692,6 +694,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
           earlyShiftIds={earlyShiftIds}
           candidateHintOf={candidateHintOf}
           dayOffReasonOf={dayOffReasonOf}
+          dayOffLabelOf={dayOffLabelOf}
           forcedCellOf={forcedCellOf}
           isDeadCell={isDeadCell}
           tallyCounts={tallyByStaff?.get(staff.id)?.byCategory}
@@ -749,6 +752,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
           earlyShiftIds={earlyShiftIds}
           candidateHintOf={candidateHintOf}
           dayOffReasonOf={dayOffReasonOf}
+          dayOffLabelOf={dayOffLabelOf}
           forcedCellOf={forcedCellOf}
           isDeadCell={isDeadCell}
           tallyCounts={tallyByStaff?.get(staff.id)?.byCategory}
