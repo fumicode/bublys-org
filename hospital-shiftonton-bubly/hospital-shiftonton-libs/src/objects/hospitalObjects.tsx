@@ -16,6 +16,7 @@ import RuleIcon from "@mui/icons-material/Rule";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import StorefrontIcon from "@mui/icons-material/Storefront";
+import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import {
   Staff,
   type StaffPlain,
@@ -34,11 +35,15 @@ import {
   Store,
   type StorePlain,
   type MonthlyStaffSchedulePlain,
+  LeaveWallet,
+  type LeaveWalletPlain,
 } from "@bublys-org/hospital-shiftonton-model";
 import { objectShape, primitiveShape } from "@bublys-org/domain-registry";
 import { defineObjects, makeObjectsProvider } from "./framework.js";
 import { AppWorld } from "./world.js";
 import { localScopeId } from "./commit.js";
+// 型名は画面の「もの」としての名前と同じ文字列（まだ保存されていない財布も開けるように）
+import { LEAVE_WALLET_VIEW_TYPE } from "../ui/viewObjectTypes.js";
 
 /** オブジェクト型名 */
 /** 店舗（勤務表の外のデータ。勤務表を作るときに読むだけ） */
@@ -76,6 +81,9 @@ export const GLOBAL_CONSTRAINT_SET_ID = "global";
  * クラスを ConfirmedSchedule に改めたあとも旧名 "ScheduleReport" のまま変えない。
  */
 export const CONFIRMED_SCHEDULE_TYPE = "ScheduleReport";
+
+/** おやすみ財布（スタッフ1人に1つ。年休・代休の付与と使用。id はスタッフの id） */
+export const LEAVE_WALLET_TYPE = LEAVE_WALLET_VIEW_TYPE;
 
 // 注: バブル URL（開く URL のスキーム）は app 層の関心事なので、ここ（libs）では持たない。
 // オブジェクトの正規 URL は app の registration/bubbleUrls.ts が registerObjectUrl で登録する。
@@ -222,6 +230,23 @@ export const HOSPITAL_OBJECTS = defineObjects({
     serialize: {
       toJSON: (r: ConfirmedSchedule) => r.toPlain(),
       fromJSON: (j) => ConfirmedSchedule.fromPlain(j as ConfirmedSchedulePlain),
+    },
+  },
+  LeaveWallet: {
+    class: LeaveWallet,
+    getId: (w: LeaveWallet) => w.id,
+    icon: React.createElement(AccountBalanceWalletIcon, { fontSize: "small" }),
+    // 財布は**自分の世界線**を持つ（勤務表と同じ「自分のスコープ」）。1ノード＝1回の増減なので、
+    // 世界線がそのまま残高の変わった経緯になる。勤務表の世界には相乗りさせない
+    // （勤務表の時間移動で残高が戻ってしまう）。
+    // 入れ子にインスタンス（残高・付与・使用）を持つので codec を明示する。
+    serialize: {
+      toJSON: (w: LeaveWallet) => w.toPlain(),
+      fromJSON: (j) => LeaveWallet.fromPlain(j as LeaveWalletPlain),
+    },
+    membership: {
+      kind: "live",
+      homeScope: (id: string) => localScopeId(LEAVE_WALLET_TYPE, id),
     },
   },
 });

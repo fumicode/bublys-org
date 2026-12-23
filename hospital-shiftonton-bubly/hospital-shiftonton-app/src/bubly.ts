@@ -10,7 +10,7 @@ import { registerBubly, Bubly, BublyMenuItem } from "@bublys-org/bubbles-ui";
 import GridOnIcon from '@mui/icons-material/GridOn';
 
 // Bubble Routes
-import { hospitalShiftontonBubbleRoutes, shiftWishListUrl, storeListUrl } from "./registration/index.js";
+import { hospitalShiftontonBubbleRoutes, leaveWalletListUrl, shiftWishListUrl, storeListUrl } from "./registration/index.js";
 
 import PeopleIcon from "@mui/icons-material/People";
 import StorefrontIcon from "@mui/icons-material/Storefront";
@@ -20,6 +20,7 @@ import ScheduleIcon from "@mui/icons-material/Schedule";
 import RuleIcon from "@mui/icons-material/Rule";
 import EditCalendarIcon from "@mui/icons-material/EditCalendar";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
+import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import SaveIcon from "@mui/icons-material/Save";
 
 /**
@@ -39,6 +40,7 @@ export const menuItems: BublyMenuItem[] = [
   { label: "勤務帯", url: 'hospital-shiftonton/work-shifts', icon: React.createElement(ScheduleIcon) },
   { label: "制約", url: 'hospital-shiftonton/constraints', icon: React.createElement(RuleIcon) },
   { label: "シフト希望", url: shiftWishListUrl(), icon: React.createElement(EditCalendarIcon) },
+  { label: "おやすみ財布", url: leaveWalletListUrl(), icon: React.createElement(AccountBalanceWalletIcon) },
   { label: "勤務表", url: 'hospital-shiftonton/schedules', icon: React.createElement(CalendarMonthIcon) },
   { label: "ファイル", url: 'hospital-shiftonton/file', icon: React.createElement(SaveIcon) },
 ];
@@ -50,10 +52,11 @@ const HospitalShiftontonBubly: Bubly = {
   icon: React.createElement(GridOnIcon, { color: "primary" }),
   menuItems,
   /**
-   * 世界線に使う名前の頭 ── アプリ全体（`hospital`）と、勤務表 1 つにつき 1 本（`Schedule:<id>`）。
+   * 世界線に使う名前の頭 ── アプリ全体（`hospital`）と、勤務表 1 つにつき 1 本（`Schedule:<id>`）、
+   * おやすみ財布 1 つにつき 1 本（`LeaveWallet:<staffId>`）。
    * 自分の名前と同じ世界線は名乗らなくても自分のものとして数えられる。
    */
-  worldLineScopePrefixes: ["hospital", "Schedule:"],
+  worldLineScopePrefixes: ["hospital", "Schedule:", "LeaveWallet:"],
 
   initialBubbleUrls: ["hospital-shiftonton/schedules"],
   backdropColor: "hsl(20, 40%, 22%)",

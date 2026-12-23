@@ -23,6 +23,9 @@
       "path": "../../koyomi-bubly/koyomi-model/tsconfig.lib.json"
     },
     {
+      "path": "../../toki-bubly/toki-model/tsconfig.lib.json"
+    },
+    {
       "path": "../hospital-shiftonton-model/tsconfig.lib.json"
     },
     {

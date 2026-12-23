@@ -15,14 +15,18 @@
  * グローバル台帳）。グローバル台帳は「全世界の最新値インデックス」で、勤務表一覧や
  * スタッフ詳細のような**世界をまたぐ問い合わせ**がここを読む。
  */
-import { useMemo, useCallback } from "react";
+import { useMemo, useCallback, useEffect, useState } from "react";
 import { useAppSelector, useAppStore } from "@bublys-org/state-management";
+import { loadStatesFromIDB, useCasScope } from "@bublys-org/world-line-graph";
 import {
   APP_SCOPE_ID,
+  currentRefAtHome,
+  reviveObject,
   removedIdsOfTypeInScope,
   saveObject,
   removeObject,
 } from "./commit.js";
+import { homeScopeOf } from "./framework.js";
 import { absentInReadScope, readScopeOf, useWorld } from "./world.js";
 
 export { APP_SCOPE_ID };
@@ -70,6 +74,72 @@ export function useObject<T>(type: string, id: string | undefined): T | undefine
     if (id === undefined) return undefined;
     return getShell<T>(type, id)?.object;
   }, [getShell, type, id]);
+}
+
+/**
+ * そのオブジェクトの**本籍の世界**から、いまの値を読む（どの世界に居ても同じ答えになる）。
+ *
+ * 台帳は「最後に保存した値」なので、本籍の世界で時間移動しても動かない。財布の残高のように、
+ * 世界の外（スタッフ詳細）と中（財布）で同じ値を見せたいものはこれで読む。
+ * 本籍がまだ生まれていなければ台帳から読む。
+ */
+export function useObjectAtHome<T>(type: string, id: string | undefined): T | undefined {
+  const { app } = useWorld();
+  const home = useCasScope((id !== undefined && homeScopeOf(type, id)) || APP_SCOPE_ID);
+  const getShell = (home.graph.state.rootNodeId !== null ? home : app).getShell;
+  return useMemo(
+    () => (id === undefined ? undefined : getShell<T>(type, id)?.object),
+    [getShell, type, id]
+  );
+}
+
+/** まとめて読んだ結果。「無い」（どちらにも居ない）と「まだ読めない」（unread）を分ける */
+export type ObjectsAtHome<T> = { objects: ReadonlyMap<string, T>; unread: ReadonlySet<string> };
+
+/**
+ * {@link useObjectAtHome} を、たくさんの ID についてまとめて行う（全員の財布の一覧など）。
+ *
+ * メモリ上の CAS に無い値は永続ストアから取り、**この hook の中に**持つ。CAS に載せ直すと、
+ * 件数の上限で別の値を追い出し、それをまた取りに行く、を繰り返しうるため。
+ */
+export function useObjectsAtHome<T>(type: string, ids: readonly string[]): ObjectsAtHome<T> {
+  const store = useAppStore();
+  const graphs = useAppSelector((s) => s.worldLineGraph?.graphs);
+  const cas = useAppSelector((s) => s.worldLineGraph?.cas);
+  const [loaded, setLoaded] = useState<ReadonlyMap<string, unknown>>(new Map());
+
+  const refs = useMemo(
+    () => ids.flatMap((id) => currentRefAtHome(store, type, id) ?? []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [store, type, ids, graphs]
+  );
+  const result = useMemo(() => {
+    const objects = new Map<string, T>();
+    const unread = new Set<string>();
+    for (const ref of refs) {
+      const data = cas?.[ref.hash] ?? loaded.get(ref.hash);
+      if (data === undefined || data === null) unread.add(ref.id);
+      else objects.set(ref.id, reviveObject<T>(type, data));
+    }
+    return { objects, unread };
+  }, [refs, cas, loaded, type]);
+
+  // 足りない値の一覧が変わったときだけ取りに行く（取れなかったものを取り続けない）
+  const missing = refs.filter((r) => result.unread.has(r.id)).map((r) => r.hash).join(",");
+  useEffect(() => {
+    if (!missing) return;
+    let alive = true;
+    loadStatesFromIDB(missing.split(","))
+      .then((found) => {
+        if (alive && found.size > 0) setLoaded((prev) => new Map([...prev, ...found]));
+      })
+      .catch((e) => console.warn("世界線: 永続ストアから読めませんでした", e));
+    return () => {
+      alive = false;
+    };
+  }, [missing]);
+
+  return result;
 }
 
 /**

@@ -14,6 +14,9 @@ import {
   StoreCollection,
   StaffCollection,
   StaffDetail,
+  LeaveWalletList,
+  LeaveWalletPanel,
+  LeaveWalletWorldLineView,
   DutyTypeCollection,
   ConstraintSetCollection,
   ConstraintLimitBubbleView,
@@ -55,6 +58,8 @@ import {
   shiftWishPeriodUrl,
   periodOfWishParams,
   scheduleStaffDetailUrl,
+  leaveWalletUrl,
+  leaveWalletWorldLineUrl,
   scheduleReviewUrl,
   scheduleUrl,
   shiftExcelUrl,
@@ -83,9 +88,27 @@ const StaffDetailBubble: BubbleRoute["Component"] = ({ bubble }) => {
     <StaffDetail
       staffId={staffId}
       shiftWishUrl={(period) => staffShiftWishUrl(staffId, period)}
+      leaveWalletUrl={leaveWalletUrl(staffId)}
     />
   );
 };
+
+// --- 全員のおやすみ財布の一覧バブル（管理者の入口） ---
+const LeaveWalletListBubble: BubbleRoute["Component"] = () =>
+  withObjects(<LeaveWalletList walletUrl={leaveWalletUrl} />);
+
+// --- おやすみ財布バブル（スタッフ1人の年休・代休の付与と使用） ---
+const LeaveWalletBubble: BubbleRoute["Component"] = ({ bubble }) =>
+  withObjects(
+    <LeaveWalletPanel
+      staffId={bubble.params.staffId}
+      worldLineUrl={leaveWalletWorldLineUrl(bubble.params.staffId)}
+    />
+  );
+
+// --- おやすみ財布の世界線バブル（残高の変わった経緯） ---
+const LeaveWalletWorldLineBubble: BubbleRoute["Component"] = ({ bubble }) =>
+  withObjects(<LeaveWalletWorldLineView staffId={bubble.params.staffId} />);
 
 // --- 勤務表から開いたスタッフ詳細バブル（その勤務表の前月の振り返りも出す） ---
 const ScheduleStaffDetailBubble: BubbleRoute["Component"] = ({ bubble }) => {
@@ -95,6 +118,7 @@ const ScheduleStaffDetailBubble: BubbleRoute["Component"] = ({ bubble }) => {
       staffId={staffId}
       scheduleId={scheduleId}
       shiftWishUrl={(period) => staffShiftWishUrl(staffId, period)}
+      leaveWalletUrl={leaveWalletUrl(staffId)}
     />
   );
 };
@@ -380,6 +404,9 @@ export const hospitalShiftontonBubbleRoutes: BubbleRoute[] = [
   { pattern: "hospital-shiftonton/shift-wishes/:periodKey", type: "shift-wish-month", Component: ShiftWishMonthBubble },
   { pattern: "hospital-shiftonton/shift-wishes/:year/:month", type: "shift-wish-month", Component: ShiftWishMonthBubble },
   { pattern: "hospital-shiftonton/shift-wishes", type: "shift-wish-list", Component: ShiftWishListBubble },
+  { pattern: "hospital-shiftonton/leave-wallets", type: "leave-wallet-list", Component: LeaveWalletListBubble },
+  { pattern: "hospital-shiftonton/staffs/:staffId/leave-wallet/world-line", type: "leave-wallet-world-line", Component: LeaveWalletWorldLineBubble, bubbleOptions: { contentBackground: "rgba(15,18,28,0.3)", fillsContainer: true, defaultSize: { width: 400, height: 300 } } },
+  { pattern: "hospital-shiftonton/staffs/:staffId/leave-wallet", type: "leave-wallet", Component: LeaveWalletBubble },
   { pattern: "hospital-shiftonton/staffs/:staffId", type: "staff", Component: StaffDetailBubble },
   { pattern: "hospital-shiftonton/stores", type: "store-list", Component: StoreListBubble },
   { pattern: "hospital-shiftonton/staffs", type: "staff-list", Component: StaffListBubble },
