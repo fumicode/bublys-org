@@ -9,14 +9,13 @@
  *
  * 呼ぶ側は `ScheduleWorld` の中で呼ぶこと（制約・勤務帯は勤務表の世界から読む）。
  */
+import { useWorkShiftSet, useAbsenceNamingDictionary } from "../objects/attendanceDictionary.js";
 import { useCallback, useMemo } from "react";
 import {
   ConstraintSet,
   ConfirmedSchedule,
-  AttendanceKindSet,
   SchedulingTable,
   StaffPeriodShiftWish,
-  WorkShiftSet,
   fulfillWishesStep,
   makeMinDayOffStep,
   makeResolveAmbiguousLeaderSlotsStep,
@@ -40,10 +39,8 @@ import { useScheduleMessage, useScheduleSelection } from "./scheduleWorkbench.js
 import {
   CONFIRMED_SCHEDULE_TYPE,
   CONSTRAINT_SET_TYPE,
-  ATTENDANCE_KIND_SET_TYPE,
   SCHEDULE_TYPE,
   STAFF_SHIFT_WISH_TYPE,
-  WORKSHIFT_SET_TYPE,
 } from "../objects/hotelObjects.js";
 
 /** 新しい責任者ルールの一意キーを生成する。 */
@@ -72,9 +69,9 @@ export const useSchedulePanels = ({
   const store = useAppStore();
   const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, scheduleId);
   const { staffList, group: staffGroup } = useWorkingStaff(scheduleId);
-  const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
+  const workShiftSet = useWorkShiftSet(scheduleId);
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
-  const attendanceKindSet = useObject<AttendanceKindSet>(ATTENDANCE_KIND_SET_TYPE, scheduleId);
+  const attendanceKindSet = useAbsenceNamingDictionary(scheduleId);
   const attendanceKinds = useMemo(() => attendanceKindSet?.kinds, [attendanceKindSet]);
   const allWishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const constraints = useObject<ConstraintSet>(CONSTRAINT_SET_TYPE, scheduleId);

@@ -7,23 +7,20 @@
  * 違反を引き当てて表示する。違反は永続化しないので、常に最新の勤務表から計算する。
  * （勤務表が変わって違反が解消されていれば、その旨を表示する）
  */
+import { useWorkShiftSet, useAbsenceNamingDictionary } from "../objects/attendanceDictionary.js";
 import { FC, useMemo } from "react";
 import {
-  WorkShiftSet,
   SchedulingTable,
   StaffPeriodShiftWish,
   ConstraintSet,
-  AttendanceKindSet,
   ShiftVocabulary,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { ConstraintViolationView } from "../ui/ConstraintViolationView.js";
 import { useObject, useObjects } from "../objects/repository.js";
 import {
-  WORKSHIFT_SET_TYPE,
   SCHEDULE_TYPE,
   CONSTRAINT_SET_TYPE,
   STAFF_SHIFT_WISH_TYPE,
-  ATTENDANCE_KIND_SET_TYPE,
 } from "../objects/hotelObjects.js";
 import { scheduleConstraintsOf } from "./scheduleConstraints.js";
 import { ScheduleWorld } from "./ScheduleWorld.js";
@@ -38,14 +35,14 @@ type Props = {
 const ScheduleViolationViewBody: FC<Props> = ({ scheduleId, violationKey }) => {
   const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, scheduleId);
   const { staffList, group: staffGroup } = useWorkingStaff(scheduleId);
-  const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
+  const workShiftSet = useWorkShiftSet(scheduleId);
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
   const allWishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const constraints = useObject<ConstraintSet>(
     CONSTRAINT_SET_TYPE,
     scheduleId
   );
-  const attendanceKindSet = useObject<AttendanceKindSet>(ATTENDANCE_KIND_SET_TYPE, scheduleId);
+  const attendanceKindSet = useAbsenceNamingDictionary(scheduleId);
   const attendanceKinds = useMemo(() => attendanceKindSet?.kinds, [attendanceKindSet]);
 
   // グリッドと同じ制約セットで再計算して、key で該当違反を引く。

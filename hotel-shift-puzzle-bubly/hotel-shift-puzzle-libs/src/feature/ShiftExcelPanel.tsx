@@ -1,5 +1,6 @@
 'use client';
 
+import { useWorkShiftSet, useAbsenceNamingDictionary, useAttendanceDictionary } from "../objects/attendanceDictionary.js";
 import { FC, useCallback, useMemo, useRef, useState } from "react";
 import {
   WorkingDay,
@@ -7,8 +8,6 @@ import {
   Staff,
   StaffPeriodShiftWish,
   WorkingStaffGroup,
-  WorkShiftSet,
-  AttendanceKindSet,
   GOVERNMENT_SYMBOL_MAPPING,
   buildSymbolMappingFromAttendanceKindSet,
   legendToShiftIds,
@@ -40,7 +39,6 @@ import {
   STAFF_TYPE,
   WORKING_STAFF_GROUP_TYPE,
   STAFF_SHIFT_WISH_TYPE,
-  WORKSHIFT_SET_TYPE,
   ATTENDANCE_KIND_SET_TYPE,
 } from "../objects/hotelObjects.js";
 
@@ -61,8 +59,9 @@ const ShiftExcelPanelInner: FC<{
   const roster = useObjects<Staff>(STAFF_TYPE);
   const staffGroup = useObject<WorkingStaffGroup>(WORKING_STAFF_GROUP_TYPE, scheduleId);
   const allWishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
-  const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
-  const attendanceKindSet = useObject<AttendanceKindSet>(ATTENDANCE_KIND_SET_TYPE, scheduleId);
+  const workShiftSet = useWorkShiftSet(scheduleId);
+  const dictionary = useAttendanceDictionary(scheduleId);
+  const attendanceKindSet = useAbsenceNamingDictionary(scheduleId);
   const resolvedStore = useStore(schedule?.storeId);
   const isGovernment = resolvedStore?.format.id === "government";
 
@@ -154,17 +153,17 @@ const ShiftExcelPanelInner: FC<{
           }
         }
 
-        // 凡例にない勤務帯を WorkShiftSet から削除
-        let updatedShiftSet = workShiftSet;
-        if (converted.legendSections.length >= 2 && updatedShiftSet) {
+        // 凡例にない勤務帯（勤務の区分）を辞書から外す
+        let updatedDictionary = dictionary;
+        if (converted.legendSections.length >= 2 && workShiftSet && updatedDictionary) {
           const allLegendShiftIds = new Set([
-            ...legendToShiftIds(converted.legendSections[0], symbolMapping, updatedShiftSet),
-            ...legendToShiftIds(converted.legendSections[1], symbolMapping, updatedShiftSet),
+            ...legendToShiftIds(converted.legendSections[0], symbolMapping, workShiftSet),
+            ...legendToShiftIds(converted.legendSections[1], symbolMapping, workShiftSet),
           ]);
           if (allLegendShiftIds.size > 0) {
-            for (const shift of updatedShiftSet.shifts) {
+            for (const shift of workShiftSet.shifts) {
               if (!allLegendShiftIds.has(shift.id)) {
-                updatedShiftSet = updatedShiftSet.remove(shift.id);
+                updatedDictionary = updatedDictionary.remove(shift.id);
               }
             }
           }
@@ -174,8 +173,8 @@ const ShiftExcelPanelInner: FC<{
         if (updatedGroup !== staffGroup) {
           changed.push({ type: WORKING_STAFF_GROUP_TYPE, obj: updatedGroup });
         }
-        if (updatedShiftSet && updatedShiftSet !== workShiftSet) {
-          changed.push({ type: WORKSHIFT_SET_TYPE, obj: updatedShiftSet });
+        if (updatedDictionary && updatedDictionary !== dictionary) {
+          changed.push({ type: ATTENDANCE_KIND_SET_TYPE, obj: updatedDictionary });
         }
         if (changed.length > 0) {
           recordMembershipEdit(store, {
@@ -246,7 +245,7 @@ const ShiftExcelPanelInner: FC<{
     } finally {
       setBusy(false);
     }
-  }, [store, schedule, scheduleId, staffGroup, staffList, wishRepo, isGovernment, workShiftSet, symbolMapping]);
+  }, [store, schedule, scheduleId, staffGroup, staffList, wishRepo, isGovernment, workShiftSet, dictionary, symbolMapping]);
 
   const handleConfirmTemplateUpdate = useCallback(() => {
     if (pendingTemplateBuffer.current) {

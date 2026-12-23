@@ -1,5 +1,6 @@
 'use client';
 
+import { useWorkShiftSet } from "../objects/attendanceDictionary.js";
 import { FC } from "react";
 import { BubbleHeader } from "@bublys-org/bubbles-ui";
 import styled from "styled-components";
@@ -7,7 +8,6 @@ import { Button } from "@mui/material";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import {
   Staff,
-  WorkShiftSet,
   StaffPeriodShiftWish,
   type WorkingDay,
   type SchedulePeriod,
@@ -18,7 +18,6 @@ import { buildWishOptions, toggleWishInput } from "../ui/shiftWishOptions.js";
 import { useObject, useObjectRepo } from "../objects/repository.js";
 import {
   STAFF_TYPE,
-  WORKSHIFT_SET_TYPE,
   globalWorkShiftSetId,
   STAFF_SHIFT_WISH_TYPE,
 } from "../objects/hotelObjects.js";
@@ -42,7 +41,7 @@ type Props = {
 export const ShiftWishEditor: FC<Props> = ({ staffId, period, formatId = "hotel" }) => {
   const staff = useObject<Staff>(STAFF_TYPE, staffId);
   // 希望は勤務表に紐づかない（スタッフ×期）ので、グローバルの勤務帯セットから選択肢を作る
-  const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, globalWorkShiftSetId(formatId));
+  const workShiftSet = useWorkShiftSet(globalWorkShiftSetId(formatId));
   const workShifts = workShiftSet?.shifts ?? [];
   const wishId = StaffPeriodShiftWish.idOf(staffId, period);
   const stored = useObject<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE, wishId);

@@ -362,6 +362,22 @@ export const MODEL_GRAPH: ModelGraph = {
           "returnsSelf": true
         },
         {
+          "name": "fromWorkShift",
+          "params": [
+            "shift"
+          ],
+          "returns": "AttendanceKind",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "toWorkShift",
+          "params": [],
+          "returns": "WorkShift",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
           "name": "rename",
           "params": [
             "name"
@@ -434,6 +450,7 @@ export const MODEL_GRAPH: ModelGraph = {
         }
       ],
       "getters": [
+        "namesAbsences",
         "id",
         "kinds"
       ],
@@ -446,6 +463,34 @@ export const MODEL_GRAPH: ModelGraph = {
           ],
           "returns": "AttendanceKindSet",
           "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "fromWorkShiftSet",
+          "params": [
+            "set",
+            "id"
+          ],
+          "returns": "AttendanceKindSet",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "workShiftSet",
+          "params": [
+            "id"
+          ],
+          "returns": "WorkShiftSet",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "addWorkShift",
+          "params": [
+            "shift"
+          ],
+          "returns": "AttendanceKindSet",
+          "isStatic": false,
           "returnsSelf": true
         },
         {

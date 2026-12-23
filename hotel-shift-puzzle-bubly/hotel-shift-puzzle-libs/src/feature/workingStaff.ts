@@ -17,6 +17,7 @@
  * 「この世界に居るスタッフ全員」が行になる。編集しようとした瞬間に、その顔ぶれから
  * 群が生まれる（読みの経路では作らない ——「読みは世界線を進めない」）。
  */
+import { useWorkShiftSet } from "../objects/attendanceDictionary.js";
 import { useCallback, useMemo } from "react";
 import { useAppStore } from "@bublys-org/state-management";
 import {
@@ -24,7 +25,6 @@ import {
   WorkingStaffGroup,
   SchedulingTable,
   WorkShift,
-  WorkShiftSet,
   ConstraintSet,
   DayOffStyle,
 } from "@bublys-org/hotel-shift-puzzle-model";
@@ -36,7 +36,6 @@ import {
 import {
   STAFF_TYPE,
   SCHEDULE_TYPE,
-  WORKSHIFT_SET_TYPE,
   CONSTRAINT_SET_TYPE,
   WORKING_STAFF_GROUP_TYPE,
 } from "../objects/hotelObjects.js";
@@ -106,7 +105,7 @@ export function useWorkingStaff(
   );
   const absent = useIsAbsent(WORKING_STAFF_GROUP_TYPE, workingStaffGroupId);
   // 顔ぶれと一緒に動くもの
-  const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
+  const workShiftSet = useWorkShiftSet(scheduleId);
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
   const constraints = useObject<ConstraintSet>(
     CONSTRAINT_SET_TYPE,

@@ -3,22 +3,14 @@
 import { FC, useEffect } from "react";
 import { BubbleHeader } from "@bublys-org/bubbles-ui";
 import styled from "styled-components";
-import {
-  WorkShift,
-  WorkShiftSet,
-  createDefaultWorkShiftSet,
-  createGovernmentWorkShiftSet,
-} from "@bublys-org/hotel-shift-puzzle-model";
+import { defaultAttendanceKindSetFor } from "@bublys-org/hotel-shift-puzzle-model";
 import { WorkShiftListView } from "../ui/WorkShiftListView.js";
+import { useObjectsPending } from "../objects/repository.js";
+import { globalWorkShiftSetId } from "../objects/hotelObjects.js";
 import {
-  useObjectShell,
-  useObjectRepo,
-  useObjectsPending,
-} from "../objects/repository.js";
-import {
-  WORKSHIFT_SET_TYPE,
-  globalWorkShiftSetId,
-} from "../objects/hotelObjects.js";
+  attendanceKindSetIdOf,
+  useAttendanceDictionaryShell,
+} from "../objects/attendanceDictionary.js";
 
 /** 新しい勤務帯の ID を生成する */
 const newWorkShiftId = (): string =>
@@ -30,30 +22,23 @@ type WorkShiftCollectionProps = {
 };
 
 /**
- * グローバルの勤務帯セット（テンプレート）を編集するバブル。
- * ここで整えた勤務帯が、勤務表作成時にコピーされて各勤務表の独自セットになる。
- * 集約（WorkShiftSet）をシェル経由で編集する（ソートはセットが担保）。
+ * テンプレートの辞書のうち、勤務の区分（勤務帯）を編集するバブル。
+ * ここで整えた勤務帯が、勤務表作成時にコピーされて各勤務表の辞書になる。
+ * 書く先は勤怠区分セット1つ（勤怠区分のバブルと同じもの）。並びは勤務帯セットの決まり。
  */
 export const WorkShiftCollection: FC<WorkShiftCollectionProps> = ({ formatId = "hotel" }) => {
   const globalId = globalWorkShiftSetId(formatId);
-  const { object: set, update } = useObjectShell<WorkShiftSet>(
-    WORKSHIFT_SET_TYPE,
-    globalId,
-  );
-  const repo = useObjectRepo<WorkShiftSet>(WORKSHIFT_SET_TYPE);
+  const { dictionary, workShiftSet: set, update, save } = useAttendanceDictionaryShell(globalId);
 
   // 無ければ既定のグローバルセットをその場で用意する。
   // 状態が揃うまでは動かさない（追い出されただけのセットを既定で上書きしないため）。
   const pending = useObjectsPending();
   useEffect(() => {
     if (pending) return;
-    if (!set) {
-      const defaultSet = formatId === "government"
-        ? createGovernmentWorkShiftSet(globalId)
-        : createDefaultWorkShiftSet(globalId);
-      repo.save(defaultSet);
+    if (!dictionary) {
+      save(defaultAttendanceKindSetFor(formatId, attendanceKindSetIdOf(globalId)));
     }
-  }, [pending, set, repo, globalId, formatId]);
+  }, [pending, dictionary, save, globalId, formatId]);
 
   const shifts = set?.shifts ?? [];
 
@@ -64,7 +49,7 @@ export const WorkShiftCollection: FC<WorkShiftCollectionProps> = ({ formatId = "
   ) => {
     const name = draft.name.trim() || "新しい勤務帯";
     if (id === null) {
-      update((s) => s.addShift(WorkShift.of(newWorkShiftId(), name, { hour: draft.hour })));
+      update((s) => s.addWorkShift({ id: newWorkShiftId(), name, start: { hour: draft.hour } }));
     } else {
       // 改名と時刻変更をまとめて1インスタンスにして保存（1コミット）
       update((s) => s.rename(id, name).changeStart(id, { hour: draft.hour }));

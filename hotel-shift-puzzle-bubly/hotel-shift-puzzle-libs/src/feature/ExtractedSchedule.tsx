@@ -1,10 +1,9 @@
 'use client';
 
+import { useWorkShiftSet, useAbsenceNamingDictionary } from "../objects/attendanceDictionary.js";
 import { FC, useMemo, useState } from "react";
 import styled from "styled-components";
 import {
-  WorkShiftSet,
-  AttendanceKindSet,
   SchedulingTable,
   StaffPeriodShiftWish,
   ConstraintSet,
@@ -36,8 +35,6 @@ import { inheritedScoresOf, precedingConfirmedOf } from "./precedingMonth.js";
 import { prioritizeStaffByStars } from "./starPriority.js";
 import { recordSetCells, recordScheduleMutation } from "./recordScheduleEdit.js";
 import {
-  WORKSHIFT_SET_TYPE,
-  ATTENDANCE_KIND_SET_TYPE,
   SCHEDULE_TYPE,
   CONSTRAINT_SET_TYPE,
   CONFIRMED_SCHEDULE_TYPE,
@@ -76,9 +73,9 @@ const ExtractedScheduleBody: FC<ExtractedScheduleProps> = ({
   const store = useAppStore();
 
   const { staffList: allStaff, group: staffGroup } = useWorkingStaff(scheduleId);
-  const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
+  const workShiftSet = useWorkShiftSet(scheduleId);
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
-  const attendanceKindSet = useObject<AttendanceKindSet>(ATTENDANCE_KIND_SET_TYPE, scheduleId);
+  const attendanceKindSet = useAbsenceNamingDictionary(scheduleId);
   const attendanceKinds = useMemo(() => attendanceKindSet?.kinds, [attendanceKindSet]);
   const allWishes = useObjects<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);
   const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, scheduleId);

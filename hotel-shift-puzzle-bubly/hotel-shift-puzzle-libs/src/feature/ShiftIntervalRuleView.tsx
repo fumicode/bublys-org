@@ -1,10 +1,11 @@
 'use client';
 
+import { useWorkShiftSet } from "../objects/attendanceDictionary.js";
 import { FC, useMemo } from "react";
-import { ConstraintSet, WorkShiftSet } from "@bublys-org/hotel-shift-puzzle-model";
+import { ConstraintSet } from "@bublys-org/hotel-shift-puzzle-model";
 import { ShiftIntervalRuleDiagram } from "../ui/ShiftIntervalRuleDiagram.js";
 import { useObject } from "../objects/repository.js";
-import { WORKSHIFT_SET_TYPE, CONSTRAINT_SET_TYPE } from "../objects/hotelObjects.js";
+import { CONSTRAINT_SET_TYPE } from "../objects/hotelObjects.js";
 import { ConstraintSetWorld } from "./ConstraintSetWorld.js";
 
 type ShiftIntervalRuleViewProps = {
@@ -28,7 +29,7 @@ const ShiftIntervalRuleViewBody: FC<ShiftIntervalRuleViewProps> = ({
   constraintSetId,
   ruleKey,
 }) => {
-  const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, constraintSetId);
+  const workShiftSet = useWorkShiftSet(constraintSetId);
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
   const constraints = useObject<ConstraintSet>(CONSTRAINT_SET_TYPE, constraintSetId);
 

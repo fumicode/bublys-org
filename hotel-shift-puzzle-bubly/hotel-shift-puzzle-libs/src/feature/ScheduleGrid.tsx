@@ -1,5 +1,6 @@
 'use client';
 
+import { useWorkShiftSet, useAbsenceNamingDictionary } from "../objects/attendanceDictionary.js";
 import { FC, HTMLAttributes, Ref, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import styled, { css } from "styled-components";
 import {
@@ -13,13 +14,11 @@ import {
 import GroupWorkOutlinedIcon from "@mui/icons-material/GroupWorkOutlined";
 import FilterAltOutlinedIcon from "@mui/icons-material/FilterAltOutlined";
 import {
-  WorkShiftSet,
   SchedulingTable,
   DailyReservationInfo,
   StaffPeriodShiftWish,
   ConstraintSet,
   ConfirmedSchedule,
-  AttendanceKindSet,
   type SchedulePeriod,
   WorkingDay,
   dayOffReasonOf as readDayOffReason,
@@ -81,8 +80,6 @@ import {
   recordScheduleMutation,
 } from "./recordScheduleEdit.js";
 import {
-  WORKSHIFT_SET_TYPE,
-  ATTENDANCE_KIND_SET_TYPE,
   SCHEDULE_TYPE,
   WORKING_STAFF_GROUP_TYPE,
   SCHEDULE_RESERVATION_INFO_TYPE,
@@ -226,7 +223,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   // 候補集合は勤務表の全行について計算する（表示のフィルタとは無関係）
   const staffIds = useMemo(() => staffList.map((s) => s.id), [staffList]);
   // この勤務表の勤務帯セット（id=scheduleId）。開始時刻昇順の勤務帯を得る。
-  const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
+  const workShiftSet = useWorkShiftSet(scheduleId);
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
   // 稼働日ごとの予約状況（宿泊人数・部屋数）。未作成なら undefined（予約行は空表示）。
   const reservationInfo = useObject<DailyReservationInfo>(
@@ -239,7 +236,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   const resolvedStore = useStore(schedule?.storeId);
   const storeName = resolvedStore?.name ?? "";
   // この勤務表の勤怠区分セット（行政版で使う。AttendanceKindSet から希望表示・ドロップダウンを導出）
-  const attendanceKindSet = useObject<AttendanceKindSet>(ATTENDANCE_KIND_SET_TYPE, scheduleId);
+  const attendanceKindSet = useAbsenceNamingDictionary(scheduleId);
   const attendanceKinds = useMemo(() => attendanceKindSet?.kinds, [attendanceKindSet]);
 
   // 行政版: そのスタッフが入れる勤怠区分の ID（ドロップダウンのフィルタに使う）

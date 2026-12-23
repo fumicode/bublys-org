@@ -6,19 +6,19 @@ import styled from "styled-components";
 import {
   AttendanceKind,
   AttendanceKindSet,
-  createGovernmentAttendanceKindSet,
+  defaultAttendanceKindSetFor,
   type TallyContribution,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { AttendanceKindListView } from "../ui/AttendanceKindListView.js";
-import {
-  useObjectShell,
-  useObjectRepo,
-  useObjectsPending,
-} from "../objects/repository.js";
+import { useObject, useObjectsPending } from "../objects/repository.js";
 import {
   ATTENDANCE_KIND_SET_TYPE,
+  WORKSHIFT_SET_TYPE,
   globalAttendanceKindSetId,
+  globalWorkShiftSetId,
 } from "../objects/hotelObjects.js";
+import { useAttendanceDictionaryShell } from "../objects/attendanceDictionary.js";
+import type { WorkShiftSet } from "@bublys-org/hotel-shift-puzzle-model";
 
 const newAttendanceKindId = (): string =>
   globalThis.crypto?.randomUUID?.() ?? `duty-${Date.now()}`;
@@ -36,19 +36,19 @@ export const AttendanceKindCollection: FC<AttendanceKindCollectionProps> = ({
   formatId = "government",
 }) => {
   const globalId = globalAttendanceKindSetId(formatId);
-  const { object: set, update } = useObjectShell<AttendanceKindSet>(
-    ATTENDANCE_KIND_SET_TYPE,
-    globalId,
-  );
-  const repo = useObjectRepo<AttendanceKindSet>(ATTENDANCE_KIND_SET_TYPE);
+  const { dictionary: set, update, save } = useAttendanceDictionaryShell(globalId);
+  // 保存された勤怠区分セットがまだ無ければ、形態の既定で用意する。古い勤務帯セットが
+  // 残っていれば勤務の区分はそこから引き継ぐ（休日・休暇の区分だけ既定で補う）。
+  const stored = useObject<AttendanceKindSet>(ATTENDANCE_KIND_SET_TYPE, globalId);
+  const legacy = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, globalWorkShiftSetId(formatId));
 
   const pending = useObjectsPending();
   useEffect(() => {
     if (pending) return;
-    if (!set) {
-      repo.save(createGovernmentAttendanceKindSet(globalId));
+    if (!stored) {
+      save(defaultAttendanceKindSetFor(formatId, globalId, legacy));
     }
-  }, [pending, set, repo, globalId]);
+  }, [pending, stored, legacy, save, globalId, formatId]);
 
   const types = set?.kinds ?? [];
 

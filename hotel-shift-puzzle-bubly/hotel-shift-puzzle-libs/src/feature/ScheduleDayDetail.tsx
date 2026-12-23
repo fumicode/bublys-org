@@ -1,10 +1,10 @@
 'use client';
 
+import { useWorkShiftSet } from "../objects/attendanceDictionary.js";
 import { type CSSProperties, FC, useMemo } from "react";
 import { BubbleHeader } from "@bublys-org/bubbles-ui";
 import styled from "styled-components";
 import {
-  WorkShiftSet,
   SchedulingTable,
   ConstraintSet,
   StaffPeriodShiftWish,
@@ -21,7 +21,6 @@ import { useScheduleCandidates } from "./candidates/index.js";
 import { useObjects, useObject } from "../objects/repository.js";
 import { recordSetCell } from "./recordScheduleEdit.js";
 import {
-  WORKSHIFT_SET_TYPE,
   SCHEDULE_TYPE,
   CONSTRAINT_SET_TYPE,
   STAFF_SHIFT_WISH_TYPE,
@@ -54,7 +53,7 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
 }) => {
   const store = useAppStore();
   const { staffList, group: staffGroup } = useWorkingStaff(scheduleId);
-  const workShiftSet = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, scheduleId);
+  const workShiftSet = useWorkShiftSet(scheduleId);
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
   const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, scheduleId);
 

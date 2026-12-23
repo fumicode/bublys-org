@@ -12,7 +12,7 @@
  */
 import {
   createSampleStaffList,
-  createSampleWorkShiftSet,
+  createSampleAttendanceKindSet,
   createSampleSchedules,
   createSampleShiftWishes,
   createSampleWorkingStaffGroupFor,
@@ -34,7 +34,7 @@ import {
   STORE_TYPE,
   STAFF_TYPE,
   WORKING_STAFF_GROUP_TYPE,
-  WORKSHIFT_SET_TYPE,
+  ATTENDANCE_KIND_SET_TYPE,
   SCHEDULE_TYPE,
   CONSTRAINT_SET_TYPE,
   GLOBAL_CONSTRAINT_SET_ID,
@@ -71,8 +71,8 @@ export function buildSampleItems(): BundleItem[] {
     items.push({ type: STAFF_TYPE, obj: staff });
   }
 
-  // グローバルの勤務帯セット（テンプレート）。勤務表作成時にこれをコピーする。
-  items.push({ type: WORKSHIFT_SET_TYPE, obj: createSampleWorkShiftSet() });
+  // テンプレートの辞書（勤怠区分セット）。勤務表作成時にこれをコピーする。
+  items.push({ type: ATTENDANCE_KIND_SET_TYPE, obj: createSampleAttendanceKindSet() });
 
   // グローバルの制約セット（テンプレート）。これも勤務表作成時にコピーされる。
   items.push({
@@ -94,10 +94,10 @@ export function buildSampleItems(): BundleItem[] {
 
   for (const schedule of sampleSchedules) {
     items.push({ type: SCHEDULE_TYPE, obj: schedule });
-    // 勤務表ごとの独自勤務帯セット（グローバルのコピー。id=scheduleId）
+    // 勤務表ごとの辞書（テンプレートのコピー。id=scheduleId）
     items.push({
-      type: WORKSHIFT_SET_TYPE,
-      obj: createSampleWorkShiftSet().withId(schedule.id),
+      type: ATTENDANCE_KIND_SET_TYPE,
+      obj: createSampleAttendanceKindSet().withId(schedule.id),
     });
     // その勤務表で働く人たち。例データではどの勤務表も名簿の全員（臨時は入れていない）。
     // 可能勤務帯もこの群が持つ（人によってばらける。早番・中番のみ／早番不可 など）

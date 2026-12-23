@@ -15,12 +15,12 @@
  * 読み出しは確定ノード時点の値なので、前月の勤務表がその後どう編集されていても、
  * 確定したときの版が写る。勤務帯の名前もそのノード時点の前月の勤務帯セットで引く。
  */
+import { readAttendanceDictionaryAt } from "../objects/attendanceDictionary.js";
 import {
   PrecedingPeriodTail,
   ConfirmedSchedule,
   type StarEntry,
   type SchedulingTable,
-  type WorkShiftSet,
   type SchedulePeriod,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import {
@@ -28,7 +28,7 @@ import {
   nodeTimestampOf,
   readFromScopeAt,
 } from "../objects/commit.js";
-import { SCHEDULE_TYPE, WORKSHIFT_SET_TYPE } from "../objects/hotelObjects.js";
+import { SCHEDULE_TYPE } from "../objects/hotelObjects.js";
 
 type StoreLike = Parameters<typeof nodeTimestampOf>[0];
 
@@ -100,14 +100,9 @@ export async function captureInheritance(
       SCHEDULE_TYPE,
       confirmed.scheduleId
     ),
-    // 勤務表ごとの勤務帯セットは勤務表と同じ ID（createSchedule が withId で作る）
-    readFromScopeAt<WorkShiftSet>(
-      store,
-      scopeId,
-      confirmed.worldLineNodeId,
-      WORKSHIFT_SET_TYPE,
-      confirmed.scheduleId
-    ),
+    // 勤務表ごとの辞書は勤務表と同じ ID。その時点に勤怠区分セットが無ければ
+    // 古い勤務帯セットから読む（読み替えは attendanceDictionary が持つ）
+    readAttendanceDictionaryAt(store, scopeId, confirmed.worldLineNodeId, confirmed.scheduleId),
   ]);
   if (!schedule) return undefined;
   return PrecedingPeriodTail.capture({

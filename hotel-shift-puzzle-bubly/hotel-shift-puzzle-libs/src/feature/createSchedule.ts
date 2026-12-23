@@ -21,10 +21,8 @@
 import {
   SchedulingTable,
   WorkShiftSet,
-  createDefaultWorkShiftSet,
-  createGovernmentWorkShiftSet,
+  defaultAttendanceKindSetFor,
   AttendanceKindSet,
-  createGovernmentAttendanceKindSet,
   WorkingStaffGroup,
   ConstraintSet,
   constraintVocabularyOf,
@@ -50,8 +48,8 @@ import {
   GLOBAL_WORKSHIFT_SET_ID,
   GLOBAL_CONSTRAINT_SET_ID,
   globalWorkShiftSetId,
-  globalAttendanceKindSetId,
 } from "../objects/hotelObjects.js";
+import { attendanceKindSetIdOf } from "../objects/attendanceDictionary.js";
 
 type StoreLike = {
   getState: () => {
@@ -93,20 +91,21 @@ export function createSchedule(
   // ホテルだけは旧 "global" もフォールバックとして認める（互換）。
   // どちらも無ければ形態の既定セット。
   const formatGlobalId = formatId ? globalWorkShiftSetId(formatId) : GLOBAL_WORKSHIFT_SET_ID;
-  const adoptWith = (globalId: string) =>
-    adoptGlobalValue<WorkShiftSet>(store, WORKSHIFT_SET_TYPE, (g) => g.withId(id), globalId);
-  const workShiftSet =
-    adoptWith(formatGlobalId)
-    ?? (formatId !== "government" ? adoptWith("global") : undefined)
-    ?? (formatId === "government" ? createGovernmentWorkShiftSet(id) : createDefaultWorkShiftSet(id));
-
-  // 行政版では勤怠区分セットも同じ形でコピーする。
-  // ホテル版では使わない（WorkShiftSet で足りる）。
-  const attendanceKindSet = formatId === "government"
-    ? (adoptGlobalValue<AttendanceKindSet>(
-        store, ATTENDANCE_KIND_SET_TYPE, (g) => g.withId(id), globalAttendanceKindSetId("government"),
-      ) ?? createGovernmentAttendanceKindSet(id))
-    : undefined;
+  // 辞書（勤怠区分セット）はどの形態でも1つ。勤務帯はその勤務の区分から導くので、
+  // 勤務帯セットは新しく保存しない。
+  // テンプレートに勤怠区分セットがまだ無ければ、古い勤務帯セットから勤務の区分を引き継ぎ、
+  // 休日・休暇の区分は形態の既定で補う。どちらも無ければ形態の既定。
+  const legacyOf = (globalId: string) =>
+    adoptGlobalValue<WorkShiftSet>(store, WORKSHIFT_SET_TYPE, (g) => g, globalId);
+  const attendanceKindSet =
+    adoptGlobalValue<AttendanceKindSet>(
+      store, ATTENDANCE_KIND_SET_TYPE, (g) => g.withId(id), attendanceKindSetIdOf(formatGlobalId),
+    )
+    ?? defaultAttendanceKindSetFor(
+      formatId,
+      id,
+      legacyOf(formatGlobalId) ?? (formatId !== "government" ? legacyOf("global") : undefined),
+    );
 
   // 制約セットも同じ形でコピーする。グローバルで整えた責任者ルール・上限が、
   // 新しい勤務表の出発点になる。未投入なら既定値だけの空セット。
@@ -128,8 +127,7 @@ export function createSchedule(
 
   const seed: BundleItem[] = [
     { type: SCHEDULE_TYPE, obj: schedule },
-    { type: WORKSHIFT_SET_TYPE, obj: workShiftSet },
-    ...(attendanceKindSet ? [{ type: ATTENDANCE_KIND_SET_TYPE, obj: attendanceKindSet }] : []),
+    { type: ATTENDANCE_KIND_SET_TYPE, obj: attendanceKindSet },
     { type: WORKING_STAFF_GROUP_TYPE, obj: staffGroup },
     { type: CONSTRAINT_SET_TYPE, obj: constraintSet },
   ];

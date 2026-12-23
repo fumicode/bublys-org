@@ -1,13 +1,12 @@
 'use client';
 
+import { useWorkShiftSet } from "../objects/attendanceDictionary.js";
 import { FC, useCallback, useMemo } from "react";
 import { getDragType, extractIdFromUrl } from "@bublys-org/bubbles-ui";
-import { WorkShiftSet, ShiftVocabulary } from "@bublys-org/hotel-shift-puzzle-model";
+import { ShiftVocabulary } from "@bublys-org/hotel-shift-puzzle-model";
 import { LeaderRuleDiagram } from "../ui/LeaderRuleDiagram.js";
-import { useObject } from "../objects/repository.js";
 import {
   STAFF_TYPE,
-  WORKSHIFT_SET_TYPE,
 } from "../objects/hotelObjects.js";
 import { ConstraintSetWorld } from "./ConstraintSetWorld.js";
 import { useConstraintSetEditor } from "./useConstraintSetEditor.js";
@@ -34,10 +33,7 @@ const LeaderRuleViewBody: FC<LeaderRuleViewProps> = ({
     useConstraintSetEditor(constraintSetId);
   // 担当者は名簿のスタッフ。グローバルのテンプレートには名簿が無いので空になる
   const { staffList } = useWorkingStaff(isGlobal ? undefined : constraintSetId);
-  const workShiftSet = useObject<WorkShiftSet>(
-    WORKSHIFT_SET_TYPE,
-    constraintSetId
-  );
+  const workShiftSet = useWorkShiftSet(constraintSetId);
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
 
   const rule = useMemo(

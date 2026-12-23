@@ -14,13 +14,13 @@
  * （global/global、scheduleId/scheduleId）。だから勤務帯の選択肢も同じ id で引ける。
  * この前提が崩れると、担当勤務帯の選択肢だけが静かにズレる。
  */
+import { useWorkShiftSet } from "../objects/attendanceDictionary.js";
 import { useCallback, useMemo } from "react";
 import { useAppStore } from "@bublys-org/state-management";
 import {
   ConstraintSet,
   SchedulingTable,
   Store,
-  WorkShiftSet,
   constraintVocabularyOf,
   type StoreFormatId,
   type WorkShift,
@@ -35,7 +35,6 @@ import {
   CONSTRAINT_SET_TYPE,
   GLOBAL_CONSTRAINT_SET_ID,
   STORE_TYPE,
-  WORKSHIFT_SET_TYPE,
   SCHEDULE_TYPE,
 } from "../objects/hotelObjects.js";
 import { recordConstraintEdit } from "./recordScheduleEdit.js";
@@ -83,10 +82,7 @@ export function useConstraintSetEditor(
   const pending = useObjectsPending();
 
   // 勤務帯セットは制約セットと同じ id で引く（前提はこのファイルの冒頭）
-  const workShiftSet = useObject<WorkShiftSet>(
-    WORKSHIFT_SET_TYPE,
-    constraintSetId
-  );
+  const workShiftSet = useWorkShiftSet(constraintSetId);
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
 
 
