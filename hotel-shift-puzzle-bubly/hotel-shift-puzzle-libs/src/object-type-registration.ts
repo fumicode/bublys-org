@@ -26,6 +26,7 @@ import {
   SCHEDULE_DAY_VIEW_TYPE,
   SCHEDULE_LEADER_RULE_VIEW_TYPE,
   SCHEDULE_WORLD_LINE_VIEW_TYPE,
+  LEAVE_WALLET_WORLD_LINE_VIEW_TYPE,
   SCHEDULE_WORLD_LINE_TREE_VIEW_TYPE,
   CONSTRAINT_LIMIT_VIEW_TYPE,
   SHIFT_INTERVAL_RULE_VIEW_TYPE,
@@ -49,6 +50,10 @@ registerObjectType(
 );
 registerObjectType(
   SCHEDULE_WORLD_LINE_VIEW_TYPE,
+  React.createElement(PublicIcon, { fontSize: "small" })
+);
+registerObjectType(
+  LEAVE_WALLET_WORLD_LINE_VIEW_TYPE,
   React.createElement(PublicIcon, { fontSize: "small" })
 );
 registerObjectType(

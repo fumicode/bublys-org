@@ -11,16 +11,19 @@ import {
   SchedulingTable,
   StaffPeriodShiftWish,
   type SchedulePeriod,
+  LeaveWallet,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { StaffDetailView } from "../ui/StaffDetailView.js";
-import { useObject, useObjects, useObjectRepo } from "../objects/repository.js";
+import { useObject, useObjectAtHome, useObjects, useObjectRepo } from "../objects/repository.js";
 import {
   STAFF_TYPE,
   CONFIRMED_SCHEDULE_TYPE,
   SCHEDULE_TYPE,
   STAFF_SHIFT_WISH_TYPE,
   CONSTRAINT_SET_TYPE,
+  LEAVE_WALLET_TYPE,
 } from "../objects/hotelObjects.js";
+import { todayDay } from "./today.js";
 import { staffReviewSummaries } from "./staffReviews.js";
 import { precedingConfirmedOf } from "./precedingMonth.js";
 import { periodSummariesOf } from "./shiftWishMonths.js";
@@ -34,10 +37,12 @@ type StaffDetailProps = {
   scheduleId?: string;
   /** この人の希望入力表バブルの URL（ObjectView に渡す。app 層から注入） */
   shiftWishUrl?: (period: SchedulePeriod) => string;
+  /** この人のおやすみ財布バブルの URL（app 層から注入）。渡すと残高の欄が出る */
+  leaveWalletUrl?: string;
 };
 
 
-export const StaffDetail: FC<StaffDetailProps> = ({ staffId, scheduleId, shiftWishUrl }) => {
+export const StaffDetail: FC<StaffDetailProps> = ({ staffId, scheduleId, shiftWishUrl, leaveWalletUrl }) => {
   const staff = useObject<Staff>(STAFF_TYPE, staffId);
   const actions = useObjectRepo<Staff>(STAFF_TYPE);
 
@@ -90,6 +95,17 @@ export const StaffDetail: FC<StaffDetailProps> = ({ staffId, scheduleId, shiftWi
     [staffId, precedingReviews]
   );
 
+  // おやすみ財布。まだ保存されていない人は空の財布として見せるだけ（ここでは保存しない）
+  const storedWallet = useObjectAtHome<LeaveWallet>(
+    LEAVE_WALLET_TYPE,
+    staffId === undefined ? undefined : LeaveWallet.idFor(staffId)
+  );
+  const leaveWallet = useMemo(
+    () => storedWallet ?? (staffId === undefined ? undefined : LeaveWallet.open({ staffId })),
+    [storedWallet, staffId]
+  );
+  const today = useMemo(() => todayDay(), []);
+
   // タグ操作
   const handleAddTag = useCallback(
     (tag: EmojiTag) => { if (staff) actions.save(staff.addTag(tag)); },
@@ -123,6 +139,9 @@ export const StaffDetail: FC<StaffDetailProps> = ({ staffId, scheduleId, shiftWi
       shiftWishMonths={shiftWishMonths}
       shiftWishUrl={shiftWishUrl}
       reviewSummaries={reviewSummaries}
+      leaveWallet={leaveWallet}
+      leaveWalletUrl={leaveWalletUrl}
+      today={today}
     />
   );
 };

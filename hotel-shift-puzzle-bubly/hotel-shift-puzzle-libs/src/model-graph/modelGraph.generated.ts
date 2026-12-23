@@ -1634,6 +1634,132 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
+      "name": "DayHourAmount",
+      "file": "leave/DayHourAmount.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "Duration",
+          "optional": false
+        },
+        {
+          "name": "dayLength",
+          "type": "Duration",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "days",
+        "hours",
+        "minutes",
+        "dayLength",
+        "isZero",
+        "totalMinutes",
+        "label"
+      ],
+      "methods": [
+        {
+          "name": "of",
+          "params": [
+            "parts",
+            "dayLength"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "ofDays",
+          "params": [
+            "days",
+            "dayLength"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "zero",
+          "params": [
+            "dayLength"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "plus",
+          "params": [
+            "other"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "minus",
+          "params": [
+            "other"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "compareTo",
+          "params": [
+            "other"
+          ],
+          "returns": "number",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "min",
+          "params": [
+            "other"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "equals",
+          "params": [
+            "other"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "toString",
+          "params": [],
+          "returns": "string",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "DayHourAmountPlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ],
+      "doc": "日時間量 ── 休みの量を「何日と何時間」で言う値（年休・代休の付与と残高）。"
+    },
+    {
       "name": "DayOffOrLeaveValue",
       "file": "schedule/AttendanceSlot.ts",
       "kind": "value",
@@ -2149,6 +2275,527 @@ export const MODEL_GRAPH: ModelGraph = {
           "returnsSelf": true
         }
       ]
+    },
+    {
+      "name": "LeaveBalance",
+      "file": "leave/LeaveBalance.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "grants",
+          "type": "readonly LeaveGrant[]",
+          "optional": false
+        },
+        {
+          "name": "usages",
+          "type": "readonly LeaveUsage[]",
+          "optional": false
+        },
+        {
+          "name": "validFor",
+          "type": "Duration",
+          "optional": false
+        },
+        {
+          "name": "dayLength",
+          "type": "Duration",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "grants",
+        "usages",
+        "validFor",
+        "dayLength",
+        "ledger",
+        "shortages",
+        "totalShortage"
+      ],
+      "methods": [
+        {
+          "name": "empty",
+          "params": [
+            "params"
+          ],
+          "returns": "LeaveBalance",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "amount",
+          "params": [
+            "parts"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "expiryFor",
+          "params": [
+            "grantedOn"
+          ],
+          "returns": "Day",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "remainingOf",
+          "params": [
+            "grantId"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "balanceOn",
+          "params": [
+            "day"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "holdingsOn",
+          "params": [
+            "day"
+          ],
+          "returns": "LeaveHolding[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "nextExpiring",
+          "params": [
+            "day"
+          ],
+          "returns": "LeaveHolding | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "shortageOf",
+          "params": [
+            "usageId"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "canUse",
+          "params": [
+            "amount",
+            "on"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "grant",
+          "params": [
+            "params"
+          ],
+          "returns": "LeaveBalance",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "use",
+          "params": [
+            "params"
+          ],
+          "returns": "LeaveBalance",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "cancel",
+          "params": [
+            "recordId"
+          ],
+          "returns": "LeaveBalance",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "replaceFrom",
+          "params": [
+            "source",
+            "movements"
+          ],
+          "returns": "LeaveBalance",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "LeaveBalancePlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "LeaveBalance",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ],
+      "doc": "休暇残高 ── 1 種類の休暇（年休・代休）の、付与と使用の記録。残高はそこから計算する。"
+    },
+    {
+      "name": "LeaveGrant",
+      "file": "leave/LeaveGrant.ts",
+      "kind": "part",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "amount",
+          "type": "DayHourAmount",
+          "optional": false
+        },
+        {
+          "name": "grantedOn",
+          "type": "Day",
+          "optional": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "expiresOn",
+          "type": "Day",
+          "optional": false
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "optional": true
+        }
+      ],
+      "getters": [
+        "id",
+        "amount",
+        "grantedOn",
+        "reason",
+        "expiresOn",
+        "source"
+      ],
+      "methods": [
+        {
+          "name": "isValidOn",
+          "params": [
+            "day"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "LeaveGrantPlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "LeaveGrant",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ],
+      "doc": "休暇付与 ── 「いつ・なぜ・どれだけもらって、いつ失効するか」。 年休の付与も代休の付与も同じ形（違うのは失効までの長さだけで、それは残高が決める）。"
+    },
+    {
+      "name": "LeaveHolding",
+      "file": "leave/LeaveHolding.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "grant",
+          "type": "LeaveGrant",
+          "optional": false
+        },
+        {
+          "name": "remaining",
+          "type": "DayHourAmount",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "grant",
+        "remaining",
+        "lastDay",
+        "grains"
+      ],
+      "methods": [
+        {
+          "name": "daysLeftFrom",
+          "params": [
+            "day"
+          ],
+          "returns": "number",
+          "isStatic": false,
+          "returnsSelf": false
+        }
+      ],
+      "doc": "持ち分 ── 1 回の付与と、その残り。同じ持ち分の粒は同じ日に消える。 記録ではなく、残高（`LeaveBalance`）が付与と使用から計算して出す。"
+    },
+    {
+      "name": "LeaveUsage",
+      "file": "leave/LeaveUsage.ts",
+      "kind": "part",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "usedOn",
+          "type": "Day",
+          "optional": false
+        },
+        {
+          "name": "amount",
+          "type": "DayHourAmount",
+          "optional": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "optional": true
+        }
+      ],
+      "getters": [
+        "id",
+        "usedOn",
+        "amount",
+        "reason",
+        "source"
+      ],
+      "methods": [
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "LeaveUsagePlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "LeaveUsage",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ],
+      "doc": "休暇使用 ── 「いつ・どれだけ休んだか」。"
+    },
+    {
+      "name": "LeaveWallet",
+      "file": "leave/LeaveWallet.ts",
+      "kind": "aggregate",
+      "fields": [
+        {
+          "name": "staffId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "annualLeave",
+          "type": "LeaveBalance",
+          "optional": false
+        },
+        {
+          "name": "compensatoryLeave",
+          "type": "LeaveBalance",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "id",
+        "staffId"
+      ],
+      "methods": [
+        {
+          "name": "idFor",
+          "params": [
+            "staffId"
+          ],
+          "returns": "string",
+          "isStatic": true,
+          "returnsSelf": false
+        },
+        {
+          "name": "open",
+          "params": [
+            "params"
+          ],
+          "returns": "LeaveWallet",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "balanceOn",
+          "params": [
+            "kind",
+            "day"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "holdingsOn",
+          "params": [
+            "kind",
+            "day"
+          ],
+          "returns": "LeaveHolding[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "nextExpiring",
+          "params": [
+            "kind",
+            "day"
+          ],
+          "returns": "LeaveHolding | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "canUse",
+          "params": [
+            "kind",
+            "amount",
+            "on"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "shortage",
+          "params": [
+            "kind"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "ledger",
+          "params": [
+            "kind"
+          ],
+          "returns": "readonly LeaveLedgerEntry[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "validFor",
+          "params": [
+            "kind"
+          ],
+          "returns": "Duration",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "amount",
+          "params": [
+            "kind",
+            "parts"
+          ],
+          "returns": "DayHourAmount",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "grant",
+          "params": [
+            "kind",
+            "params"
+          ],
+          "returns": "LeaveWallet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "use",
+          "params": [
+            "kind",
+            "params"
+          ],
+          "returns": "LeaveWallet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "cancel",
+          "params": [
+            "kind",
+            "recordId"
+          ],
+          "returns": "LeaveWallet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "replaceFrom",
+          "params": [
+            "source",
+            "movements"
+          ],
+          "returns": "LeaveWallet",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "LeaveWalletPlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "LeaveWallet",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ],
+      "doc": "おやすみ財布 ── スタッフ 1 人の、残高を数える休暇（年休・代休）をまとめて持つ集約。"
     },
     {
       "name": "MaxConsecutiveWorkdaysConfig",
@@ -6131,6 +6778,78 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
+      "from": "LeaveBalance",
+      "to": "LeaveGrant",
+      "kind": "contains",
+      "via": "grants",
+      "many": true,
+      "foundBy": "type"
+    },
+    {
+      "from": "LeaveBalance",
+      "to": "LeaveUsage",
+      "kind": "contains",
+      "via": "usages",
+      "many": true,
+      "foundBy": "type"
+    },
+    {
+      "from": "LeaveGrant",
+      "to": "DayHourAmount",
+      "kind": "contains",
+      "via": "amount",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "LeaveHolding",
+      "to": "LeaveGrant",
+      "kind": "contains",
+      "via": "grant",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "LeaveHolding",
+      "to": "DayHourAmount",
+      "kind": "contains",
+      "via": "remaining",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "LeaveUsage",
+      "to": "DayHourAmount",
+      "kind": "contains",
+      "via": "amount",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "LeaveWallet",
+      "to": "LeaveBalance",
+      "kind": "contains",
+      "via": "annualLeave",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "LeaveWallet",
+      "to": "LeaveBalance",
+      "kind": "contains",
+      "via": "compensatoryLeave",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "LeaveWallet",
+      "to": "Staff",
+      "kind": "references",
+      "via": "staffId",
+      "many": false,
+      "foundBy": "id-naming"
+    },
+    {
       "from": "PrecedingCell",
       "to": "WorkingDay",
       "kind": "contains",
@@ -6437,7 +7156,7 @@ export const MODEL_GRAPH: ModelGraph = {
   ],
   "diagnostics": {
     "sourceRoot": "hotel-shift-puzzle-bubly/hotel-shift-puzzle-model/src/lib",
-    "fileCount": 89,
+    "fileCount": 96,
     "classesWithoutState": [
       "AllowedShiftConstraint",
       "CalendarMonthRule",

@@ -399,6 +399,47 @@ export function getKnownNodeIds(store: StoreLike, scopeId: string): Set<string> 
   return new Set(Object.keys(graphOf(store, scopeId).state.nodes));
 }
 
+/**
+ * 本籍の世界線に**名前付きで**記録する（台帳にも反映する）。
+ *
+ * 1回の記録がそのまま「経緯の1つ」として読まれる型（おやすみ財布）のためのもの。
+ * 前の状態に戻る記録は既存のノードへ移るだけなので、そのノードの名前は変えない。
+ *
+ * @param before 記録する前の値。世界がまだ無ければ、これを起点にして世界が生まれる
+ */
+export function saveWithLabel(
+  store: StoreLike,
+  type: string,
+  obj: unknown,
+  { before, label }: { before: unknown; label: string }
+): void {
+  const d = getDescriptor(type);
+  const scopeId = d && homeScopeOf(type, d.getId(obj));
+  if (!scopeId) throw new Error(`save: type "${type}" は自分の世界線を持ちません`);
+  const known = new Set(Object.keys(graphOf(store, scopeId).state.nodes));
+  saveLocalBundle(store, scopeId, [{ type, obj }], [{ type, obj: before }]);
+  const apex = graphOf(store, scopeId).state.apexNodeId;
+  if (apex) labelIfNew(store, scopeId, apex, known, label);
+}
+
+/**
+ * そのオブジェクトの**いまの参照**を、本籍の世界線から引く（まだ生まれていなければ台帳から）。
+ * 値は読まない。削除済み・未記録なら undefined。
+ */
+export function currentRefAtHome(store: StoreLike, type: string, id: string): StateRef | undefined {
+  const home = homeScopeOf(type, id);
+  const scopeId = home && !isScopeEmpty(store, home) ? home : APP_SCOPE_ID;
+  const ref = refInScope(store, scopeId, type, id);
+  return ref && ref.hash !== TOMBSTONE_HASH ? ref : undefined;
+}
+
+/** 記録された plain を、その型のインスタンスに戻す */
+export function reviveObject<T>(type: string, data: unknown): T {
+  const d = getDescriptor(type);
+  if (!d) throw new Error(`revive: type "${type}" が未登録です`);
+  return codecOf(d).fromJSON(data) as T;
+}
+
 /** スコープの apex から型・IDのオブジェクトを読む */
 export function readFromScope<T>(
   store: StoreLike,

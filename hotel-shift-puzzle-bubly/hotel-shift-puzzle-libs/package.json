@@ -34,6 +34,7 @@
     "@bublys-org/hotel-shift-puzzle-model": "*",
     "@bublys-org/model-graph": "*",
     "@bublys-org/state-management": "*",
+    "@bublys-org/toki-model": "*",
     "@bublys-org/world-line-graph": "*",
     "tslib": "^2.3.0",
     "xlsx": "^0.18.5",

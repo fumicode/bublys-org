@@ -11,7 +11,12 @@ import {
   type CompromiseEntry,
   type BusyDayEntry,
   type SchedulePeriod,
+  type LeaveWallet,
+  LEAVE_KINDS,
 } from "../domain/index.js";
+import type { Day } from "@bublys-org/toki-model";
+import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
+import { LEAVE_KIND_LABEL } from "./leaveWords.js";
 import { StaffAffinitySection } from "./StaffAffinitySection.js";
 import PersonIcon from "@mui/icons-material/Person";
 import EditIcon from "@mui/icons-material/Edit";
@@ -29,7 +34,7 @@ import {
   WISH_STATUS_LABEL,
   type ShiftWishPeriodSummary,
 } from "./shiftWishStatus.js";
-import { STAFF_SHIFT_WISH_SHEET_VIEW_TYPE } from "./viewObjectTypes.js";
+import { LEAVE_WALLET_VIEW_TYPE, STAFF_SHIFT_WISH_SHEET_VIEW_TYPE } from "./viewObjectTypes.js";
 
 /** 前月の振り返り（引き継いだ確定版の ConfirmedSchedule）のうち、このスタッフに関する部分だけの読み取り専用サマリ */
 export type StaffReviewSummary = {
@@ -61,6 +66,13 @@ type StaffDetailViewProps = {
   staffOf?: (staffId: string) => Staff | undefined;
   /** このスタッフに関する前月の振り返り（★・譲歩/繁忙日・配慮メモ）。読み取り専用 */
   reviewSummaries?: StaffReviewSummary[];
+  /**
+   * この人のおやすみ財布（年休・代休の残高）と、開くバブルの URL。URL を渡すと「おやすみ財布」欄が出る。
+   * 残高は today に使えるぶん。
+   */
+  leaveWallet?: LeaveWallet;
+  leaveWalletUrl?: string;
+  today?: Day;
 };
 
 export const StaffDetailView: FC<StaffDetailViewProps> = ({
@@ -73,6 +85,9 @@ export const StaffDetailView: FC<StaffDetailViewProps> = ({
   shiftWishMonths = [],
   shiftWishUrl,
   reviewSummaries = [],
+  leaveWallet,
+  leaveWalletUrl,
+  today,
 }) => {
   const [editingDept, setEditingDept] = useState(false);
   const [deptValue, setDeptValue] = useState("");
@@ -257,6 +272,31 @@ export const StaffDetailView: FC<StaffDetailViewProps> = ({
               </IconButton>
             </div>
           )}
+        </section>
+      )}
+
+      {leaveWalletUrl && leaveWallet && today && (
+        <section className="e-section">
+          <h4>おやすみ財布</h4>
+          {/* ObjectView: ダブルクリックで財布（付与・使用の明細）/ ドラッグでポケットへ */}
+          <ObjectView
+            type={LEAVE_WALLET_VIEW_TYPE}
+            url={leaveWalletUrl}
+            label={`${staff.name}のおやすみ財布`}
+            openingPosition="bubble-side-right"
+            fullWidth
+          >
+            <span className="e-wish-month" title="ダブルクリックで財布を開く">
+              <span className="e-status-icon">
+                <AccountBalanceWalletIcon fontSize="inherit" />
+              </span>
+              {LEAVE_KINDS.map((kind) => (
+                <span key={kind} className="e-wish-month-label">
+                  {LEAVE_KIND_LABEL[kind]} 残り {leaveWallet.balanceOn(kind, today).label}
+                </span>
+              ))}
+            </span>
+          </ObjectView>
         </section>
       )}
 

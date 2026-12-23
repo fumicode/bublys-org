@@ -10,7 +10,7 @@ import { registerBubly, Bubly, BublyMenuItem } from "@bublys-org/bubbles-ui";
 import GridOnIcon from '@mui/icons-material/GridOn';
 
 // Bubble Routes
-import { hotelShiftPuzzleBubbleRoutes, shiftWishListUrl, storeListUrl } from "./registration/index.js";
+import { hotelShiftPuzzleBubbleRoutes, leaveWalletListUrl, shiftWishListUrl, storeListUrl } from "./registration/index.js";
 
 import PeopleIcon from "@mui/icons-material/People";
 import StorefrontIcon from "@mui/icons-material/Storefront";
@@ -20,6 +20,7 @@ import ScheduleIcon from "@mui/icons-material/Schedule";
 import RuleIcon from "@mui/icons-material/Rule";
 import EditCalendarIcon from "@mui/icons-material/EditCalendar";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
+import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import SaveIcon from "@mui/icons-material/Save";
 import CalendarTodayOutlinedIcon from "@mui/icons-material/CalendarTodayOutlined";
 
@@ -40,6 +41,7 @@ export const menuItems: BublyMenuItem[] = [
   { label: "勤務帯", url: 'hotel-shift-puzzle/work-shifts', icon: React.createElement(ScheduleIcon) },
   { label: "制約", url: 'hotel-shift-puzzle/constraints', icon: React.createElement(RuleIcon) },
   { label: "シフト希望", url: shiftWishListUrl(), icon: React.createElement(EditCalendarIcon) },
+  { label: "おやすみ財布", url: leaveWalletListUrl(), icon: React.createElement(AccountBalanceWalletIcon) },
   { label: "勤務表", url: 'hotel-shift-puzzle/schedules', icon: React.createElement(CalendarMonthIcon) },
   { label: "こよみ", url: 'koyomi/calendar', icon: React.createElement(CalendarTodayOutlinedIcon) },
   { label: "ファイル", url: 'hotel-shift-puzzle/file', icon: React.createElement(SaveIcon) },
@@ -52,10 +54,11 @@ const HotelShiftPuzzleBubly: Bubly = {
   icon: React.createElement(GridOnIcon, { color: "primary" }),
   menuItems,
   /**
-   * 世界線に使う名前の頭 ── アプリ全体（`hotel`）と、勤務表 1 つにつき 1 本（`Schedule:<id>`）。
+   * 世界線に使う名前の頭 ── アプリ全体（`hotel`）と、勤務表 1 つにつき 1 本（`Schedule:<id>`）、
+   * おやすみ財布 1 つにつき 1 本（`LeaveWallet:<staffId>`）。
    * 自分の名前と同じ世界線は名乗らなくても自分のものとして数えられる。
    */
-  worldLineScopePrefixes: ["hotel", "Schedule:"],
+  worldLineScopePrefixes: ["hotel", "Schedule:", "LeaveWallet:"],
 
   initialBubbleUrls: ["hotel-shift-puzzle/schedules"],
   backdropColor: "hsl(20, 40%, 22%)",

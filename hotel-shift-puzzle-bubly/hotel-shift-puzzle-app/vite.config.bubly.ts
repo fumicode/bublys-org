@@ -44,7 +44,10 @@ export default defineConfig({
           id === "@bublys-org/hotel-shift-puzzle-model" ||
           id.startsWith("@bublys-org/hotel-shift-puzzle-model/") ||
           id === "@bublys-org/koyomi-model" ||
-          id.startsWith("@bublys-org/koyomi-model/")
+          id.startsWith("@bublys-org/koyomi-model/") ||
+          // 時のモデル（toki-model。おやすみ財布の日付と長さ）も同じ理由で含める
+          id === "@bublys-org/toki-model" ||
+          id.startsWith("@bublys-org/toki-model/")
         ) {
           return false;
         }

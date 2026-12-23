@@ -19,6 +19,7 @@ import {
 import {
   STAFF_TYPE,
   SCHEDULE_TYPE,
+  LEAVE_WALLET_TYPE,
 } from "@bublys-org/hotel-shift-puzzle-libs";
 
 /** 店舗一覧バブル（名前・形態・区切り方・起算日） */
@@ -27,6 +28,17 @@ export const storeListUrl = (): string => `hotel-shift-puzzle/stores`;
 /** スタッフ詳細バブル */
 export const staffUrl = (staffId: string): string =>
   `hotel-shift-puzzle/staffs/${staffId}`;
+
+/** 全員のおやすみ財布の一覧バブル */
+export const leaveWalletListUrl = (): string => `hotel-shift-puzzle/leave-wallets`;
+
+/** スタッフのおやすみ財布バブル（年休・代休の付与と使用）。財布の id はスタッフの id */
+export const leaveWalletUrl = (staffId: string): string =>
+  `hotel-shift-puzzle/staffs/${staffId}/leave-wallet`;
+
+/** おやすみ財布の世界線バブル（残高の変わった経緯） */
+export const leaveWalletWorldLineUrl = (staffId: string): string =>
+  `${leaveWalletUrl(staffId)}/world-line`;
 
 /**
  * 勤務表から開いたスタッフ詳細バブル。どの勤務表から開いたかを URL で持つので、
@@ -177,3 +189,4 @@ export const modelClassDiagramUrl = (): string => `hotel-shift-puzzle/model-clas
 // import されるため、ルート登録と同じタイミングで一度だけ走る。
 registerObjectUrl(STAFF_TYPE, staffUrl);
 registerObjectUrl(SCHEDULE_TYPE, scheduleUrl);
+registerObjectUrl(LEAVE_WALLET_TYPE, leaveWalletUrl);

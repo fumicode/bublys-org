@@ -142,6 +142,8 @@ const TITLE_BY_TYPE: Record<string, string> = {
   'schedule-tree': '世界線の木', 'shift-excel': 'Excel', 'world-file': 'ファイル',
   'schedule-reservation-info': '予約情報',
   'schedule-constraints': '制約', 'schedule-commands': 'シフトコマンド',
+  'leave-wallet': 'おやすみ財布',
+  'leave-wallet-world-line': 'おやすみ財布の世界線',
 };
 const titleOf = (url: string): string | undefined => {
   const route = BubbleRouteRegistry.matchRoute(url);

@@ -53,3 +53,14 @@ export const SCHEDULE_CONSTRAINTS_VIEW_TYPE = "ScheduleConstraints";
 
 /** 勤務表に打つシフトコマンド（希望を叶える・解決案生成・必要人数を埋める） */
 export const SHIFT_COMMANDS_VIEW_TYPE = "ShiftCommands";
+
+/**
+ * ひとりぶんのおやすみ財布（年休・代休の残高）。
+ *
+ * 集約 LeaveWallet の登録名（`LEAVE_WALLET_TYPE`）はこの文字列をそのまま使う。
+ * まだ一度も付与していない人は集約が存在しないが、財布は開けるので、ここでも名前を持つ。
+ */
+export const LEAVE_WALLET_VIEW_TYPE = "LeaveWallet";
+
+/** ひとりぶんのおやすみ財布の世界線（残高の変わった経緯） */
+export const LEAVE_WALLET_WORLD_LINE_VIEW_TYPE = "LeaveWalletWorldLine";
