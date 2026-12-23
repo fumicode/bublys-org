@@ -1,6 +1,6 @@
 'use client';
 
-import { useWorkShiftSet } from "../objects/attendanceDictionary.js";
+import { useAbsenceNamingDictionary, useWorkShiftSet } from "../objects/attendanceDictionary.js";
 import { type CSSProperties, FC, useMemo } from "react";
 import { BubbleHeader } from "@bublys-org/bubbles-ui";
 import styled from "styled-components";
@@ -55,6 +55,8 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
   const { staffList, group: staffGroup } = useWorkingStaff(scheduleId);
   const workShiftSet = useWorkShiftSet(scheduleId);
   const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
+  const attendanceKindSet = useAbsenceNamingDictionary(scheduleId);
+  const attendanceKinds = useMemo(() => attendanceKindSet?.kinds, [attendanceKindSet]);
   const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, scheduleId);
 
   // 責任者ルール（早責/夜責）は勤務表ごとの制約オブジェクトから読む。名前横のバッジに使う
@@ -86,6 +88,7 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
     staffIds,
     staffGroup,
     staffList,
+    attendanceKinds,
     createWorker: createCandidatesWorker,
   });
 

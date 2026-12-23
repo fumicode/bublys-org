@@ -22,12 +22,18 @@ import {
   ENDGAME_MAX_DAY_OFF_PER_DAY,
   ENDGAME_SCHEDULE_ID,
   ALLOWED_SHIFT_IDS_BY_STAFF,
+  MID_MONTH_SCHEDULE_ID,
+  createGovernmentSample,
+  GOVERNMENT_SAMPLE_STORE_ID,
+  GOVERNMENT_SAMPLE_SCHEDULE_ID,
 } from "../data/index.js";
 import {
+  GOVERNMENT_FORMAT,
   HOTEL_FORMAT,
   PeriodRule,
   Store,
   type StoreFormat,
+  type StoreFormatId,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import type { BundleItem } from "./commit.js";
 import {
@@ -130,18 +136,55 @@ export function buildSampleItems(): BundleItem[] {
 }
 
 /**
- * そのデプロイで選べる形態の例データ。例データを持つ形態が1つも無ければ undefined。
+ * 行政版の例データ一式を「世界線へ書き込める形」で組み立てる。
  *
- * **例データはデプロイの形態に合わせる。** 起動時の自動投入（`useSampleWhenEmpty`）と
- * ファイルのバブルの「例データ読み込み」は、どちらもここを通る。いま例データを持つのは
- * ホテルだけ（行政の例データは現場のヒアリング待ち）なので、行政版は空で始まり、
- * 「例データ読み込み」も出ない。
+ * 中身: 課 1 つ、スタッフ 19 人、空の勤務表 1 つ（4週）とその辞書・勤務スタッフ群・制約、
+ * 全員の希望。どれも組み込みの Excel テンプレートから読む（`sampleGovernment.ts`）。
  */
-export function sampleItemsFor(formats: readonly StoreFormat[]): BundleItem[] | undefined {
-  return hasSampleFor(formats) ? buildSampleItems() : undefined;
+export function buildGovernmentSampleItems(): BundleItem[] {
+  const sample = createGovernmentSample();
+  return [
+    {
+      type: STORE_TYPE,
+      obj: new Store({
+        id: GOVERNMENT_SAMPLE_STORE_ID,
+        name: "サンプル課",
+        format: GOVERNMENT_FORMAT,
+        periodRule: PeriodRule.fourWeek(sample.period.days()[0]),
+      }),
+    },
+    ...sample.staffList.map((obj) => ({ type: STAFF_TYPE, obj })),
+    { type: SCHEDULE_TYPE, obj: sample.schedule },
+    { type: ATTENDANCE_KIND_SET_TYPE, obj: sample.attendanceKindSet },
+    { type: WORKING_STAFF_GROUP_TYPE, obj: sample.staffGroup },
+    { type: CONSTRAINT_SET_TYPE, obj: sample.constraintSet },
+    ...sample.wishes.map((obj) => ({ type: STAFF_SHIFT_WISH_TYPE, obj })),
+  ];
 }
 
-/** そのデプロイの形態に例データがあるか（例データを組み立てずに分かる） */
-export function hasSampleFor(formats: readonly StoreFormat[]): boolean {
-  return formats.some((f) => f.id === HOTEL_FORMAT.id);
+/** 形態ごとの例データ：一式の組み立てと、開いた瞬間に見せる勤務表 */
+type FormatSample = { build: () => BundleItem[]; scheduleId: string };
+const SAMPLES: Partial<Record<StoreFormatId, FormatSample>> = {
+  [HOTEL_FORMAT.id]: { build: buildSampleItems, scheduleId: MID_MONTH_SCHEDULE_ID },
+  [GOVERNMENT_FORMAT.id]: { build: buildGovernmentSampleItems, scheduleId: GOVERNMENT_SAMPLE_SCHEDULE_ID },
+};
+
+/**
+ * **例データはデプロイの既定の形態に合わせる。** 選べる形態は先頭が既定なので、
+ * 並びの順に見て、例データを持つ最初の形態のものを使う。
+ */
+const sampleOf = (formats: readonly StoreFormat[]): FormatSample | undefined =>
+  formats.map((f) => SAMPLES[f.id]).find((s) => s !== undefined);
+
+/**
+ * そのデプロイの例データ。例データを持つ形態が1つも無ければ undefined。
+ * 起動時の自動投入（`useSampleWhenEmpty`）とファイルのバブルの「例データ読み込み」は、どちらもここを通る。
+ */
+export function sampleItemsFor(formats: readonly StoreFormat[]): BundleItem[] | undefined {
+  return sampleOf(formats)?.build();
+}
+
+/** 例データのうち、開いた瞬間に見せる勤務表の id。例データが無ければ undefined（組み立てずに分かる） */
+export function sampleScheduleIdFor(formats: readonly StoreFormat[]): string | undefined {
+  return sampleOf(formats)?.scheduleId;
 }

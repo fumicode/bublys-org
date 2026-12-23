@@ -18,6 +18,7 @@ import {
   DailyReservationInfo,
   StaffPeriodShiftWish,
   ConstraintSet,
+  constraintVocabularyOf,
   ConfirmedSchedule,
   type SchedulePeriod,
   WorkingDay,
@@ -299,8 +300,8 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
    * 「本当に無い」と確かめてから作る）。
    */
   const barConstraintSet = useMemo(
-    () => constraints ?? ConstraintSet.empty(scheduleId ?? ""),
-    [constraints, scheduleId]
+    () => constraints ?? ConstraintSet.empty(scheduleId ?? "", constraintVocabularyOf(resolvedStore?.format.id ?? "hotel")),
+    [constraints, scheduleId, resolvedStore?.format.id]
   );
 
   // 前月の確定版（同じ店舗の1か月前。店舗×月で1つなので選ぶ余地は無い）と、そこから引き継いだもの。

@@ -267,7 +267,9 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
   const affinityRules = constraintSet.affinityRules;
 
   const renderLimits = (group: LimitGroup): ReactNode[] =>
-    limitSpecsIn(group).map(renderLimit);
+    limitSpecsIn(group)
+      .filter((spec) => !spec.configKey || constraintSet.getConfig(spec.configKey) !== undefined)
+      .map(renderLimit);
 
   const renderPersonalConstraints = (group: LimitGroup): ReactNode[] =>
     personalConstraintSpecsIn(group).map(renderPersonalConstraint);

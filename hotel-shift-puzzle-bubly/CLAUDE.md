@@ -610,7 +610,7 @@ Staff は焼き付け（pinned）なので、既定値を変えても、すで�
 
 - **暦のモデルを import するのは `feature/rokuyoNote.ts` だけ。** バブリ同士をつなぐ「口」がまだ無いので
   直接引いているが、名指しはこの1箇所に閉じる（`docs/bubly-composition.md` の「まだ残っている名指し」）。
-  勤務表の表示（`ScheduleGridView` の `dayNoteOf`）は「日付の注記」（`DayNote`）を受け取るだけで、暦を知らない
+  勤務表の表示（`ScheduleGridView` の `dayNotesOf`）は「日付の注記」（`DayNote[]`）を受け取るだけで、暦を知らない
 - **勤務表では見え方の切り替え**（表の左上の角の「六曜」。既定は切る。`useState` なので保存しない）。
   ドメインのデータは何も変わらない。日別のバブルは開いて読むものなので、範囲内なら常に出す
 - 色はシンボル辞書（`cellSymbols.ts` の `DAY_NOTE_COLOR`）。大安＝吉日・友引・仏滅＝凶日だけ色を付ける。
@@ -704,9 +704,10 @@ Staff は焼き付け（pinned）なので、既定値を変えても、すで�
   空のページを見せないため）。1度でも触った人の世界は上書きしない。入れ直したいときはファイルバブルの
   「例データ読み込み」で入れる（全置き換え。足し込みだと今の状態しだいで結果が変わり、
   「このパターンを再現する」用途に使えない）。
-- **例データはデプロイの形態に合わせる**（`objects/seed.ts` の `sampleItemsFor` / `hasSampleFor`）。
-  いま例データを持つのはホテルだけ。行政版は空で始まり、「例データ読み込み」も出さず、起動時は
-  作成途中の勤務表の代わりに課の一覧と勤務表一覧を開く。行政の例データは現場のヒアリング待ち
+- **例データはデプロイの既定の形態に合わせる**（`objects/seed.ts` の `sampleItemsFor` / `sampleScheduleIdFor`）。
+  `VITE_SHIFT_FORMATS` の並びの先頭から見て、例データを持つ最初の形態のものを使う。ホテルは作成途中の 8 月、
+  行政は組み込みの Excel テンプレート（`feature/governmentTemplateData.ts`）から読んだ 4 週・19 人・全員の希望
+  （`data/sampleGovernment.ts`。手で写した表は持たない）。例データの無い形態は空で始まり、「例データ読み込み」も出さない
 - File System Access API（Chromium 系）を使い、「保存」は同じファイルへ上書きする。
   ハンドルは IndexedDB に覚えてリロードをまたぐ。非対応ブラウザは
   ダウンロード／`<input type=file>` に落ちる。

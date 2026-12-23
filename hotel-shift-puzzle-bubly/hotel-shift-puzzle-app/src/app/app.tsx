@@ -7,7 +7,7 @@ import { USE_MANDARA, seaMode } from "../registration/uiMode.js";
 
 // ルート登録（app側で管理）
 import { hotelShiftPuzzleBubbleRoutes, scheduleUrl, scheduleConstraintsUrl, scheduleCommandsUrl, storeListUrl } from '../registration/index.js';
-import { MID_MONTH_SCHEDULE_ID, hasSampleFor } from '@bublys-org/hotel-shift-puzzle-libs';
+import { sampleScheduleIdFor } from '@bublys-org/hotel-shift-puzzle-libs';
 import { KoyomiCalendar } from '@bublys-org/koyomi-libs';
 import { KoyomiColumnBook } from '@bublys-org/koyomi-model';
 
@@ -51,9 +51,12 @@ const SUBTITLE_BY_FORMAT: Record<string, string> = {
 };
 const appSubtitle = SUBTITLE_BY_FORMAT[availableStoreFormats[0].id] ?? SUBTITLE_BY_FORMAT.hotel;
 
+/** 例データのうち、開いた瞬間に見せる勤務表（既定の形態で決まる。例データが無ければ undefined） */
+const SAMPLE_SCHEDULE_ID = sampleScheduleIdFor(availableStoreFormats);
+
 /** 開いた瞬間に見せるバブル（例データの有無で変わる。下の initialBubbleUrls の註） */
-const INITIAL_BUBBLE_URLS = hasSampleFor(availableStoreFormats)
-  ? ['hotel-shift-puzzle/schedules', scheduleUrl(MID_MONTH_SCHEDULE_ID)]
+const INITIAL_BUBBLE_URLS = SAMPLE_SCHEDULE_ID
+  ? ['hotel-shift-puzzle/schedules', scheduleUrl(SAMPLE_SCHEDULE_ID)]
   : [storeListUrl(), 'hotel-shift-puzzle/schedules'];
 
 /**
@@ -70,7 +73,7 @@ configureDepth({ scaleDecayRate: 0 });
  *   （`useSampleWhenEmpty` の註）。口を持たない部品なので、何も描かない。
  */
 function SampleWhenEmpty() {
-  // 入れる例データはデプロイの形態で決まる（行政版は例データが無いので空で始まる）
+  // 入れる例データはデプロイの形態で決まる（既定の形態のもの）
   useSampleWhenEmpty(availableStoreFormats);
   return null;
 }
@@ -111,9 +114,8 @@ const SCHEDULE_LIST_URL = 'hotel-shift-puzzle/schedules';
  * はじめの並び。**中心は勤務表の一覧**、そこから開いた勤務表が右、という元の流れのまま。
  * 例データがあれば、作成途中の勤務表の中に入った状態で始まる（開いた瞬間に「表」が見えている）。
  */
-const SAMPLE = hasSampleFor(availableStoreFormats);
-const MANDARA_SEEDS: MandaraSeed[] = SAMPLE
-  ? [{ url: scheduleUrl(MID_MONTH_SCHEDULE_ID), cell: 6 }]
+const MANDARA_SEEDS: MandaraSeed[] = SAMPLE_SCHEDULE_ID
+  ? [{ url: scheduleUrl(SAMPLE_SCHEDULE_ID), cell: 6 }]
   : [{ url: storeListUrl(), cell: 4 }];
 
 /**
@@ -159,7 +161,7 @@ export function App() {
         routes={hotelShiftPuzzleBubbleRoutes}
         rootUrl={SCHEDULE_LIST_URL}
         seeds={MANDARA_SEEDS}
-        startIn={SAMPLE ? scheduleUrl(MID_MONTH_SCHEDULE_ID) : undefined}
+        startIn={SAMPLE_SCHEDULE_ID ? scheduleUrl(SAMPLE_SCHEDULE_ID) : undefined}
         titleOf={titleOf}
         firstChildrenOf={firstChildrenOf}
         // アドレスは旧い海と同じ形（/universe@<節>）。戻る・進むで並びが戻る
@@ -175,9 +177,9 @@ export function App() {
       /**
        * ★ **開いた瞬間に「表」が見えている。** 一覧だけだと、初めて来た人には
        *   「押す物が並んでいるページ」でしかない ── 何ができるアプリか、1 回押すまで分からない。
-       *   例データのうち**作成途中の 8 月**（人が触っている状態）を一緒に開く。
-       *   id は例データが持っている固定の値（`MID_MONTH_SCHEDULE_ID`）。
-       * ★ 例データの無い形態のデプロイ（いまは行政版）は空で始まるので、作成途中の勤務表は無い。
+       *   既定の形態の例データから勤務表を 1 つ一緒に開く（`sampleScheduleIdFor`。
+       *   ホテルは作成途中の 8 月、行政は希望の入った 4 週）。
+       * ★ 例データの無い形態のデプロイは空で始まるので、開く勤務表が無い。
        *   最初にやることは店舗を作ることなので、店舗の一覧と勤務表一覧を開く。
        */
       initialBubbleUrls={INITIAL_BUBBLE_URLS}

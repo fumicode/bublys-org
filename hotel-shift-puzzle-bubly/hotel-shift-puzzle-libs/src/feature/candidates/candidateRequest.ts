@@ -60,6 +60,8 @@ export type CandidateRequest = {
   attendanceKinds?: AttendanceKindState[];
   /** 休み種別の reason 一覧（勤怠区分の id）。種別ごとの休み候補を加える */
   dayOffReasons?: string[];
+  /** 勤怠区分がある場合、素の day-off（reason なし）を候補から除く */
+  excludePlainDayOff?: boolean;
   /**
    * 差分計算するときだけ渡す。previous（前回の候補集合）と changed（変わったセル）が
    * 揃っているときは影響範囲だけ計算し、揃っていなければ全計算する。
@@ -94,6 +96,7 @@ function rebuildContext(request: CandidateRequest): ScheduleContext {
     workShifts,
     staffIds: request.staffIds,
     dayOffReasons: request.dayOffReasons,
+    excludePlainDayOff: request.excludePlainDayOff,
     constraints: constraintSet.allConstraints({
       shiftIdsOf,
       shiftNameById,
