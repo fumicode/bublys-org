@@ -13,6 +13,7 @@ import {
 import { BubblesContext } from '../bubble-routing/BubbleRouting.js';
 import { CurrentBubbleContext } from '../context/CurrentBubbleContext.js';
 import type { OpeningPosition } from '../state/bubbles-slice.js';
+import { CommentMark } from '../comment/CommentMark.js';
 
 type ObjectViewProps = {
   /**
@@ -102,12 +103,19 @@ export const ObjectView: FC<ObjectViewProps> = ({
   const canOpenBubble =
     !!resolvedUrl && (openingPosition !== undefined || bubbleConfig !== undefined);
 
+  /**
+   * 掴んだ物の荷物を載せる。入れ子のとき運ばれるのは「掴んだ本人」なので、外側の ObjectView は載せない
+   * （載せると、外側の url・ラベルで上書きされる）。
+   * イベントは止めない ── 外側の onDragStart で「何を掴んだか」を覚える画面がある（event-shift-puzzle）。
+   */
   const handleDragStart = useCallback(
     (e: React.DragEvent) => {
-      if (!effectiveType) return;
+      if (!effectiveType || !resolvedUrl) return;
+      const from = e.target instanceof Element ? e.target : (e.target as Node).parentElement;
+      if (from?.closest('[data-object-view][draggable="true"]') !== e.currentTarget) return;
       setDragPayload(e, {
         type: getDragType(effectiveType) as DragDataType,
-        url: resolvedUrl ?? '',
+        url: resolvedUrl,
         label,
         // 宇宙に落ちたときの opener。ダブルクリックで開くときと同じバブルを指す
         sourceBubbleId: currentBubbleId,
@@ -164,10 +172,10 @@ export const ObjectView: FC<ObjectViewProps> = ({
   }, [hasDoubleClickAction, openObject, onClick]);
 
   /**
-   * 実際に掴めるか。draggable でも型が無いとドラッグのペイロードが載らない
-   * （handleDragStart が早期 return する）ので、その場合は「掴める」と言わない。
+   * 実際に掴めるか。型か URL が無いと、載せる荷物が無い（どこにも落とせない）ので、
+   * 掴ませないし「掴める」とも言わない。
    */
-  const canDrag = draggable && effectiveType !== undefined;
+  const canDrag = draggable && effectiveType !== undefined && !!resolvedUrl;
 
   /**
    * 泡の膜を出すか。
@@ -191,8 +199,8 @@ export const ObjectView: FC<ObjectViewProps> = ({
           // ダブルクリックでラベルの文字が選択されてチラつくのを防ぐ
           userSelect: hasDoubleClickAction ? 'none' : undefined,
         }}
-        draggable={draggable}
-        onDragStart={draggable ? handleDragStart : undefined}
+        draggable={canDrag}
+        onDragStart={canDrag ? handleDragStart : undefined}
         onClick={onClick ? handleClick : undefined}
         onDoubleClick={hasDoubleClickAction ? handleDoubleClick : undefined}
         onKeyDown={
@@ -207,6 +215,8 @@ export const ObjectView: FC<ObjectViewProps> = ({
         }
       >
         {children}
+        {/* この URL にコメントがあれば右上の角に印が出る（OS の機能。無ければ何も描かない） */}
+        <CommentMark url={resolvedUrl} />
       </ObjectSurface>
     </UrledPlace>
   );

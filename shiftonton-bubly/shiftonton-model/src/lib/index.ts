@@ -101,3 +101,6 @@ export * from './scheduling/auto-shift/repairDeadCell.js';
 
 // インポート/エクスポート（行政版シフトCSV/Excelの読み書き）
 export * from './import-export/index.js';
+
+// 後方互換エイリアス（廃止予定: StoreFormat → Format, StoreFormatId → FormatId）
+export { Format as StoreFormat, type FormatId as StoreFormatId } from './organization/Format.js';

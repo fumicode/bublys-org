@@ -5,15 +5,38 @@
     "rootDir": "src",
     "outDir": "dist",
     "tsBuildInfoFile": "dist/tsconfig.lib.tsbuildinfo",
-    "declaration": true,
     "emitDeclarationOnly": false,
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
     "forceConsistentCasingInFileNames": true,
+    "types": ["node"],
     "jsx": "react-jsx",
-    "types": ["node"]
+    "lib": ["dom", "dom.iterable", "esnext"]
   },
   "include": ["src/**/*.ts", "src/**/*.tsx"],
-  "references": [],
-  "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts"]
+  "references": [
+    {
+      "path": "../../bublys-libs/model-graph/tsconfig.lib.json"
+    },
+    {
+      "path": "../../bublys-libs/domain-registry/tsconfig.lib.json"
+    },
+    {
+      "path": "../../bublys-libs/world-line-graph/tsconfig.lib.json"
+    },
+    {
+      "path": "../../toki-bubly/toki-model/tsconfig.lib.json"
+    },
+    {
+      "path": "../shiftonton-model/tsconfig.lib.json"
+    },
+    {
+      "path": "../../koyomi-bubly/koyomi-model/tsconfig.lib.json"
+    }
+  ],
+  "exclude": [
+    "vite.config.mts",
+    "src/**/*.spec.ts",
+    "src/**/*.test.ts",
+    "src/**/*.spec.tsx",
+    "src/**/*.test.tsx"
+  ]
 }

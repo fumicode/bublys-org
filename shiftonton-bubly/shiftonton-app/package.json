@@ -8,6 +8,7 @@
   "dependencies": {
     "@bublys-org/bubbles-ui": "*",
     "@bublys-org/shiftonton-libs": "*",
+    "@bublys-org/koyomi-libs": "*",
     "@bublys-org/shiftonton-model": "*",
     "@bublys-org/state-management": "*",
     "@bublys-org/world-line-graph": "*",

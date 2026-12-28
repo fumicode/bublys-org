@@ -12,7 +12,7 @@ export const MODEL_GRAPH: ModelGraph = {
   "classes": [
     {
       "name": "AffinityRule",
-      "file": "schedule/AffinityRule.ts",
+      "file": "scheduling/constraint/AffinityRule.ts",
       "kind": "value",
       "fields": [
         {
@@ -87,7 +87,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "AffinityRulesConfig",
-      "file": "schedule/configs/AffinityRulesConfig.ts",
+      "file": "scheduling/constraint/configs/AffinityRulesConfig.ts",
       "kind": "value",
       "fields": [
         {
@@ -211,7 +211,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "AllowedShiftConfig",
-      "file": "schedule/configs/AllowedShiftConfig.ts",
+      "file": "scheduling/constraint/configs/AllowedShiftConfig.ts",
       "kind": "value",
       "fields": [
         {
@@ -260,7 +260,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "AllowedShiftConstraint",
-      "file": "schedule/AllowedShiftConstraint.ts",
+      "file": "scheduling/constraint/AllowedShiftConstraint.ts",
       "kind": "value",
       "fields": [],
       "getters": [],
@@ -285,7 +285,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "AttendanceKind",
-      "file": "schedule/AttendanceKind.ts",
+      "file": "attendance/AttendanceKind.ts",
       "kind": "part",
       "fields": [
         {
@@ -435,7 +435,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "AttendanceKindSet",
-      "file": "schedule/AttendanceKindSet.ts",
+      "file": "attendance/AttendanceKindSet.ts",
       "kind": "aggregate",
       "fields": [
         {
@@ -662,7 +662,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "AttendanceSlot",
-      "file": "schedule/AttendanceSlot.ts",
+      "file": "attendance/AttendanceSlot.ts",
       "kind": "value",
       "fields": [
         {
@@ -825,7 +825,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "CalendarMonthPeriod",
-      "file": "schedule/SchedulePeriod.ts",
+      "file": "period/SchedulePeriod.ts",
       "kind": "value",
       "fields": [
         {
@@ -885,7 +885,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "CalendarMonthRule",
-      "file": "store/PeriodRule.ts",
+      "file": "organization/PeriodRule.ts",
       "kind": "value",
       "fields": [],
       "getters": [
@@ -913,7 +913,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "ConfirmedSchedule",
-      "file": "schedule/ConfirmedSchedule.ts",
+      "file": "scheduling/schedule/ConfirmedSchedule.ts",
       "kind": "aggregate",
       "fields": [
         {
@@ -1122,7 +1122,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "ConstraintDelta",
-      "file": "schedule/ConstraintDelta.ts",
+      "file": "scheduling/constraint/ConstraintDelta.ts",
       "kind": "value",
       "fields": [
         {
@@ -1155,7 +1155,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "ConstraintSet",
-      "file": "schedule/ConstraintSet.ts",
+      "file": "scheduling/constraint/ConstraintSet.ts",
       "kind": "aggregate",
       "fields": [
         {
@@ -1467,7 +1467,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "ConstraintViolation",
-      "file": "schedule/ConstraintViolation.ts",
+      "file": "scheduling/constraint/ConstraintViolation.ts",
       "kind": "value",
       "fields": [
         {
@@ -1545,7 +1545,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "DailyReservationInfo",
-      "file": "schedule/DailyReservationInfo.ts",
+      "file": "scheduling/schedule/DailyReservationInfo.ts",
       "kind": "aggregate",
       "fields": [
         {
@@ -1789,7 +1789,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "DayOffOrLeaveValue",
-      "file": "schedule/AttendanceSlot.ts",
+      "file": "attendance/AttendanceSlot.ts",
       "kind": "value",
       "fields": [
         {
@@ -1842,7 +1842,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "DayOffPlacementConfig",
-      "file": "schedule/configs/DayOffPlacementConfig.ts",
+      "file": "scheduling/constraint/configs/DayOffPlacementConfig.ts",
       "kind": "value",
       "fields": [
         {
@@ -1950,7 +1950,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "DayOffPlacementConstraint",
-      "file": "schedule/DayOffPlacementConstraint.ts",
+      "file": "scheduling/constraint/DayOffPlacementConstraint.ts",
       "kind": "value",
       "fields": [],
       "getters": [],
@@ -2181,8 +2181,87 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
+      "name": "Format",
+      "file": "organization/Format.ts",
+      "kind": "part",
+      "fields": [
+        {
+          "name": "id",
+          "type": "FormatId",
+          "optional": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "storeNoun",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "defaultRule",
+          "type": "(today: WorkingDay) => PeriodRule",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "id",
+        "label",
+        "storeNoun"
+      ],
+      "methods": [
+        {
+          "name": "defaultRule",
+          "params": [
+            "today"
+          ],
+          "returns": "PeriodRule",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "defaultAnchor",
+          "params": [
+            "today"
+          ],
+          "returns": "WorkingDay",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "of",
+          "params": [
+            "id"
+          ],
+          "returns": "Format",
+          "isStatic": true,
+          "returnsSelf": true
+        },
+        {
+          "name": "nounFor",
+          "params": [
+            "formats"
+          ],
+          "returns": "string",
+          "isStatic": true,
+          "returnsSelf": false
+        },
+        {
+          "name": "listOf",
+          "params": [
+            "ids"
+          ],
+          "returns": "Format[]",
+          "isStatic": true,
+          "returnsSelf": false
+        }
+      ]
+    },
+    {
       "name": "FourWeekPeriod",
-      "file": "schedule/SchedulePeriod.ts",
+      "file": "period/SchedulePeriod.ts",
       "kind": "value",
       "fields": [
         {
@@ -2235,7 +2314,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "FourWeekRule",
-      "file": "store/PeriodRule.ts",
+      "file": "organization/PeriodRule.ts",
       "kind": "value",
       "fields": [
         {
@@ -2270,7 +2349,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "LeaderRulesConfig",
-      "file": "schedule/configs/LeaderRulesConfig.ts",
+      "file": "scheduling/constraint/configs/LeaderRulesConfig.ts",
       "kind": "value",
       "fields": [
         {
@@ -2908,7 +2987,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "MaxConsecutiveWorkdaysConfig",
-      "file": "schedule/configs/MaxConsecutiveWorkdaysConfig.ts",
+      "file": "scheduling/constraint/configs/MaxConsecutiveWorkdaysConfig.ts",
       "kind": "value",
       "fields": [
         {
@@ -2957,7 +3036,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "MaxConsecutiveWorkdaysConstraint",
-      "file": "schedule/MaxConsecutiveWorkdaysConstraint.ts",
+      "file": "scheduling/constraint/MaxConsecutiveWorkdaysConstraint.ts",
       "kind": "value",
       "fields": [],
       "getters": [],
@@ -2982,7 +3061,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "MaxDayOffPerDayConfig",
-      "file": "schedule/configs/MaxDayOffPerDayConfig.ts",
+      "file": "scheduling/constraint/configs/MaxDayOffPerDayConfig.ts",
       "kind": "value",
       "fields": [
         {
@@ -3031,7 +3110,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "MaxDayOffPerDayConstraint",
-      "file": "schedule/MaxDayOffPerDayConstraint.ts",
+      "file": "scheduling/constraint/MaxDayOffPerDayConstraint.ts",
       "kind": "value",
       "fields": [],
       "getters": [],
@@ -3056,7 +3135,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "MinMonthlyDayOffConfig",
-      "file": "schedule/configs/MinMonthlyDayOffConfig.ts",
+      "file": "scheduling/constraint/configs/MinMonthlyDayOffConfig.ts",
       "kind": "value",
       "fields": [
         {
@@ -3105,7 +3184,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "MinMonthlyDayOffConstraint",
-      "file": "schedule/MinMonthlyDayOffConstraint.ts",
+      "file": "scheduling/constraint/MinMonthlyDayOffConstraint.ts",
       "kind": "value",
       "fields": [],
       "getters": [],
@@ -3129,8 +3208,63 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
+      "name": "Organization",
+      "file": "organization/Organization.ts",
+      "kind": "part",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "format",
+          "type": "Format",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "id",
+        "name",
+        "format",
+        "formatId"
+      ],
+      "methods": [
+        {
+          "name": "rename",
+          "params": [
+            "name"
+          ],
+          "returns": "Organization",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "toPlain",
+          "params": [],
+          "returns": "OrganizationPlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "plain"
+          ],
+          "returns": "Organization",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
       "name": "PeriodRule",
-      "file": "store/PeriodRule.ts",
+      "file": "organization/PeriodRule.ts",
       "kind": "value",
       "fields": [],
       "getters": [
@@ -3202,7 +3336,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "PrecedingCell",
-      "file": "schedule/PrecedingPeriodTail.ts",
+      "file": "scheduling/schedule/PrecedingPeriodTail.ts",
       "kind": "value",
       "fields": [
         {
@@ -3250,7 +3384,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "PrecedingPeriodTail",
-      "file": "schedule/PrecedingPeriodTail.ts",
+      "file": "scheduling/schedule/PrecedingPeriodTail.ts",
       "kind": "value",
       "fields": [
         {
@@ -3670,7 +3804,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "RequiredStaffing",
-      "file": "schedule/RequiredStaffing.ts",
+      "file": "scheduling/schedule/RequiredStaffing.ts",
       "kind": "value",
       "fields": [
         {
@@ -3779,7 +3913,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "RequiredStaffingConstraint",
-      "file": "schedule/RequiredStaffingConstraint.ts",
+      "file": "scheduling/constraint/RequiredStaffingConstraint.ts",
       "kind": "value",
       "fields": [],
       "getters": [],
@@ -3804,7 +3938,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "ScheduleCandidates",
-      "file": "schedule/ScheduleCandidates.ts",
+      "file": "scheduling/schedule/ScheduleCandidates.ts",
       "kind": "value",
       "fields": [
         {
@@ -3932,7 +4066,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "SchedulePeriod",
-      "file": "schedule/SchedulePeriod.ts",
+      "file": "period/SchedulePeriod.ts",
       "kind": "value",
       "fields": [],
       "getters": [
@@ -4021,7 +4155,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "SchedulingTable",
-      "file": "schedule/SchedulingTable.ts",
+      "file": "scheduling/schedule/SchedulingTable.ts",
       "kind": "aggregate",
       "fields": [
         {
@@ -4383,7 +4517,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "ShiftAssignment",
-      "file": "schedule/ShiftAssignment.ts",
+      "file": "scheduling/schedule/ShiftAssignment.ts",
       "kind": "value",
       "fields": [
         {
@@ -4443,7 +4577,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "ShiftIntervalConfig",
-      "file": "schedule/configs/ShiftIntervalConfig.ts",
+      "file": "scheduling/constraint/configs/ShiftIntervalConfig.ts",
       "kind": "value",
       "fields": [
         {
@@ -4503,7 +4637,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "ShiftIntervalConstraint",
-      "file": "schedule/ShiftIntervalConstraint.ts",
+      "file": "scheduling/constraint/ShiftIntervalConstraint.ts",
       "kind": "value",
       "fields": [],
       "getters": [],
@@ -4528,7 +4662,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "ShiftIntervalRule",
-      "file": "schedule/ShiftIntervalRule.ts",
+      "file": "scheduling/constraint/ShiftIntervalRule.ts",
       "kind": "value",
       "fields": [
         {
@@ -4582,7 +4716,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "ShiftLeaderConstraint",
-      "file": "schedule/ShiftLeaderConstraint.ts",
+      "file": "scheduling/constraint/ShiftLeaderConstraint.ts",
       "kind": "value",
       "fields": [],
       "getters": [],
@@ -4607,7 +4741,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "ShiftLeaderRule",
-      "file": "schedule/ShiftLeaderRule.ts",
+      "file": "scheduling/constraint/ShiftLeaderRule.ts",
       "kind": "value",
       "fields": [
         {
@@ -4766,7 +4900,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "ShiftVocabulary",
-      "file": "schedule/ShiftVocabulary.ts",
+      "file": "attendance/ShiftVocabulary.ts",
       "kind": "value",
       "fields": [
         {
@@ -4880,7 +5014,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "ShiftWishConfig",
-      "file": "schedule/configs/ShiftWishConfig.ts",
+      "file": "scheduling/constraint/configs/ShiftWishConfig.ts",
       "kind": "value",
       "fields": [
         {
@@ -4929,7 +5063,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "ShiftWishConstraint",
-      "file": "schedule/ShiftWishConstraint.ts",
+      "file": "scheduling/constraint/ShiftWishConstraint.ts",
       "kind": "value",
       "fields": [],
       "getters": [],
@@ -5097,7 +5231,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "StaffAffinityConstraint",
-      "file": "schedule/StaffAffinityConstraint.ts",
+      "file": "scheduling/constraint/StaffAffinityConstraint.ts",
       "kind": "value",
       "fields": [],
       "getters": [],
@@ -5122,7 +5256,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "StaffPeriodShiftWish",
-      "file": "schedule/StaffPeriodShiftWish.ts",
+      "file": "scheduling/schedule/StaffPeriodShiftWish.ts",
       "kind": "aggregate",
       "fields": [
         {
@@ -5395,7 +5529,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "StarPriorityConfig",
-      "file": "schedule/configs/StarPriorityConfig.ts",
+      "file": "scheduling/constraint/configs/StarPriorityConfig.ts",
       "kind": "value",
       "fields": [
         {
@@ -5444,7 +5578,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "Store",
-      "file": "store/Store.ts",
+      "file": "organization/Store.ts",
       "kind": "aggregate",
       "fields": [
         {
@@ -5459,7 +5593,7 @@ export const MODEL_GRAPH: ModelGraph = {
         },
         {
           "name": "format",
-          "type": "StoreFormat",
+          "type": "Format",
           "optional": false
         },
         {
@@ -5568,85 +5702,6 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
-      "name": "StoreFormat",
-      "file": "store/StoreFormat.ts",
-      "kind": "part",
-      "fields": [
-        {
-          "name": "id",
-          "type": "StoreFormatId",
-          "optional": false
-        },
-        {
-          "name": "label",
-          "type": "string",
-          "optional": false
-        },
-        {
-          "name": "storeNoun",
-          "type": "string",
-          "optional": false
-        },
-        {
-          "name": "defaultRule",
-          "type": "(today: WorkingDay) => PeriodRule",
-          "optional": false
-        }
-      ],
-      "getters": [
-        "id",
-        "label",
-        "storeNoun"
-      ],
-      "methods": [
-        {
-          "name": "defaultRule",
-          "params": [
-            "today"
-          ],
-          "returns": "PeriodRule",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "defaultAnchor",
-          "params": [
-            "today"
-          ],
-          "returns": "WorkingDay",
-          "isStatic": false,
-          "returnsSelf": false
-        },
-        {
-          "name": "of",
-          "params": [
-            "id"
-          ],
-          "returns": "StoreFormat",
-          "isStatic": true,
-          "returnsSelf": true
-        },
-        {
-          "name": "nounFor",
-          "params": [
-            "formats"
-          ],
-          "returns": "string",
-          "isStatic": true,
-          "returnsSelf": false
-        },
-        {
-          "name": "listOf",
-          "params": [
-            "ids"
-          ],
-          "returns": "StoreFormat[]",
-          "isStatic": true,
-          "returnsSelf": false
-        }
-      ]
-    },
-    {
       "name": "SymbolMapping",
       "file": "import-export/SymbolMapping.ts",
       "kind": "value",
@@ -5736,7 +5791,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "TimeRange",
-      "file": "schedule/workHours/TimeRange.ts",
+      "file": "scheduling/work-hours/TimeRange.ts",
       "kind": "value",
       "fields": [
         {
@@ -5857,7 +5912,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "WorkDayRoleValue",
-      "file": "schedule/AttendanceSlot.ts",
+      "file": "attendance/AttendanceSlot.ts",
       "kind": "value",
       "fields": [
         {
@@ -5909,7 +5964,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "WorkHoursByBreaks",
-      "file": "schedule/workHours/WorkHours.ts",
+      "file": "scheduling/work-hours/WorkHours.ts",
       "kind": "value",
       "fields": [
         {
@@ -5969,7 +6024,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "WorkHoursByWorks",
-      "file": "schedule/workHours/WorkHours.ts",
+      "file": "scheduling/work-hours/WorkHours.ts",
       "kind": "value",
       "fields": [
         {
@@ -6020,7 +6075,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "WorkingDay",
-      "file": "schedule/WorkingDay.ts",
+      "file": "period/WorkingDay.ts",
       "kind": "value",
       "fields": [
         {
@@ -6584,7 +6639,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "WorkShift",
-      "file": "schedule/WorkShift.ts",
+      "file": "attendance/WorkShift.ts",
       "kind": "part",
       "fields": [
         {
@@ -6659,7 +6714,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "name": "WorkShiftSet",
-      "file": "schedule/WorkShiftSet.ts",
+      "file": "attendance/WorkShiftSet.ts",
       "kind": "aggregate",
       "fields": [
         {
@@ -6883,6 +6938,22 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "type"
     },
     {
+      "from": "Format",
+      "to": "PeriodRule",
+      "kind": "contains",
+      "via": "defaultRule",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "Format",
+      "to": "WorkingDay",
+      "kind": "contains",
+      "via": "defaultRule",
+      "many": false,
+      "foundBy": "type"
+    },
+    {
       "from": "FourWeekPeriod",
       "to": "WorkingDay",
       "kind": "contains",
@@ -6977,6 +7048,14 @@ export const MODEL_GRAPH: ModelGraph = {
       "via": "staffId",
       "many": false,
       "foundBy": "id-naming"
+    },
+    {
+      "from": "Organization",
+      "to": "Format",
+      "kind": "contains",
+      "via": "format",
+      "many": false,
+      "foundBy": "type"
     },
     {
       "from": "PrecedingCell",
@@ -7188,7 +7267,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "from": "Store",
-      "to": "StoreFormat",
+      "to": "Format",
       "kind": "contains",
       "via": "format",
       "many": false,
@@ -7199,22 +7278,6 @@ export const MODEL_GRAPH: ModelGraph = {
       "to": "PeriodRule",
       "kind": "contains",
       "via": "periodRule",
-      "many": false,
-      "foundBy": "type"
-    },
-    {
-      "from": "StoreFormat",
-      "to": "PeriodRule",
-      "kind": "contains",
-      "via": "defaultRule",
-      "many": false,
-      "foundBy": "type"
-    },
-    {
-      "from": "StoreFormat",
-      "to": "WorkingDay",
-      "kind": "contains",
-      "via": "defaultRule",
       "many": false,
       "foundBy": "type"
     },
@@ -7293,7 +7356,7 @@ export const MODEL_GRAPH: ModelGraph = {
   ],
   "diagnostics": {
     "sourceRoot": "shiftonton-bubly/shiftonton-model/src/lib",
-    "fileCount": 98,
+    "fileCount": 99,
     "classesWithoutState": [
       "AllowedShiftConstraint",
       "CalendarMonthRule",
