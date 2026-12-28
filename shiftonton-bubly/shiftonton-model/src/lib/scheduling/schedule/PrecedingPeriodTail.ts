@@ -96,15 +96,15 @@ export class PrecedingCell {
   }
 }
 
-/** 写し取る日数の下限。表で前月を1週間ぶん並べて人が判断できるように */
-export const PRECEDING_TAIL_MIN_DAYS = 7;
+/** 表で前月を並べる最低列数 */
+export const PRECEDING_TAIL_MIN_DISPLAY_DAYS = 7;
 
 /**
- * 何日写し取れば足りるか。連勤の判定には上限と同じ日数があれば足りる
- * （上限 N 日を全部出勤していて、今月1日も出勤なら N+1 連勤＝違反と分かる）。
+ * 表で前月を何列並べるか。連勤上限が表示の最低列数より長ければ、
+ * 連勤の全体像が見えるように上限に合わせる。
  */
-export const precedingTailLengthFor = (maxConsecutiveWorkdays: number): number =>
-  Math.max(PRECEDING_TAIL_MIN_DAYS, maxConsecutiveWorkdays);
+export const precedingTailDisplayDays = (maxConsecutiveWorkdays: number): number =>
+  Math.max(PRECEDING_TAIL_MIN_DISPLAY_DAYS, maxConsecutiveWorkdays);
 
 export type PrecedingPeriodTailState = {
   /** 写し元：前月の確定版の版（どの勤務表のどのノードか） */

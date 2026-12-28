@@ -1,5 +1,5 @@
 import { SchedulingTable } from './SchedulingTable.js';
-import { WorkingDay } from '../../period/WorkingDay.js';
+import { WorkingDay } from "../../period/WorkingDay.js";
 import { ShiftAssignment, DAY_OFF } from './ShiftAssignment.js';
 import { CalendarMonthPeriod } from "../../period/SchedulePeriod.js";
 

@@ -3,7 +3,7 @@ import { Staff } from './Staff.js';
 import { WorkingStaffMember } from './WorkingStaffMember.js';
 
 const roster = new Map([
-  ['a', new Staff({ id: 'a', name: '相田', department: 'フロント' })],
+  ['a', new Staff({ id: 'a', name: '相田', departmentId: 'フロント' })],
 ]);
 const fromRoster = (staffId: string) => roster.get(staffId);
 
@@ -23,13 +23,13 @@ describe('WorkingStaffMember（勤務スタッフ群のメンバー1人）', () 
 
   test('臨時の人は実体を抱える。名簿に居なくても解ける', () => {
     const member = WorkingStaffMember.temporary(
-      new Staff({ id: 'tmp-1', name: '応援 太郎', department: '客室' })
+      new Staff({ id: 'tmp-1', name: '応援 太郎', departmentId: '客室' })
     );
 
     expect(member.staffId).toBe('tmp-1');
     expect(member.isTemporary).toBe(true);
     expect(member.resolve(fromRoster)?.name).toBe('応援 太郎');
-    expect(member.staff?.department).toBe('客室');
+    expect(member.staff?.departmentId).toBe('客室');
   });
 
   test('★ 臨時かどうかは「実体を抱えているか」だけで決まる（別の印を持たない）', () => {
@@ -107,7 +107,7 @@ describe('WorkingStaffMember（勤務スタッフ群のメンバー1人）', () 
 
   test('state は実体をインスタンスで持つ（保存形は toPlain で別に作る）', () => {
     const member = WorkingStaffMember.temporary(
-      new Staff({ id: 'tmp-1', name: '応援 太郎', department: '客室' })
+      new Staff({ id: 'tmp-1', name: '応援 太郎', departmentId: '客室' })
     );
 
     expect(member.state.staff).toBeInstanceOf(Staff);
@@ -120,7 +120,7 @@ describe('WorkingStaffMember（勤務スタッフ群のメンバー1人）', () 
 
   test('toPlain / fromPlain で往復できる', () => {
     const temporary = WorkingStaffMember.temporary(
-      new Staff({ id: 'tmp-1', name: '応援 太郎', department: '客室' })
+      new Staff({ id: 'tmp-1', name: '応援 太郎', departmentId: '客室' })
     );
     const rosterMember = WorkingStaffMember.ofRoster('a');
 

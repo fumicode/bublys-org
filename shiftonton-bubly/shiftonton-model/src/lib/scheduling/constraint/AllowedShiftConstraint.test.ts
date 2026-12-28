@@ -1,12 +1,12 @@
-import { SchedulingTable } from '../schedule/SchedulingTable.js';
-import { WorkingDay } from '../../period/WorkingDay.js';
+import { SchedulingTable } from "../schedule/SchedulingTable.js";
+import { WorkingDay } from "../../period/WorkingDay.js";
 import { ConstraintSet } from './ConstraintSet.js';
 import {
   AllowedShiftConstraint,
   ALLOWED_SHIFT_CONSTRAINT,
 } from './AllowedShiftConstraint.js';
-import { WorkingStaffGroup } from '../../staff/WorkingStaffGroup.js';
-import { WorkingStaffMember } from '../../staff/WorkingStaffMember.js';
+import { WorkingStaffGroup } from "../../staff/WorkingStaffGroup.js";
+import { WorkingStaffMember } from "../../staff/WorkingStaffMember.js";
 import { CalendarMonthPeriod } from "../../period/SchedulePeriod.js";
 
 describe('AllowedShiftConstraint（可能勤務帯の外に入れたら違反）', () => {

@@ -1,9 +1,9 @@
-import { SchedulingTable } from '../scheduling/schedule/SchedulingTable.js';
-import { WorkingDay } from '../period/WorkingDay.js';
-import { PrecedingPeriodTail } from '../scheduling/schedule/PrecedingPeriodTail.js';
-import { DayOffStyle } from '../staff/DayOffStyle.js';
+import { SchedulingTable } from "../scheduling/schedule/SchedulingTable.js";
+import { WorkingDay } from "../period/WorkingDay.js";
+import { PrecedingPeriodTail } from "../scheduling/schedule/PrecedingPeriodTail.js";
+import { DayOffStyle } from "../staff/DayOffStyle.js";
 import { dayOffReasonOf, dayOffReasonText } from './dayOffReason.js';
-import type { DecodedWish } from '../scheduling/auto-shift/autoShiftStep.js';
+import type { DecodedWish } from "../scheduling/auto-shift/autoShiftStep.js";
 import { CalendarMonthPeriod } from "../period/SchedulePeriod.js";
 
 describe('dayOffReasonOf（その休みの役目を、いまの表から読み解く）', () => {

@@ -3,9 +3,9 @@ import { WorkingStaffMember } from './WorkingStaffMember.js';
 import { WorkingStaffGroup } from './WorkingStaffGroup.js';
 
 const roster = [
-  new Staff({ id: 'a', name: '相田', department: 'フロント' }),
-  new Staff({ id: 'b', name: '井上', department: 'フロント' }),
-  new Staff({ id: 'c', name: '上田', department: '客室' }),
+  new Staff({ id: 'a', name: '相田', departmentId: 'フロント' }),
+  new Staff({ id: 'b', name: '井上', departmentId: 'フロント' }),
+  new Staff({ id: 'c', name: '上田', departmentId: '客室' }),
 ];
 
 const groupOfRoster = () => WorkingStaffGroup.ofRoster('sched-1', ['a', 'b', 'c']);
@@ -88,7 +88,7 @@ describe('WorkingStaffGroup（勤務スタッフ群）', () => {
     expect(group.resolve(roster).map((s) => s.name)).toContain('応援 太郎'); // 元は不変
 
     const moved = renamed.changeTemporaryDepartment('tmp-1', '客室');
-    expect(moved.temporaryStaff()[0].department).toBe('客室');
+    expect(moved.temporaryStaff()[0].departmentId).toBe('客室');
 
     // 名簿の人は群からは触れない（実体が世界の名簿側にある）
     expect(group.renameTemporary('a', '別人')).toBe(group);
@@ -97,7 +97,7 @@ describe('WorkingStaffGroup（勤務スタッフ群）', () => {
 
   test('同じ値に直しても新しいインスタンスを作らない（無駄な世界線ノードを作らない）', () => {
     const group = groupOfRoster().addTemporary(
-      new Staff({ id: 'tmp-1', name: '応援 太郎', department: '客室' })
+      new Staff({ id: 'tmp-1', name: '応援 太郎', departmentId: '客室' })
     );
 
     expect(group.renameTemporary('tmp-1', '応援 太郎')).toBe(group);
@@ -106,10 +106,10 @@ describe('WorkingStaffGroup（勤務スタッフ群）', () => {
 
   test('臨時の人の部署は空にも戻せる（未設定）', () => {
     const group = groupOfRoster()
-      .addTemporary(new Staff({ id: 'tmp-1', name: '応援 太郎', department: '客室' }))
+      .addTemporary(new Staff({ id: 'tmp-1', name: '応援 太郎', departmentId: '客室' }))
       .changeTemporaryDepartment('tmp-1', '');
 
-    expect(group.temporaryStaff()[0].department).toBe('');
+    expect(group.temporaryStaff()[0].departmentId).toBe('');
   });
 
   test('★ 可能勤務帯も群が持つ。メンバーでない人はどこにも入れない', () => {
@@ -164,7 +164,7 @@ describe('WorkingStaffGroup（勤務スタッフ群）', () => {
 
   test('toPlain / fromPlain で入れ子まで plain ↔ インスタンスを往復できる', () => {
     const original = groupOfRoster().addTemporary(
-      new Staff({ id: 'tmp-1', name: '応援 太郎', department: '客室' })
+      new Staff({ id: 'tmp-1', name: '応援 太郎', departmentId: '客室' })
     );
 
     const plain = original.toPlain();

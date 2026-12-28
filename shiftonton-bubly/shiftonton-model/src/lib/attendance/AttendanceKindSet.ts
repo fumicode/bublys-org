@@ -14,6 +14,7 @@ import {
   type AttendanceKindState,
   type TallyContribution,
 } from "./AttendanceKind.js";
+import { WorkShiftSet, createDefaultWorkShiftSet } from "./WorkShiftSet.js";
 
 export type AttendanceKindSetState = {
   id: string;
@@ -30,6 +31,37 @@ export class AttendanceKindSet {
 
   static of(id: string, kinds: AttendanceKind[]): AttendanceKindSet {
     return new AttendanceKindSet({ id, kinds: [...kinds] });
+  }
+
+  /**
+   * 勤務帯セット（古い形）から辞書を組む。勤務帯はそのまま勤務の区分になる。
+   * 休日・休暇の区分は持たない（＝休みを種別で指さない辞書）。
+   */
+  static fromWorkShiftSet(set: WorkShiftSet, id: string = set.id): AttendanceKindSet {
+    return new AttendanceKindSet({
+      id,
+      kinds: set.shifts.map((shift) => AttendanceKind.fromWorkShift(shift)),
+    });
+  }
+
+  /**
+   * 勤務の区分を勤務帯セットとして見せる（開始時刻の昇順・同名まとめは勤務帯セットの決まり）。
+   * 勤務帯の一覧はここから導く。別に保存しない。
+   */
+  workShiftSet(id: string = this.state.id): WorkShiftSet {
+    return WorkShiftSet.of(id, this.workKinds().map((kind) => kind.toWorkShift()));
+  }
+
+  /** 休日・休暇の区分を持つか。持つ辞書では、休みは区分で指す（素の「休み」を置かない） */
+  get namesAbsences(): boolean {
+    return this.state.kinds.some((k) => k.category !== "work");
+  }
+
+  /** 勤務帯（古い形）を勤務の区分として加える */
+  addWorkShift(shift: { id: string; name: string; start: { hour: number; minute?: number } }): AttendanceKindSet {
+    return this.add(
+      AttendanceKind.of(shift.id, shift.name, "", { category: "work", start: shift.start }),
+    );
   }
 
   get id(): string {
@@ -140,6 +172,32 @@ export class AttendanceKindSet {
       kinds: plain.kinds.map((k) => new AttendanceKind(k)),
     });
   }
+}
+
+// ========== 形態ごとの既定 ==========
+
+/** ホテルの既定の辞書（早番・中番・遅番。休みは種別を持たない） */
+export function createDefaultAttendanceKindSet(id: string): AttendanceKindSet {
+  return AttendanceKindSet.fromWorkShiftSet(createDefaultWorkShiftSet(id), id);
+}
+
+/**
+ * 形態の既定の辞書。古い勤務帯セットが残っていれば、勤務の区分はそこから引き継ぎ、
+ * 休日・休暇の区分だけ形態の既定で補う。
+ */
+export function defaultAttendanceKindSetFor(
+  formatId: string | undefined,
+  id: string,
+  legacy?: WorkShiftSet,
+): AttendanceKindSet {
+  const preset = formatId === "government"
+    ? createGovernmentAttendanceKindSet(id)
+    : createDefaultAttendanceKindSet(id);
+  if (!legacy) return preset;
+  return AttendanceKindSet.of(id, [
+    ...AttendanceKindSet.fromWorkShiftSet(legacy, id).kinds,
+    ...preset.kinds.filter((k) => k.category !== "work"),
+  ]);
 }
 
 // ========== 行政版プリセット ==========

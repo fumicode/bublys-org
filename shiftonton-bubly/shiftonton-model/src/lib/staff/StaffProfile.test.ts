@@ -1,4 +1,4 @@
-import { ShiftLeaderRule } from '../scheduling/constraint/ShiftLeaderRule.js';
+import { ShiftLeaderRule } from "../scheduling/constraint/ShiftLeaderRule.js";
 import { DayOffStyle } from './DayOffStyle.js';
 import { EmojiTag, EmojiTags } from './EmojiTag.js';
 import { Staff } from './Staff.js';
@@ -8,14 +8,14 @@ import { WorkingStaffMember } from './WorkingStaffMember.js';
 const early = new ShiftLeaderRule({
   key: 'early',
   label: '早責',
-  shiftName: '早番',
+  shiftId: 'early',
   leaderStaffIds: ['a'],
 });
 
 const staff = new Staff({
   id: 'a',
   name: '相田',
-  department: 'フロント',
+  departmentId: 'フロント',
   tags: [
     new EmojiTag({ emoji: '🔰', label: '新人' }),
     new EmojiTag({ emoji: '🍳' }),
@@ -28,6 +28,8 @@ describe('StaffProfile — 絵文字タグ＋組み込み表示を1つの見方�
       staff,
       member: WorkingStaffMember.ofRoster('a'),
       leaderRules: [early],
+      // ルールは勤務帯を id で指す。説明に出す呼び名はここで引く
+      shiftLabelOf: (id) => ({ early: '早番' } as Record<string, string>)[id],
     });
 
     expect(profile.marks).toEqual([

@@ -1,10 +1,10 @@
-import { SchedulingTable } from '../schedule/SchedulingTable.js';
-import { WorkingDay } from '../../period/WorkingDay.js';
-import { createDefaultWorkShifts } from '../../attendance/WorkShift.js';
+import { SchedulingTable } from "../schedule/SchedulingTable.js";
+import { WorkingDay } from "../../period/WorkingDay.js";
+import { createDefaultWorkShifts } from "../../attendance/WorkShift.js";
 import { makeSatisfyLeaderRulesStep } from './satisfyLeaderRulesStep.js';
 import { makeResolveAmbiguousLeaderSlotsStep } from './resolveAmbiguousLeaderSlotsStep.js';
-import { ShiftLeaderRule } from '../constraint/ShiftLeaderRule.js';
-import { MaxConsecutiveWorkdaysConstraint } from '../constraint/MaxConsecutiveWorkdaysConstraint.js';
+import { ShiftLeaderRule } from "../constraint/ShiftLeaderRule.js";
+import { MaxConsecutiveWorkdaysConstraint } from "../constraint/MaxConsecutiveWorkdaysConstraint.js";
 import type { AutoShiftContext, DecodedWish } from './autoShiftStep.js';
 import { CalendarMonthPeriod } from "../../period/SchedulePeriod.js";
 
@@ -40,10 +40,18 @@ describe('makeSatisfyLeaderRulesStep（責任者制約を満たす）', () => {
   const soleCandidateRule = new ShiftLeaderRule({
     key: 'early',
     label: '早責',
-    shiftName: '早番',
+    shiftId: 'early',
     leaderStaffIds: ['A'],
   });
   const step = makeSatisfyLeaderRulesStep([soleCandidateRule], [soleCandidateRule]);
+
+  test('ルールが適用されない日には置かない', () => {
+    const rule = soleCandidateRule.withDayTypeFilter('weekday');
+    const { schedule } = makeSatisfyLeaderRulesStep([rule], [rule]).run(emptySchedule(), ctxOf(['A']));
+    for (const day of schedule.workingDays()) {
+      expect(schedule.getShiftIdFor('A', day)).toBe(day.isWeekday ? 'early' : undefined);
+    }
+  });
 
   test('候補が1人しかいなければ、他に選択肢が無いので即ただちに確定する（連勤上限に達するまで）', () => {
     const result = step.run(emptySchedule(), {
@@ -87,7 +95,7 @@ describe('makeSatisfyLeaderRulesStep（責任者制約を満たす）', () => {
     const rule = new ShiftLeaderRule({
       key: 'early',
       label: '早責',
-      shiftName: '早番',
+      shiftId: 'early',
       leaderStaffIds: ['A', 'B'],
     });
     const result = makeSatisfyLeaderRulesStep([rule], [rule]).run(
@@ -108,7 +116,7 @@ describe('makeSatisfyLeaderRulesStep（責任者制約を満たす）', () => {
     const rule = new ShiftLeaderRule({
       key: 'early',
       label: '早責',
-      shiftName: '早番',
+      shiftId: 'early',
       leaderStaffIds: ['A', 'B'],
     });
     const ctx = ctxOf(['A', 'B']);
@@ -130,7 +138,7 @@ describe('makeSatisfyLeaderRulesStep（責任者制約を満たす）', () => {
     const rule2 = new ShiftLeaderRule({
       key: 'early',
       label: '早責',
-      shiftName: '早番',
+      shiftId: 'early',
       leaderStaffIds: ['A', 'B'],
       minCount: 2,
     });
@@ -148,7 +156,7 @@ describe('makeSatisfyLeaderRulesStep（責任者制約を満たす）', () => {
     const rule3 = new ShiftLeaderRule({
       key: 'early',
       label: '早責',
-      shiftName: '早番',
+      shiftId: 'early',
       leaderStaffIds: ['A', 'B', 'C'],
       minCount: 2,
     });
@@ -169,7 +177,7 @@ describe('makeSatisfyLeaderRulesStep（責任者制約を満たす）', () => {
     const nightRule = new ShiftLeaderRule({
       key: 'night',
       label: '夜責',
-      shiftName: '遅番',
+      shiftId: 'late',
       leaderStaffIds: ['C'],
     });
     const result = makeSatisfyLeaderRulesStep(
@@ -186,13 +194,13 @@ describe('makeSatisfyLeaderRulesStep（責任者制約を満たす）', () => {
     const early = new ShiftLeaderRule({
       key: 'early',
       label: '早責',
-      shiftName: '早番',
+      shiftId: 'early',
       leaderStaffIds: ['X', 'Y'],
     });
     const night = new ShiftLeaderRule({
       key: 'night',
       label: '夜責',
-      shiftName: '遅番',
+      shiftId: 'late',
       leaderStaffIds: ['X'],
     });
     const result = makeSatisfyLeaderRulesStep([early, night], [early, night]).run(
@@ -209,13 +217,13 @@ describe('makeSatisfyLeaderRulesStep（責任者制約を満たす）', () => {
     const early = new ShiftLeaderRule({
       key: 'early',
       label: '早責',
-      shiftName: '早番',
+      shiftId: 'early',
       leaderStaffIds: ['X'],
     });
     const night = new ShiftLeaderRule({
       key: 'night',
       label: '夜責',
-      shiftName: '遅番',
+      shiftId: 'late',
       leaderStaffIds: ['X'],
     });
     const result = makeSatisfyLeaderRulesStep([early, night], [early, night]).run(

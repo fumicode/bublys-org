@@ -1,17 +1,17 @@
-import { SchedulingTable } from '../schedule/SchedulingTable.js';
-import { RequiredStaffing } from '../schedule/RequiredStaffing.js';
-import { WorkingDay } from '../../period/WorkingDay.js';
-import { createDefaultWorkShifts } from '../../attendance/WorkShift.js';
+import { SchedulingTable } from "../schedule/SchedulingTable.js";
+import { RequiredStaffing } from "../schedule/RequiredStaffing.js";
+import { WorkingDay } from "../../period/WorkingDay.js";
+import { createDefaultWorkShifts } from "../../attendance/WorkShift.js";
 import { ConstraintSet } from './ConstraintSet.js';
 import { ConstraintViolation } from './ConstraintViolation.js';
 import { ShiftLeaderRule } from './ShiftLeaderRule.js';
-import { fulfillWishesStep } from '../auto-shift/fulfillWishesStep.js';
-import { fillDemandStep } from '../auto-shift/fillDemandStep.js';
-import { fillDemandBalancedStep } from '../auto-shift/fillDemandBalancedStep.js';
-import { makeSatisfyLeaderRulesStep } from '../auto-shift/satisfyLeaderRulesStep.js';
-import { makeResolveAmbiguousLeaderSlotsStep } from '../auto-shift/resolveAmbiguousLeaderSlotsStep.js';
-import { makeMinDayOffStep } from '../auto-shift/minDayOffStep.js';
-import type { AutoShiftContext, AutoShiftStep, DecodedWish } from '../auto-shift/autoShiftStep.js';
+import { fulfillWishesStep } from "../auto-shift/fulfillWishesStep.js";
+import { fillDemandStep } from "../auto-shift/fillDemandStep.js";
+import { fillDemandBalancedStep } from "../auto-shift/fillDemandBalancedStep.js";
+import { makeSatisfyLeaderRulesStep } from "../auto-shift/satisfyLeaderRulesStep.js";
+import { makeResolveAmbiguousLeaderSlotsStep } from "../auto-shift/resolveAmbiguousLeaderSlotsStep.js";
+import { makeMinDayOffStep } from "../auto-shift/minDayOffStep.js";
+import type { AutoShiftContext, AutoShiftStep, DecodedWish } from "../auto-shift/autoShiftStep.js";
 import type { ScheduleConstraint } from './ScheduleConstraint.js';
 import { CalendarMonthPeriod } from "../../period/SchedulePeriod.js";
 
@@ -85,7 +85,7 @@ describe('自動シフトは勤務表の制約を守る', () => {
       const rule = new ShiftLeaderRule({
         key: 'early',
         label: '早責',
-        shiftName: '早番',
+        shiftId: 'early',
         leaderStaffIds: ['A', 'B'],
       });
       const step = makeSatisfyLeaderRulesStep([rule], [rule]);
@@ -145,7 +145,7 @@ describe('自動シフトは勤務表の制約を守る', () => {
       [
         '責任者を満たす',
         makeSatisfyLeaderRulesStep(
-          [new ShiftLeaderRule({ key: 'early', label: '早責', shiftName: '早番', leaderStaffIds: ['s1'] })],
+          [new ShiftLeaderRule({ key: 'early', label: '早責', shiftId: 'early', leaderStaffIds: ['s1'] })],
           []
         ),
       ],

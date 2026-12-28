@@ -195,12 +195,8 @@ function cellValueFor(
   }
 
   if (shiftValue !== null) {
-    // 勤務帯ID → shortName → work:<shortName> → 記号の逆引き
-    const shortName = input.shiftShortNameOf?.(shiftValue);
-    if (shortName) {
-      return mapping.symbolForWish(`work:${shortName}`) ?? shortName;
-    }
-    return shiftValue;
+    // 勤務帯ID → work:<id> → 記号の逆引き。記号が無ければ略号
+    return mapping.symbolForWish(`work:${shiftValue}`) ?? input.shiftShortNameOf?.(shiftValue) ?? shiftValue;
   }
 
   // 未定の場合、確定休みを見る

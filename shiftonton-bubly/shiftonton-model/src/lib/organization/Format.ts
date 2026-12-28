@@ -17,7 +17,7 @@
 import type { WorkingDay } from "../period/WorkingDay.js";
 import { FourWeekRule, PeriodRule } from "./PeriodRule.js";
 
-export type FormatId = "hotel" | "government";
+export type FormatId = "hotel" | "government" | "hospital";
 
 export type FormatState = {
   id: FormatId;
@@ -105,5 +105,13 @@ export const GOVERNMENT_FORMAT = new Format({
   defaultRule: (today) => PeriodRule.fourWeek(sundayOnOrBefore(today)),
 });
 
+/** 病院：暦月で区切る。組織は病棟 */
+export const HOSPITAL_FORMAT = new Format({
+  id: "hospital",
+  label: "病院",
+  storeNoun: "病棟",
+  defaultRule: () => PeriodRule.calendarMonth(),
+});
+
 /** 登録されている形態（並び順は選択肢の順） */
-export const FORMATS: readonly Format[] = [HOTEL_FORMAT, GOVERNMENT_FORMAT];
+export const FORMATS: readonly Format[] = [HOTEL_FORMAT, GOVERNMENT_FORMAT, HOSPITAL_FORMAT];

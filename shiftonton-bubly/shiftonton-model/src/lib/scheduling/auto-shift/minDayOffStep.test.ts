@@ -1,12 +1,12 @@
-import { SchedulingTable } from '../schedule/SchedulingTable.js';
-import { WorkingDay } from '../../period/WorkingDay.js';
-import { createDefaultWorkShifts } from '../../attendance/WorkShift.js';
+import { SchedulingTable } from "../schedule/SchedulingTable.js";
+import { WorkingDay } from "../../period/WorkingDay.js";
+import { createDefaultWorkShifts } from "../../attendance/WorkShift.js";
 import { makeMinDayOffStep } from './minDayOffStep.js';
 import type { AutoShiftContext, DecodedWish } from './autoShiftStep.js';
 
-import { PrecedingPeriodTail } from '../schedule/PrecedingPeriodTail.js';
-import { MaxConsecutiveWorkdaysConstraint } from '../constraint/MaxConsecutiveWorkdaysConstraint.js';
-import { DayOffStyle } from '../../staff/DayOffStyle.js';
+import { PrecedingPeriodTail } from "../schedule/PrecedingPeriodTail.js";
+import { MaxConsecutiveWorkdaysConstraint } from "../constraint/MaxConsecutiveWorkdaysConstraint.js";
+import { DayOffStyle } from "../../staff/DayOffStyle.js";
 import { CalendarMonthPeriod } from "../../period/SchedulePeriod.js";
 describe('makeMinDayOffStep（月◯日休む）', () => {
   const workShifts = createDefaultWorkShifts();

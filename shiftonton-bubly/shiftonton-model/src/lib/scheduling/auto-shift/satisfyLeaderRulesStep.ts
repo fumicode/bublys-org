@@ -52,7 +52,10 @@ export function makeSatisfyLeaderRulesStep(
       const ambiguousLeaderSlots: AmbiguousLeaderSlot[] = [];
 
       const resolveCoverShiftId = (rule: ShiftLeaderRule): string | undefined => {
-        const coverShiftId = ctx.shiftIdByName.get(rule.shiftName);
+        // ルールは勤務帯を id で指す。名前で書かれた古い記録は代表の id に読み替える
+        const coverShiftId = ctx.shiftNameById.has(rule.shiftId)
+          ? rule.shiftId
+          : ctx.shiftIdByName.get(rule.shiftId);
         if (!coverShiftId || !ctx.shiftNameById.has(coverShiftId)) return undefined;
         return coverShiftId;
       };
@@ -82,7 +85,7 @@ export function makeSatisfyLeaderRulesStep(
           const otherCoverShiftId = resolveCoverShiftId(other);
           if (!otherCoverShiftId) continue;
           const otherRemainingNeed =
-            other.minCount - other.countOnShift(result, day, [otherCoverShiftId]);
+            other.requiredOn(result, day) - other.countOnShift(result, day, [otherCoverShiftId]);
           if (otherRemainingNeed <= 0) continue; // 既に充足済み＝この人は不要
           const otherEligible = eligibleFor(other, otherCoverShiftId, day);
           if (otherEligible.length <= otherRemainingNeed) return true; // hidden set 相当
@@ -97,7 +100,8 @@ export function makeSatisfyLeaderRulesStep(
           const coverShiftIds = new Set([coverShiftId]);
 
           while (!rule.isSatisfiedOn(result, day, coverShiftIds)) {
-            const remainingNeed = rule.minCount - rule.countOnShift(result, day, coverShiftIds);
+            const remainingNeed =
+              rule.requiredOn(result, day) - rule.countOnShift(result, day, coverShiftIds);
             const eligible = eligibleFor(rule, coverShiftId, day);
             if (eligible.length === 0) break; // これ以上埋められない（変更なし）
 

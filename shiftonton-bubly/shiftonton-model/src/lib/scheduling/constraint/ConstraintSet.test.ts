@@ -29,8 +29,8 @@ describe('ConstraintSet は前月の確定版への紐づけを持たない（#2
 describe('ConstraintSet.removeStaff（勤務表から外れた人を責任者候補から消す）', () => {
   const create = () => {
     let cs = ConstraintSet.empty('schedule-A');
-    cs = cs.addRule(new ShiftLeaderRule({ key: 'early', label: '早責', shiftName: '早番', leaderStaffIds: ['a', 'b'], minCount: 1 }));
-    cs = cs.addRule(new ShiftLeaderRule({ key: 'night', label: '夜責', shiftName: '遅番', leaderStaffIds: ['b', 'c'], minCount: 1 }));
+    cs = cs.addRule(new ShiftLeaderRule({ key: 'early', label: '早責', shiftId: 'early', leaderStaffIds: ['a', 'b'], minCount: 1 }));
+    cs = cs.addRule(new ShiftLeaderRule({ key: 'night', label: '夜責', shiftId: 'late', leaderStaffIds: ['b', 'c'], minCount: 1 }));
     return cs;
   };
 

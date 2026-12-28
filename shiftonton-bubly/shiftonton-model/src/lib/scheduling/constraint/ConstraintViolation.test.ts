@@ -1,5 +1,5 @@
 import { ConstraintViolation } from './ConstraintViolation.js';
-import { WorkingDay } from '../../period/WorkingDay.js';
+import { WorkingDay } from "../../period/WorkingDay.js";
 
 describe('ConstraintViolation（制約違反）の使い方', () => {
   const make = () =>

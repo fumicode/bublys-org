@@ -1,8 +1,8 @@
-import { SchedulingTable } from '../schedule/SchedulingTable.js';
-import { WorkingDay } from '../../period/WorkingDay.js';
-import { DayOffStyle } from '../../staff/DayOffStyle.js';
+import { SchedulingTable } from "../schedule/SchedulingTable.js";
+import { WorkingDay } from "../../period/WorkingDay.js";
+import { DayOffStyle } from "../../staff/DayOffStyle.js";
 import { compareRestPressure, restPressureOf } from './restPressure.js';
-import type { DecodedWish } from '../auto-shift/autoShiftStep.js';
+import type { DecodedWish } from "../auto-shift/autoShiftStep.js";
 import { CalendarMonthPeriod } from "../../period/SchedulePeriod.js";
 
 describe('restPressureOf（その日を出勤にしたら、休みの形がどれだけ崩れるか）', () => {

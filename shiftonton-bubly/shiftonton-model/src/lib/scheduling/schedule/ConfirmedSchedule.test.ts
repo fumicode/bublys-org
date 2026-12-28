@@ -1,5 +1,5 @@
 import { ConfirmedSchedule } from './ConfirmedSchedule.js';
-import { CalendarMonthPeriod } from '../../period/SchedulePeriod.js';
+import { CalendarMonthPeriod } from "../../period/SchedulePeriod.js";
 
 describe('ConfirmedSchedule（確定版と振り返り）の使い方', () => {
   const create = () =>

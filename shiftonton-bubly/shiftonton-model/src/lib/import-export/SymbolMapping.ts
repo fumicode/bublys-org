@@ -184,12 +184,12 @@ function splitMultiWish(text: string): string[] {
 
 /**
  * AttendanceKind から希望オプションキーを作る。
- * category で分岐: work → `work:<shortName>`, dayOff/leave → `day-off:<shortName>`
+ * category で分岐: work → `work:<id>`, dayOff/leave → `day-off:<id>`（指すのは id）
  */
 export function wishKeyForAttendanceKind(kind: AttendanceKind): string {
   return kind.category === "work"
-    ? `work:${kind.shortName}`
-    : `day-off:${kind.shortName}`;
+    ? `work:${kind.id}`
+    : `day-off:${kind.id}`;
 }
 
 function entryFromAttendanceKind(kind: AttendanceKind): SymbolEntryPlain {

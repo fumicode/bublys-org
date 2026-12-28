@@ -12,6 +12,8 @@ export type WorkingDayState = {
   month: number;
   /** 1-31 */
   day: number;
+  /** 祝日かどうか。未設定＝祝日でない */
+  holiday?: boolean;
 };
 
 export class WorkingDay {
@@ -66,6 +68,28 @@ export class WorkingDay {
   /** 曜日 0=日 ... 6=土 */
   get weekday(): number {
     return this.toDate().getDay();
+  }
+
+  /** 祝日か */
+  get isHoliday(): boolean {
+    return this.state.holiday === true;
+  }
+
+  /** 土曜または日曜か */
+  get isWeekend(): boolean {
+    const wd = this.weekday;
+    return wd === 0 || wd === 6;
+  }
+
+  /** 平日か（土日でも祝日でもない） */
+  get isWeekday(): boolean {
+    return !this.isWeekend && !this.isHoliday;
+  }
+
+  /** 祝日フラグを設定した新しいインスタンスを返す。不変。 */
+  withHoliday(holiday: boolean): WorkingDay {
+    if (this.isHoliday === holiday) return this;
+    return new WorkingDay({ ...this.state, holiday: holiday || undefined });
   }
 
   /** カレンダー演算用のローカル Date を返す */

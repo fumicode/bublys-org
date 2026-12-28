@@ -121,7 +121,7 @@ const signatureOf = (projected: SchedulingTable, projectionKey: string): string 
     projected.precedingTail?.signature ?? "",
   ];
   for (const a of projected.assignments) {
-    parts.push(`${a.staffId}@${a.day.key}=${a.shift}`);
+    parts.push(`${a.staffId}@${a.day.key}=${a.slot.key}`);
   }
   return parts.join("|");
 };

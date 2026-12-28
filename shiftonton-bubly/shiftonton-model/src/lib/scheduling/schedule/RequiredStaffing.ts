@@ -49,6 +49,11 @@ export class RequiredStaffing {
     return this.state.byDay[day.key]?.[shiftName] ?? 0;
   }
 
+  /** その稼働日に、どれかの勤務帯で人が要るか */
+  isStaffedOn(day: WorkingDay): boolean {
+    return Object.values(this.requiredOn(day)).some((count) => count > 0);
+  }
+
   /** その稼働日の必要人数（勤務帯名→人数）。未設定は空 */
   requiredOn(day: WorkingDay): Record<string, number> {
     return this.state.byDay[day.key] ?? {};
@@ -84,6 +89,31 @@ export class RequiredStaffing {
 
   toPlain(): RequiredStaffingPlain {
     return { byDay: cloneByDay(this.state.byDay) };
+  }
+
+  /**
+   * 曜日パターンから必要人数を組み立てる。
+   * 平日（月〜金）と休日（土日＋祝日）で異なる人数を設定できる。
+   *
+   * @param days 対象の稼働日
+   * @param patterns weekday: 平日の勤務帯名→人数, weekend: 土日祝の勤務帯名→人数
+   * @param holidays 祝日の key ("2026-07-20" など) の集合。土日でなくても休日扱いにする
+   */
+  static fromDayTypePatterns(
+    days: WorkingDay[],
+    patterns: {
+      weekday: Record<string, number>;
+      weekend: Record<string, number>;
+    },
+    holidays?: ReadonlySet<string>,
+  ): RequiredStaffing {
+    const byDay: Record<string, Record<string, number>> = {};
+    for (const day of days) {
+      const wd = day.weekday;
+      const isWeekend = wd === 0 || wd === 6 || (holidays?.has(day.key) ?? false);
+      byDay[day.key] = { ...(isWeekend ? patterns.weekend : patterns.weekday) };
+    }
+    return new RequiredStaffing({ byDay });
   }
 
   static fromPlain(plain: RequiredStaffingPlain | undefined): RequiredStaffing {

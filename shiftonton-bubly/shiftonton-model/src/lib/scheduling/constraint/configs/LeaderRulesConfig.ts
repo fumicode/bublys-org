@@ -3,11 +3,12 @@ import type { ScheduleConstraint } from "../ScheduleConstraint.js";
 import {
   ShiftLeaderRule,
   type ShiftLeaderRuleState,
+  type ShiftLeaderRulePlain,
 } from "../ShiftLeaderRule.js";
 import { ShiftLeaderConstraint } from "../ShiftLeaderConstraint.js";
 
 export type LeaderRulesState = { rules: ShiftLeaderRule[] };
-export type LeaderRulesPlain = { rules: ShiftLeaderRuleState[] };
+export type LeaderRulesPlain = { rules: ShiftLeaderRulePlain[] };
 
 export class LeaderRulesConfig implements ConstraintConfig<LeaderRulesState> {
   static readonly KEY = "leaderRules";
@@ -20,10 +21,15 @@ export class LeaderRulesConfig implements ConstraintConfig<LeaderRulesState> {
   }
 
   build(sources: ConstraintSources): ScheduleConstraint[] {
-    return this.state.rules.map(
-      (rule) =>
-        new ShiftLeaderConstraint(rule, sources.shiftIdsOf(rule.shiftName)),
-    );
+    // 担当の勤務帯は id で指す。名前で書かれた古い記録は語彙が id 群に読み替える
+    return this.state.rules.map((rule) => {
+      const ref = rule.shiftId;
+      const shiftIds =
+        sources.vocabulary?.shiftIdsOf(ref) ?? [...new Set([ref, ...sources.shiftIdsOf(ref)])];
+      const shiftLabel =
+        sources.vocabulary?.shiftLabelOf(ref) ?? sources.shiftNameById.get(ref) ?? ref;
+      return new ShiftLeaderConstraint(rule, shiftIds, shiftLabel);
+    });
   }
 
   withState(state: LeaderRulesState): LeaderRulesConfig {
@@ -31,7 +37,7 @@ export class LeaderRulesConfig implements ConstraintConfig<LeaderRulesState> {
   }
 
   statePlain(): LeaderRulesPlain {
-    return { rules: this.state.rules.map((r) => r.state) };
+    return { rules: this.state.rules.map((r) => r.toPlain()) };
   }
 
   rule(key: string): ShiftLeaderRule | undefined {
@@ -82,7 +88,7 @@ export class LeaderRulesConfig implements ConstraintConfig<LeaderRulesState> {
   static fromPlain(state: unknown): LeaderRulesConfig {
     const s = state as LeaderRulesPlain;
     return new LeaderRulesConfig({
-      rules: s.rules.map((r) => new ShiftLeaderRule(r)),
+      rules: s.rules.map((r) => ShiftLeaderRule.fromPlain(r)),
     });
   }
 }

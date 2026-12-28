@@ -2,6 +2,8 @@ import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import type { StaffPeriodShiftWish } from "../schedule/StaffPeriodShiftWish.js";
 import type { WorkingStaffGroup } from "../../staff/WorkingStaffGroup.js";
 import type { AttendanceKind } from "../../attendance/AttendanceKind.js";
+import type { ShiftVocabulary } from "../../attendance/ShiftVocabulary.js";
+import type { DayOffStyle } from "../../staff/DayOffStyle.js";
 
 /**
  * allConstraints / build に渡す外のデータ。
@@ -12,6 +14,8 @@ export type ConstraintSources = {
   shiftIdsOf: (shiftName: string) => string[];
   /** 勤務帯ID → 勤務帯名 */
   shiftNameById: Map<string, string>;
+  /** 勤務表の言葉（勤務帯と勤怠区分）。古い記録の読み替えと、メッセージの呼び名に使う */
+  vocabulary?: ShiftVocabulary;
   /** スタッフごとの希望（希望チェックに使う。省略時は希望チェックしない） */
   wishByStaff?: Map<string, StaffPeriodShiftWish>;
   /** 勤務スタッフ群（可能勤務帯チェックに使う。省略時は可能勤務帯チェックしない） */
@@ -20,6 +24,8 @@ export type ConstraintSources = {
   staffNameById?: ReadonlyMap<string, string>;
   /** 勤怠区分（行政版。月最低休日の集計に使う） */
   attendanceKinds?: readonly AttendanceKind[];
+  /** スタッフごとの休みの形（休み配置制約に使う。省略時はチェックしない） */
+  dayOffStyleOf?: (staffId: string) => DayOffStyle;
 };
 
 /**
@@ -32,7 +38,7 @@ export type ConstraintSources = {
  * 新しい制約を足すときは:
  *   1. ScheduleConstraint（check ロジック）を作る
  *   2. ConstraintConfig（レシピ: state + build）を作る
- *   3. Format のテンプレートに足す
+ *   3. StoreFormat のテンプレートに足す
  * ConstraintSet.ts は触らない。
  */
 export interface ConstraintConfig<S = unknown> {

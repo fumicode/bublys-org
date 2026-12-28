@@ -6,6 +6,7 @@ import {
   formatTallyValue,
   defaultWeeklyRestReason,
 } from "./attendanceTally.js";
+import { AttendanceSlot } from "./AttendanceSlot.js";
 import { SchedulingTable } from "../scheduling/schedule/SchedulingTable.js";
 import { AttendanceKind } from "./AttendanceKind.js";
 import { createGovernmentAttendanceKindSet, GOV_TALLY } from "./AttendanceKindSet.js";
@@ -91,6 +92,17 @@ describe("computeAttendanceTally", () => {
     expect(tally.byCategory.get(GOV_TALLY.ANNUAL_LEAVE)).toBe(2.0);
   });
 
+  it("★ 勤務と休みを併せ持つ日は、入っている区分それぞれの寄与を足す（勤務＋半日年休 = 0.5）", () => {
+    const both = AttendanceSlot.work("shift-A").addDayOffOrLeave("am-annual-leave");
+    const schedule = makeSchedule([]).setSlot("bob", days[0], both);
+    const [tally] = computeAttendanceTally(schedule, ["bob"], types);
+    expect(tally.byCategory.get(GOV_TALLY.ANNUAL_LEAVE)).toBe(0.5);
+    expect(tally.total).toBe(0);
+    // 出勤として数え、休みの日数には入らない
+    expect(schedule.countWorkingByShift(days[0]).get("shift-A")).toBe(1);
+    expect(schedule.countDayOffOn(days[0])).toBe(0);
+  });
+
   it("H勤務（在席で週に寄与）を集計に含む", () => {
     const schedule = makeSchedule([
       { staffId: "carol", dayIndex: 0, shiftId: "shift-H" },
@@ -165,9 +177,9 @@ describe("formatTallyValue", () => {
 });
 
 describe("defaultWeeklyRestReason", () => {
-  it("計に算入される不在 AttendanceKind の shortName を返す", () => {
+  it("計に算入される不在 AttendanceKind の id を返す", () => {
     const attendanceKinds = createGovernmentAttendanceKindSet().kinds;
-    expect(defaultWeeklyRestReason(attendanceKinds)).toBe("週");
+    expect(defaultWeeklyRestReason(attendanceKinds)).toBe("weekly");
   });
 
   it("不在の AttendanceKind がなければ undefined", () => {

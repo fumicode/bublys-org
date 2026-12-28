@@ -90,13 +90,13 @@ describe("convertImportData", () => {
     it("週休は希望として入る", () => {
       const wish = wy().wish!;
       const day = WorkingDay.of(2026, 10, 25);
-      expect(wish.preferenceFor(day, "day-off:週")).toBe("want");
+      expect(wish.preferenceFor(day, "day-off:weekly")).toBe("want");
     });
 
     it("祝日は希望として入る", () => {
       const wish = wy().wish!;
       const day = WorkingDay.of(2026, 11, 3);
-      expect(wish.preferenceFor(day, "day-off:祝")).toBe("want");
+      expect(wish.preferenceFor(day, "day-off:holiday")).toBe("want");
     });
 
     it("希望がある（週休3日＋祝日1日）", () => {
@@ -115,13 +115,13 @@ describe("convertImportData", () => {
     it("年休は希望として入る", () => {
       const wish = se().wish!;
       const day = WorkingDay.of(2026, 10, 28);
-      expect(wish.preferenceFor(day, "day-off:年")).toBe("want");
+      expect(wish.preferenceFor(day, "day-off:annual-leave")).toBe("want");
     });
 
     it("B勤務も希望として入る", () => {
       const wish = se().wish!;
       const day = WorkingDay.of(2026, 11, 10);
-      expect(wish.preferenceFor(day, "work:B")).toBe("want");
+      expect(wish.preferenceFor(day, "work:shift-B")).toBe("want");
     });
 
     it("7日分の希望がある", () => {
@@ -135,15 +135,15 @@ describe("convertImportData", () => {
     it("①or② は ①と② 両方の want になる", () => {
       const wish = my().wish!;
       const day = WorkingDay.of(2026, 10, 29);
-      expect(wish.preferenceFor(day, "work:①")).toBe("want");
-      expect(wish.preferenceFor(day, "work:②")).toBe("want");
+      expect(wish.preferenceFor(day, "work:shift-①")).toBe("want");
+      expect(wish.preferenceFor(day, "work:shift-②")).toBe("want");
     });
 
     it("② 単独は ② だけの want", () => {
       const wish = my().wish!;
       const day = WorkingDay.of(2026, 11, 12);
-      expect(wish.preferenceFor(day, "work:②")).toBe("want");
-      expect(wish.preferenceFor(day, "work:①")).toBeUndefined();
+      expect(wish.preferenceFor(day, "work:shift-②")).toBe("want");
+      expect(wish.preferenceFor(day, "work:shift-①")).toBeUndefined();
     });
 
     it("会計年度任用のサブ番号を持つ", () => {

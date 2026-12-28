@@ -1,12 +1,12 @@
-import { SchedulingTable } from '../schedule/SchedulingTable.js';
-import { WorkingDay } from '../../period/WorkingDay.js';
+import { SchedulingTable } from "../schedule/SchedulingTable.js";
+import { WorkingDay } from "../../period/WorkingDay.js";
 import { ShiftIntervalRule } from './ShiftIntervalRule.js';
 import {
   ShiftIntervalConstraint,
   SHIFT_INTERVAL_CONSTRAINT,
   isShiftIntervalConstraintType,
 } from './ShiftIntervalConstraint.js';
-import { PrecedingPeriodTail } from '../schedule/PrecedingPeriodTail.js';
+import { PrecedingPeriodTail } from "../schedule/PrecedingPeriodTail.js";
 import { CalendarMonthPeriod } from "../../period/SchedulePeriod.js";
 
 describe('ShiftIntervalConstraint（勤務間インターバル制約）の使い方', () => {

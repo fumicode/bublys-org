@@ -294,12 +294,11 @@ describe("ラウンドトリップ（パース → フォーマット → 再パ
           const workMatch = opt.match(/^work:(.+)$/);
           const dayOffMatch = opt.match(/^day-off:(.+)$/);
           if (workMatch) {
-            // work:<shortName> → 勤務帯IDを引く
-            const shortName = workMatch[1];
-            const kind = kindSet.findByShortName(shortName);
+            // work:<id> → 勤務帯IDを引く
+            const kind = kindSet.findById(workMatch[1]);
             if (kind) shifts.set(dayKey, kind.id);
           } else if (dayOffMatch) {
-            // day-off:<shortName> → DAY_OFF + reason
+            // day-off:<id> → DAY_OFF + reason
             shifts.set(dayKey, DAY_OFF);
             reasons.set(dayKey, dayOffMatch[1]);
           }

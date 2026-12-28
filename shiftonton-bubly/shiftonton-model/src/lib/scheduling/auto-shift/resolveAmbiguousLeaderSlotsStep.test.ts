@@ -1,9 +1,9 @@
-import { SchedulingTable } from '../schedule/SchedulingTable.js';
-import { WorkingDay } from '../../period/WorkingDay.js';
-import { createDefaultWorkShifts } from '../../attendance/WorkShift.js';
+import { SchedulingTable } from "../schedule/SchedulingTable.js";
+import { WorkingDay } from "../../period/WorkingDay.js";
+import { createDefaultWorkShifts } from "../../attendance/WorkShift.js";
 import { makeResolveAmbiguousLeaderSlotsStep } from './resolveAmbiguousLeaderSlotsStep.js';
 import type { AmbiguousLeaderSlot, AutoShiftContext, DecodedWish } from './autoShiftStep.js';
-import { DayOffStyle } from '../../staff/DayOffStyle.js';
+import { DayOffStyle } from "../../staff/DayOffStyle.js";
 import { CalendarMonthPeriod } from "../../period/SchedulePeriod.js";
 
 describe('makeResolveAmbiguousLeaderSlotsStep（残った責任者枠を決める）', () => {

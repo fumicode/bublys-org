@@ -1,13 +1,13 @@
-import { SchedulingTable, type ShiftCell } from '../schedule/SchedulingTable.js';
-import { RequiredStaffing } from '../schedule/RequiredStaffing.js';
-import { WorkingDay } from '../../period/WorkingDay.js';
-import { createDefaultWorkShifts } from '../../attendance/WorkShift.js';
+import { SchedulingTable, type ShiftCell } from "../schedule/SchedulingTable.js";
+import { RequiredStaffing } from "../schedule/RequiredStaffing.js";
+import { WorkingDay } from "../../period/WorkingDay.js";
+import { createDefaultWorkShifts } from "../../attendance/WorkShift.js";
 import { ConstraintSet } from './ConstraintSet.js';
 import { ShiftLeaderRule } from './ShiftLeaderRule.js';
 import { computeConstraintDelta } from './ConstraintDelta.js';
 import { introducesViolation } from './placementCheck.js';
 import type { ScheduleConstraint } from './ScheduleConstraint.js';
-import { PrecedingPeriodTail } from '../schedule/PrecedingPeriodTail.js';
+import { PrecedingPeriodTail } from "../schedule/PrecedingPeriodTail.js";
 import { CalendarMonthPeriod } from "../../period/SchedulePeriod.js";
 
 describe('introducesViolation（そのセルにその値を置くと、新しい違反が出るか）', () => {
@@ -62,7 +62,7 @@ describe('introducesViolation（そのセルにその値を置くと、新しい
       new ShiftLeaderRule({
         key: 'early',
         label: '早責',
-        shiftName: '早番',
+        shiftId: 'early',
         leaderStaffIds: ['L1'],
         minCount: 1,
       })
@@ -94,7 +94,7 @@ describe('introducesViolation（そのセルにその値を置くと、新しい
         new ShiftLeaderRule({
           key: 'early',
           label: '早責',
-          shiftName: '早番',
+          shiftId: 'early',
           leaderStaffIds: ['s1', 's2'],
           minCount: 1,
         })

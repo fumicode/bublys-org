@@ -1,12 +1,12 @@
-import { SchedulingTable } from '../schedule/SchedulingTable.js';
-import { RequiredStaffing } from '../schedule/RequiredStaffing.js';
-import { WorkingDay } from '../../period/WorkingDay.js';
-import { createDefaultWorkShifts } from '../../attendance/WorkShift.js';
+import { SchedulingTable } from "../schedule/SchedulingTable.js";
+import { RequiredStaffing } from "../schedule/RequiredStaffing.js";
+import { WorkingDay } from "../../period/WorkingDay.js";
+import { createDefaultWorkShifts } from "../../attendance/WorkShift.js";
 import { fulfillWishesStep } from './fulfillWishesStep.js';
 import { fillDemandStep } from './fillDemandStep.js';
 import { fillDemandBalancedStep } from './fillDemandBalancedStep.js';
 import { AUTO_SHIFT_STEPS } from './autoShiftSteps.js';
-import { MaxConsecutiveWorkdaysConstraint } from '../constraint/MaxConsecutiveWorkdaysConstraint.js';
+import { MaxConsecutiveWorkdaysConstraint } from "../constraint/MaxConsecutiveWorkdaysConstraint.js";
 import type { AutoShiftContext, AutoShiftStep, DecodedWish } from './autoShiftStep.js';
 import { CalendarMonthPeriod } from "../../period/SchedulePeriod.js";
 

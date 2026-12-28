@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { WorkingDay } from '../period/WorkingDay.js';
 import { CalendarMonthPeriod, FourWeekPeriod } from '../period/SchedulePeriod.js';
 import { PeriodRule, FourWeekRule } from './PeriodRule.js';
-import { GOVERNMENT_FORMAT, HOTEL_FORMAT, Format, sundayOnOrBefore } from './Format.js';
+import { GOVERNMENT_FORMAT, HOTEL_FORMAT, HOSPITAL_FORMAT, Format, sundayOnOrBefore } from './Format.js';
 import { Store } from './Store.js';
 
 const day = (y: number, m: number, d: number) => WorkingDay.of(y, m, d);
@@ -57,9 +57,11 @@ describe('形態', () => {
     expect(Format.listOf('government')).toEqual([GOVERNMENT_FORMAT]);
     expect(Format.listOf('hotel, government')).toEqual([HOTEL_FORMAT, GOVERNMENT_FORMAT]);
     expect(Format.listOf('government,hotel,government')).toEqual([GOVERNMENT_FORMAT, HOTEL_FORMAT]);
+    // 病院
+    expect(Format.listOf('hospital')).toEqual([HOSPITAL_FORMAT]);
     // 未設定・知らない ID だけならホテル（公開中のホテル版と同じ）
     expect(Format.listOf(undefined)).toEqual([HOTEL_FORMAT]);
-    expect(Format.listOf('hospital')).toEqual([HOTEL_FORMAT]);
+    expect(Format.listOf('unknown')).toEqual([HOTEL_FORMAT]);
   });
 
   test('組織の呼び方：形態が1つならその言葉、混ざるなら「店舗」', () => {

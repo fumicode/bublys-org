@@ -10,6 +10,7 @@ import { AllowedShiftConfig } from "./AllowedShiftConfig.js";
 import { StarPriorityConfig } from "./StarPriorityConfig.js";
 import { LeaderRulesConfig } from "./LeaderRulesConfig.js";
 import { ShiftIntervalConfig } from "./ShiftIntervalConfig.js";
+import { DayOffPlacementConfig } from "./DayOffPlacementConfig.js";
 
 const deserializers: Record<
   string,
@@ -23,6 +24,7 @@ const deserializers: Record<
   [StarPriorityConfig.KEY]: StarPriorityConfig.fromPlain,
   [LeaderRulesConfig.KEY]: LeaderRulesConfig.fromPlain,
   [ShiftIntervalConfig.KEY]: ShiftIntervalConfig.fromPlain,
+  [DayOffPlacementConfig.KEY]: DayOffPlacementConfig.fromPlain,
 };
 
 export const hotelConfigDeserializer: ConstraintConfigDeserializer = (

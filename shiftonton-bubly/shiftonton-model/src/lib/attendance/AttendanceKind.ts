@@ -18,6 +18,8 @@ export type TallyContribution = {
   countsTowardTotal?: boolean;
 };
 
+import { WorkShift } from "./WorkShift.js";
+
 export type AttendanceKindState = {
   id: string;
   name: string;
@@ -59,6 +61,36 @@ export class AttendanceKind {
           : undefined,
       tallyContributions: opts.tallyContributions ?? [],
       aliases: opts.aliases,
+    });
+  }
+
+  /**
+   * 勤務帯（古い形）を勤務の区分として読む。id・名前・開始時刻・別名はそのまま。
+   * 略号を持たない勤務帯は略号を空のままにする（空＝開始時刻の「時」で表示する）。
+   */
+  static fromWorkShift(shift: WorkShift): AttendanceKind {
+    return new AttendanceKind({
+      id: shift.id,
+      name: shift.name,
+      shortName: shift.shortName ?? "",
+      category: "work",
+      startMinute: shift.startMinute,
+      tallyContributions: [],
+      aliases: shift.state.aliases,
+    });
+  }
+
+  /**
+   * 勤務の区分を勤務帯として見せる（勤務帯を受け取る側がまだ多いあいだの橋）。
+   * 開始時刻の無い区分は 0:00 始まりとして並ぶ。
+   */
+  toWorkShift(): WorkShift {
+    return new WorkShift({
+      id: this.state.id,
+      name: this.state.name,
+      startMinute: this.state.startMinute ?? 0,
+      shortName: this.state.shortName || undefined,
+      aliases: this.state.aliases,
     });
   }
 
