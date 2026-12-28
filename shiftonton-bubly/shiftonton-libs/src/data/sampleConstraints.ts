@@ -65,6 +65,8 @@ export function createSampleConstraintSetFor(
   if (options.maxDayOffPerDay !== undefined) {
     cs = cs.withMaxDayOffPerDay(options.maxDayOffPerDay);
   }
+  // サンプルデータは休みの配置パターンを考慮せずに組んであるので無効にする
+  cs = cs.withCheckDayOffPlacement(false);
   return cs;
 }
 
