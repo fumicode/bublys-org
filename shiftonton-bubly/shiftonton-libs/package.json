@@ -17,15 +17,26 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./candidates": {
+      "@bublys-org/source": "./src/candidates.ts",
+      "types": "./dist/candidates.d.ts",
+      "import": "./dist/candidates.js",
+      "default": "./dist/candidates.js"
     }
   },
   "dependencies": {
     "@bublys-org/shiftonton-model": "*",
+    "@bublys-org/toki-model": "*",
+    "@bublys-org/koyomi-model": "*",
     "@bublys-org/bubbles-ui": "*",
     "@bublys-org/domain-registry": "*",
+    "@bublys-org/model-graph": "*",
     "@bublys-org/state-management": "*",
     "@bublys-org/world-line-graph": "*",
-    "tslib": "^2.3.0"
+    "tslib": "^2.3.0",
+    "xlsx": "^0.18.5",
+    "fflate": "^0.8.2"
   },
   "nx": {
     "targets": {

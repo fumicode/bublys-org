@@ -1,0 +1,58 @@
+'use client';
+
+import { FC } from "react";
+import { DayOffStyle } from "../domain/index.js";
+
+/** 選択肢の値（select の value は文字列なので、休みの形を文字列に畳む） */
+const valueOf = (style: DayOffStyle): string =>
+  style.isClustered ? "clustered" : "spread";
+
+const styleOf = (value: string): DayOffStyle =>
+  value === "clustered" ? DayOffStyle.clustered() : DayOffStyle.spread();
+
+const CHOICES: DayOffStyle[] = [DayOffStyle.spread(), DayOffStyle.clustered()];
+
+type Props = {
+  /** いま選ばれている休みの形。inherited を渡したときに undefined なら「既定のまま」 */
+  value: DayOffStyle | undefined;
+  /**
+   * 渡すと勤務表ごとの上書きとして扱う（既定値）。「既定（◯◯）」という選択肢は作らず、
+   * 既定の形に「（既定）」と添える。**既定と同じ形を選んだら上書きを外す**（onChange(undefined)）。
+   * スタッフプロファイルの欄（ProfileItemSelect）と同じルール
+   */
+  inherited?: DayOffStyle;
+  onChange: (style: DayOffStyle | undefined) => void;
+  disabled?: boolean;
+  title?: string;
+  className?: string;
+};
+
+/**
+ * 休みの形を選ぶ。分散型／連休型の2択トグル。
+ */
+export const DayOffStyleSelect: FC<Props> = ({
+  value,
+  inherited,
+  onChange,
+  disabled,
+  title,
+  className,
+}) => (
+  <select
+    className={className}
+    value={valueOf(value ?? inherited ?? DayOffStyle.DEFAULT)}
+    disabled={disabled}
+    title={title}
+    onChange={(e) => {
+      const chosen = styleOf(e.target.value);
+      onChange(inherited && chosen.equals(inherited) ? undefined : chosen);
+    }}
+  >
+    {CHOICES.map((style) => (
+      <option key={valueOf(style)} value={valueOf(style)}>
+        {style.label === "連休型" ? "連休型（連勤上限まで）" : style.label}
+        {inherited && style.equals(inherited) ? "（既定）" : ""}
+      </option>
+    ))}
+  </select>
+);
