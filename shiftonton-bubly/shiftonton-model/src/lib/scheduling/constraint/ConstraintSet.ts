@@ -35,7 +35,7 @@ export type { ConstraintSources } from "./ConstraintConfig.js";
  * 新しい制約を足すとき ConstraintSet.ts は触らない:
  *   1. ScheduleConstraint（check ロジック）を作る
  *   2. ConstraintConfig（レシピ: state + build）を作る
- *   3. StoreFormat のテンプレートに足す
+ *   3. Format のテンプレートに足す
  *
  * 勤務帯セット（WorkShiftSet）と同じく**2通りの使われ方**をする:
  *   - グローバルのテンプレート（id = "global"）… ローカル世界線を持たない

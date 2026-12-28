@@ -23,7 +23,7 @@ import {
   serializeWorldFile,
 } from "../world-file/collectWorldFile.js";
 import { applyWorldFile, clearDocumentScopes } from "../world-file/applyWorldFile.js";
-import type { StoreFormat } from "@bublys-org/shiftonton-model";
+import type { Format } from "@bublys-org/shiftonton-model";
 import { sampleItemsFor } from "../objects/seed.js";
 import { commitBundle, bornWorldsOf } from "../objects/commit.js";
 import { migrateLegacyTypeNames } from "../objects/migrateLegacyTypeNames.js";
@@ -92,7 +92,7 @@ export type WorldFileOptions = {
 };
 
 export function useWorldFile(
-  formats: readonly StoreFormat[],
+  formats: readonly Format[],
   options: WorldFileOptions = {}
 ): WorldFileController {
   const { commentUrlPrefix } = options;

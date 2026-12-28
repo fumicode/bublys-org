@@ -7,7 +7,7 @@ import {
   ConstraintSet,
   ShiftLeaderRule,
   constraintVocabularyOf,
-  type StoreFormatId,
+  type FormatId,
   ShiftVocabulary,
 } from "@bublys-org/shiftonton-model";
 import { ScheduleConstraintsBar } from "../ui/ScheduleConstraintsBar.js";
@@ -32,7 +32,7 @@ type ConstraintSetCollectionProps = {
     key: string
   ) => string;
   /** どの形態のテンプレートか（まだ無いときに、その形態が持つ制約で作る）。省略時はホテル */
-  formatId?: StoreFormatId;
+  formatId?: FormatId;
 };
 
 /**

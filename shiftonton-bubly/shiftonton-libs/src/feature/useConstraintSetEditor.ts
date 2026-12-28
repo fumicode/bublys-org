@@ -22,7 +22,7 @@ import {
   SchedulingTable,
   Store,
   constraintVocabularyOf,
-  type StoreFormatId,
+  type FormatId,
   type WorkShift,
 } from "@bublys-org/shiftonton-model";
 import {
@@ -62,14 +62,14 @@ export type ConstraintSetEditor = {
 export function useConstraintSetEditor(
   constraintSetId: string | undefined,
   /** グローバルのテンプレートを開くときの形態。勤務表の制約セットでは使わない（店舗から引く） */
-  templateFormatId: StoreFormatId = "hotel"
+  templateFormatId: FormatId = "hotel"
 ): ConstraintSetEditor {
   const store = useAppStore();
   const isGlobal = constraintSetId === GLOBAL_CONSTRAINT_SET_ID;
   // 形態は店舗が持つ。勤務表の制約セット（id＝勤務表ID）は、その勤務表の店舗の形態で決まる
   const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, isGlobal ? undefined : constraintSetId);
   const ownerStore = useObject<Store>(STORE_TYPE, schedule?.storeId);
-  const formatId: StoreFormatId = isGlobal ? templateFormatId : ownerStore?.format.id ?? "hotel";
+  const formatId: FormatId = isGlobal ? templateFormatId : ownerStore?.format.id ?? "hotel";
 
   const constraintSet = useObject<ConstraintSet>(
     CONSTRAINT_SET_TYPE,

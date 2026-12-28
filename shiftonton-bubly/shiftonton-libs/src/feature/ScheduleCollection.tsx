@@ -8,7 +8,7 @@ import {
   ConfirmedSchedule,
   HOTEL_FORMAT,
   Store,
-  StoreFormat,
+  Format,
   type SchedulePeriod,
 } from "@bublys-org/shiftonton-model";
 import { useAppStore } from "@bublys-org/state-management";
@@ -28,11 +28,11 @@ import {
   CONFIRMED_SCHEDULE_TYPE,
 } from "../objects/hotelObjects.js";
 
-const DEFAULT_FORMATS: readonly StoreFormat[] = [HOTEL_FORMAT];
+const DEFAULT_FORMATS: readonly Format[] = [HOTEL_FORMAT];
 
 export const ScheduleCollection: FC<{
   /** このデプロイで選べる形態（組織の呼び方と、既定の店舗を出すかが決まる）。省略時はホテルだけ */
-  formats?: readonly StoreFormat[];
+  formats?: readonly Format[];
 }> = ({ formats = DEFAULT_FORMATS }) => {
   const store = useAppStore();
   const schedules = useObjects<SchedulingTable>(SCHEDULE_TYPE);
@@ -102,7 +102,7 @@ export const ScheduleCollection: FC<{
         confirmedScheduleIds={confirmedScheduleIds}
         pendingScheduleIds={pendingScheduleIds}
         stores={stores}
-        storeNoun={StoreFormat.nounFor(formats)}
+        storeNoun={Format.nounFor(formats)}
         storeNameOf={storeNameOf}
         today={today}
         onCreate={handleCreate}

@@ -33,8 +33,8 @@ import {
   HOTEL_FORMAT,
   PeriodRule,
   Store,
-  type StoreFormat,
-  type StoreFormatId,
+  type Format,
+  type FormatId,
 } from "@bublys-org/shiftonton-model";
 import type { BundleItem } from "./commit.js";
 import {
@@ -172,7 +172,7 @@ export function buildGovernmentSampleItems(): BundleItem[] {
 
 /** 形態ごとの例データ：一式の組み立てと、開いた瞬間に見せる勤務表 */
 type FormatSample = { build: () => BundleItem[]; scheduleId: string };
-const SAMPLES: Partial<Record<StoreFormatId, FormatSample>> = {
+const SAMPLES: Partial<Record<FormatId, FormatSample>> = {
   [HOTEL_FORMAT.id]: { build: buildSampleItems, scheduleId: MID_MONTH_SCHEDULE_ID },
   [GOVERNMENT_FORMAT.id]: { build: buildGovernmentSampleItems, scheduleId: GOVERNMENT_SAMPLE_SCHEDULE_ID },
 };
@@ -181,18 +181,18 @@ const SAMPLES: Partial<Record<StoreFormatId, FormatSample>> = {
  * **例データはデプロイの既定の形態に合わせる。** 選べる形態は先頭が既定なので、
  * 並びの順に見て、例データを持つ最初の形態のものを使う。
  */
-const sampleOf = (formats: readonly StoreFormat[]): FormatSample | undefined =>
+const sampleOf = (formats: readonly Format[]): FormatSample | undefined =>
   formats.map((f) => SAMPLES[f.id]).find((s) => s !== undefined);
 
 /**
  * そのデプロイの例データ。例データを持つ形態が1つも無ければ undefined。
  * 起動時の自動投入（`useSampleWhenEmpty`）とファイルのバブルの「例データ読み込み」は、どちらもここを通る。
  */
-export function sampleItemsFor(formats: readonly StoreFormat[]): BundleItem[] | undefined {
+export function sampleItemsFor(formats: readonly Format[]): BundleItem[] | undefined {
   return sampleOf(formats)?.build();
 }
 
 /** 例データのうち、開いた瞬間に見せる勤務表の id。例データが無ければ undefined（組み立てずに分かる） */
-export function sampleScheduleIdFor(formats: readonly StoreFormat[]): string | undefined {
+export function sampleScheduleIdFor(formats: readonly Format[]): string | undefined {
   return sampleOf(formats)?.scheduleId;
 }

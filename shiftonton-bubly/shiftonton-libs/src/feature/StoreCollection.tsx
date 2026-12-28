@@ -7,7 +7,7 @@ import {
   HOTEL_FORMAT,
   SchedulingTable,
   Store,
-  StoreFormat,
+  Format,
   type PeriodRuleKind,
 } from "@bublys-org/shiftonton-model";
 import { StoreListView } from "../ui/StoreListView.js";
@@ -25,7 +25,7 @@ const newStoreId = (): string => globalThis.crypto?.randomUUID?.() ?? `store-${D
  * 省略時はホテル・暦月だけ。
  */
 export const StoreCollection: FC<{
-  formats?: readonly StoreFormat[];
+  formats?: readonly Format[];
   ruleKinds?: readonly PeriodRuleKind[];
 }> = ({ formats = [HOTEL_FORMAT], ruleKinds = ["calendar-month"] }) => {
   const stores = useObjects<Store>(STORE_TYPE);
@@ -39,7 +39,7 @@ export const StoreCollection: FC<{
   return (
     <StyledContainer>
       <div className="e-header">
-        <BubbleHeader title={`${StoreFormat.nounFor(formats)}一覧 (${stores.length})`} />
+        <BubbleHeader title={`${Format.nounFor(formats)}一覧 (${stores.length})`} />
       </div>
       <StoreListView
         stores={stores}

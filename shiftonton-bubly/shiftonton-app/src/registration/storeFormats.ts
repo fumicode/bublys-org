@@ -14,18 +14,18 @@
  * 例データもここで決まる形態に合わせる（`useSampleWhenEmpty` / `WorldFilePanel` に渡す）。
  */
 import {
-  StoreFormat,
+  Format,
   type PeriodRuleKind,
-  type StoreFormatId,
+  type FormatId,
 } from "@bublys-org/shiftonton-model";
 
 /** このデプロイで選べる形態（先頭が既定） */
-export const availableStoreFormats: readonly StoreFormat[] = StoreFormat.listOf(
+export const availableStoreFormats: readonly Format[] = Format.listOf(
   import.meta.env.VITE_SHIFT_FORMATS
 );
 
 /** 形態ごとに選べる区切り方 */
-const RULE_KINDS_BY_FORMAT: Record<StoreFormatId, readonly PeriodRuleKind[]> = {
+const RULE_KINDS_BY_FORMAT: Record<FormatId, readonly PeriodRuleKind[]> = {
   hotel: ["calendar-month"],
   government: ["four-week", "calendar-month"],
   hospital: ["calendar-month"],

@@ -9,7 +9,7 @@ import StorefrontIcon from "@mui/icons-material/Storefront";
 import {
   FourWeekRule,
   PeriodRule,
-  StoreFormat,
+  Format,
   WorkingDay,
   type PeriodRuleKind,
   type Store,
@@ -18,12 +18,12 @@ import {
 type StoreListViewProps = {
   stores: readonly Store[];
   /** 選べる形態（作りかけの形態はアプリが出さない） */
-  formats: readonly StoreFormat[];
+  formats: readonly Format[];
   /** 選べる区切り方 */
   ruleKinds: readonly PeriodRuleKind[];
   /** 今日（起算日の初期値を決める） */
   today: WorkingDay;
-  onCreate: (name: string, format: StoreFormat) => void;
+  onCreate: (name: string, format: Format) => void;
   onSave: (store: Store) => void;
   /** その店舗を使っている勤務表の数（削除の前に確認する） */
   scheduleCountOf: (storeId: string) => number;
@@ -54,7 +54,7 @@ export const StoreListView: FC<StoreListViewProps> = ({
   const [name, setName] = useState("");
   const [formatId, setFormatId] = useState(formats[0]?.id ?? "hotel");
   // 組織の呼び方は形態が決める（行政だけのデプロイなら「課」）
-  const noun = StoreFormat.nounFor(formats);
+  const noun = Format.nounFor(formats);
 
   const handleCreate = () => {
     const trimmed = name.trim();
@@ -110,7 +110,7 @@ export const StoreListView: FC<StoreListViewProps> = ({
               size="small"
               label="形態"
               value={formatId}
-              onChange={(e) => setFormatId(e.target.value as StoreFormat["id"])}
+              onChange={(e) => setFormatId(e.target.value as Format["id"])}
             >
               {formats.map((f) => (
                 <MenuItem key={f.id} value={f.id}>
@@ -136,7 +136,7 @@ export const StoreListView: FC<StoreListViewProps> = ({
 
 const StoreRow: FC<{
   store: Store;
-  formats: readonly StoreFormat[];
+  formats: readonly Format[];
   ruleKinds: readonly PeriodRuleKind[];
   today: WorkingDay;
   onSave: (store: Store) => void;

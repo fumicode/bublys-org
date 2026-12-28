@@ -17,10 +17,10 @@
 import { useEffect, useRef } from "react";
 import { useAppStore } from "@bublys-org/state-management";
 import { APP_SCOPE_ID, commitBundle, bornWorldsOf, isScopeEmpty } from "../objects/commit.js";
-import type { StoreFormat } from "@bublys-org/shiftonton-model";
+import type { Format } from "@bublys-org/shiftonton-model";
 import { sampleItemsFor } from "../objects/seed.js";
 
-export function useSampleWhenEmpty(formats: readonly StoreFormat[]): void {
+export function useSampleWhenEmpty(formats: readonly Format[]): void {
   const store = useAppStore();
   /** 入れるのは 1 回だけ（入れた直後は自分の書き込みで走り直すので、旗で止める） */
   const settled = useRef(false);

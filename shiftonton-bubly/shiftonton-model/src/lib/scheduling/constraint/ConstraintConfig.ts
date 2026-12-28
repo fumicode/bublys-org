@@ -38,7 +38,7 @@ export type ConstraintSources = {
  * 新しい制約を足すときは:
  *   1. ScheduleConstraint（check ロジック）を作る
  *   2. ConstraintConfig（レシピ: state + build）を作る
- *   3. StoreFormat のテンプレートに足す
+ *   3. Format のテンプレートに足す
  * ConstraintSet.ts は触らない。
  */
 export interface ConstraintConfig<S = unknown> {

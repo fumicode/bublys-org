@@ -1,7 +1,7 @@
 'use client';
 
 import { FC } from "react";
-import type { StoreFormat } from "@bublys-org/shiftonton-model";
+import type { Format } from "@bublys-org/shiftonton-model";
 import { WorldFileView } from "../ui/WorldFileView.js";
 import { useWorldFile } from "./useWorldFile.js";
 
@@ -13,7 +13,7 @@ import { useWorldFile } from "./useWorldFile.js";
  */
 export const WorldFilePanel: FC<{
   /** このデプロイで選べる形態（例データを出すかが決まる） */
-  formats: readonly StoreFormat[];
+  formats: readonly Format[];
   /** このバブリの URL の頭。その URL に付いたコメントもファイルに入れる（`useWorldFile`） */
   commentUrlPrefix?: string;
 }> = ({ formats, commentUrlPrefix }) => {

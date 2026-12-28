@@ -27,7 +27,7 @@ import {
   ConstraintSet,
   constraintVocabularyOf,
   type PrecedingPeriodTail,
-  type StoreFormatId,
+  type FormatId,
   type SchedulePeriod,
 } from "@bublys-org/shiftonton-model";
 import {
@@ -71,7 +71,7 @@ export function createSchedule(
     storeId: string;
     period: SchedulePeriod;
     /** 形態ID（"hotel" / "government"）。フォールバック勤務帯の選択に使う */
-    formatId?: StoreFormatId;
+    formatId?: FormatId;
     /**
      * 前月の確定版から引き継ぐもの（月末の勤務と★。precedingMonth.ts の captureInheritance）。
      * 前月が確定していない・確定版が読めなければ省略（今月1日から数える）
