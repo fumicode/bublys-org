@@ -267,7 +267,7 @@ const ScheduleBubble: BubbleRoute["Component"] = ({ bubble }) => {
         scheduleViolationUrl(scheduleId, violationKey)
       }
       reservationInfoUrl={scheduleReservationInfoUrl(scheduleId)}
-      shiftExcelUrl={availableStoreFormats.some(f => f.id === "government") ? shiftExcelUrl(scheduleId) : undefined}
+      shiftExcelUrl={shiftExcelUrl(scheduleId)}
       // 曼荼羅の上では、勤務表の泡の中身はシフト表だけ。制約・シフトコマンドはまわりの泡
       {...(seaMode.mandara
         ? { constraintsUrl: scheduleConstraintsUrl(scheduleId), commandsUrl: scheduleCommandsUrl(scheduleId) }

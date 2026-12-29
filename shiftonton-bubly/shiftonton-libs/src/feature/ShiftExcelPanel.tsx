@@ -18,8 +18,10 @@ import {
   toWareki,
   type StaffRow,
   type FormatInput,
+  type HospitalFormatInput,
   importShiftFromExcel,
   downloadShiftExcel,
+  downloadHospitalShiftExcel,
   downloadShiftFromTemplate,
   saveTemplate,
   loadTemplate,
@@ -273,13 +275,6 @@ const ShiftExcelPanelInner: FC<{
       const days = schedule.workingDays();
       const dayMap = new Map(days.map((d: WorkingDay) => [d.key, d]));
 
-      // 希望は id で指す形にそろえて引く（記号表も id で引くので、古い記録のままだと記号に戻せない）
-      const wishByStaff = wishesOfPeriod(
-        allWishes ?? [],
-        schedule.state.period,
-        ShiftVocabulary.of(workShiftSet?.shifts ?? [], attendanceKindSet?.kinds ?? []),
-      );
-
       const staffRows: StaffRow[] = staffList.map((s: Staff, i: number) => ({
         rowNumber: i + 1,
         subNumber: staffGroup?.memberOf(s.id)?.subNumber,
@@ -287,34 +282,59 @@ const ShiftExcelPanelInner: FC<{
         staffId: s.id,
       }));
 
-      const formatInput: FormatInput = {
-        title: `${schedule.state.period.label}　シフト`,
-        period: schedule.state.period,
-        days,
-        staffRows,
-        shiftValueOf: (staffId: string, dayKey: string) => {
-          const day = dayMap.get(dayKey);
-          if (!day) return null;
-          const a = schedule.getAssignment(staffId, day);
-          return a?.shift ?? null;
-        },
-        wishesOf: (staffId: string, dayKey: string): Record<string, ShiftWishPreference> => {
-          const w = wishByStaff.get(staffId);
-          if (!w) return {};
-          const day = days.find((d: { key: string }) => d.key === dayKey);
-          return day ? w.wishesOn(day) : {};
-        },
-        dayOffReasonOf: (staffId: string, dayKey: string) => {
-          const day = dayMap.get(dayKey);
-          if (!day) return undefined;
-          return schedule.getAssignment(staffId, day)?.dayOffReason;
-        },
-        shiftShortNameOf: attendanceKindSet
-          ? (shiftId: string) => attendanceKindSet.findById(shiftId)?.shortName
-          : undefined,
+      const shiftValueOf = (staffId: string, dayKey: string) => {
+        const day = dayMap.get(dayKey);
+        if (!day) return null;
+        const a = schedule.getAssignment(staffId, day);
+        return a?.shift ?? null;
+      };
+      const dayOffReasonOf = (staffId: string, dayKey: string) => {
+        const day = dayMap.get(dayKey);
+        if (!day) return undefined;
+        return schedule.getAssignment(staffId, day)?.dayOffReason;
       };
 
-      downloadShiftExcel(formatInput, { mapping: symbolMapping });
+      if (!isGovernment && attendanceKindSet) {
+        // 病院版: カテゴリ別集計付きエクスポート
+        const hospitalInput: HospitalFormatInput = {
+          title: `${schedule.state.period.label}　勤務表`,
+          period: schedule.state.period,
+          days,
+          staffRows,
+          schedule,
+          attendanceKinds: attendanceKindSet.kinds,
+          shiftValueOf,
+          dayOffReasonOf,
+        };
+        downloadHospitalShiftExcel(hospitalInput, { mapping: symbolMapping });
+      } else {
+        // 行政版: 希望付きエクスポート
+        const wishByStaff = wishesOfPeriod(
+          allWishes ?? [],
+          schedule.state.period,
+          ShiftVocabulary.of(workShiftSet?.shifts ?? [], attendanceKindSet?.kinds ?? []),
+        );
+
+        const formatInput: FormatInput = {
+          title: `${schedule.state.period.label}　シフト`,
+          period: schedule.state.period,
+          days,
+          staffRows,
+          shiftValueOf,
+          wishesOf: (staffId: string, dayKey: string): Record<string, ShiftWishPreference> => {
+            const w = wishByStaff.get(staffId);
+            if (!w) return {};
+            const day = days.find((d: { key: string }) => d.key === dayKey);
+            return day ? w.wishesOn(day) : {};
+          },
+          dayOffReasonOf,
+          shiftShortNameOf: attendanceKindSet
+            ? (shiftId: string) => attendanceKindSet.findById(shiftId)?.shortName
+            : undefined,
+        };
+        downloadShiftExcel(formatInput, { mapping: symbolMapping });
+      }
+
       setMessage({ kind: "info", text: "Excelファイルをダウンロードしました。" });
     } catch (e) {
       setMessage({
@@ -324,7 +344,7 @@ const ShiftExcelPanelInner: FC<{
     } finally {
       setBusy(false);
     }
-  }, [schedule, staffList, staffGroup, allWishes, symbolMapping, attendanceKindSet]);
+  }, [schedule, staffList, staffGroup, allWishes, symbolMapping, attendanceKindSet, isGovernment, workShiftSet]);
 
   const handleTemplateExport = useCallback(() => {
     if (!schedule) return;

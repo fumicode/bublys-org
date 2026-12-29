@@ -232,10 +232,18 @@ export function buildSymbolMappingFromAttendanceKindSet(
 
 // ========== 行政版のデフォルト ==========
 
-import { createGovernmentAttendanceKindSet } from "@bublys-org/shiftonton-model";
+import { createGovernmentAttendanceKindSet, createHospitalAttendanceKindSet } from "@bublys-org/shiftonton-model";
 
 /** 行政版のデフォルト SymbolMapping。AttendanceKindSet から自動生成する */
 export const GOVERNMENT_SYMBOL_MAPPING =
   buildSymbolMappingFromAttendanceKindSet(
     createGovernmentAttendanceKindSet("_symbol-mapping"),
+  );
+
+// ========== 病院版のデフォルト ==========
+
+/** 病院版のデフォルト SymbolMapping。AttendanceKindSet から自動生成する */
+export const HOSPITAL_SYMBOL_MAPPING =
+  buildSymbolMappingFromAttendanceKindSet(
+    createHospitalAttendanceKindSet("_symbol-mapping"),
   );
