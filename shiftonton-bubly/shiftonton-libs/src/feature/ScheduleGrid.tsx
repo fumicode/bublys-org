@@ -90,7 +90,7 @@ import {
   CONSTRAINT_SET_TYPE,
   CONFIRMED_SCHEDULE_TYPE,
   STAFF_SHIFT_WISH_TYPE,
-} from "../objects/hotelObjects.js";
+} from "../objects/shiftontonObjects.js";
 import {
   SHIFT_WISH_MONTH_VIEW_TYPE,
   SCHEDULE_WORLD_LINE_VIEW_TYPE,

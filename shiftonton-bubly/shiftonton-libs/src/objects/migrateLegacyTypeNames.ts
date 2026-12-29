@@ -14,7 +14,7 @@
  * 型名を改めたら、ここに1行足す。値の形まで変えたなら、この移行だけでは足りない。
  */
 import { renameTypesInGraphs } from "@bublys-org/world-line-graph";
-import { STAFF_SHIFT_WISH_TYPE } from "./hotelObjects.js";
+import { STAFF_SHIFT_WISH_TYPE } from "./shiftontonObjects.js";
 
 /**
  * 旧い型名 → いまの型名。

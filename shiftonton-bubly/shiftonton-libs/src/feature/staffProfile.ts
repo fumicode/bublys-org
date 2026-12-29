@@ -11,7 +11,7 @@ import {
   type WorkShift,
 } from "../domain/index.js";
 import { useWorld } from "../objects/world.js";
-import { STAFF_TYPE } from "../objects/hotelObjects.js";
+import { STAFF_TYPE } from "../objects/shiftontonObjects.js";
 
 /**
  * その勤務表での、人ごとのスタッフプロファイルを引く関数を作る（#236）。

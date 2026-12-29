@@ -4,7 +4,7 @@ import { FC } from "react";
 import { Staff } from "@bublys-org/shiftonton-model";
 import { DepartmentBoardView } from "../ui/DepartmentBoardView.js";
 import { useObjectRepo, useObjects } from "../objects/repository.js";
-import { STAFF_TYPE } from "../objects/hotelObjects.js";
+import { STAFF_TYPE } from "../objects/shiftontonObjects.js";
 import { useDepartments } from "./DepartmentsScope.js";
 
 /**

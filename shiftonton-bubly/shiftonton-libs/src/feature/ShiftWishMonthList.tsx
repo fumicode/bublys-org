@@ -10,7 +10,7 @@ import {
 import { ShiftWishMonthListView } from "../ui/ShiftWishMonthListView.js";
 import { periodProgressList } from "./shiftWishMonths.js";
 import { useObjects } from "../objects/repository.js";
-import { STAFF_TYPE, SCHEDULE_TYPE, STAFF_SHIFT_WISH_TYPE } from "../objects/hotelObjects.js";
+import { STAFF_TYPE, SCHEDULE_TYPE, STAFF_SHIFT_WISH_TYPE } from "../objects/shiftontonObjects.js";
 
 type ShiftWishMonthListProps = {
   /** その期のシフト希望一覧バブルの URL（ObjectView に渡す。app 層から注入） */

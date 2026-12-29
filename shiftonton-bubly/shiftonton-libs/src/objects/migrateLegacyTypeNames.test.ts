@@ -4,11 +4,11 @@
 import { WorldLineGraph, setGraph, worldLineGraphSlice } from "@bublys-org/world-line-graph";
 import { StaffPeriodShiftWish, CalendarMonthPeriod } from "@bublys-org/shiftonton-model";
 import { registerObjects } from "./framework.js";
-import { HOTEL_OBJECTS, STAFF_SHIFT_WISH_TYPE } from "./hotelObjects.js";
+import { SHIFTONTON_OBJECTS, STAFF_SHIFT_WISH_TYPE } from "./shiftontonObjects.js";
 import { APP_SCOPE_ID, readFromScope, saveObject } from "./commit.js";
 import { migrateLegacyTypeNames } from "./migrateLegacyTypeNames.js";
 
-registerObjects(HOTEL_OBJECTS);
+registerObjects(SHIFTONTON_OBJECTS);
 
 const OLD = "StaffMonthlyShiftWish";
 

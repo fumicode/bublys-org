@@ -20,7 +20,7 @@ import {
   STAFF_TYPE,
   globalWorkShiftSetId,
   STAFF_SHIFT_WISH_TYPE,
-} from "../objects/hotelObjects.js";
+} from "../objects/shiftontonObjects.js";
 
 type Props = {
   staffId: string;

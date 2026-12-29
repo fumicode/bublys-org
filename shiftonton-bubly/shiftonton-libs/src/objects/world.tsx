@@ -52,7 +52,7 @@ export function useWorld(): WorldValue {
   const world = useContext(WorldContext);
   if (!world) {
     throw new Error(
-      "useWorld: World の外で呼ばれました（HotelObjectsProvider の中で使ってください）"
+      "useWorld: World の外で呼ばれました（ShiftontonObjectsProvider の中で使ってください）"
     );
   }
   return world;

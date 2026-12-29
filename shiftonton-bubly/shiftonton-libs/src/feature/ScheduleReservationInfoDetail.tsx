@@ -10,7 +10,7 @@ import {
 import { ScheduleReservationInfoView } from "../ui/ScheduleReservationInfoView.js";
 import { useObject, useObjectRepo } from "../objects/repository.js";
 import { useStore } from "./useStore.js";
-import { SCHEDULE_TYPE, SCHEDULE_RESERVATION_INFO_TYPE } from "../objects/hotelObjects.js";
+import { SCHEDULE_TYPE, SCHEDULE_RESERVATION_INFO_TYPE } from "../objects/shiftontonObjects.js";
 
 type ScheduleReservationInfoDetailProps = {
   scheduleId?: string;

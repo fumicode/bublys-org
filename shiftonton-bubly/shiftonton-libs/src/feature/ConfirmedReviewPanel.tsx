@@ -3,7 +3,7 @@
 import { FC } from "react";
 import styled from "styled-components";
 import { ObjectView } from "@bublys-org/bubbles-ui";
-import { SCHEDULE_TYPE } from "../objects/hotelObjects.js";
+import { SCHEDULE_TYPE } from "../objects/shiftontonObjects.js";
 import { ScheduleWorld } from "./ScheduleWorld.js";
 import { useConfirmedVersion } from "./confirmedVersion.js";
 import { ConfirmedReview } from "./ConfirmedReview.js";

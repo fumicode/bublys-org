@@ -7,16 +7,16 @@
  */
 import { registerObjects } from "./framework.js";
 import {
-  HOTEL_OBJECTS,
+  SHIFTONTON_OBJECTS,
   SCHEDULE_TYPE,
   STAFF_TYPE,
   GLOBAL_WORKSHIFT_SET_ID,
   WORKSHIFT_SET_TYPE,
-} from "./hotelObjects.js";
+} from "./shiftontonObjects.js";
 import { APP_SCOPE_ID, localScopeId } from "./commit.js";
 import { hotelCellRole, hotelNestedScope } from "./worldLineViewQueries.js";
 
-registerObjects(HOTEL_OBJECTS);
+registerObjects(SHIFTONTON_OBJECTS);
 
 const SCHED = localScopeId(SCHEDULE_TYPE, "sc1");
 const role = (type: string, id: string, scopeId: string) =>

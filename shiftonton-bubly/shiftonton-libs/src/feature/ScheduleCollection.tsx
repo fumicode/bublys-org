@@ -26,7 +26,7 @@ import {
   SCHEDULE_TYPE,
   STORE_TYPE,
   CONFIRMED_SCHEDULE_TYPE,
-} from "../objects/hotelObjects.js";
+} from "../objects/shiftontonObjects.js";
 
 const DEFAULT_FORMATS: readonly Format[] = [HOTEL_FORMAT];
 

@@ -24,7 +24,7 @@ import {
   SCHEDULE_TYPE,
   CONSTRAINT_SET_TYPE,
   WORKING_STAFF_GROUP_TYPE,
-} from "../objects/hotelObjects.js";
+} from "../objects/shiftontonObjects.js";
 
 export type MembershipChange = {
   /** 変更後の勤務スタッフ群（必ず記録する） */

@@ -12,11 +12,11 @@ import { AttendanceSlot, CalendarMonthPeriod, SchedulingTable, Staff } from "@bu
 import { registerObjects } from "./framework.js";
 import {
   GLOBAL_WORKSHIFT_SET_ID,
-  HOTEL_OBJECTS,
+  SHIFTONTON_OBJECTS,
   SCHEDULE_TYPE,
   STAFF_TYPE,
   WORKSHIFT_SET_TYPE,
-} from "./hotelObjects.js";
+} from "./shiftontonObjects.js";
 import { homeScopeOf } from "./framework.js";
 import { absentInReadScope, readScopeIdOf } from "./world.js";
 import {
@@ -30,7 +30,7 @@ import { migrateLegacyScopes } from "./migrateLegacyScopes.js";
 import { createSchedule } from "../feature/createSchedule.js";
 import { recordSetCell } from "../feature/recordScheduleEdit.js";
 
-registerObjects(HOTEL_OBJECTS);
+registerObjects(SHIFTONTON_OBJECTS);
 
 const TOMB = computeStateHash(null);
 

@@ -4,11 +4,11 @@
 import { worldLineGraphSlice } from "@bublys-org/world-line-graph";
 import { ConfirmedSchedule, CalendarMonthPeriod } from "@bublys-org/shiftonton-model";
 import { registerObjects } from "./framework.js";
-import { HOTEL_OBJECTS, CONFIRMED_SCHEDULE_TYPE } from "./hotelObjects.js";
+import { SHIFTONTON_OBJECTS, CONFIRMED_SCHEDULE_TYPE } from "./shiftontonObjects.js";
 import { APP_SCOPE_ID, readFromScope, refsOfTypeInScope, saveObject } from "./commit.js";
 import { migrateLegacyReports } from "./migrateLegacyReports.js";
 
-registerObjects(HOTEL_OBJECTS);
+registerObjects(SHIFTONTON_OBJECTS);
 
 type State = { worldLineGraph: ReturnType<typeof worldLineGraphSlice.getInitialState> };
 

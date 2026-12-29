@@ -47,7 +47,7 @@ import {
   CONSTRAINT_SET_TYPE,
   GLOBAL_CONSTRAINT_SET_ID,
   STAFF_SHIFT_WISH_TYPE,
-} from "./hotelObjects.js";
+} from "./shiftontonObjects.js";
 
 /**
  * 例データ一式を「世界線へ書き込める形」で組み立てる。

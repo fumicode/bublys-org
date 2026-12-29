@@ -16,7 +16,7 @@ import {
   WORKSHIFT_SET_TYPE,
   globalAttendanceKindSetId,
   globalWorkShiftSetId,
-} from "../objects/hotelObjects.js";
+} from "../objects/shiftontonObjects.js";
 import { useAttendanceDictionaryShell } from "../objects/attendanceDictionary.js";
 import type { WorkShiftSet } from "@bublys-org/shiftonton-model";
 

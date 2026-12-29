@@ -24,7 +24,7 @@ import {
   SCHEDULE_TYPE,
   CONSTRAINT_SET_TYPE,
   STAFF_SHIFT_WISH_TYPE,
-} from "../objects/hotelObjects.js";
+} from "../objects/shiftontonObjects.js";
 import { ScheduleWorld } from "./ScheduleWorld.js";
 import { wishesOfPeriod } from "./shiftWishMonths.js";
 import { useWorkingStaff } from "./workingStaff.js";

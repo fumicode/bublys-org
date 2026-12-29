@@ -4,7 +4,7 @@ import { FC, useCallback, useMemo } from "react";
 import { getDragType, extractIdFromUrl } from "@bublys-org/bubbles-ui";
 import { AffinityRulesConfig } from "@bublys-org/shiftonton-model";
 import { AffinityRuleDiagram } from "../ui/AffinityRuleDiagram.js";
-import { STAFF_TYPE } from "../objects/hotelObjects.js";
+import { STAFF_TYPE } from "../objects/shiftontonObjects.js";
 import { ConstraintSetWorld } from "./ConstraintSetWorld.js";
 import { useConstraintSetEditor } from "./useConstraintSetEditor.js";
 import { useWorkingStaff } from "./workingStaff.js";

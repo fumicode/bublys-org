@@ -4,7 +4,7 @@ import { FC, useMemo } from "react";
 import { LeaveWallet, Staff } from "@bublys-org/shiftonton-model";
 import { LeaveWalletListView } from "../ui/LeaveWalletListView.js";
 import { useObjects, useObjectsAtHome } from "../objects/repository.js";
-import { LEAVE_WALLET_TYPE, STAFF_TYPE } from "../objects/hotelObjects.js";
+import { LEAVE_WALLET_TYPE, STAFF_TYPE } from "../objects/shiftontonObjects.js";
 import { sortByUrgency } from "./leaveWalletOrder.js";
 import { todayDay } from "./today.js";
 

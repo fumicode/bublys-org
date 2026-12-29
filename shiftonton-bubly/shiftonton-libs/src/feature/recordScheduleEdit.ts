@@ -23,7 +23,7 @@ import {
   SCHEDULE_TYPE,
   CONSTRAINT_SET_TYPE,
   GLOBAL_CONSTRAINT_SET_ID,
-} from "../objects/hotelObjects.js";
+} from "../objects/shiftontonObjects.js";
 
 type StoreLike = {
   getState: () => {

@@ -113,7 +113,7 @@ export const LEAVE_WALLET_TYPE = LEAVE_WALLET_VIEW_TYPE;
 
 // 注: バブル URL（開く URL のスキーム）は app 層の関心事なので、ここ（libs）では持たない。
 // オブジェクトの正規 URL は app の registration/bubbleUrls.ts が registerObjectUrl で登録する。
-export const HOTEL_OBJECTS = defineObjects({
+export const SHIFTONTON_OBJECTS = defineObjects({
   Organization: {
     class: Organization,
     getId: (o: Organization) => o.id,
@@ -313,13 +313,13 @@ export const HOTEL_OBJECTS = defineObjects({
   },
 });
 
-const ObjectsProvider = makeObjectsProvider(HOTEL_OBJECTS);
+const ObjectsProvider = makeObjectsProvider(SHIFTONTON_OBJECTS);
 
 /**
  * 世界線対象オブジェクトをまとめた Provider（バブリ全体で1つ）。
  * 併せて根の World（グローバル台帳）を張る。バブルはここから世界に入る。
  */
-export const HotelObjectsProvider: React.FC<{ children: React.ReactNode }> = ({
+export const ShiftontonObjectsProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => (
   <ObjectsProvider>

@@ -22,7 +22,7 @@ import {
   removeObject,
   saveObject,
 } from "./commit.js";
-import { CONFIRMED_SCHEDULE_TYPE, SCHEDULE_TYPE } from "./hotelObjects.js";
+import { CONFIRMED_SCHEDULE_TYPE, SCHEDULE_TYPE } from "./shiftontonObjects.js";
 
 type StoreLike = Parameters<typeof saveObject>[0];
 

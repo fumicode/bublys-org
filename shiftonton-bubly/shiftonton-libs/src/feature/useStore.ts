@@ -1,6 +1,6 @@
 import { Store } from "@bublys-org/shiftonton-model";
 import { useObjects, useRemovedIds } from "../objects/repository.js";
-import { STORE_TYPE } from "../objects/hotelObjects.js";
+import { STORE_TYPE } from "../objects/shiftontonObjects.js";
 
 /**
  * storeId が指す店舗。記録が無ければホテル・暦月の店舗として読む（{@link Store.resolve}）。

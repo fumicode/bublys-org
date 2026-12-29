@@ -15,7 +15,7 @@ import { useObjectRepo, useObjectsPending } from "../objects/repository.js";
 import {
   CONSTRAINT_SET_TYPE,
   GLOBAL_CONSTRAINT_SET_ID,
-} from "../objects/hotelObjects.js";
+} from "../objects/shiftontonObjects.js";
 import { useConstraintSetEditor } from "./useConstraintSetEditor.js";
 
 /** 新しい責任者ルールのキーを生成する（採番は feature 層の仕事） */

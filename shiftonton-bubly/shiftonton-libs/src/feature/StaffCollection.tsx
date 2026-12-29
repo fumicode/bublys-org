@@ -6,7 +6,7 @@ import styled from "styled-components";
 import { Staff } from "@bublys-org/shiftonton-model";
 import { StaffListView } from "../ui/StaffListView.js";
 import { useObjects, useObjectRepo } from "../objects/repository.js";
-import { STAFF_TYPE } from "../objects/hotelObjects.js";
+import { STAFF_TYPE } from "../objects/shiftontonObjects.js";
 import { staffProfileResolver } from "./staffProfile.js";
 
 /** 新しいスタッフの ID を生成する */

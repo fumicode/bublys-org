@@ -36,7 +36,7 @@ import {
   GLOBAL_CONSTRAINT_SET_ID,
   STORE_TYPE,
   SCHEDULE_TYPE,
-} from "../objects/hotelObjects.js";
+} from "../objects/shiftontonObjects.js";
 import { recordConstraintEdit } from "./recordScheduleEdit.js";
 import { shiftColorOfNames } from "../ui/ScheduleConstraintsBar.js";
 import type { IconColor } from "../ui/constraint-icons/common.js";

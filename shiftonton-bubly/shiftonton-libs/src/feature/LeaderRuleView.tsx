@@ -7,7 +7,7 @@ import { ShiftVocabulary } from "@bublys-org/shiftonton-model";
 import { LeaderRuleDiagram } from "../ui/LeaderRuleDiagram.js";
 import {
   STAFF_TYPE,
-} from "../objects/hotelObjects.js";
+} from "../objects/shiftontonObjects.js";
 import { ConstraintSetWorld } from "./ConstraintSetWorld.js";
 import { useConstraintSetEditor } from "./useConstraintSetEditor.js";
 import { useWorkingStaff } from "./workingStaff.js";

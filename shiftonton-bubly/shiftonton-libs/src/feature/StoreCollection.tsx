@@ -12,7 +12,7 @@ import {
 } from "@bublys-org/shiftonton-model";
 import { StoreListView } from "../ui/StoreListView.js";
 import { useObjects, useObjectRepo } from "../objects/repository.js";
-import { SCHEDULE_TYPE, STORE_TYPE } from "../objects/hotelObjects.js";
+import { SCHEDULE_TYPE, STORE_TYPE } from "../objects/shiftontonObjects.js";
 import { todayWorkingDay } from "./today.js";
 
 /** 新しい店舗の ID（採番は feature 層の仕事） */

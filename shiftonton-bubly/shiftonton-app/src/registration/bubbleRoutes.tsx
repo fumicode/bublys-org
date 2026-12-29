@@ -32,7 +32,7 @@ import {
   ScheduleDayDetail,
   ScheduleReservationInfoDetail,
   ExtractedSchedule,
-  HotelObjectsProvider,
+  ShiftontonObjectsProvider,
   ConfirmedReviewPanel,
   ScheduleWorldLineView,
   ScheduleWorldLineTreeView,
@@ -76,12 +76,12 @@ import {
 import { seaMode } from "./uiMode.js";
 
 // 全バブルは統一リポジトリ（アプリ全体の世界線スコープ）にアクセスするため、
-// HotelObjectsProvider（CASレジストリ）配下に置く。
+// ShiftontonObjectsProvider（CASレジストリ）配下に置く。
 const withObjects = (node: ReactNode) => (
-  <HotelObjectsProvider>
+  <ShiftontonObjectsProvider>
     {/* 部署の名前は、どのバブルでも部署から引く */}
     <DepartmentsScope>{node}</DepartmentsScope>
-  </HotelObjectsProvider>
+  </ShiftontonObjectsProvider>
 );
 
 // --- スタッフ一覧バブル ---

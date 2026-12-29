@@ -9,15 +9,15 @@ import { worldLineGraphSlice } from '@bublys-org/world-line-graph';
 import { AttendanceSlot, CalendarMonthPeriod, EmojiTag, SchedulingTable, Staff } from '@bublys-org/shiftonton-model';
 import { registerObjects } from './framework.js';
 import {
-  HOTEL_OBJECTS,
+  SHIFTONTON_OBJECTS,
   SCHEDULE_TYPE,
   STAFF_TYPE,
-} from './hotelObjects.js';
+} from './shiftontonObjects.js';
 import { APP_SCOPE_ID, localScopeId, saveObject } from './commit.js';
 import { createSchedule } from '../feature/createSchedule.js';
 import { recordSetCell } from '../feature/recordScheduleEdit.js';
 
-registerObjects(HOTEL_OBJECTS);
+registerObjects(SHIFTONTON_OBJECTS);
 
 type State = { worldLineGraph: ReturnType<typeof worldLineGraphSlice.getInitialState> };
 

@@ -28,7 +28,7 @@ import {
   nodeTimestampOf,
   readFromScopeAt,
 } from "../objects/commit.js";
-import { SCHEDULE_TYPE } from "../objects/hotelObjects.js";
+import { SCHEDULE_TYPE } from "../objects/shiftontonObjects.js";
 
 type StoreLike = Parameters<typeof nodeTimestampOf>[0];
 

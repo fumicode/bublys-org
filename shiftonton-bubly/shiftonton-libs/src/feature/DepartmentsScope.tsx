@@ -4,7 +4,7 @@ import { FC, ReactNode, useMemo } from "react";
 import { Department, Staff } from "@bublys-org/shiftonton-model";
 import { DepartmentsProvider, type DepartmentLookup } from "../ui/departments.js";
 import { useObjectRepo, useObjects, useRemovedIds } from "../objects/repository.js";
-import { DEPARTMENT_TYPE, STAFF_TYPE } from "../objects/hotelObjects.js";
+import { DEPARTMENT_TYPE, STAFF_TYPE } from "../objects/shiftontonObjects.js";
 
 /**
  * 部署の読み書きの出どころ（選べる部署・id → 名前・名前を直す口）。

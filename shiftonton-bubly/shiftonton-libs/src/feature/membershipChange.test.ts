@@ -18,7 +18,7 @@ import {
   SCHEDULE_TYPE,
   CONSTRAINT_SET_TYPE,
   WORKING_STAFF_GROUP_TYPE,
-} from '../objects/hotelObjects.js';
+} from '../objects/shiftontonObjects.js';
 
 const june1 = WorkingDay.of(2026, 6, 1);
 

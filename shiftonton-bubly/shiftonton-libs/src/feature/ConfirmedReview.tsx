@@ -5,7 +5,7 @@ import { useAppStore } from "@bublys-org/state-management";
 import { ConfirmedSchedule } from "@bublys-org/shiftonton-model";
 import { ReviewView } from "../ui/ReviewView.js";
 import { useObjectShell } from "../objects/repository.js";
-import { CONFIRMED_SCHEDULE_TYPE } from "../objects/hotelObjects.js";
+import { CONFIRMED_SCHEDULE_TYPE } from "../objects/shiftontonObjects.js";
 import { confirmedAtOf } from "./precedingMonth.js";
 import { useWorkingStaff } from "./workingStaff.js";
 import { useStore } from "./useStore.js";

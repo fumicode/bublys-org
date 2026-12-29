@@ -5,7 +5,7 @@ import { FC, useMemo } from "react";
 import { ConstraintSet } from "@bublys-org/shiftonton-model";
 import { ShiftIntervalRuleDiagram } from "../ui/ShiftIntervalRuleDiagram.js";
 import { useObject } from "../objects/repository.js";
-import { CONSTRAINT_SET_TYPE } from "../objects/hotelObjects.js";
+import { CONSTRAINT_SET_TYPE } from "../objects/shiftontonObjects.js";
 import { ConstraintSetWorld } from "./ConstraintSetWorld.js";
 
 type ShiftIntervalRuleViewProps = {

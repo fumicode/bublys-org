@@ -13,7 +13,7 @@ import {
   type ShiftVocabulary,
 } from "@bublys-org/shiftonton-model";
 import { currentRefAtHome, reviveObject, saveWithLabel } from "../objects/commit.js";
-import { LEAVE_WALLET_TYPE } from "../objects/hotelObjects.js";
+import { LEAVE_WALLET_TYPE } from "../objects/shiftontonObjects.js";
 
 type StoreLike = Parameters<typeof saveWithLabel>[0];
 

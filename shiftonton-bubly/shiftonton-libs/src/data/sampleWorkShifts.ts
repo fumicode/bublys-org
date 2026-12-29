@@ -4,7 +4,7 @@ import {
   createDefaultAttendanceKindSet,
   createDefaultWorkShiftSet,
 } from "@bublys-org/shiftonton-model";
-import { globalAttendanceKindSetId, globalWorkShiftSetId } from "../objects/hotelObjects.js";
+import { globalAttendanceKindSetId, globalWorkShiftSetId } from "../objects/shiftontonObjects.js";
 
 /** サンプルの勤務帯セット（グローバル＝テンプレート）。早番・中番・遅番 */
 export function createSampleWorkShiftSet(): WorkShiftSet {

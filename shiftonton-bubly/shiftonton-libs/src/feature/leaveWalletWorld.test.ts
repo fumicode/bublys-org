@@ -3,11 +3,11 @@ import { worldLineGraphSlice, WorldLineGraph } from "@bublys-org/world-line-grap
 import { Day } from "@bublys-org/toki-model";
 import { LeaveWallet } from "@bublys-org/shiftonton-model";
 import { registerObjects } from "../objects/framework.js";
-import { HOTEL_OBJECTS, LEAVE_WALLET_TYPE } from "../objects/hotelObjects.js";
+import { SHIFTONTON_OBJECTS, LEAVE_WALLET_TYPE } from "../objects/shiftontonObjects.js";
 import { localScopeId, saveWithLabel } from "../objects/commit.js";
 import { isDocumentScope } from "../world-file/documentScopes.js";
 
-registerObjects(HOTEL_OBJECTS);
+registerObjects(SHIFTONTON_OBJECTS);
 
 const SCOPE = localScopeId(LEAVE_WALLET_TYPE, "a");
 

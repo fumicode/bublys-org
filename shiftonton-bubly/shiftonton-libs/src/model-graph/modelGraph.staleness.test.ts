@@ -11,7 +11,8 @@
  *   npm --workspace @bublys-org/model-graph run build
  *   node bublys-libs/model-graph/dist/lib/extract/cli.js \
  *     --source   shiftonton-bubly/shiftonton-model/src/lib \
- *     --registry shiftonton-bubly/shiftonton-libs/src/objects/hotelObjects.tsx \
+ *     --registry shiftonton-bubly/shiftonton-libs/src/objects/shiftontonObjects.tsx \
+ *     --registry-export SHIFTONTON_OBJECTS \
  *     --out      shiftonton-bubly/shiftonton-libs/src/model-graph/modelGraph.generated.ts
  *
  * jsdom ではなく node 環境で走らせる（fs と TypeScript のコンパイラ API を使うため）。
@@ -28,13 +29,13 @@ const REPO = join(__dirname, "../../../..");
 const SOURCE = join(REPO, "shiftonton-bubly/shiftonton-model/src/lib");
 const REGISTRY = join(
   REPO,
-  "shiftonton-bubly/shiftonton-libs/src/objects/hotelObjects.tsx"
+  "shiftonton-bubly/shiftonton-libs/src/objects/shiftontonObjects.tsx"
 );
 const GENERATED = join(__dirname, "modelGraph.generated.ts");
 const DISPLAY_ROOT = "shiftonton-bubly/shiftonton-model/src/lib";
 
 function regenerate() {
-  const info = extractRegistry(REGISTRY, "HOTEL_OBJECTS");
+  const info = extractRegistry(REGISTRY, "SHIFTONTON_OBJECTS");
   return renderGeneratedModule(
     extractModelGraph({
       sourceRoot: SOURCE,
@@ -55,7 +56,7 @@ describe("モデル図の生成物", () => {
   }, 30_000);
 
   it("記述子の登録が、そのまま集約の根になっている", () => {
-    const info = extractRegistry(REGISTRY, "HOTEL_OBJECTS");
+    const info = extractRegistry(REGISTRY, "SHIFTONTON_OBJECTS");
     // 登録名とクラス名がずれている型があること自体が、別名の仕組みが要る理由
     expect(info.aliases["Schedule"]).toBe("SchedulingTable");
     expect(info.aggregateClasses).toContain("Staff");

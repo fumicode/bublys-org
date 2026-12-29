@@ -7,7 +7,7 @@ import { PersonalConstraintView } from "../ui/PersonalConstraintView.js";
 import { ConstraintSetWorld } from "./ConstraintSetWorld.js";
 import { useConstraintSetEditor } from "./useConstraintSetEditor.js";
 import { useObjects } from "../objects/repository.js";
-import { STAFF_TYPE } from "../objects/hotelObjects.js";
+import { STAFF_TYPE } from "../objects/shiftontonObjects.js";
 
 type Props = {
   constraintSetId?: string;

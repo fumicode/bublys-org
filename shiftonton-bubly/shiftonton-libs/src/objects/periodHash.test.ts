@@ -11,7 +11,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { computeStateHash } from "@bublys-org/world-line-graph";
-import { HOTEL_OBJECTS } from "./hotelObjects.js";
+import { SHIFTONTON_OBJECTS } from "./shiftontonObjects.js";
 
 /** 記述子の codec で読んで書き戻す（保存 → 読み込み → 保存と同じ道） */
 const roundTrip = (codec: { toJSON: (o: never) => unknown; fromJSON: (j: unknown) => unknown }, json: unknown) =>
@@ -53,7 +53,7 @@ describe("期を入れる前のホテルのデータは、読んで書き戻し�
         },
       ],
     };
-    const codec = HOTEL_OBJECTS.Schedule.serialize;
+    const codec = SHIFTONTON_OBJECTS.Schedule.serialize;
     expect(computeStateHash(roundTrip(codec, legacy))).toBe(computeStateHash(inSlots));
     expect(computeStateHash(roundTrip(codec, inSlots))).toBe(computeStateHash(inSlots));
   });
@@ -75,7 +75,7 @@ describe("期を入れる前のホテルのデータは、読んで書き戻し�
       busyDayWeight: 1,
       confirmedAt: 1_780_000_000_000,
     };
-    const codec = HOTEL_OBJECTS.ScheduleReport.serialize;
+    const codec = SHIFTONTON_OBJECTS.ScheduleReport.serialize;
     expect(computeStateHash(roundTrip(codec, legacy))).toBe(computeStateHash(legacy));
   });
 
@@ -87,7 +87,7 @@ describe("期を入れる前のホテルのデータは、読んで書き戻し�
       byDay: { "2026-06-01": { "day-off": "want" } },
       submittedAt: "2026-05-20T10:00:00.000Z",
     };
-    const codec = HOTEL_OBJECTS.StaffPeriodShiftWish.serialize;
+    const codec = SHIFTONTON_OBJECTS.StaffPeriodShiftWish.serialize;
     expect(computeStateHash(roundTrip(codec, legacy))).toBe(computeStateHash(legacy));
   });
 });

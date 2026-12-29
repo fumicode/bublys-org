@@ -38,7 +38,7 @@ import {
   SCHEDULE_TYPE,
   CONSTRAINT_SET_TYPE,
   WORKING_STAFF_GROUP_TYPE,
-} from "../objects/hotelObjects.js";
+} from "../objects/shiftontonObjects.js";
 import { recordMembershipEdit } from "./recordScheduleEdit.js";
 import { buildMembershipChange } from "./membershipChange.js";
 

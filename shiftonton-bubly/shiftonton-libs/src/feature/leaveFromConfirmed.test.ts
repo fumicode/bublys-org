@@ -9,11 +9,11 @@ import {
   createGovernmentAttendanceKindSet,
 } from "@bublys-org/shiftonton-model";
 import { registerObjects } from "../objects/framework.js";
-import { HOTEL_OBJECTS, LEAVE_WALLET_TYPE } from "../objects/hotelObjects.js";
+import { SHIFTONTON_OBJECTS, LEAVE_WALLET_TYPE } from "../objects/shiftontonObjects.js";
 import { currentRefAtHome, localScopeId, reviveObject, saveWithLabel } from "../objects/commit.js";
 import { recordConfirmedLeave } from "./leaveFromConfirmed.js";
 
-registerObjects(HOTEL_OBJECTS);
+registerObjects(SHIFTONTON_OBJECTS);
 
 function fakeStore() {
   let state = { worldLineGraph: worldLineGraphSlice.getInitialState() };

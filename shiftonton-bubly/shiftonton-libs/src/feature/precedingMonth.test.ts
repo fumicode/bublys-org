@@ -20,10 +20,10 @@ import {
 import { registerObjects } from '../objects/framework.js';
 import {
   CONSTRAINT_SET_TYPE,
-  HOTEL_OBJECTS,
+  SHIFTONTON_OBJECTS,
   SCHEDULE_TYPE,
   STAFF_TYPE,
-} from '../objects/hotelObjects.js';
+} from '../objects/shiftontonObjects.js';
 import { localScopeId, readFromScope, saveObject } from '../objects/commit.js';
 import { createSchedule } from './createSchedule.js';
 import { recordScheduleMutation } from './recordScheduleEdit.js';
@@ -34,7 +34,7 @@ import {
   precedingConfirmedOf,
 } from './precedingMonth.js';
 
-registerObjects(HOTEL_OBJECTS);
+registerObjects(SHIFTONTON_OBJECTS);
 
 type State = { worldLineGraph: ReturnType<typeof worldLineGraphSlice.getInitialState> };
 

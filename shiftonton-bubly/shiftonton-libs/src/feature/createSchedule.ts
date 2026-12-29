@@ -48,7 +48,7 @@ import {
   GLOBAL_WORKSHIFT_SET_ID,
   GLOBAL_CONSTRAINT_SET_ID,
   globalWorkShiftSetId,
-} from "../objects/hotelObjects.js";
+} from "../objects/shiftontonObjects.js";
 import { attendanceKindSetIdOf } from "../objects/attendanceDictionary.js";
 
 type StoreLike = {

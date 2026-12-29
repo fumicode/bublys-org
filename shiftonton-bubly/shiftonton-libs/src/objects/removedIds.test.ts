@@ -5,10 +5,10 @@
 import { worldLineGraphSlice } from "@bublys-org/world-line-graph";
 import { HOTEL_FORMAT, Store, WorkingDay } from "@bublys-org/shiftonton-model";
 import { registerObjects } from "./framework.js";
-import { HOTEL_OBJECTS, STORE_TYPE } from "./hotelObjects.js";
+import { SHIFTONTON_OBJECTS, STORE_TYPE } from "./shiftontonObjects.js";
 import { APP_SCOPE_ID, removeObject, removedIdsOfTypeInScope, saveObject } from "./commit.js";
 
-registerObjects(HOTEL_OBJECTS);
+registerObjects(SHIFTONTON_OBJECTS);
 
 type State = { worldLineGraph: ReturnType<typeof worldLineGraphSlice.getInitialState> };
 

@@ -14,7 +14,7 @@ export * from "./objects/world.js";
 export * from "./objects/migrateLegacyScopes.js";
 export * from "./objects/migrateLegacyReports.js";
 export * from "./objects/migrateLegacyTypeNames.js";
-export * from "./objects/hotelObjects.js";
+export * from "./objects/shiftontonObjects.js";
 // 例データ（デプロイの形態に合わせて選ぶ）
 export { sampleItemsFor, sampleScheduleIdFor } from "./objects/seed.js";
 // 世界での立場（固定メンバーか）を答える純粋なクエリ。世界線ビューが使う。

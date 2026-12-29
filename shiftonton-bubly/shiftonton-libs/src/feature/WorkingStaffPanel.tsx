@@ -14,7 +14,7 @@ import {
   useObject,
   useObjectsPending,
 } from "../objects/repository.js";
-import { CONSTRAINT_SET_TYPE, SCHEDULE_TYPE } from "../objects/hotelObjects.js";
+import { CONSTRAINT_SET_TYPE, SCHEDULE_TYPE } from "../objects/shiftontonObjects.js";
 import { ScheduleWorld } from "./ScheduleWorld.js";
 import { staffProfileResolver, useGlobalStaffById } from "./staffProfile.js";
 import { useWorkingStaff } from "./workingStaff.js";

@@ -10,11 +10,11 @@ import { worldLineGraphSlice } from '@bublys-org/world-line-graph';
 import { CalendarMonthPeriod, Staff, WorkingStaffGroup } from '@bublys-org/shiftonton-model';
 import { registerObjects } from './framework.js';
 import {
-  HOTEL_OBJECTS,
+  SHIFTONTON_OBJECTS,
   SCHEDULE_TYPE,
   STAFF_TYPE,
   WORKING_STAFF_GROUP_TYPE,
-} from './hotelObjects.js';
+} from './shiftontonObjects.js';
 import {
   APP_SCOPE_ID,
   localScopeId,
@@ -25,7 +25,7 @@ import {
 } from './commit.js';
 import { createSchedule } from '../feature/createSchedule.js';
 
-registerObjects(HOTEL_OBJECTS);
+registerObjects(SHIFTONTON_OBJECTS);
 
 type State = { worldLineGraph: ReturnType<typeof worldLineGraphSlice.getInitialState> };
 

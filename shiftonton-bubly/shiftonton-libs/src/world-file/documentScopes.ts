@@ -12,7 +12,7 @@
  * 他人のファイルを開いた瞬間に自分のウィンドウ配置が吹き飛ぶのは書類の振る舞いではない。
  */
 import { APP_SCOPE_ID, localScopeId } from "../objects/commit.js";
-import { LEAVE_WALLET_TYPE, SCHEDULE_TYPE } from "../objects/hotelObjects.js";
+import { LEAVE_WALLET_TYPE, SCHEDULE_TYPE } from "../objects/shiftontonObjects.js";
 
 /** 勤務表ごとのローカル世界線スコープIDの接頭辞（例 `Schedule:`） */
 const SCHEDULE_SCOPE_PREFIX = localScopeId(SCHEDULE_TYPE, "");

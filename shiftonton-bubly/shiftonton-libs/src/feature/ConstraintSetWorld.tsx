@@ -2,7 +2,7 @@
 
 import { type FC, type ReactNode } from "react";
 import { ScheduleWorld } from "./ScheduleWorld.js";
-import { GLOBAL_CONSTRAINT_SET_ID } from "../objects/hotelObjects.js";
+import { GLOBAL_CONSTRAINT_SET_ID } from "../objects/shiftontonObjects.js";
 
 /**
  * 制約セットの世界に入る。

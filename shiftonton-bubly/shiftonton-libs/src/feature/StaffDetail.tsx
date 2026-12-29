@@ -22,7 +22,7 @@ import {
   STAFF_SHIFT_WISH_TYPE,
   CONSTRAINT_SET_TYPE,
   LEAVE_WALLET_TYPE,
-} from "../objects/hotelObjects.js";
+} from "../objects/shiftontonObjects.js";
 import { todayDay } from "./today.js";
 import { staffReviewSummaries } from "./staffReviews.js";
 import { precedingConfirmedOf } from "./precedingMonth.js";

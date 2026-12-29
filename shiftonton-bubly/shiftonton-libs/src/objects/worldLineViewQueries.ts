@@ -3,7 +3,7 @@
  *
  * world-line-graph は汎用ライブラリなので Staff も Membership も APP_SCOPE_ID も知らない。
  * 「この参照はどの世界に属すか（入れ子）」「その世界でどういう立場か（固定メンバーか）」は
- * このバブリの記述子（`objects/hotelObjects.tsx` の membership / scope.pinTypes）だけから導き、
+ * このバブリの記述子（`objects/shiftontonObjects.tsx` の membership / scope.pinTypes）だけから導き、
  * `resolveNestedScopeId` / `resolveCellRole` として注入する。
  *
  * ★ どれも読むだけ。ストアにも CAS にも触らない。だから module トップレベルの const に

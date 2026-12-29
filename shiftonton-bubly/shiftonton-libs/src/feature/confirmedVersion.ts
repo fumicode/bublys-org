@@ -11,7 +11,7 @@
 import { useMemo } from "react";
 import type { ConfirmedSchedule } from "@bublys-org/shiftonton-model";
 import { useObjects } from "../objects/repository.js";
-import { CONFIRMED_SCHEDULE_TYPE } from "../objects/hotelObjects.js";
+import { CONFIRMED_SCHEDULE_TYPE } from "../objects/shiftontonObjects.js";
 
 /** その勤務表が持っている確定版（無ければ undefined。純粋） */
 export function confirmedVersionOf(

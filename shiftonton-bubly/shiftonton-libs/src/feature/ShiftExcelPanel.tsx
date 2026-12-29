@@ -40,7 +40,7 @@ import {
   WORKING_STAFF_GROUP_TYPE,
   STAFF_SHIFT_WISH_TYPE,
   ATTENDANCE_KIND_SET_TYPE,
-} from "../objects/hotelObjects.js";
+} from "../objects/shiftontonObjects.js";
 
 export const ShiftExcelPanel: FC<{
   scheduleId: string;

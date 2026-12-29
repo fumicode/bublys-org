@@ -9,7 +9,7 @@
  *     … TypeScript のソースから生成（`modelGraph.generated.ts`）。
  *       生成物が古くなったら `modelGraph.staleness.test.ts` が落ちる
  *   世界線での所属（live / pinned / external）
- *     … 記述子（`objects/hotelObjects.tsx` の membership）から実行時に読む。
+ *     … 記述子（`objects/shiftontonObjects.tsx` の membership）から実行時に読む。
  *       ソースの型からは分からないので、ここで重ねる
  *
  * 別の出どころを混ぜないのが要点。構造を記述子に手で書くと図が黙って古くなるし、
@@ -22,7 +22,7 @@ import {
   type ModelGraph,
 } from "@bublys-org/model-graph";
 import { MODEL_GRAPH } from "./modelGraph.generated.js";
-import { HOTEL_OBJECTS } from "../objects/hotelObjects.js";
+import { SHIFTONTON_OBJECTS } from "../objects/shiftontonObjects.js";
 import { membershipOf, pinnedTypesOf } from "../objects/framework.js";
 import { APP_SCOPE_ID } from "../objects/commit.js";
 
@@ -34,7 +34,7 @@ const SCOPE_ID_SENTINEL = "<id>";
 
 /** クラス名 → 世界線への登録名（記述子から作る。手で書かない） */
 const REGISTERED_NAME_OF: Record<string, string> = Object.fromEntries(
-  Object.entries(HOTEL_OBJECTS).map(([type, d]) => [d.class.name, type])
+  Object.entries(SHIFTONTON_OBJECTS).map(([type, d]) => [d.class.name, type])
 );
 
 /**
@@ -75,7 +75,7 @@ function worldLineScopeOf(className: string): ClassScope | undefined {
   if (membership.kind === "pinned") {
     // 「誰が焼き付けるか」はオーナー側の宣言。記述子を直に覗かず、
     // 宣言を読むための関数（pinnedTypesOf）を通す
-    const owner = Object.keys(HOTEL_OBJECTS).find((type) =>
+    const owner = Object.keys(SHIFTONTON_OBJECTS).find((type) =>
       pinnedTypesOf(type).includes(registered)
     );
     if (!owner) return undefined;

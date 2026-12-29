@@ -9,7 +9,7 @@ import {
 import { ShiftWishStaffListView } from "../ui/ShiftWishStaffListView.js";
 import { staffWishRows } from "./shiftWishMonths.js";
 import { useObjects } from "../objects/repository.js";
-import { STAFF_TYPE, STAFF_SHIFT_WISH_TYPE } from "../objects/hotelObjects.js";
+import { STAFF_TYPE, STAFF_SHIFT_WISH_TYPE } from "../objects/shiftontonObjects.js";
 
 type ShiftWishStaffListProps = {
   /** 希望を出す期 */

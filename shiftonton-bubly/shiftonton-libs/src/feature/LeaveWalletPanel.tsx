@@ -9,7 +9,7 @@ import { LEAVE_KIND_LABEL } from "../ui/leaveWords.js";
 import { useObject, useObjectsPending } from "../objects/repository.js";
 import { saveWithLabel } from "../objects/commit.js";
 import { useWorld } from "../objects/world.js";
-import { LEAVE_WALLET_TYPE, STAFF_TYPE } from "../objects/hotelObjects.js";
+import { LEAVE_WALLET_TYPE, STAFF_TYPE } from "../objects/shiftontonObjects.js";
 import { LeaveWalletWorld } from "./LeaveWalletWorld.js";
 import { scheduleUndoBindings } from "./scheduleWorldLineKeys.js";
 import { todayDay } from "./today.js";

@@ -21,7 +21,7 @@ import {
 } from "@bublys-org/shiftonton-model";
 import type { CellClipboardHandlers } from "../../ui/schedule-grid/types.js";
 import { localScopeId, readFromScope } from "../../objects/commit.js";
-import { SCHEDULE_TYPE } from "../../objects/hotelObjects.js";
+import { SCHEDULE_TYPE } from "../../objects/shiftontonObjects.js";
 import { recordSetCells } from "../recordScheduleEdit.js";
 import { cellClipboardStore, useCellClipboardContent } from "./clipboardStore.js";
 import { withCutCleared } from "./cutPaste.js";

@@ -1,7 +1,7 @@
 /**
  * 画面上の「もの」としてのオブジェクト型名。
  *
- * ここに置くのは、世界線に保存される集約（`objects/hotelObjects.tsx` の HOTEL_OBJECTS）
+ * ここに置くのは、世界線に保存される集約（`objects/shiftontonObjects.tsx` の SHIFTONTON_OBJECTS）
  * ではないが、**画面の上ではひとつの「もの」として振る舞う**もの。
  * ObjectView の約束（オブジェクトを表し、ドラッグでき、ダブルクリックでバブルが開く）を
  * 満たすには型名が要るので、ここで名前を付ける。

@@ -1,7 +1,7 @@
 /**
  * このバブリのオブジェクト型を登録する（副作用）。
  *
- * 型の定義は objects/hotelObjects.ts に1箇所集約。ここでは登録を実行するだけ。
+ * 型の定義は objects/shiftontonObjects.ts に1箇所集約。ここでは登録を実行するだけ。
  *
  * それに加えて、世界線には保存されないが画面の上ではひとつの「もの」として振る舞う型
  * （勤務日・責任者ルール・シフト希望の月と入力表）も登録する。ObjectView の約束
@@ -21,7 +21,7 @@ import EditNoteIcon from "@mui/icons-material/EditNote";
 import DescriptionIcon from "@mui/icons-material/Description";
 import { registerObjectType } from "@bublys-org/bubbles-ui";
 import { registerObjects } from "./objects/framework.js";
-import { HOTEL_OBJECTS } from "./objects/hotelObjects.js";
+import { SHIFTONTON_OBJECTS } from "./objects/shiftontonObjects.js";
 import {
   SCHEDULE_DAY_VIEW_TYPE,
   SCHEDULE_LEADER_RULE_VIEW_TYPE,
@@ -39,7 +39,7 @@ import {
   AFFINITY_RULES_VIEW_TYPE,
 } from "./ui/viewObjectTypes.js";
 
-registerObjects(HOTEL_OBJECTS);
+registerObjects(SHIFTONTON_OBJECTS);
 
 registerObjectType(
   SCHEDULE_DAY_VIEW_TYPE,

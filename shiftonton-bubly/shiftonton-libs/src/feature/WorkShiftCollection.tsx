@@ -6,7 +6,7 @@ import styled from "styled-components";
 import { defaultAttendanceKindSetFor } from "@bublys-org/shiftonton-model";
 import { WorkShiftListView } from "../ui/WorkShiftListView.js";
 import { useObjectsPending } from "../objects/repository.js";
-import { globalWorkShiftSetId } from "../objects/hotelObjects.js";
+import { globalWorkShiftSetId } from "../objects/shiftontonObjects.js";
 import {
   attendanceKindSetIdOf,
   useAttendanceDictionaryShell,

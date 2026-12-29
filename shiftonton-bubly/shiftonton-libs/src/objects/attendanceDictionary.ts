@@ -24,7 +24,7 @@ import {
   WORKSHIFT_SET_TYPE,
   globalAttendanceKindSetId,
   isGlobalAttendanceKindSetId,
-} from "./hotelObjects.js";
+} from "./shiftontonObjects.js";
 
 type StoreLike = Parameters<typeof readFromScope>[0];
 

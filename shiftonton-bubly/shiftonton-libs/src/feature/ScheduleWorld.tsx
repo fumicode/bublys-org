@@ -3,7 +3,7 @@
 import { type FC, type ReactNode } from "react";
 import { World } from "../objects/world.js";
 import { localScopeId } from "../objects/commit.js";
-import { SCHEDULE_TYPE } from "../objects/hotelObjects.js";
+import { SCHEDULE_TYPE } from "../objects/shiftontonObjects.js";
 
 /**
  * その勤務表の世界に入る。
