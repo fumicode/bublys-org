@@ -4628,6 +4628,267 @@ export const MODEL_GRAPH: ModelGraph = {
       ]
     },
     {
+      "name": "ShiftCompositionConfig",
+      "file": "scheduling/constraint/configs/ShiftCompositionConfig.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "rules",
+          "type": "ShiftCompositionRule[]",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "rules"
+      ],
+      "methods": [
+        {
+          "name": "build",
+          "params": [
+            "_sources"
+          ],
+          "returns": "ScheduleConstraint[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "withState",
+          "params": [
+            "state"
+          ],
+          "returns": "ShiftCompositionConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "rule",
+          "params": [
+            "key"
+          ],
+          "returns": "ShiftCompositionRule | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "statePlain",
+          "params": [],
+          "returns": "ShiftCompositionPlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "state"
+          ],
+          "returns": "ShiftCompositionConfig",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
+      "name": "ShiftCompositionConstraint",
+      "file": "scheduling/constraint/ShiftCompositionConstraint.ts",
+      "kind": "value",
+      "fields": [],
+      "getters": [],
+      "methods": [
+        {
+          "name": "describe",
+          "params": [],
+          "returns": "string",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "check",
+          "params": [
+            "schedule"
+          ],
+          "returns": "ConstraintViolation[]",
+          "isStatic": false,
+          "returnsSelf": false
+        }
+      ]
+    },
+    {
+      "name": "ShiftCompositionRule",
+      "file": "scheduling/constraint/ShiftCompositionRule.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "key",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "totalMin",
+          "type": "number",
+          "optional": true
+        },
+        {
+          "name": "roles",
+          "type": "RoleRequirement[]",
+          "optional": false
+        },
+        {
+          "name": "placements",
+          "type": "AttendanceKindPlacement[]",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "key",
+        "label",
+        "roles",
+        "placements",
+        "totalMin",
+        "placedAttendanceKindIds"
+      ],
+      "methods": [
+        {
+          "name": "includesAttendanceKind",
+          "params": [
+            "attendanceKindId",
+            "role"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "attendanceKindIdsForRole",
+          "params": [
+            "role"
+          ],
+          "returns": "string[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "countOnDay",
+          "params": [
+            "schedule",
+            "day"
+          ],
+          "returns": "{ roleCounts: Map<string, number>; headcount: number; }",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "checkOnDay",
+          "params": [
+            "schedule",
+            "day"
+          ],
+          "returns": "CompositionCheckResult",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "isSatisfiedOn",
+          "params": [
+            "schedule",
+            "day"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "unsatisfiedRolesOn",
+          "params": [
+            "schedule",
+            "day"
+          ],
+          "returns": "RoleRequirementResult[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "withLabel",
+          "params": [
+            "label"
+          ],
+          "returns": "ShiftCompositionRule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "withTotalMin",
+          "params": [
+            "totalMin"
+          ],
+          "returns": "ShiftCompositionRule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "withRoles",
+          "params": [
+            "roles"
+          ],
+          "returns": "ShiftCompositionRule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "withPlacements",
+          "params": [
+            "placements"
+          ],
+          "returns": "ShiftCompositionRule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "placeAttendanceKind",
+          "params": [
+            "attendanceKindId",
+            "roles"
+          ],
+          "returns": "ShiftCompositionRule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "removeAttendanceKind",
+          "params": [
+            "attendanceKindId"
+          ],
+          "returns": "ShiftCompositionRule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "setMinCount",
+          "params": [
+            "role",
+            "minCount"
+          ],
+          "returns": "ShiftCompositionRule",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "setExact",
+          "params": [
+            "role",
+            "exact"
+          ],
+          "returns": "ShiftCompositionRule",
+          "isStatic": false,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
       "name": "ShiftIntervalConfig",
       "file": "scheduling/constraint/configs/ShiftIntervalConfig.ts",
       "kind": "value",
@@ -4723,8 +4984,8 @@ export const MODEL_GRAPH: ModelGraph = {
           "optional": false
         },
         {
-          "name": "fromShiftName",
-          "type": "string",
+          "name": "fromShiftNames",
+          "type": "string[]",
           "optional": false
         },
         {
@@ -4740,6 +5001,7 @@ export const MODEL_GRAPH: ModelGraph = {
       ],
       "getters": [
         "key",
+        "fromShiftNames",
         "fromShiftName",
         "forbiddenNextShiftNames",
         "minRestHours",
@@ -4947,6 +5209,168 @@ export const MODEL_GRAPH: ModelGraph = {
           "returns": "ShiftLeaderRule",
           "isStatic": false,
           "returnsSelf": true
+        }
+      ]
+    },
+    {
+      "name": "ShiftPairingConfig",
+      "file": "scheduling/constraint/configs/ShiftPairingConfig.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "rules",
+          "type": "ShiftPairingRule[]",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "rules"
+      ],
+      "methods": [
+        {
+          "name": "build",
+          "params": [
+            "sources"
+          ],
+          "returns": "ScheduleConstraint[]",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "withState",
+          "params": [
+            "state"
+          ],
+          "returns": "ShiftPairingConfig",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "rule",
+          "params": [
+            "key"
+          ],
+          "returns": "ShiftPairingRule | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "statePlain",
+          "params": [],
+          "returns": "ShiftPairingPlain",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "fromPlain",
+          "params": [
+            "state"
+          ],
+          "returns": "ShiftPairingConfig",
+          "isStatic": true,
+          "returnsSelf": true
+        }
+      ]
+    },
+    {
+      "name": "ShiftPairingConstraint",
+      "file": "scheduling/constraint/ShiftPairingConstraint.ts",
+      "kind": "value",
+      "fields": [],
+      "getters": [],
+      "methods": [
+        {
+          "name": "describe",
+          "params": [],
+          "returns": "string",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "check",
+          "params": [
+            "schedule"
+          ],
+          "returns": "ConstraintViolation[]",
+          "isStatic": false,
+          "returnsSelf": false
+        }
+      ]
+    },
+    {
+      "name": "ShiftPairingRule",
+      "file": "scheduling/constraint/ShiftPairingRule.ts",
+      "kind": "value",
+      "fields": [
+        {
+          "name": "key",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "pairs",
+          "type": "ShiftPairEntry[]",
+          "optional": false
+        }
+      ],
+      "getters": [
+        "key",
+        "label",
+        "pairs",
+        "fromShiftNames",
+        "toShiftNames",
+        "allShiftNames"
+      ],
+      "methods": [
+        {
+          "name": "pairedTo",
+          "params": [
+            "fromShiftName"
+          ],
+          "returns": "string | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "pairedFrom",
+          "params": [
+            "toShiftName"
+          ],
+          "returns": "string | undefined",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "allowsNextDay",
+          "params": [
+            "prevShiftName",
+            "nextShiftName"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "allowsPrevDay",
+          "params": [
+            "nextShiftName",
+            "prevShiftName"
+          ],
+          "returns": "boolean",
+          "isStatic": false,
+          "returnsSelf": false
+        },
+        {
+          "name": "describe",
+          "params": [],
+          "returns": "string",
+          "isStatic": false,
+          "returnsSelf": false
         }
       ]
     },
@@ -7246,6 +7670,14 @@ export const MODEL_GRAPH: ModelGraph = {
       "foundBy": "id-naming"
     },
     {
+      "from": "ShiftCompositionConfig",
+      "to": "ShiftCompositionRule",
+      "kind": "contains",
+      "via": "rules",
+      "many": true,
+      "foundBy": "type"
+    },
+    {
       "from": "ShiftIntervalConfig",
       "to": "ShiftIntervalRule",
       "kind": "contains",
@@ -7260,6 +7692,14 @@ export const MODEL_GRAPH: ModelGraph = {
       "via": "leaderStaffIds",
       "many": true,
       "foundBy": "id-naming"
+    },
+    {
+      "from": "ShiftPairingConfig",
+      "to": "ShiftPairingRule",
+      "kind": "contains",
+      "via": "rules",
+      "many": true,
+      "foundBy": "type"
     },
     {
       "from": "ShiftVocabulary",
@@ -7416,7 +7856,7 @@ export const MODEL_GRAPH: ModelGraph = {
   ],
   "diagnostics": {
     "sourceRoot": "shiftonton-bubly/shiftonton-model/src/lib",
-    "fileCount": 99,
+    "fileCount": 107,
     "classesWithoutState": [
       "AllowedShiftConstraint",
       "CalendarMonthRule",
@@ -7427,8 +7867,10 @@ export const MODEL_GRAPH: ModelGraph = {
       "PeriodRule",
       "RequiredStaffingConstraint",
       "SchedulePeriod",
+      "ShiftCompositionConstraint",
       "ShiftIntervalConstraint",
       "ShiftLeaderConstraint",
+      "ShiftPairingConstraint",
       "ShiftWishConstraint",
       "StaffAffinityConstraint",
       "StaffProfile"
