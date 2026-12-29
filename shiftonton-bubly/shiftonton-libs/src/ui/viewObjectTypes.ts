@@ -34,6 +34,12 @@ export const PERSONAL_CONSTRAINT_VIEW_TYPE = "PersonalConstraint";
 
 /** 勤務間インターバルのルール1つ。バブルで開いて図を見る */
 export const SHIFT_INTERVAL_RULE_VIEW_TYPE = "ShiftIntervalRule";
+
+/** 構成ルール1つ（準夜帯構成などのベン図）。バブルで開いて図を見る */
+export const COMPOSITION_RULE_VIEW_TYPE = "constraint-composition-rule";
+
+/** ペアリングルール1つ（準夜→深夜などの必須シーケンス）。バブルで開いて図を見る */
+export const SHIFT_PAIRING_RULE_VIEW_TYPE = "constraint-shift-pairing-rule";
 /** その月のシフト希望（スタッフ全員 × 回収状況の一覧） */
 export const SHIFT_WISH_MONTH_VIEW_TYPE = "ShiftWishMonth";
 

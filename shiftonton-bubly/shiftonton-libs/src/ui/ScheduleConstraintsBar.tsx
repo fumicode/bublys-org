@@ -21,8 +21,19 @@ import {
   PERSONAL_CONSTRAINT_VIEW_TYPE,
   SHIFT_INTERVAL_RULE_VIEW_TYPE,
   AFFINITY_RULES_VIEW_TYPE,
+  COMPOSITION_RULE_VIEW_TYPE,
+  SHIFT_PAIRING_RULE_VIEW_TYPE,
 } from "./viewObjectTypes.js";
-import { ShiftIntervalRule, ShiftLeaderRule, ConstraintSet, AffinityRulesConfig } from "../domain/index.js";
+import {
+  ShiftIntervalRule,
+  ShiftLeaderRule,
+  ConstraintSet,
+  AffinityRulesConfig,
+  ShiftCompositionConfig,
+  ShiftCompositionRule,
+  ShiftPairingConfig,
+  ShiftPairingRule,
+} from "../domain/index.js";
 import { leaderRoleColor } from "./leaderRoleColors.js";
 import { SHIFT_BG, SHIFT_FG } from "./schedule-grid/constants.js";
 import { IconColor, IconFrame, IconCaption } from "./constraint-icons/common.js";
@@ -38,6 +49,11 @@ import {
 } from "./constraint-icons/personalConstraintSpecs.js";
 import { ShiftIntervalIcon } from "./constraint-icons/ShiftIntervalIcon.js";
 import { AffinityIcon } from "./constraint-icons/AffinityIcon.js";
+import { ShiftPairingIcon } from "./constraint-icons/ShiftPairingIcon.js";
+import {
+  shiftSymbolOf as symbolFaceOf,
+  type ShiftSymbolSource,
+} from "./schedule-grid/shiftSymbol.js";
 
 type ScheduleConstraintsBarProps = {
   /**
@@ -57,6 +73,12 @@ type ScheduleConstraintsBarProps = {
   shiftColorOf?: (shiftRef: string) => IconColor;
   /** 勤務帯の id → 呼び名（責任者ルールは勤務帯を id で指すので、説明に出す名前はここで引く） */
   shiftLabelOf?: (shiftId: string) => string;
+  /**
+   * 勤務帯の名前または id → 記号の出どころ（shiftSymbolLookup で作る）。
+   * 渡すと、アイコンの中のセルが勤務表のセルと同じ記号（文字）になり、構成ルールのアイコンに
+   * 対象の勤務帯が記号で並ぶ。渡さなければ名前の頭文字で描く。
+   */
+  shiftSymbolOf?: (nameOrId: string) => ShiftSymbolSource | undefined;
   /** 責任者アイコンの単クリック: その関係者を選択（フォーカス/解決モード）。 */
   onSelectRule?: (staffIds: string[]) => void;
   /** 現在フォーカス中（選択中）のスタッフID。ルールの関係者が全員含まれればそのアイコンを強調する。 */
@@ -69,7 +91,7 @@ type ScheduleConstraintsBarProps = {
    * 制約が増えても prop は増えない。
    */
   bubbleUrlOf?: (
-    kind: "leaderRule" | "shiftInterval" | "limit" | "affinity" | "personal",
+    kind: "leaderRule" | "shiftInterval" | "compositionRule" | "shiftPairing" | "limit" | "affinity" | "personal",
     key: string
   ) => string;
   /** 責任者ルールを新規追加する。渡すと「＋」が出る。 */
@@ -109,19 +131,24 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
   nameOf,
   shiftColorOf,
   shiftLabelOf,
+  shiftSymbolOf,
   onSelectRule,
   selectedStaffIds,
   bubbleUrlOf,
   onAddRule,
   onSelectAffinity,
 }) => {
+  const symbolTextOf = (shiftName: string): string => {
+    const source = shiftSymbolOf?.(shiftName);
+    return source ? symbolFaceOf(source).text : shiftName.slice(0, 1);
+  };
   /**
    * アイコンを「開けるもの」にする。URL を作れないときは素の図のまま返す。
    * 包み方を3種で分けないのが要点（開くものと開かないものの非対称を作らない）。
    */
   const openable = (
     frame: ReactNode,
-    kind: "leaderRule" | "shiftInterval" | "limit" | "personal",
+    kind: "leaderRule" | "shiftInterval" | "compositionRule" | "shiftPairing" | "limit" | "personal",
     key: string,
     type: string,
     label: string
@@ -262,8 +289,184 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
     return openable(frame, "personal", spec.key, PERSONAL_CONSTRAINT_VIEW_TYPE, spec.caption);
   };
 
+  const renderCompositionRule = (rule: ShiftCompositionRule): ReactNode => {
+    const parts: string[] = [`実人数${rule.totalMin}人以上`];
+    for (const r of rule.roles) {
+      const min = r.minCount ?? 1;
+      if (r.exact) parts.push(`${r.role}がちょうど${min}人`);
+      else parts.push(min <= 1 ? `${r.role}が1人以上` : `${r.role}が最低${min}人`);
+    }
+    const title = `${rule.label}に${parts.join("・")}${bubbleUrlOf ? "（ダブルクリックで詳細）" : ""}`;
+
+    const circleColors = [
+      { stroke: "#64b5f6", text: "#0d47a1" },
+      { stroke: "#81c784", text: "#1b5e20" },
+      { stroke: "#ffb74d", text: "#e65100" },
+      { stroke: "#f06292", text: "#880e4f" },
+    ];
+    const roleNames = rule.roles.map((ro) => ro.role);
+    const coOccurs = (a: string, b: string) =>
+      rule.placements.some((p) => p.roles.includes(a) && p.roles.includes(b));
+    let ordered: string[];
+    if (roleNames.length <= 2) {
+      ordered = [...roleNames];
+    } else {
+      const scored = roleNames.map((rn) => ({
+        role: rn,
+        count: roleNames.filter((o) => o !== rn && coOccurs(rn, o)).length,
+      }));
+      scored.sort((a, b) => b.count - a.count);
+      if (scored[0].count === 0) {
+        ordered = [...roleNames];
+      } else {
+        const bridge = scored[0].role;
+        const sides = roleNames.filter((rn) => rn !== bridge);
+        ordered = [sides[0], bridge, ...sides.slice(1)];
+      }
+    }
+
+    const n = ordered.length;
+    const svgW = 80, svgH = 80;
+
+    const allSymbolFaces = shiftSymbolOf
+      ? rule.placements
+          .map((p) => shiftSymbolOf(p.attendanceKindId))
+          .filter((src): src is ShiftSymbolSource => src !== undefined)
+          .map((src) => symbolFaceOf(src))
+      : [];
+    const SYMBOL_W = 14, SYMBOL_H = 14, SYMBOL_GAP = 2, MAX_SYMBOLS = 3;
+    const ROW_CY = svgH - 12;
+    const SYMBOL_Y = ROW_CY - SYMBOL_H / 2;
+    const BADGE_W = 22;
+    const symbolOverflow = allSymbolFaces.length > MAX_SYMBOLS;
+    const symbolFaces = allSymbolFaces.slice(0, MAX_SYMBOLS);
+    const symbolsW =
+      symbolFaces.length * SYMBOL_W +
+      Math.max(0, symbolFaces.length - 1) * SYMBOL_GAP +
+      (symbolOverflow ? 8 : 0);
+    const rowW = symbolsW + (symbolsW > 0 ? 4 : 0) + BADGE_W;
+    const symbolsX0 = (svgW - rowW) / 2;
+    const badgeCx = symbolsX0 + rowW - BADGE_W / 2;
+
+    const cy = 30;
+    const circleR = n <= 1 ? 20 : n === 2 ? 18 : 16;
+    const overlap = circleR * 0.55;
+    const totalW = n <= 1 ? circleR * 2 : circleR * 2 + (n - 1) * (circleR * 2 - overlap);
+    const startX = (svgW - totalW) / 2 + circleR;
+
+    const frame = (
+      <IconFrame
+        className={bubbleUrlOf ? "is-clickable" : ""}
+        title={title}
+      >
+        <svg className="e-icon-svg" width={svgW} height={svgH} viewBox={`0 0 ${svgW} ${svgH}`} aria-hidden>
+          {ordered.map((roleName, i) => {
+            const cx = startX + i * (circleR * 2 - overlap);
+            const c = circleColors[i % circleColors.length];
+            return (
+              <Fragment key={i}>
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={circleR}
+                  fill={c.stroke}
+                  fillOpacity={0.25}
+                  stroke={c.stroke}
+                  strokeWidth={2}
+                />
+                <text
+                  x={cx}
+                  y={cy}
+                  fontSize="11"
+                  fontWeight="700"
+                  fill={c.text}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                >
+                  {roleName[0]}
+                </text>
+              </Fragment>
+            );
+          })}
+          {symbolFaces.map((face, i) => {
+            const x = symbolsX0 + i * (SYMBOL_W + SYMBOL_GAP);
+            return (
+              <Fragment key={`symbol:${i}`}>
+                <rect
+                  x={x}
+                  y={SYMBOL_Y}
+                  width={SYMBOL_W}
+                  height={SYMBOL_H}
+                  rx={2.5}
+                  fill={face.bg}
+                  stroke={face.fg}
+                  strokeWidth={1}
+                />
+                <text
+                  x={x + SYMBOL_W / 2}
+                  y={ROW_CY}
+                  fontSize={face.text.length <= 1 ? 10 : face.text.length === 2 ? 7.5 : 6}
+                  fontWeight="700"
+                  fill={face.fg}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                >
+                  {face.text}
+                </text>
+              </Fragment>
+            );
+          })}
+          {symbolOverflow && (
+            <text
+              x={symbolsX0 + symbolFaces.length * (SYMBOL_W + SYMBOL_GAP)}
+              y={ROW_CY}
+              fontSize="10"
+              fill="#90a4ae"
+              dominantBaseline="central"
+            >
+              …
+            </text>
+          )}
+          <text
+            x={badgeCx}
+            y={ROW_CY}
+            fontSize="13"
+            fontWeight="700"
+            fill="#37474f"
+            textAnchor="middle"
+            dominantBaseline="central"
+          >
+            ≧{rule.totalMin}
+          </text>
+        </svg>
+        <IconCaption>{rule.label}</IconCaption>
+      </IconFrame>
+    );
+
+    return openable(frame, "compositionRule", rule.key, COMPOSITION_RULE_VIEW_TYPE, rule.label);
+  };
+
+  const renderPairingRule = (rule: ShiftPairingRule): ReactNode => {
+    const frame = (
+      <IconFrame
+        className={bubbleUrlOf ? "is-clickable" : ""}
+        title={`${rule.describe()}${bubbleUrlOf ? "（ダブルクリックで詳細）" : ""}`}
+      >
+        <ShiftPairingIcon
+          pairs={rule.pairs}
+          colorOf={(name) => shiftColorOf?.(name) ?? DEFAULT_SHIFT_COLOR}
+          textOf={symbolTextOf}
+        />
+        <IconCaption>{rule.label}</IconCaption>
+      </IconFrame>
+    );
+    return openable(frame, "shiftPairing", rule.key, SHIFT_PAIRING_RULE_VIEW_TYPE, rule.label);
+  };
+
   const leaderRules = constraintSet.leaderRules;
   const intervalRules = constraintSet.shiftIntervalRules;
+  const compositionConfig = constraintSet.getConfig<ShiftCompositionConfig>(ShiftCompositionConfig.KEY);
+  const pairingConfig = constraintSet.getConfig<ShiftPairingConfig>(ShiftPairingConfig.KEY);
   const hasAffinityConfig = !!constraintSet.getConfig(AffinityRulesConfig.KEY);
   const affinityRules = constraintSet.affinityRules;
 
@@ -282,6 +485,7 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
         <span className="e-group-label">稼働日ごと<span className="e-axis">↕</span></span>
         <div className="e-icons">
           {leaderRules.map(renderLeader)}
+          {compositionConfig?.rules.map(renderCompositionRule)}
           {renderLimits("per-day")}
           {onAddRule && (
             <button
@@ -303,6 +507,7 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
           {renderLimits("per-person")}
           {renderPersonalConstraints("per-person")}
           {intervalRules.map(renderInterval)}
+          {pairingConfig?.rules.map(renderPairingRule)}
           {hasAffinityConfig && (() => {
             const frame = (
               <IconFrame

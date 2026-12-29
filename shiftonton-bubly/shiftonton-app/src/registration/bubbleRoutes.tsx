@@ -44,6 +44,9 @@ import {
   AffinityRuleView,
   AffinityRuleSinglePanel,
   ShiftIntervalRuleView,
+  CompositionRuleView,
+  ShiftPairingRuleView,
+  NightShiftHoursPanel,
   WorldFilePanel,
   ShiftExcelPanel,
   OrganizationContextProvider,
@@ -73,6 +76,7 @@ import {
   shiftExcelUrl,
   scheduleConstraintsUrl,
   scheduleCommandsUrl,
+  nightShiftHoursUrl,
 } from "./bubbleUrls.js";
 import { seaMode } from "./uiMode.js";
 
@@ -391,6 +395,27 @@ const ShiftIntervalRuleBubble: BubbleRoute["Component"] = ({ bubble }) =>
     />
   );
 
+const CompositionRuleBubble: BubbleRoute["Component"] = ({ bubble }) =>
+  withObjects(
+    <CompositionRuleView
+      constraintSetId={bubble.params.constraintSetId}
+      ruleKey={bubble.params.ruleKey}
+    />
+  );
+
+const ShiftPairingRuleBubble: BubbleRoute["Component"] = ({ bubble }) =>
+  withObjects(
+    <ShiftPairingRuleView
+      constraintSetId={bubble.params.constraintSetId}
+      ruleKey={bubble.params.ruleKey}
+    />
+  );
+
+const NightShiftHoursBubble: BubbleRoute["Component"] = ({ bubble }) =>
+  withObjects(
+    <NightShiftHoursPanel scheduleId={bubble.params.scheduleId} />
+  );
+
 const ConstraintLimitBubble: BubbleRoute["Component"] = ({ bubble }) =>
   withObjects(
     <ConstraintLimitBubbleView
@@ -489,7 +514,10 @@ export const hotelShiftPuzzleBubbleRoutes: BubbleRoute[] = [
   { pattern: "shiftonton/constraints/:constraintSetId/affinity-rules/:pairKey", type: "constraint-affinity-rule-single", Component: AffinityRuleSingleBubble, bubbleOptions: { defaultSize: { width: 320, height: 200 } } },
   { pattern: "shiftonton/constraints/:constraintSetId/affinity-rules", type: "constraint-affinity-rules", Component: AffinityRuleBubble },
   { pattern: "shiftonton/constraints/:constraintSetId/shift-interval-rules/:ruleKey", type: "constraint-shift-interval-rule", Component: ShiftIntervalRuleBubble },
+  { pattern: "shiftonton/constraints/:constraintSetId/composition-rules/:ruleKey", type: "constraint-composition-rule", Component: CompositionRuleBubble, bubbleOptions: { defaultSize: { width: 460, height: 380 } } },
+  { pattern: "shiftonton/constraints/:constraintSetId/shift-pairing-rules/:ruleKey", type: "constraint-shift-pairing-rule", Component: ShiftPairingRuleBubble, bubbleOptions: { defaultSize: { width: 420, height: 360 } } },
   { pattern: "shiftonton/constraints", type: "constraint-set", Component: ConstraintSetBubble, bubbleOptions: { defaultSize: { width: 760, height: 460 } } },
+  { pattern: "shiftonton/schedules/:scheduleId/night-shift-hours", type: "night-shift-hours", Component: NightShiftHoursBubble, bubbleOptions: { defaultSize: { width: 500, height: 420 } } },
   { pattern: "shiftonton/schedules/:scheduleId/excel", type: "shift-excel", Component: ShiftExcelBubble, bubbleOptions: { defaultSize: { width: 400, height: 380 } } },
   { pattern: "shiftonton/file", type: "world-file", Component: WorldFileBubble },
   // インスペクタは表が詰まっているので、窓型（fillsContainer）で大きめに開く

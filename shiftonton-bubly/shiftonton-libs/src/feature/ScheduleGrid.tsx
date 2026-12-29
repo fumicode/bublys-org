@@ -150,7 +150,7 @@ type ScheduleGridProps = {
    * URL スキームは app 層の関心事なので、種類とキーだけ渡して作ってもらう。
    */
   bubbleUrlOf?: (
-    kind: "leaderRule" | "shiftInterval" | "limit" | "affinity" | "personal",
+    kind: "leaderRule" | "shiftInterval" | "compositionRule" | "shiftPairing" | "limit" | "affinity" | "personal",
     key: string
   ) => string;
   /**

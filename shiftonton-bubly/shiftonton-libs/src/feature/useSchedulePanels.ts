@@ -51,7 +51,7 @@ export type SchedulePanelsOptions = {
   scheduleId?: string;
   /** 制約1つぶんのバブル URL を作る。制約のアイコンはこれで開く */
   bubbleUrlOf?: (
-    kind: "leaderRule" | "shiftInterval" | "limit" | "affinity" | "personal",
+    kind: "leaderRule" | "shiftInterval" | "compositionRule" | "shiftPairing" | "limit" | "affinity" | "personal",
     key: string
   ) => string;
   /** 責任者ルールを追加したあと、その編集バブルを開く。渡すと「＋」が有効になる */

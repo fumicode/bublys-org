@@ -29,7 +29,7 @@ type ConstraintSetCollectionProps = {
    * URL スキームは app 層の関心事なので注入で受ける。
    */
   bubbleUrlOf?: (
-    kind: "leaderRule" | "shiftInterval" | "limit" | "affinity" | "personal",
+    kind: "leaderRule" | "shiftInterval" | "compositionRule" | "shiftPairing" | "limit" | "affinity" | "personal",
     key: string
   ) => string;
   /** @deprecated Organization から取得する。互換のため残す */

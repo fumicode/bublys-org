@@ -27,9 +27,13 @@ import {
   createGovernmentSample,
   GOVERNMENT_SAMPLE_STORE_ID,
   GOVERNMENT_SAMPLE_SCHEDULE_ID,
+  createHospitalSample,
+  HOSPITAL_SAMPLE_STORE_ID,
+  HOSPITAL_SAMPLE_SCHEDULE_ID,
 } from "../data/index.js";
 import {
   GOVERNMENT_FORMAT,
+  HOSPITAL_FORMAT,
   HOTEL_FORMAT,
   PeriodRule,
   Store,
@@ -170,11 +174,39 @@ export function buildGovernmentSampleItems(): BundleItem[] {
   ];
 }
 
+/**
+ * 病院版の例データ一式を「世界線へ書き込める形」で組み立てる。
+ *
+ * 中身: 病棟 1 つ、看護師 15 人、空の勤務表 1 つ（暦月）とその辞書・勤務スタッフ群・制約。
+ * 制約には構成ルール（準夜帯・深夜帯）とペアリングルール（準夜→深夜）が入っている。
+ */
+export function buildHospitalSampleItems(): BundleItem[] {
+  const sample = createHospitalSample();
+  return [
+    {
+      type: STORE_TYPE,
+      obj: new Store({
+        id: HOSPITAL_SAMPLE_STORE_ID,
+        name: "サンプル病棟",
+        format: HOSPITAL_FORMAT,
+        periodRule: PeriodRule.calendarMonth(),
+      }),
+    },
+    ...sample.departments.map((obj) => ({ type: DEPARTMENT_TYPE, obj })),
+    ...sample.staffList.map((obj) => ({ type: STAFF_TYPE, obj })),
+    { type: SCHEDULE_TYPE, obj: sample.schedule },
+    { type: ATTENDANCE_KIND_SET_TYPE, obj: sample.attendanceKindSet },
+    { type: WORKING_STAFF_GROUP_TYPE, obj: sample.staffGroup },
+    { type: CONSTRAINT_SET_TYPE, obj: sample.constraintSet },
+  ];
+}
+
 /** 形態ごとの例データ：一式の組み立てと、開いた瞬間に見せる勤務表 */
 type FormatSample = { build: () => BundleItem[]; scheduleId: string };
 const SAMPLES: Partial<Record<FormatId, FormatSample>> = {
   [HOTEL_FORMAT.id]: { build: buildSampleItems, scheduleId: MID_MONTH_SCHEDULE_ID },
   [GOVERNMENT_FORMAT.id]: { build: buildGovernmentSampleItems, scheduleId: GOVERNMENT_SAMPLE_SCHEDULE_ID },
+  [HOSPITAL_FORMAT.id]: { build: buildHospitalSampleItems, scheduleId: HOSPITAL_SAMPLE_SCHEDULE_ID },
 };
 
 /**

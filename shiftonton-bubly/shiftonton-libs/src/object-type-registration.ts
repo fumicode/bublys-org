@@ -37,6 +37,8 @@ import {
   SCHEDULE_CONSTRAINTS_VIEW_TYPE,
   SHIFT_COMMANDS_VIEW_TYPE,
   AFFINITY_RULES_VIEW_TYPE,
+  COMPOSITION_RULE_VIEW_TYPE,
+  SHIFT_PAIRING_RULE_VIEW_TYPE,
 } from "./ui/viewObjectTypes.js";
 
 registerObjects(SHIFTONTON_OBJECTS);
@@ -95,5 +97,13 @@ registerObjectType(
 );
 registerObjectType(
   AFFINITY_RULES_VIEW_TYPE,
+  React.createElement(TuneIcon, { fontSize: "small" })
+);
+registerObjectType(
+  COMPOSITION_RULE_VIEW_TYPE,
+  React.createElement(TuneIcon, { fontSize: "small" })
+);
+registerObjectType(
+  SHIFT_PAIRING_RULE_VIEW_TYPE,
   React.createElement(TuneIcon, { fontSize: "small" })
 );

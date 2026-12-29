@@ -143,7 +143,7 @@ export const scheduleDayUrl = (scheduleId: string, dayKey: string): string =>
  */
 export const constraintBubbleUrlOf = (
   constraintSetId: string,
-  kind: "leaderRule" | "shiftInterval" | "limit" | "affinity" | "personal",
+  kind: "leaderRule" | "shiftInterval" | "shiftPairing" | "compositionRule" | "limit" | "affinity" | "personal",
   key: string
 ): string => {
   const path =
@@ -151,11 +151,15 @@ export const constraintBubbleUrlOf = (
       ? "leader-rules"
       : kind === "shiftInterval"
         ? "shift-interval-rules"
-        : kind === "affinity"
-          ? "affinity-rules"
-          : kind === "personal"
-            ? "personal"
-            : "limits";
+        : kind === "shiftPairing"
+          ? "shift-pairing-rules"
+          : kind === "compositionRule"
+            ? "composition-rules"
+            : kind === "affinity"
+              ? "affinity-rules"
+              : kind === "personal"
+                ? "personal"
+                : "limits";
   if (kind === "affinity" && !key) {
     return `shiftonton/constraints/${constraintSetId}/${path}`;
   }
@@ -167,6 +171,10 @@ export const scheduleViolationUrl = (
   scheduleId: string,
   violationKey: string
 ): string => `shiftonton/schedules/${scheduleId}/violations/${violationKey}`;
+
+/** 夜勤時間バブル（72時間ルールの参考集計） */
+export const nightShiftHoursUrl = (scheduleId: string): string =>
+  `shiftonton/schedules/${scheduleId}/night-shift-hours`;
 
 /** Excel入出力バブル（勤務表のインポート・エクスポート） */
 export const shiftExcelUrl = (scheduleId: string): string =>
