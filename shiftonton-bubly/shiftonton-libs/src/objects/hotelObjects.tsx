@@ -36,6 +36,8 @@ import {
   type ConstraintSetPlain,
   ConfirmedSchedule,
   type ConfirmedSchedulePlain,
+  Organization,
+  type OrganizationPlain,
   Store,
   type StorePlain,
   type SchedulingTablePlain,
@@ -50,6 +52,8 @@ import { localScopeId } from "./commit.js";
 import { LEAVE_WALLET_VIEW_TYPE } from "../ui/viewObjectTypes.js";
 
 /** オブジェクト型名 */
+/** 組織（ルート集約。業界を切り分ける） */
+export const ORGANIZATION_TYPE = "Organization";
 /** 店舗（勤務表の外のデータ。勤務表を作るときに読むだけ） */
 export const STORE_TYPE = "Store";
 export const STAFF_TYPE = "Staff";
@@ -110,6 +114,16 @@ export const LEAVE_WALLET_TYPE = LEAVE_WALLET_VIEW_TYPE;
 // 注: バブル URL（開く URL のスキーム）は app 層の関心事なので、ここ（libs）では持たない。
 // オブジェクトの正規 URL は app の registration/bubbleUrls.ts が registerObjectUrl で登録する。
 export const HOTEL_OBJECTS = defineObjects({
+  Organization: {
+    class: Organization,
+    getId: (o: Organization) => o.id,
+    icon: React.createElement(ApartmentIcon, { fontSize: "small" }),
+    // 組織は世界に属さない（external、既定）。子に Store[] を持つので codec を明示する。
+    serialize: {
+      toJSON: (o: Organization) => o.toPlain(),
+      fromJSON: (j) => Organization.fromPlain(j as OrganizationPlain),
+    },
+  },
   Store: {
     class: Store,
     getId: (s: Store) => s.id,

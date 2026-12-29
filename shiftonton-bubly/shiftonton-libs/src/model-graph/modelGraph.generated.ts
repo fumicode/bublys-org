@@ -3210,7 +3210,7 @@ export const MODEL_GRAPH: ModelGraph = {
     {
       "name": "Organization",
       "file": "organization/Organization.ts",
-      "kind": "part",
+      "kind": "aggregate",
       "fields": [
         {
           "name": "id",
@@ -3226,15 +3226,31 @@ export const MODEL_GRAPH: ModelGraph = {
           "name": "format",
           "type": "Format",
           "optional": false
+        },
+        {
+          "name": "stores",
+          "type": "Store[]",
+          "optional": false
         }
       ],
       "getters": [
         "id",
         "name",
         "format",
-        "formatId"
+        "formatId",
+        "stores",
+        "storeNoun"
       ],
       "methods": [
+        {
+          "name": "create",
+          "params": [
+            "params"
+          ],
+          "returns": "Organization",
+          "isStatic": true,
+          "returnsSelf": true
+        },
         {
           "name": "rename",
           "params": [
@@ -3243,6 +3259,42 @@ export const MODEL_GRAPH: ModelGraph = {
           "returns": "Organization",
           "isStatic": false,
           "returnsSelf": true
+        },
+        {
+          "name": "addStore",
+          "params": [
+            "params"
+          ],
+          "returns": "Organization",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "removeStore",
+          "params": [
+            "storeId"
+          ],
+          "returns": "Organization",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "updateStore",
+          "params": [
+            "updated"
+          ],
+          "returns": "Organization",
+          "isStatic": false,
+          "returnsSelf": true
+        },
+        {
+          "name": "findStore",
+          "params": [
+            "storeId"
+          ],
+          "returns": "Store | undefined",
+          "isStatic": false,
+          "returnsSelf": false
         },
         {
           "name": "toPlain",
@@ -7055,6 +7107,14 @@ export const MODEL_GRAPH: ModelGraph = {
       "kind": "contains",
       "via": "format",
       "many": false,
+      "foundBy": "type"
+    },
+    {
+      "from": "Organization",
+      "to": "Store",
+      "kind": "contains",
+      "via": "stores",
+      "many": true,
       "foundBy": "type"
     },
     {
