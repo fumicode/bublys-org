@@ -6,14 +6,9 @@
  * feature 層に置く。React / Redux への接続は呼び出し元（バブルルートやコンポーネント）が行う。
  */
 
-import {
-  parseGovernmentShift,
-  convertImportData,
-  GOVERNMENT_SYMBOL_MAPPING,
-  type GovernmentShiftImportData,
-  type ShiftImportResult,
-  type SymbolMapping,
-} from "@bublys-org/shiftonton-model";
+import { parseGovernmentShift, type GovernmentShiftImportData } from "./GovernmentShiftParser.js";
+import { convertImportData, type ShiftImportResult } from "./ShiftImportConverter.js";
+import { GOVERNMENT_SYMBOL_MAPPING, type SymbolMapping } from "./SymbolMapping.js";
 import { readExcelToGrid } from "./excelIO.js";
 
 export type ExcelImportResult = {

@@ -2,9 +2,11 @@ import { describe, it, expect } from "vitest";
 import { convertImportData, legendToShiftIds } from "./ShiftImportConverter.js";
 import { GOVERNMENT_SYMBOL_MAPPING } from "./SymbolMapping.js";
 import type { GovernmentShiftImportData, LegendSection } from "./GovernmentShiftParser.js";
-import { WorkingDay } from "../period/WorkingDay.js";
-import { FourWeekPeriod } from "../period/SchedulePeriod.js";
-import { createGovernmentWorkShiftSet } from "../attendance/WorkShiftSet.js";
+import {
+  WorkingDay,
+  FourWeekPeriod,
+  createGovernmentWorkShiftSet,
+} from "@bublys-org/shiftonton-model";
 
 function buildSampleImportData(): GovernmentShiftImportData {
   const start = WorkingDay.of(2026, 10, 25);

@@ -8,13 +8,9 @@ import {
   buildTemplateWorkbook,
   type TemplateExportOptions,
 } from "./shiftTemplateExport.js";
-import {
-  GOVERNMENT_SYMBOL_MAPPING,
-  type FormatInput,
-  type StaffRow,
-  CalendarMonthPeriod,
-  type WorkingDay,
-} from "@bublys-org/shiftonton-model";
+import { CalendarMonthPeriod, type WorkingDay } from "@bublys-org/shiftonton-model";
+import { GOVERNMENT_SYMBOL_MAPPING } from "./SymbolMapping.js";
+import type { FormatInput, StaffRow } from "./GovernmentShiftFormatter.js";
 
 function buildTestInput(): FormatInput {
   const period = CalendarMonthPeriod.of(2026, 11);

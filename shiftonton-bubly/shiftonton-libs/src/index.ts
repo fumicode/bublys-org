@@ -26,6 +26,9 @@ export * from './domain/index.js';
 // UI components
 export * from './ui/index.js';
 
+// Application layer (import/export, persistence)
+export * from './application/import-export/index.js';
+
 // Feature components
 export * from './feature/index.js';
 

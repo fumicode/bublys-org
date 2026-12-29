@@ -4,7 +4,7 @@ import {
   parseWareki,
   parsePeriodFromTitle,
 } from "./GovernmentShiftParser.js";
-import { WorkingDay } from "../period/WorkingDay.js";
+import { WorkingDay } from "@bublys-org/shiftonton-model";
 
 // ========== ヘルパー ==========
 

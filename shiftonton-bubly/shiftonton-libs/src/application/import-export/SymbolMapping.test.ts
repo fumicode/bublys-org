@@ -6,8 +6,10 @@ import {
   buildSymbolMappingFromAttendanceKindSet,
   wishKeyForAttendanceKind,
 } from "./SymbolMapping.js";
-import { createGovernmentAttendanceKindSet } from "../attendance/AttendanceKindSet.js";
-import { AttendanceKind } from "../attendance/AttendanceKind.js";
+import {
+  createGovernmentAttendanceKindSet,
+  AttendanceKind,
+} from "@bublys-org/shiftonton-model";
 
 describe("wishKeyForAttendanceKind", () => {
   it("work カテゴリは work:<id> を返す", () => {

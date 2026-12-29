@@ -9,12 +9,9 @@
 import { strToU8, unzipSync, zipSync } from "fflate";
 import * as XLSX from "xlsx";
 import { downloadExcel } from "./excelIO.js";
-import {
-  GOVERNMENT_SYMBOL_MAPPING,
-  type FormatInput,
-  type SymbolMapping,
-  type WorkingDay,
-} from "@bublys-org/shiftonton-model";
+import type { WorkingDay } from "@bublys-org/shiftonton-model";
+import { GOVERNMENT_SYMBOL_MAPPING, type SymbolMapping } from "./SymbolMapping.js";
+import type { FormatInput } from "./GovernmentShiftFormatter.js";
 import { GOVERNMENT_TEMPLATE_BASE64 } from "./governmentTemplateData.js";
 
 // ========== テンプレートレイアウト定数（0始まり） ==========

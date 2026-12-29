@@ -106,6 +106,4 @@ export * from './scheduling/auto-shift/minDayOffStep.js';
 export * from './scheduling/auto-shift/autoShiftSteps.js';
 export * from './scheduling/auto-shift/repairDeadCell.js';
 
-// インポート/エクスポート（行政版シフトCSV/Excelの読み書き）
-export * from './import-export/index.js';
 

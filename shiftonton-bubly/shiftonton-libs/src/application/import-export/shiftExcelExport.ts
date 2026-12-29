@@ -6,12 +6,8 @@
  * feature 層に置く。
  */
 
-import {
-  formatGovernmentShift,
-  GOVERNMENT_SYMBOL_MAPPING,
-  type FormatInput,
-  type SymbolMapping,
-} from "@bublys-org/shiftonton-model";
+import { formatGovernmentShift, type FormatInput } from "./GovernmentShiftFormatter.js";
+import { GOVERNMENT_SYMBOL_MAPPING, type SymbolMapping } from "./SymbolMapping.js";
 import { writeGridToExcel, downloadExcel } from "./excelIO.js";
 
 export type ExcelExportOptions = {

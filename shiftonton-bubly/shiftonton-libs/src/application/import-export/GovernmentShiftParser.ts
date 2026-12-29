@@ -12,8 +12,7 @@
  * 純粋関数。React も Redux も import しない。
  */
 
-import { WorkingDay } from "../period/WorkingDay.js";
-import { FourWeekPeriod, type SchedulePeriod } from "../period/SchedulePeriod.js";
+import { WorkingDay, FourWeekPeriod, type SchedulePeriod } from "@bublys-org/shiftonton-model";
 
 // ========== パース結果 ==========
 

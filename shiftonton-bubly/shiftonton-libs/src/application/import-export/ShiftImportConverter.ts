@@ -16,20 +16,20 @@
  * 純粋関数。React も Redux も import しない。
  */
 
-import { ShiftVocabulary } from "../attendance/ShiftVocabulary.js";
-import { WorkingDay } from "../period/WorkingDay.js";
 import {
+  ShiftVocabulary,
+  WorkingDay,
   StaffPeriodShiftWish,
   type ShiftWishPreference,
-} from "../scheduling/schedule/StaffPeriodShiftWish.js";
-import type { SchedulePeriod } from "../period/SchedulePeriod.js";
+  type SchedulePeriod,
+  type WorkShiftSet,
+} from "@bublys-org/shiftonton-model";
 import type {
   GovernmentShiftImportData,
   StaffEntry,
   LegendSection,
 } from "./GovernmentShiftParser.js";
 import type { SymbolMapping, ConfirmedDayOffReason } from "./SymbolMapping.js";
-import type { WorkShiftSet } from "../attendance/WorkShiftSet.js";
 
 // ========== 変換結果 ==========
 

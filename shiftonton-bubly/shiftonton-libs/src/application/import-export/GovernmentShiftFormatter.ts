@@ -7,10 +7,13 @@
  * GovernmentShiftParser の逆。純粋関数。React も Redux も import しない。
  */
 
-import { WorkingDay } from "../period/WorkingDay.js";
-import { DAY_OFF, type ShiftValue } from "../scheduling/schedule/ShiftAssignment.js";
-import type { ShiftWishPreference } from "../scheduling/schedule/StaffPeriodShiftWish.js";
-import type { SchedulePeriod } from "../period/SchedulePeriod.js";
+import {
+  WorkingDay,
+  DAY_OFF,
+  type ShiftValue,
+  type ShiftWishPreference,
+  type SchedulePeriod,
+} from "@bublys-org/shiftonton-model";
 import type { SymbolMapping } from "./SymbolMapping.js";
 
 // ========== 和暦生成 ==========

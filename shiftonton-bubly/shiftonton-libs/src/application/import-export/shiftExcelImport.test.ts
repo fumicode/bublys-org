@@ -2,14 +2,9 @@ import { describe, it, expect } from "vitest";
 import { importShiftFromExcel } from "./shiftExcelImport.js";
 import { exportShiftToExcel } from "./shiftExcelExport.js";
 import { writeGridToExcel } from "./excelIO.js";
-import {
-  GOVERNMENT_SYMBOL_MAPPING,
-  WorkingDay,
-  wishKeyForAttendanceKind,
-  createGovernmentAttendanceKindSet,
-  type FormatInput,
-  type StaffRow,
-} from "@bublys-org/shiftonton-model";
+import { WorkingDay, createGovernmentAttendanceKindSet } from "@bublys-org/shiftonton-model";
+import { GOVERNMENT_SYMBOL_MAPPING, wishKeyForAttendanceKind } from "./SymbolMapping.js";
+import type { FormatInput, StaffRow } from "./GovernmentShiftFormatter.js";
 
 
 function buildSampleExcelGrid(): string[][] {

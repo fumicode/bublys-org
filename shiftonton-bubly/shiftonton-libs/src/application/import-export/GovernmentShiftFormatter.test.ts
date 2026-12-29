@@ -7,10 +7,13 @@ import {
 } from "./GovernmentShiftFormatter.js";
 import { parseGovernmentShift } from "./GovernmentShiftParser.js";
 import { GOVERNMENT_SYMBOL_MAPPING } from "./SymbolMapping.js";
-import { createGovernmentAttendanceKindSet } from "../attendance/AttendanceKindSet.js";
-import { WorkingDay } from "../period/WorkingDay.js";
-import { FourWeekPeriod } from "../period/SchedulePeriod.js";
-import { DAY_OFF, type ShiftValue } from "../scheduling/schedule/ShiftAssignment.js";
+import {
+  createGovernmentAttendanceKindSet,
+  WorkingDay,
+  FourWeekPeriod,
+  DAY_OFF,
+  type ShiftValue,
+} from "@bublys-org/shiftonton-model";
 
 // ========== ヘルパー ==========
 

@@ -12,9 +12,7 @@
  * 不変。更新メソッドは新しいインスタンスを返す。
  */
 
-import type { ShiftWishPreference } from "../scheduling/schedule/StaffPeriodShiftWish.js";
-import type { AttendanceKindSet } from "../attendance/AttendanceKindSet.js";
-import type { AttendanceKind } from "../attendance/AttendanceKind.js";
+import type { ShiftWishPreference, AttendanceKindSet, AttendanceKind } from "@bublys-org/shiftonton-model";
 
 // ========== 記号の解釈結果 ==========
 
@@ -234,7 +232,7 @@ export function buildSymbolMappingFromAttendanceKindSet(
 
 // ========== 行政版のデフォルト ==========
 
-import { createGovernmentAttendanceKindSet } from "../attendance/AttendanceKindSet.js";
+import { createGovernmentAttendanceKindSet } from "@bublys-org/shiftonton-model";
 
 /** 行政版のデフォルト SymbolMapping。AttendanceKindSet から自動生成する */
 export const GOVERNMENT_SYMBOL_MAPPING =
