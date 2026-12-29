@@ -475,7 +475,8 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     dayOffByDay,
     leaderRules,
     leaderRulesOnlyFooter,
-    maxDayOffPerDay
+    maxDayOffPerDay,
+    attendanceKinds,
   );
 
   // 日単位の違反（責任者不在など、staffId なし）を稼働日キーごとにまとめる。日付ヘッダの
