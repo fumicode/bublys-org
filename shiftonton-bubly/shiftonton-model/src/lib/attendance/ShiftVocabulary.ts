@@ -17,7 +17,6 @@
  * 保存しない（勤務帯セットと勤怠区分セットから、その場で組む）。不変。
  */
 import type { AttendanceKind } from "./AttendanceKind.js";
-import type { WorkShift } from "./WorkShift.js";
 import {
   DAY_OFF_WISH,
   dayOffWishKey,
@@ -29,8 +28,8 @@ import {
 } from "../scheduling/schedule/wishKey.js";
 
 export type ShiftVocabularyState = {
-  /** 勤務帯 */
-  shifts: readonly WorkShift[];
+  /** 勤務帯（勤怠区分のうち勤務） */
+  shifts: readonly AttendanceKind[];
   /** 勤怠区分（勤務・休日・休暇）。使わない形態では空 */
   attendanceKinds: readonly AttendanceKind[];
 };
@@ -51,7 +50,7 @@ export class ShiftVocabulary {
   constructor(readonly state: ShiftVocabularyState) {}
 
   static of(
-    shifts: readonly WorkShift[],
+    shifts: readonly AttendanceKind[],
     attendanceKinds: readonly AttendanceKind[] = [],
   ): ShiftVocabulary {
     return new ShiftVocabulary({ shifts, attendanceKinds });

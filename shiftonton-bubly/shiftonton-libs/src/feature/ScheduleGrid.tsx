@@ -231,7 +231,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   const staffIds = useMemo(() => staffList.map((s) => s.id), [staffList]);
   // この勤務表の勤務帯セット（id=scheduleId）。開始時刻昇順の勤務帯を得る。
   const workShiftSet = useWorkShiftSet(scheduleId);
-  const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
+  const workShifts = useMemo(() => workShiftSet?.workKinds() ?? [], [workShiftSet]);
   // 稼働日ごとの予約状況（宿泊人数・部屋数）。未作成なら undefined（予約行は空表示）。
   const reservationInfo = useObject<DailyReservationInfo>(
     SCHEDULE_RESERVATION_INFO_TYPE,

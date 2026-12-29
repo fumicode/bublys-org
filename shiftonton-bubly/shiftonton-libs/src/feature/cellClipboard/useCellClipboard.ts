@@ -17,7 +17,6 @@ import {
   type SchedulingTable,
   type PastePlan,
   type AttendanceKind,
-  type WorkShift,
 } from "@bublys-org/shiftonton-model";
 import type { CellClipboardHandlers } from "../../ui/schedule-grid/types.js";
 import { localScopeId, readFromScope } from "../../objects/commit.js";
@@ -38,7 +37,7 @@ export function useCellClipboard(args: {
   store: StoreLike;
   /** 読み込み中（undefined）のあいだは何もしない */
   schedule: SchedulingTable | undefined;
-  workShifts: WorkShift[];
+  workShifts: AttendanceKind[];
   /** 行政版: AttendanceKind[] が渡されたらそちらで貼り付けの文字を解決する */
   attendanceKinds?: readonly AttendanceKind[];
   onMessage: (message: string) => void;

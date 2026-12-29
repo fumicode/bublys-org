@@ -9,13 +9,13 @@
 import { FC } from "react";
 import type { HTMLAttributes } from "react";
 import styled from "styled-components";
-import type { ShiftPairingRule, WorkShift } from "@bublys-org/shiftonton-model";
+import type { ShiftPairingRule, AttendanceKind } from "@bublys-org/shiftonton-model";
 import { ShiftSymbol } from "./ShiftSymbol.js";
 import { shiftSymbolOf } from "./schedule-grid/shiftSymbol.js";
 
 type ShiftPairingRuleDiagramProps = {
   rule: ShiftPairingRule;
-  workShifts: WorkShift[];
+  workShifts: AttendanceKind[];
 };
 
 const ROW_H = 36;

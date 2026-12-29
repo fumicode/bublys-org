@@ -54,7 +54,7 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
   const store = useAppStore();
   const { staffList, group: staffGroup } = useWorkingStaff(scheduleId);
   const workShiftSet = useWorkShiftSet(scheduleId);
-  const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
+  const workShifts = useMemo(() => workShiftSet?.workKinds() ?? [], [workShiftSet]);
   const attendanceKindSet = useAbsenceNamingDictionary(scheduleId);
   const attendanceKinds = useMemo(() => attendanceKindSet?.kinds, [attendanceKindSet]);
   const schedule = useObject<SchedulingTable>(SCHEDULE_TYPE, scheduleId);
@@ -112,7 +112,7 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
 
   const day = WorkingDay.fromKey(dayKey);
 
-  // この勤務表で使える勤務帯（勤務表の WorkShiftSet。開始時刻昇順）
+  // この勤務表で使える勤務帯（開始時刻昇順）
   const shiftOptions = workShifts;
 
   const notes = dayNotesOf(day, koyomi);

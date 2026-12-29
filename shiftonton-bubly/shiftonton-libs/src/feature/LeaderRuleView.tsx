@@ -34,7 +34,7 @@ const LeaderRuleViewBody: FC<LeaderRuleViewProps> = ({
   // 担当者は名簿のスタッフ。グローバルのテンプレートには名簿が無いので空になる
   const { staffList } = useWorkingStaff(isGlobal ? undefined : constraintSetId);
   const workShiftSet = useWorkShiftSet(constraintSetId);
-  const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
+  const workShifts = useMemo(() => workShiftSet?.workKinds() ?? [], [workShiftSet]);
 
   const rule = useMemo(
     () => constraints?.leaderRule(ruleKey),

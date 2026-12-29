@@ -14,7 +14,7 @@ import {
   SchedulingTable,
   StaffPeriodShiftWish,
   WorkingStaffGroup,
-  WorkShift,
+  AttendanceKind,
   Staff,
   DayOffStyle,
   DEFAULT_MIN_MONTHLY_DAY_OFF,
@@ -132,7 +132,7 @@ export type AutoShiftParams = {
    * Staff[] で渡すのは、休みの形の既定値を引くために実体が要るから。
    */
   staffList: Staff[];
-  workShifts: WorkShift[];
+  workShifts: AttendanceKind[];
   /** staffId → その月のシフト希望 */
   wishByStaff: Map<string, StaffPeriodShiftWish>;
   /**
@@ -190,10 +190,10 @@ export const autoShiftLimitsOf = (
 });
 
 /**
- * WorkShift[] から勤務帯名↔IDの対応表を作る。候補集合・自動シフトの両方で使う。
+ * AttendanceKind[] から勤務帯名↔IDの対応表を作る。候補集合・自動シフトの両方で使う。
  * 同名が複数あれば最初の1つが代表ID（需要は名前粒度なので代表IDで埋める）。
  */
-export const buildShiftMaps = (workShifts: WorkShift[]) => {
+export const buildShiftMaps = (workShifts: AttendanceKind[]) => {
   const shiftNameById = new Map(workShifts.map((w) => [w.id, w.name]));
   const shiftIdByName = new Map<string, string>();
   for (const w of workShifts) {

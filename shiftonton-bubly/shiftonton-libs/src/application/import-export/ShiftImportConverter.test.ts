@@ -5,7 +5,7 @@ import type { GovernmentShiftImportData, LegendSection } from "./GovernmentShift
 import {
   WorkingDay,
   FourWeekPeriod,
-  createGovernmentWorkShiftSet,
+  createGovernmentAttendanceKindSet,
 } from "@bublys-org/shiftonton-model";
 
 function buildSampleImportData(): GovernmentShiftImportData {
@@ -155,7 +155,7 @@ describe("convertImportData", () => {
 });
 
 describe("legendToShiftIds", () => {
-  const shiftSet = createGovernmentWorkShiftSet("test");
+  const shiftSet = createGovernmentAttendanceKindSet("test");
 
   it("正規職員の凡例シンボル（全角）から勤務帯IDを引ける", () => {
     const section: LegendSection = {

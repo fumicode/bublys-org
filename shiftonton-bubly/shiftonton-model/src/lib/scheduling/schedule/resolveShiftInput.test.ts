@@ -1,8 +1,8 @@
 import { resolveShiftInput, suggestShiftInputs } from "./resolveShiftInput.js";
-import { createDefaultWorkShifts } from "../../attendance/WorkShift.js";
+import { createDefaultAttendanceKindSet } from "../../attendance/AttendanceKindSet.js";
 
 describe("resolveShiftInput", () => {
-  const shifts = createDefaultWorkShifts(); // early 7:00 / middle 9:00 / late 13:00
+  const shifts = createDefaultAttendanceKindSet("test").workKinds(); // early 7:00 / middle 9:00 / late 13:00
 
   it("開始時刻の数字で勤務帯を解決する", () => {
     expect(resolveShiftInput("7", shifts)).toEqual({ kind: "work", shiftId: "early" });
@@ -39,7 +39,7 @@ describe("resolveShiftInput", () => {
 });
 
 describe("suggestShiftInputs", () => {
-  const shifts = createDefaultWorkShifts(); // early 7:00 / middle 9:00 / late 13:00
+  const shifts = createDefaultAttendanceKindSet("test").workKinds(); // early 7:00 / middle 9:00 / late 13:00
 
   const shiftIds = (raw: string) =>
     suggestShiftInputs(raw, shifts).map((s) => (s.kind === "work" ? s.shift.id : s.kind));

@@ -13,12 +13,9 @@ import { AttendanceKindListView } from "../ui/AttendanceKindListView.js";
 import { useObject, useObjectsPending } from "../objects/repository.js";
 import {
   ATTENDANCE_KIND_SET_TYPE,
-  WORKSHIFT_SET_TYPE,
   globalAttendanceKindSetId,
-  globalWorkShiftSetId,
 } from "../objects/shiftontonObjects.js";
 import { useAttendanceDictionaryShell } from "../objects/attendanceDictionary.js";
-import type { WorkShiftSet } from "@bublys-org/shiftonton-model";
 import { useCurrentOrganization } from "./OrganizationContext.js";
 
 const newAttendanceKindId = (): string =>
@@ -41,18 +38,16 @@ export const AttendanceKindCollection: FC<AttendanceKindCollectionProps> = ({
   const formatId = formatIdProp ?? org?.formatId ?? "hotel";
   const globalId = globalAttendanceKindSetId(formatId);
   const { dictionary: set, update, save } = useAttendanceDictionaryShell(globalId);
-  // 保存された勤怠区分セットがまだ無ければ、形態の既定で用意する。古い勤務帯セットが
-  // 残っていれば勤務の区分はそこから引き継ぐ（休日・休暇の区分だけ既定で補う）。
+  // 保存された勤怠区分セットがまだ無ければ、形態の既定で用意する。
   const stored = useObject<AttendanceKindSet>(ATTENDANCE_KIND_SET_TYPE, globalId);
-  const legacy = useObject<WorkShiftSet>(WORKSHIFT_SET_TYPE, globalWorkShiftSetId(formatId));
 
   const pending = useObjectsPending();
   useEffect(() => {
     if (pending) return;
     if (!stored) {
-      save(defaultAttendanceKindSetFor(formatId, globalId, legacy));
+      save(defaultAttendanceKindSetFor(formatId, globalId));
     }
-  }, [pending, stored, legacy, save, globalId, formatId]);
+  }, [pending, stored, save, globalId, formatId]);
 
   const types = set?.kinds ?? [];
 

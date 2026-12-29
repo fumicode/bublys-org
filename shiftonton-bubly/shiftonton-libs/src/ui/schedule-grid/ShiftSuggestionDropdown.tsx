@@ -6,7 +6,7 @@ import type {
   ConstraintViolation,
   ShiftCell,
   ShiftSuggestion,
-  WorkShift,
+  AttendanceKind,
 } from "../../domain/index.js";
 import { CellFace } from "./CellFace.js";
 import { cellFaceStyles } from "./cellFaceStyles.js";
@@ -21,7 +21,7 @@ export type ShiftOptionFace = {
   /** その選択肢を入れたときのセルの値 */
   cell: ShiftCell;
   /** 出勤なら解決済みの勤務帯 */
-  shift?: WorkShift;
+  shift?: AttendanceKind;
   /** そのセルの希望（勤務表のセルと同じ円で描く） */
   wishEntries: WishEntry[];
   /** 入れたあとのセルにかかる違反の印（勤務表と同じ形） */

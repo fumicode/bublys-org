@@ -4,7 +4,7 @@ import { ObjectView } from "@bublys-org/bubbles-ui";
 import type {
   Staff,
   SchedulingTable,
-  WorkShift,
+  AttendanceKind,
   WorkingDay,
   ConstraintViolation,
   ShiftCell,
@@ -29,8 +29,8 @@ type SchedulingTableRowProps = {
   /** 前月の確定版から写し取った末尾。あれば今月1日の左に読み取り専用で並べる */
   precedingTail?: PrecedingPeriodTail;
   schedule: SchedulingTable;
-  /** 勤務帯ID → WorkShift の解決マップ */
-  shiftMap: Map<string, WorkShift>;
+  /** 勤務帯ID → AttendanceKind の解決マップ */
+  shiftMap: Map<string, AttendanceKind>;
   violations: ConstraintViolation[];
   /** スタッフ×日 → 希望エントリ */
   getWishEntries: (staffId: string, day: WorkingDay) => WishEntry[];

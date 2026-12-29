@@ -1,6 +1,6 @@
 import { SchedulingTable } from "../schedule/SchedulingTable.js";
 import { WorkingDay } from "../../period/WorkingDay.js";
-import { createDefaultWorkShifts } from "../../attendance/WorkShift.js";
+import { createDefaultAttendanceKindSet } from "../../attendance/AttendanceKindSet.js";
 import { makeMinDayOffStep } from './minDayOffStep.js';
 import type { AutoShiftContext, DecodedWish } from './autoShiftStep.js';
 
@@ -9,7 +9,7 @@ import { MaxConsecutiveWorkdaysConstraint } from "../constraint/MaxConsecutiveWo
 import { DayOffStyle } from "../../staff/DayOffStyle.js";
 import { CalendarMonthPeriod } from "../../period/SchedulePeriod.js";
 describe('makeMinDayOffStep（月◯日休む）', () => {
-  const workShifts = createDefaultWorkShifts();
+  const workShifts = createDefaultAttendanceKindSet("test").workKinds();
   const shiftNameById = new Map(workShifts.map((w) => [w.id, w.name]));
   const shiftIdByName = new Map(workShifts.map((w) => [w.name, w.id]));
   const day = (d: number) => WorkingDay.of(2026, 6, d);

@@ -16,7 +16,6 @@ import {
   ShiftVocabulary,
   ConstraintSet,
   StaffPeriodShiftWish,
-  WorkShift,
   WorkingDay,
   WorkingStaffGroup,
   computeAllCandidates,
@@ -29,7 +28,6 @@ import {
   type ScheduleCandidatesPlain,
   type ConstraintSetPlain,
   type StaffPeriodShiftWishPlain,
-  type WorkShiftState,
   type WorkingStaffGroupPlain,
 } from "@bublys-org/shiftonton-model";
 import { buildShiftLookups } from "../scheduleConstraints.js";
@@ -44,7 +42,7 @@ export type CandidateRequest = {
   schedule: SchedulingTablePlain;
   /** 候補を計算する対象スタッフ（勤務表の行） */
   staffIds: string[];
-  workShifts: WorkShiftState[];
+  workShifts: AttendanceKindState[];
   /** 勤務表ごとの制約集約。未作成なら null（希望チェックだけになる） */
   constraints: ConstraintSetPlain | null;
   wishes: StaffPeriodShiftWishPlain[];
@@ -73,7 +71,7 @@ export type CandidateRequest = {
 /** plain の素材からドメインオブジェクト一式を組み立て直す（worker 用）。 */
 function rebuildContext(request: CandidateRequest): ScheduleContext {
   const schedule = SchedulingTable.fromPlain(request.schedule);
-  const workShifts = request.workShifts.map((state) => new WorkShift(state));
+  const workShifts = request.workShifts.map((state) => new AttendanceKind(state));
 
   const wishByStaff = new Map<string, StaffPeriodShiftWish>();
   for (const plain of request.wishes) {

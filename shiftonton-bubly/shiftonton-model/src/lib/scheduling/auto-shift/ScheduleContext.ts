@@ -11,12 +11,12 @@
  */
 import type { SchedulingTable } from "../schedule/SchedulingTable.js";
 import type { ScheduleConstraint } from "../constraint/ScheduleConstraint.js";
-import type { WorkShift } from "../../attendance/WorkShift.js";
+import type { AttendanceKind } from "../../attendance/AttendanceKind.js";
 
 export type ScheduleContext = {
   schedule: SchedulingTable;
   constraints: ScheduleConstraint[];
-  workShifts: WorkShift[];
+  workShifts: AttendanceKind[];
   staffIds: string[];
   /** 休み種別の reason 一覧（"年" "介護" など）。渡すと種別ごとの休み候補も加える */
   dayOffReasons?: readonly string[];

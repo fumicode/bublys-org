@@ -112,7 +112,7 @@ export function createGovernmentSample(): GovernmentSample {
 
   // 凡例の1つ目が正規、2つ目が会計年度。番号（subNumber）を持つ人が会計年度
   const [regularShiftIds = [], fiscalShiftIds = []] = legendSections.map((section) =>
-    legendToShiftIds(section, mapping, fullSet.workShiftSet()),
+    legendToShiftIds(section, mapping, fullSet),
   );
   let staffGroup = WorkingStaffGroup.ofRoster(id, staffList.map((s) => s.id));
   staffResults.forEach((r, i) => {

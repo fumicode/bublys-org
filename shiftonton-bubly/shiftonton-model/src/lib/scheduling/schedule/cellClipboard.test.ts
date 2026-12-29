@@ -9,17 +9,17 @@ import {
   type CellPaste,
 } from "./cellClipboard.js";
 import { AttendanceSlot } from "../../attendance/AttendanceSlot.js";
-import { WorkShift, createDefaultWorkShifts } from "../../attendance/WorkShift.js";
+import { WorkShift } from "../../attendance/WorkShift.js";
 import { WorkingDay } from "../../period/WorkingDay.js";
 import { AttendanceKind } from "../../attendance/AttendanceKind.js";
-import { createGovernmentAttendanceKindSet } from "../../attendance/AttendanceKindSet.js";
+import { createGovernmentAttendanceKindSet, createDefaultAttendanceKindSet } from "../../attendance/AttendanceKindSet.js";
 
 /**
  * セルのコピー・貼り付け（#166）。
  * 値のみ＝見えている文字を位置で貼る。オブジェクトとして＝中身を人と日で貼る。
  */
 describe("cellClipboard（勤務表のセルのコピー・貼り付け）", () => {
-  const shifts = createDefaultWorkShifts(); // early 7:00 / middle 9:00 / late 13:00
+  const shifts = createDefaultAttendanceKindSet("test").workKinds(); // early 7:00 / middle 9:00 / late 13:00
   const days = [1, 2, 3, 4].map((d) => WorkingDay.of(2026, 6, d));
   const staffIds = ["s1", "s2", "s3"];
   const early = AttendanceSlot.work("early");
@@ -109,10 +109,10 @@ describe("cellClipboard（勤務表のセルのコピー・貼り付け）", () 
     it("勤務帯は ID で合わせ、ID が無ければ名前で合わせる。どちらも無ければ貼らない", () => {
       // 貼り付け先の勤務表は勤務帯セットを作り直していて、早番の ID が違う。夜勤は無い
       const otherShifts = [
-        WorkShift.of("early-2", "早番", { hour: 7 }),
-        WorkShift.of("late", "遅番", { hour: 13 }),
+        AttendanceKind.fromWorkShift(WorkShift.of("early-2", "早番", { hour: 7 })),
+        AttendanceKind.fromWorkShift(WorkShift.of("late", "遅番", { hour: 13 })),
       ];
-      const night = WorkShift.of("night", "夜勤", { hour: 22 });
+      const night = AttendanceKind.fromWorkShift(WorkShift.of("night", "夜勤", { hour: 22 }));
       const copied = [
         copyCell("s1", days[0], early, shifts), // ID 無し → 名前「早番」で
         copyCell("s1", days[1], late, shifts), // ID で
@@ -195,7 +195,7 @@ describe("cellClipboard（勤務表のセルのコピー・貼り付け）", () 
         copied: [copyCell("s1", days[0], early.addDayOffOrLeave(), shifts)],
         staffIds,
         days,
-        shifts: [WorkShift.of("early-2", "早番", { hour: 7 })],
+        shifts: [AttendanceKind.fromWorkShift(WorkShift.of("early-2", "早番", { hour: 7 }))],
       });
       expect(labels(plan.changes)).toEqual(["s1:1=early-2+day-off"]);
     });

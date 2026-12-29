@@ -24,7 +24,7 @@ import {
   Staff,
   WorkingStaffGroup,
   SchedulingTable,
-  WorkShift,
+  AttendanceKind,
   ConstraintSet,
   DayOffStyle,
 } from "@bublys-org/shiftonton-model";
@@ -77,7 +77,7 @@ export type WorkingStaffValue = {
     edit: { name: string; department: string }
   ) => void;
   /** この勤務表の勤務帯（可能勤務帯のチェック欄の列） */
-  workShifts: WorkShift[];
+  workShifts: AttendanceKind[];
   /** その人がその勤務帯に入れるか */
   isAllowed: (staffId: string, shiftId: string) => boolean;
   /** その人のその勤務帯の可否を反転する */
@@ -106,7 +106,7 @@ export function useWorkingStaff(
   const absent = useIsAbsent(WORKING_STAFF_GROUP_TYPE, workingStaffGroupId);
   // 顔ぶれと一緒に動くもの
   const workShiftSet = useWorkShiftSet(scheduleId);
-  const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
+  const workShifts = useMemo(() => workShiftSet?.workKinds() ?? [], [workShiftSet]);
   const constraints = useObject<ConstraintSet>(
     CONSTRAINT_SET_TYPE,
     scheduleId

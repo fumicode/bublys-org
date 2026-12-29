@@ -1,7 +1,7 @@
 import { SchedulingTable, type ShiftCell } from "../schedule/SchedulingTable.js";
 import { RequiredStaffing } from "../schedule/RequiredStaffing.js";
 import { WorkingDay } from "../../period/WorkingDay.js";
-import { createDefaultWorkShifts } from "../../attendance/WorkShift.js";
+import { createDefaultAttendanceKindSet } from "../../attendance/AttendanceKindSet.js";
 import { ConstraintSet } from './ConstraintSet.js';
 import { ShiftLeaderRule } from './ShiftLeaderRule.js';
 import { computeConstraintDelta } from './ConstraintDelta.js';
@@ -11,7 +11,7 @@ import { PrecedingPeriodTail } from "../schedule/PrecedingPeriodTail.js";
 import { CalendarMonthPeriod } from "../../period/SchedulePeriod.js";
 
 describe('introducesViolation（そのセルにその値を置くと、新しい違反が出るか）', () => {
-  const workShifts = createDefaultWorkShifts(); // 早番 early / 中番 middle / 遅番 late
+  const workShifts = createDefaultAttendanceKindSet("test").workKinds(); // 早番 early / 中番 middle / 遅番 late
   const shiftNameById = new Map(workShifts.map((w) => [w.id, w.name]));
   const shiftIdsOf = (name: string) =>
     workShifts.filter((w) => w.name === name).map((w) => w.id);
@@ -138,7 +138,7 @@ describe('introducesViolation（そのセルにその値を置くと、新しい
 });
 
 describe('introducesViolation：前月とつないだとき（月跨ぎ）', () => {
-  const workShifts = createDefaultWorkShifts();
+  const workShifts = createDefaultAttendanceKindSet("test").workKinds();
   const shiftNameById = new Map(workShifts.map((w) => [w.id, w.name]));
   const shiftIdsOf = (name: string) =>
     workShifts.filter((w) => w.name === name).map((w) => w.id);

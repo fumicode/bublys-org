@@ -166,7 +166,7 @@ const ShiftExcelPanelInner: FC<{
             ...legendToShiftIds(converted.legendSections[1], symbolMapping, workShiftSet),
           ]);
           if (allLegendShiftIds.size > 0) {
-            for (const shift of workShiftSet.shifts) {
+            for (const shift of workShiftSet.workKinds()) {
               if (!allLegendShiftIds.has(shift.id)) {
                 updatedDictionary = updatedDictionary.remove(shift.id);
               }
@@ -312,7 +312,7 @@ const ShiftExcelPanelInner: FC<{
         const wishByStaff = wishesOfPeriod(
           allWishes ?? [],
           schedule.state.period,
-          ShiftVocabulary.of(workShiftSet?.shifts ?? [], attendanceKindSet?.kinds ?? []),
+          ShiftVocabulary.of(workShiftSet?.workKinds() ?? [], attendanceKindSet?.kinds ?? []),
         );
 
         const formatInput: FormatInput = {

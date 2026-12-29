@@ -6,8 +6,7 @@ import { SchedulingTable } from "../schedule/SchedulingTable.js";
 import { StaffPeriodShiftWish } from "../schedule/StaffPeriodShiftWish.js";
 import { CalendarMonthPeriod } from "../../period/SchedulePeriod.js";
 import { WorkingDay } from "../../period/WorkingDay.js";
-import { createGovernmentAttendanceKindSet } from "../../attendance/AttendanceKindSet.js";
-import { createDefaultWorkShiftSet, createGovernmentWorkShiftSet } from "../../attendance/WorkShiftSet.js";
+import { createGovernmentAttendanceKindSet, createDefaultAttendanceKindSet } from "../../attendance/AttendanceKindSet.js";
 
 const period = CalendarMonthPeriod.of(2026, 6);
 const day = WorkingDay.of(2026, 6, 1);
@@ -16,8 +15,9 @@ const wishOf = (key: string, pref: "want" | "avoid" = "want") =>
   new Map([["a", StaffPeriodShiftWish.create({ staffId: "a", period }).setPreference(day, key, pref)]]);
 
 describe("ShiftWishConstraint（希望と割当は id で比べる）", () => {
-  const govShifts = createGovernmentWorkShiftSet("s").shifts;
-  const gov = ShiftVocabulary.of(govShifts, createGovernmentAttendanceKindSet("k").kinds);
+  const govKindSet = createGovernmentAttendanceKindSet("k");
+  const govShifts = govKindSet.workKinds();
+  const gov = ShiftVocabulary.of(govShifts, govKindSet.kinds);
   const shiftNameById = new Map(govShifts.map((w) => [w.id, w.name]));
 
   it("年休の希望に年休を置けば、食い違いは無い", () => {
@@ -52,7 +52,7 @@ describe("ShiftWishConstraint（希望と割当は id で比べる）", () => {
   });
 
   it("名前で書かれた古い勤務帯の希望も、id の割当と比べられる（ホテル版）", () => {
-    const shifts = createDefaultWorkShiftSet("s").shifts;
+    const shifts = createDefaultAttendanceKindSet("s").workKinds();
     const hotel = ShiftVocabulary.of(shifts);
     const names = new Map(shifts.map((w) => [w.id, w.name]));
     const c = new ShiftWishConstraint({ wishByStaff: wishOf("work:早番", "avoid"), shiftNameById: names, vocabulary: hotel });

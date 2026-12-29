@@ -1,6 +1,7 @@
 import { SchedulingTable, type ShiftCell } from "./SchedulingTable.js";
 import { WorkingDay } from "../../period/WorkingDay.js";
 import { WorkShift } from "../../attendance/WorkShift.js";
+import { AttendanceKind } from "../../attendance/AttendanceKind.js";
 import { ShiftLeaderRule } from "../constraint/ShiftLeaderRule.js";
 import { ShiftLeaderConstraint } from "../constraint/ShiftLeaderConstraint.js";
 import { MaxConsecutiveWorkdaysConstraint } from "../constraint/MaxConsecutiveWorkdaysConstraint.js";
@@ -14,8 +15,8 @@ import { WorkingStaffGroup } from "../../staff/WorkingStaffGroup.js";
 import { WorkingStaffMember } from "../../staff/WorkingStaffMember.js";
 import { CalendarMonthPeriod } from "../../period/SchedulePeriod.js";
 
-const early = WorkShift.of("early", "早番", { hour: 7 });
-const late = WorkShift.of("late", "遅番", { hour: 15 });
+const early = AttendanceKind.fromWorkShift(WorkShift.of("early", "早番", { hour: 7 }));
+const late = AttendanceKind.fromWorkShift(WorkShift.of("late", "遅番", { hour: 15 }));
 
 const emptySchedule = () =>
   SchedulingTable.create({

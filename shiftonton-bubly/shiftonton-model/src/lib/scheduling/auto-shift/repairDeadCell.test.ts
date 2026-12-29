@@ -1,6 +1,7 @@
 import { SchedulingTable, type ShiftCell } from "../schedule/SchedulingTable.js";
 import { WorkingDay } from "../../period/WorkingDay.js";
 import { WorkShift } from "../../attendance/WorkShift.js";
+import { AttendanceKind } from "../../attendance/AttendanceKind.js";
 import { MaxConsecutiveWorkdaysConstraint } from "../constraint/MaxConsecutiveWorkdaysConstraint.js";
 import { MaxDayOffPerDayConstraint } from "../constraint/MaxDayOffPerDayConstraint.js";
 import { findRepairsForDeadCell } from "./repairDeadCell.js";
@@ -10,7 +11,7 @@ import { WorkingStaffGroup } from "../../staff/WorkingStaffGroup.js";
 import { WorkingStaffMember } from "../../staff/WorkingStaffMember.js";
 import { CalendarMonthPeriod } from "../../period/SchedulePeriod.js";
 
-const early = WorkShift.of("early", "早番", { hour: 7 });
+const early = AttendanceKind.fromWorkShift(WorkShift.of("early", "早番", { hour: 7 }));
 const workShifts = [early];
 const day = (d: number) => WorkingDay.of(2026, 6, d);
 const work: ShiftCell = { kind: "work", shiftId: "early" };
@@ -100,7 +101,7 @@ describe("findRepairsForDeadCell", () => {
 });
 
 describe("findRepairsForDeadCell と可能勤務帯", () => {
-  const late = WorkShift.of("late", "遅番", { hour: 15 });
+  const late = AttendanceKind.fromWorkShift(WorkShift.of("late", "遅番", { hour: 15 }));
   const shiftNameById = new Map([
     ["early", "早番"],
     ["late", "遅番"],

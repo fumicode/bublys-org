@@ -1,4 +1,4 @@
-import type { WorkingDay, StaffPeriodShiftWish, WorkShift, AttendanceKind } from "../../domain/index.js";
+import type { WorkingDay, StaffPeriodShiftWish, AttendanceKind } from "../../domain/index.js";
 import {
   DAY_OFF_WISH,
   dayOffWishReason,
@@ -47,7 +47,7 @@ export function wishEntriesFor(
   wishByStaff: Map<string, StaffPeriodShiftWish> | undefined,
   staffId: string,
   day: WorkingDay,
-  shiftOf?: (shiftId: string) => WorkShift | undefined,
+  shiftOf?: (shiftId: string) => AttendanceKind | undefined,
   attendanceKindOf?: (kindId: string) => AttendanceKind | undefined,
 ): WishEntry[] {
   const wishes = wishByStaff?.get(staffId)?.wishesOn(day);

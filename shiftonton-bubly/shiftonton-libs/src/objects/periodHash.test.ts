@@ -75,7 +75,7 @@ describe("期を入れる前のホテルのデータは、読んで書き戻し�
       busyDayWeight: 1,
       confirmedAt: 1_780_000_000_000,
     };
-    const codec = SHIFTONTON_OBJECTS.ScheduleReport.serialize;
+    const codec = SHIFTONTON_OBJECTS.ConfirmedSchedule.serialize;
     expect(computeStateHash(roundTrip(codec, legacy))).toBe(computeStateHash(legacy));
   });
 

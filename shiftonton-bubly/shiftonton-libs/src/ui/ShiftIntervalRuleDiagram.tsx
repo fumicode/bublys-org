@@ -17,14 +17,14 @@
 import { FC } from "react";
 import type { HTMLAttributes } from "react";
 import styled from "styled-components";
-import { ShiftIntervalRule, WorkShift } from "../domain/index.js";
+import { ShiftIntervalRule, AttendanceKind } from "../domain/index.js";
 import { SHIFT_BG, SHIFT_FG } from "./schedule-grid/constants.js";
 
 type ShiftIntervalRuleDiagramProps = {
   /** 描画する宣言的ルール */
   rule: ShiftIntervalRule;
   /** この勤務表で使える勤務帯（開始時刻昇順）。翌日の選択肢として全部並べる */
-  workShifts: WorkShift[];
+  workShifts: AttendanceKind[];
 };
 
 // 行のレイアウト寸法（候補リストと SVG で座標を共有するため JS 側で持つ）

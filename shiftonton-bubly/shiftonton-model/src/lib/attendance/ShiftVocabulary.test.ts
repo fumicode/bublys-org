@@ -1,18 +1,18 @@
 import { describe, it, expect } from "vitest";
 import { ShiftVocabulary } from "./ShiftVocabulary.js";
-import { createGovernmentAttendanceKindSet } from "./AttendanceKindSet.js";
+import { createGovernmentAttendanceKindSet, createDefaultAttendanceKindSet } from "./AttendanceKindSet.js";
 import { AttendanceKind } from "./AttendanceKind.js";
-import { createDefaultWorkShiftSet, createGovernmentWorkShiftSet } from "./WorkShiftSet.js";
 import { WorkShift } from "./WorkShift.js";
 import { StaffPeriodShiftWish } from "../scheduling/schedule/StaffPeriodShiftWish.js";
 import { CalendarMonthPeriod } from "../period/SchedulePeriod.js";
 import { WorkingDay } from "../period/WorkingDay.js";
 
+const govKindSet = createGovernmentAttendanceKindSet("k");
 const gov = ShiftVocabulary.of(
-  createGovernmentWorkShiftSet("s").shifts,
-  createGovernmentAttendanceKindSet("k").kinds,
+  govKindSet.workKinds(),
+  govKindSet.kinds,
 );
-const hotelShifts = createDefaultWorkShiftSet("s").shifts;
+const hotelShifts = createDefaultAttendanceKindSet("s").workKinds();
 const hotel = ShiftVocabulary.of(hotelShifts);
 
 describe("ShiftVocabulary（指すのは id）", () => {
@@ -87,7 +87,7 @@ describe("ShiftVocabulary.shiftIdsOf（ルールが指す勤務帯）", () => {
 
   it("名前で書かれた古い記録は、同じ名前の勤務帯すべて（以前の「同名はまとめて1つ」を保つ）", () => {
     const twoEarly = ShiftVocabulary.of([...hotelShifts, hotelShifts[0].rename("早番B")].map((w, i, all) =>
-      i === all.length - 1 ? WorkShift.of("early-2", "早番", { hour: 8 }) : w));
+      i === all.length - 1 ? AttendanceKind.fromWorkShift(WorkShift.of("early-2", "早番", { hour: 8 })) : w));
     expect(twoEarly.shiftIdsOf("早番")).toEqual(["early", "early-2"]);
     expect(twoEarly.shiftIdsOf("early-2")).toEqual(["early-2"]);
   });

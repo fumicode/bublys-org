@@ -8,7 +8,7 @@ import {
   type StaffProfile,
   type WorkingStaffGroup,
   ShiftVocabulary,
-  type WorkShift,
+  type AttendanceKind,
 } from "../domain/index.js";
 import { useWorld } from "../objects/world.js";
 import { STAFF_TYPE } from "../objects/shiftontonObjects.js";
@@ -41,7 +41,7 @@ export const staffProfileResolver = ({
   globalStaffById?: ReadonlyMap<string, Staff>;
   dayOffStyleOf?: (staffId: string) => DayOffStyle;
   /** 勤務帯（責任者マークの説明に呼び名を出すため。ルールは勤務帯を id で指す） */
-  workShifts?: readonly WorkShift[];
+  workShifts?: readonly AttendanceKind[];
 }): ((staffId: string) => StaffProfile) => {
   const vocabulary = workShifts ? ShiftVocabulary.of(workShifts) : undefined;
   const shiftLabelOf = vocabulary ? (shiftId: string) => vocabulary.shiftLabelOf(shiftId) : undefined;

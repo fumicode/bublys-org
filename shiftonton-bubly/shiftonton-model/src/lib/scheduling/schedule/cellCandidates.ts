@@ -11,7 +11,7 @@ import type {
 import type { SchedulingTable, ShiftCell } from "./SchedulingTable.js";
 import { computeConstraintDelta } from "../constraint/ConstraintDelta.js";
 import type { ScheduleConstraint } from "../constraint/ScheduleConstraint.js";
-import type { WorkShift } from "../../attendance/WorkShift.js";
+import type { AttendanceKind } from "../../attendance/AttendanceKind.js";
 import type { WorkingDay } from "../../period/WorkingDay.js";
 
 /**
@@ -19,7 +19,7 @@ import type { WorkingDay } from "../../period/WorkingDay.js";
  * dayOffReasons を渡すと、種別ごとの休み（{ kind: "day-off", reason }）も候補に加える。
  */
 export function enumerateCellCandidates(
-  workShifts: WorkShift[],
+  workShifts: AttendanceKind[],
   dayOffReasons?: readonly string[],
   excludePlainDayOff?: boolean,
 ): ShiftCell[] {
@@ -64,7 +64,7 @@ export function evaluateCellCandidates(
   constraints: ScheduleConstraint[],
   staffId: string,
   day: WorkingDay,
-  workShifts: WorkShift[],
+  workShifts: AttendanceKind[],
   dayOffReasons?: readonly string[],
   excludePlainDayOff?: boolean,
 ): CellCandidateEvaluation[] {
@@ -131,7 +131,7 @@ export function legalCandidatesFor(
   constraints: ScheduleConstraint[],
   staffId: string,
   day: WorkingDay,
-  workShifts: WorkShift[],
+  workShifts: AttendanceKind[],
   dayOffReasons?: readonly string[],
   excludePlainDayOff?: boolean,
 ): ShiftCell[] {

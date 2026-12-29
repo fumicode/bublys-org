@@ -31,7 +31,7 @@ const initialState: WorldFileSliceState = {
 };
 
 export const worldFileSlice = createSlice({
-  name: "hotelWorldFile",
+  name: "shiftontonWorldFile",
   initialState,
   reducers: {
     /** ファイルを開いた／保存した（＝ファイルと世界が一致した） */
@@ -90,13 +90,13 @@ export const {
 } = worldFileSlice.actions;
 
 export function selectWorldFile(state: {
-  hotelWorldFile?: WorldFileSliceState;
+  shiftontonWorldFile?: WorldFileSliceState;
 }): WorldFileSliceState {
-  return state.hotelWorldFile ?? initialState;
+  return state.shiftontonWorldFile ?? initialState;
 }
 
 declare module "@bublys-org/state-management" {
   interface LazyLoadedSlices {
-    hotelWorldFile: WorldFileSliceState;
+    shiftontonWorldFile: WorldFileSliceState;
   }
 }

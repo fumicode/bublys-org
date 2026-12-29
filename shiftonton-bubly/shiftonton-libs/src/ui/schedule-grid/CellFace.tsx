@@ -7,7 +7,7 @@ import {
 import {
   slotOfCell,
   type AttendanceSlot,
-  type WorkShift,
+  type AttendanceKind,
   type ConstraintViolation,
   type ShiftCell,
 } from "../../domain/index.js";
@@ -26,7 +26,7 @@ export type CellFaceProps = {
   /** セルの中身（勤務・休日・休暇。併せ持てる。どちらも無ければ未定） */
   slot: AttendanceSlot;
   /** 出勤のとき解決済みの勤務帯（未解決/休み/未定なら undefined） */
-  shift?: WorkShift;
+  shift?: AttendanceKind;
   /** 未割当セルに薄く出す希望ヒント */
   wishEntries: WishEntry[];
   /**
@@ -55,7 +55,7 @@ export type CellFaceProps = {
    */
   forcedCandidate?: ShiftCell;
   /** forcedCandidate が出勤のとき解決済みの勤務帯（色と開始時刻を確定済みセルと揃える） */
-  forcedShift?: WorkShift;
+  forcedShift?: AttendanceKind;
   /**
    * 詰み（候補が1つも無い＝何を入れても制約に反する）セルか。
    * 違反マーカー（赤帯・⊿）は「今ある割当が違反している」印だが、これは「この先どうやっても

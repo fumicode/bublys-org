@@ -6,7 +6,7 @@
  *
  * 制約の生成は ConstraintSet.allConstraints(sources) に集約されている。
  * この関数は ConstraintSet が無い場合（まだ読めないとき）のフォールバックと、
- * WorkShift[] → shiftIdsOf / shiftNameById の変換を担う薄いアダプタ。
+ * AttendanceKind[] → shiftIdsOf / shiftNameById の変換を担う薄いアダプタ。
  */
 import {
   ConstraintSet,
@@ -16,7 +16,6 @@ import {
   type ScheduleConstraint,
   type Staff,
   type StaffPeriodShiftWish,
-  type WorkShift,
   type WorkingStaffGroup,
   ShiftVocabulary,
 } from "@bublys-org/shiftonton-model";
@@ -47,11 +46,11 @@ export const resolvedDayOffStyleOf = (
 };
 
 /**
- * WorkShift[] から ConstraintSources の shiftIdsOf / shiftNameById を組む。
+ * AttendanceKind[] から ConstraintSources の shiftIdsOf / shiftNameById を組む。
  * scheduleConstraintsOf と、候補計算・自動シフトの両方から使うヘルパー。
  */
 export const buildShiftLookups = (
-  workShifts: WorkShift[]
+  workShifts: AttendanceKind[]
 ): Pick<ConstraintSources, "shiftIdsOf" | "shiftNameById"> => ({
   shiftIdsOf: (shiftName: string) =>
     workShifts.filter((w) => w.name === shiftName).map((w) => w.id),
@@ -67,7 +66,7 @@ export const buildShiftLookups = (
  */
 export const scheduleConstraintsOf = (args: {
   constraintSet: ConstraintSet | undefined;
-  workShifts: WorkShift[];
+  workShifts: AttendanceKind[];
   wishByStaff: Map<string, StaffPeriodShiftWish>;
   staffGroup: WorkingStaffGroup | undefined;
   attendanceKinds?: readonly AttendanceKind[];

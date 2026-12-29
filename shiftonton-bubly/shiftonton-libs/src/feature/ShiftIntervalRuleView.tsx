@@ -30,7 +30,7 @@ const ShiftIntervalRuleViewBody: FC<ShiftIntervalRuleViewProps> = ({
   ruleKey,
 }) => {
   const workShiftSet = useWorkShiftSet(constraintSetId);
-  const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
+  const workShifts = useMemo(() => workShiftSet?.workKinds() ?? [], [workShiftSet]);
   const constraints = useObject<ConstraintSet>(CONSTRAINT_SET_TYPE, constraintSetId);
 
   const rule = useMemo(

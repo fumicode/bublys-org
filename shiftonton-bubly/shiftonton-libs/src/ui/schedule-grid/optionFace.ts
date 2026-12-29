@@ -3,7 +3,7 @@ import type {
   CellValuePreview,
   ConstraintViolation,
   ShiftCell,
-  WorkShift,
+  AttendanceKind,
   WorkingDay,
 } from "../../domain/index.js";
 import { SHIFT_WISH_MISMATCH } from "../shiftWishOptions.js";
@@ -19,7 +19,7 @@ const sameCell = (a: ShiftCell, b: ShiftCell): boolean => optionKeyOf(a) === opt
 type OptionFaceContext = {
   staffId: string;
   day: WorkingDay;
-  shiftMap: Map<string, WorkShift>;
+  shiftMap: Map<string, AttendanceKind>;
   wishEntries: WishEntry[];
   /** そのセルの唯一の提案（候補集合が1つに絞られた値）。無ければ undefined */
   forced?: ShiftCell;

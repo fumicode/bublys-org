@@ -6,12 +6,11 @@ import { SCHEDULE_DAY_VIEW_TYPE } from "./viewObjectTypes.js";
 import {
   Staff,
   SchedulingTable,
-  WorkShift,
+  AttendanceKind,
   WorkingDay,
   DailyReservationInfo,
   ConstraintViolation,
   StaffPeriodShiftWish,
-  type AttendanceKind,
   type ShiftCell,
   type ShiftSuggestion,
   type ScheduleConstraint,
@@ -88,7 +87,7 @@ type ScheduleGridViewProps = {
   schedule: SchedulingTable;
   staffList: Staff[];
   /** 勤務帯（独立集約）。勤務帯ID の解決に使う */
-  workShifts: WorkShift[];
+  workShifts: AttendanceKind[];
   /**
    * 稼働日ごとの予約状況（宿泊人数・部屋数）。あれば日付ヘッダの上に読み取り専用の行を出す。
    * 店ごとに付け替える想定の姉妹モジュール。未指定なら予約行を出さない。
@@ -334,7 +333,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     );
   }, [focusActive, selectedStaffIds, leaderRules]);
 
-  // 勤務帯ID → WorkShift の解決マップ（独立集約から渡される）
+  // 勤務帯ID → AttendanceKind の解決マップ（独立集約から渡される）
   const shiftMap = new Map(workShifts.map((w) => [w.id, w]));
 
   // 早番日数列: 名前が「早番」の勤務帯 ID を合算する（同名複数 ID もまとめる）
@@ -461,7 +460,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
     return { dayKey, pairs: violatedPairs };
   }, [hoveredCell, days, violations, affinityRules, staffList]);
 
-  // この勤務表で選べる勤務帯（勤務表の WorkShiftSet から渡される。開始時刻昇順）
+  // この勤務表で選べる勤務帯（勤務表の AttendanceKindSet から渡される。開始時刻昇順）
   const shiftOptions = workShifts;
 
   // 各稼働日の勤務帯ID別人数 / 休み人数（集約のクエリ）→ 集計行を組み立てる。

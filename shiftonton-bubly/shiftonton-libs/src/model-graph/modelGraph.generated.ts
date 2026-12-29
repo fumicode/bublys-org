@@ -5381,7 +5381,7 @@ export const MODEL_GRAPH: ModelGraph = {
       "fields": [
         {
           "name": "shifts",
-          "type": "readonly WorkShift[]",
+          "type": "readonly AttendanceKind[]",
           "optional": false
         },
         {
@@ -7103,7 +7103,7 @@ export const MODEL_GRAPH: ModelGraph = {
     {
       "name": "WorkShiftSet",
       "file": "attendance/WorkShiftSet.ts",
-      "kind": "aggregate",
+      "kind": "part",
       "fields": [
         {
           "name": "id",
@@ -7623,7 +7623,7 @@ export const MODEL_GRAPH: ModelGraph = {
     },
     {
       "from": "ShiftVocabulary",
-      "to": "WorkShift",
+      "to": "AttendanceKind",
       "kind": "contains",
       "via": "shifts",
       "many": true,

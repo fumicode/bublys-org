@@ -1,7 +1,7 @@
 import { SchedulingTable } from "../schedule/SchedulingTable.js";
 import { RequiredStaffing } from "../schedule/RequiredStaffing.js";
 import { WorkingDay } from "../../period/WorkingDay.js";
-import { createDefaultWorkShifts } from "../../attendance/WorkShift.js";
+import { createDefaultAttendanceKindSet } from "../../attendance/AttendanceKindSet.js";
 import { fulfillWishesStep } from './fulfillWishesStep.js';
 import { fillDemandStep } from './fillDemandStep.js';
 import { fillDemandBalancedStep } from './fillDemandBalancedStep.js';
@@ -11,7 +11,7 @@ import type { AutoShiftContext, AutoShiftStep, DecodedWish } from './autoShiftSt
 import { CalendarMonthPeriod } from "../../period/SchedulePeriod.js";
 
 describe('段階的な自動シフト（AutoShiftStep）', () => {
-  const workShifts = createDefaultWorkShifts(); // 早番 early / 中番 middle / 遅番 late
+  const workShifts = createDefaultAttendanceKindSet("test").workKinds(); // 早番 early / 中番 middle / 遅番 late
   const shiftNameById = new Map(workShifts.map((w) => [w.id, w.name]));
   const shiftIdByName = new Map(workShifts.map((w) => [w.name, w.id]));
 

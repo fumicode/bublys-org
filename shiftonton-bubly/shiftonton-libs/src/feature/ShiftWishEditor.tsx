@@ -18,7 +18,7 @@ import { buildWishOptions, toggleWishInput } from "../ui/shiftWishOptions.js";
 import { useObject, useObjectRepo } from "../objects/repository.js";
 import {
   STAFF_TYPE,
-  globalWorkShiftSetId,
+  globalAttendanceKindSetId,
   STAFF_SHIFT_WISH_TYPE,
 } from "../objects/shiftontonObjects.js";
 import { useCurrentOrganization } from "./OrganizationContext.js";
@@ -44,8 +44,8 @@ export const ShiftWishEditor: FC<Props> = ({ staffId, period, formatId: formatId
   const formatId = formatIdProp ?? org?.formatId ?? "hotel";
   const staff = useObject<Staff>(STAFF_TYPE, staffId);
   // 希望は勤務表に紐づかない（スタッフ×期）ので、グローバルの勤務帯セットから選択肢を作る
-  const workShiftSet = useWorkShiftSet(globalWorkShiftSetId(formatId));
-  const workShifts = workShiftSet?.shifts ?? [];
+  const workShiftSet = useWorkShiftSet(globalAttendanceKindSetId(formatId));
+  const workShifts = workShiftSet?.workKinds() ?? [];
   const wishId = StaffPeriodShiftWish.idOf(staffId, period);
   const stored = useObject<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE, wishId);
   const repo = useObjectRepo<StaffPeriodShiftWish>(STAFF_SHIFT_WISH_TYPE);

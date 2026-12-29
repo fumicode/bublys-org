@@ -22,7 +22,7 @@ import {
   StaffPeriodShiftWish,
   type ShiftWishPreference,
   type SchedulePeriod,
-  type WorkShiftSet,
+  type AttendanceKindSet,
 } from "@bublys-org/shiftonton-model";
 import type {
   GovernmentShiftImportData,
@@ -162,14 +162,15 @@ function normalizeFullWidth(text: string): string {
  *
  * 凡例のシンボル（全角 "Ａ" 等）→ 半角化 → SymbolMapping で解釈 →
  * optionKey "work:<勤務帯の id>" から id を取り出し →
- * WorkShiftSet にその勤務帯があれば採用（古い記号表の略号も ShiftVocabulary が id に読み替える）
+ * AttendanceKindSet にその勤務帯があれば採用（古い記号表の略号も ShiftVocabulary が id に読み替える）
  */
 export function legendToShiftIds(
   section: LegendSection,
   mapping: SymbolMapping,
-  shiftSet: WorkShiftSet,
+  shiftSet: AttendanceKindSet,
 ): string[] {
-  const vocabulary = ShiftVocabulary.of(shiftSet.shifts);
+  const workKinds = shiftSet.workKinds();
+  const vocabulary = ShiftVocabulary.of(workKinds);
   const ids: string[] = [];
   for (const symbol of section.symbols) {
     const normalized = normalizeFullWidth(symbol);
@@ -179,7 +180,7 @@ export function legendToShiftIds(
       const m = opt.optionKey.match(/^work:(.+)$/);
       if (!m) continue;
       const shiftId = vocabulary.shiftIdOf(m[1]);
-      if (shiftSet.shifts.some((s) => s.id === shiftId)) ids.push(shiftId);
+      if (workKinds.some((s) => s.id === shiftId)) ids.push(shiftId);
     }
   }
   return ids;

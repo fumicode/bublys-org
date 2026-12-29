@@ -29,7 +29,6 @@ import {
   StaffPeriodShiftWish,
   Staff,
   AttendanceKind,
-  WorkShift,
   WorkingDay,
   WorkingStaffGroup,
   computeAllCandidates,
@@ -57,7 +56,7 @@ export type UseScheduleCandidatesParams = {
   /** 希望との食い違いも制約として見るか */
   checkShiftWish: boolean;
   wishByStaff: Map<string, StaffPeriodShiftWish>;
-  workShifts: WorkShift[];
+  workShifts: AttendanceKind[];
   staffIds: string[];
   /** 勤務スタッフ群（可能勤務帯で候補を絞る）。群がまだ無い勤務表なら省略 */
   staffGroup?: WorkingStaffGroup;

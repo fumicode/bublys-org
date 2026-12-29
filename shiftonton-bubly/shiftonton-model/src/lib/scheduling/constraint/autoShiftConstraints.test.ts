@@ -1,7 +1,7 @@
 import { SchedulingTable } from "../schedule/SchedulingTable.js";
 import { RequiredStaffing } from "../schedule/RequiredStaffing.js";
 import { WorkingDay } from "../../period/WorkingDay.js";
-import { createDefaultWorkShifts } from "../../attendance/WorkShift.js";
+import { createDefaultAttendanceKindSet } from "../../attendance/AttendanceKindSet.js";
 import { ConstraintSet } from './ConstraintSet.js';
 import { ConstraintViolation } from './ConstraintViolation.js';
 import { ShiftLeaderRule } from './ShiftLeaderRule.js';
@@ -22,7 +22,7 @@ import { CalendarMonthPeriod } from "../../period/SchedulePeriod.js";
  * これから足す制約も、置くたびに「新しい違反が出ないか」で守られる。
  */
 describe('自動シフトは勤務表の制約を守る', () => {
-  const workShifts = createDefaultWorkShifts(); // 早番 early / 中番 middle / 遅番 late
+  const workShifts = createDefaultAttendanceKindSet("test").workKinds(); // 早番 early / 中番 middle / 遅番 late
   const shiftNameById = new Map(workShifts.map((w) => [w.id, w.name]));
   const shiftIdByName = new Map(workShifts.map((w) => [w.name, w.id]));
   const shiftIdsOf = (name: string) =>

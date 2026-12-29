@@ -9,7 +9,7 @@ import { dayStripOf } from "./review/dayStrip.js";
 import { ReviewDayScale, ReviewDayStrip, ReviewMark } from "./review/ReviewDayStrip.js";
 import { VIOLATION_STRONG } from "./schedule-grid/cellSymbols.js";
 
-type ScheduleReportViewProps = {
+type ConfirmedScheduleViewProps = {
   report: ConfirmedSchedule;
   /** staffId → 表示名（解決済み。無ければ staffId を出す） */
   nameOf: (staffId: string) => string;
@@ -37,7 +37,7 @@ type ScheduleReportViewProps = {
  * （読むだけ）に同じ部品で出る（#231）。編集の口を渡さなければ読むだけになる。
  * 確定版に取り消しは無いので、削除の口は持たない。
  */
-export const ReviewView: FC<ScheduleReportViewProps> = ({
+export const ReviewView: FC<ConfirmedScheduleViewProps> = ({
   report,
   nameOf,
   storeName,

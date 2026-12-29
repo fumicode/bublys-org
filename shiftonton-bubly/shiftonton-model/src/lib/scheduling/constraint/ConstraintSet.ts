@@ -83,7 +83,7 @@ type ConstraintSetPlainV1 = {
   minMonthlyDayOff?: number;
   maxDayOffPerDay?: number;
   shiftIntervalRules?: ShiftIntervalRuleState[];
-  useReportPriority?: boolean;
+  useContributionPriority?: boolean;
   linkedReportId?: string;
   linkedReportIds?: string[];
 };
@@ -523,7 +523,7 @@ export class ConstraintSet {
     );
     configs.set(
       StarPriorityConfig.KEY,
-      new StarPriorityConfig({ enabled: plain.useReportPriority ?? false }),
+      new StarPriorityConfig({ enabled: plain.useContributionPriority ?? false }),
     );
     configs.set(
       LeaderRulesConfig.KEY,

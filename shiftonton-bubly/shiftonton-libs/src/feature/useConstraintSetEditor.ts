@@ -23,7 +23,7 @@ import {
   Store,
   constraintVocabularyOf,
   type FormatId,
-  type WorkShift,
+  type AttendanceKind,
 } from "@bublys-org/shiftonton-model";
 import {
   useObject,
@@ -47,7 +47,7 @@ export type ConstraintSetEditor = {
   /** グローバルのテンプレートか */
   isGlobal: boolean;
   /** このセットが向く勤務帯（担当勤務帯の選択肢） */
-  workShifts: readonly WorkShift[];
+  workShifts: readonly AttendanceKind[];
   /** 勤務帯を指す言葉（id・名前）→ 色 */
   shiftColorOf: (shiftRef: string) => IconColor;
   /** いま編集してよいか（読めないだけのものを既定で上書きしないための番人） */
@@ -83,7 +83,7 @@ export function useConstraintSetEditor(
 
   // 勤務帯セットは制約セットと同じ id で引く（前提はこのファイルの冒頭）
   const workShiftSet = useWorkShiftSet(constraintSetId);
-  const workShifts = useMemo(() => workShiftSet?.shifts ?? [], [workShiftSet]);
+  const workShifts = useMemo(() => workShiftSet?.workKinds() ?? [], [workShiftSet]);
 
 
   const shiftColorOf = useMemo(

@@ -8,13 +8,13 @@ import EditIcon from "@mui/icons-material/Edit";
 import DoneIcon from "@mui/icons-material/Done";
 import CloseIcon from "@mui/icons-material/Close";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
-import { WorkShift } from "../domain/index.js";
+import { AttendanceKind } from "../domain/index.js";
 
 /** 編集中フォームのドラフト。id が null なら新規追加、そうでなければ既存勤務帯の編集。 */
 type ShiftDraft = { id: string | null; name: string; hour: number };
 
 type WorkShiftListViewProps = {
-  workShifts: WorkShift[];
+  workShifts: AttendanceKind[];
   /**
    * 勤務帯の追加／編集を確定する。id が null なら追加、そうでなければ既存の更新。
    * フォームでの入力中は保存せず、✅ 押下でこのコールバックが1回だけ呼ばれる。

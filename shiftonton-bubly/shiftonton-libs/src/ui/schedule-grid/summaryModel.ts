@@ -1,6 +1,5 @@
 import type {
   SchedulingTable,
-  WorkShift,
   WorkingDay,
   ShiftLeaderRule,
   AttendanceKind,
@@ -66,7 +65,7 @@ const CATEGORY_GROUPS: CategoryGroupDef[] = [
 export function buildSummaryRows(
   schedule: SchedulingTable,
   days: WorkingDay[],
-  shiftOptions: WorkShift[],
+  shiftOptions: AttendanceKind[],
   countsByDay: Map<string, number>[],
   dayOffByDay: number[],
   leaderRules: ShiftLeaderRule[] = [],

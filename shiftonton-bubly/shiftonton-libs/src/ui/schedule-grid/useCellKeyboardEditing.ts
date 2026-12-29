@@ -15,7 +15,6 @@ import {
   type ShiftCell,
   type ShiftSuggestion,
   type Staff,
-  type WorkShift,
   type WorkingDay,
 } from "../../domain/index.js";
 import type {
@@ -44,7 +43,7 @@ type UseCellKeyboardEditingParams = {
   /** 列の並び（左右移動の順序）。 */
   days: WorkingDay[];
   /** この勤務表で選べる勤務帯（ホテル版）。 */
-  shiftOptions: WorkShift[];
+  shiftOptions: AttendanceKind[];
   /** 行政版: AttendanceKind[] が渡されたらそちらで候補を組み立てる。 */
   attendanceKinds?: AttendanceKind[];
   /** 行政版: そのスタッフが入れる勤怠区分の ID。undefined なら全勤怠区分。 */

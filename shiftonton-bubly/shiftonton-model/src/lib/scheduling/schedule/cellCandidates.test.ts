@@ -1,5 +1,6 @@
 import { SchedulingTable } from "./SchedulingTable.js";
 import { WorkShift } from "../../attendance/WorkShift.js";
+import { AttendanceKind } from "../../attendance/AttendanceKind.js";
 import { WorkingDay } from "../../period/WorkingDay.js";
 import { MaxConsecutiveWorkdaysConstraint } from "../constraint/MaxConsecutiveWorkdaysConstraint.js";
 import { MaxDayOffPerDayConstraint } from "../constraint/MaxDayOffPerDayConstraint.js";
@@ -14,7 +15,7 @@ import { WorkingStaffMember } from "../../staff/WorkingStaffMember.js";
 import { CalendarMonthPeriod } from "../../period/SchedulePeriod.js";
 
 describe("legalCandidatesFor", () => {
-  const early = WorkShift.of("early", "早番", { hour: 7 });
+  const early = AttendanceKind.fromWorkShift(WorkShift.of("early", "早番", { hour: 7 }));
 
   it("'undecided' は候補に含めない", () => {
     const schedule = SchedulingTable.create({

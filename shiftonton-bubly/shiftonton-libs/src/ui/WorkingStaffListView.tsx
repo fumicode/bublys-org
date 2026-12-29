@@ -13,7 +13,7 @@ import EditIcon from "@mui/icons-material/Edit";
 import AddIcon from "@mui/icons-material/Add";
 import { Button, IconButton, TextField } from "@mui/material";
 import { ObjectView } from "@bublys-org/bubbles-ui";
-import { Staff, WorkShift, type StaffProfile } from "../domain/index.js";
+import { Staff, AttendanceKind, type StaffProfile } from "../domain/index.js";
 import { ProfileMarks, profileMarkStyles } from "./ProfileMarks.js";
 import { DepartmentName, DepartmentSelect } from "./departments.js";
 
@@ -30,7 +30,7 @@ type WorkingStaffListViewProps = {
   /** この世界に焼き付いた名簿。働いていない人もここには居る */
   roster: Staff[];
   /** 可能勤務帯の列（この勤務表の勤務帯セット） */
-  workShifts: WorkShift[];
+  workShifts: AttendanceKind[];
   /** その人がその勤務帯に入れるか */
   isAllowed: (staffId: string, shiftId: string) => boolean;
   /** 状態が揃うまでは編集させない（読めないだけのものを作り直さないため） */

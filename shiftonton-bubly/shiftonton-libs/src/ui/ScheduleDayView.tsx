@@ -6,7 +6,7 @@ import {
   Staff,
   SchedulingTable,
   ScheduleCandidates,
-  WorkShift,
+  AttendanceKind,
   WorkingDay,
   ShiftLeaderRule,
   StaffPeriodShiftWish,
@@ -27,7 +27,7 @@ type ScheduleDayViewProps = {
   schedule: SchedulingTable;
   staffList: Staff[];
   /** この勤務表で使える勤務帯（早番・中番・遅番）。横方向に並べる */
-  workShifts: WorkShift[];
+  workShifts: AttendanceKind[];
   /** 責任者ルール（解決済み）。下の行で、この日の責任者の充足を出す */
   leaderRules?: ShiftLeaderRule[];
   /** その人のスタッフプロファイル（#236）。名前の横の記号（🔰・責任者・休みの形…）はこれから描く */

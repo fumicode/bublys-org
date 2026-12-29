@@ -6,7 +6,7 @@ import styled from "styled-components";
 import { defaultAttendanceKindSetFor } from "@bublys-org/shiftonton-model";
 import { WorkShiftListView } from "../ui/WorkShiftListView.js";
 import { useObjectsPending } from "../objects/repository.js";
-import { globalWorkShiftSetId } from "../objects/shiftontonObjects.js";
+import { globalAttendanceKindSetId } from "../objects/shiftontonObjects.js";
 import {
   attendanceKindSetIdOf,
   useAttendanceDictionaryShell,
@@ -30,8 +30,8 @@ type WorkShiftCollectionProps = {
 export const WorkShiftCollection: FC<WorkShiftCollectionProps> = ({ formatId: formatIdProp }) => {
   const org = useCurrentOrganization();
   const formatId = formatIdProp ?? org?.formatId ?? "hotel";
-  const globalId = globalWorkShiftSetId(formatId);
-  const { dictionary, workShiftSet: set, update, save } = useAttendanceDictionaryShell(globalId);
+  const globalId = globalAttendanceKindSetId(formatId);
+  const { dictionary, update, save } = useAttendanceDictionaryShell(globalId);
 
   // 無ければ既定のグローバルセットをその場で用意する。
   // 状態が揃うまでは動かさない（追い出されただけのセットを既定で上書きしないため）。
@@ -43,7 +43,7 @@ export const WorkShiftCollection: FC<WorkShiftCollectionProps> = ({ formatId: fo
     }
   }, [pending, dictionary, save, globalId, formatId]);
 
-  const shifts = set?.shifts ?? [];
+  const shifts = dictionary?.workKinds() ?? [];
 
   // 勤務帯の追加／編集を確定する（フォームの ✅ 押下時に1回だけ呼ばれる → 保存も1回）。
   const handleCommitShift = (

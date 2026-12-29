@@ -13,7 +13,6 @@
  * 未定（undecided）への変更は「打ち込み」ではなく Backspace 操作なので、ここでは扱わない。
  * どのルールにも当てはまらない入力は undefined を返す（＝確定しない）。
  */
-import type { WorkShift } from "../../attendance/WorkShift.js";
 import type { ShiftCell } from "./SchedulingTable.js";
 import type { AttendanceKind } from "../../attendance/AttendanceKind.js";
 
@@ -22,7 +21,7 @@ const DAY_OFF_WORDS = ["yasumi", "kyuu", "kyu", "kyuujitsu", "off", "休", "や�
 
 export function resolveShiftInput(
   raw: string,
-  shifts: WorkShift[]
+  shifts: AttendanceKind[]
 ): ShiftCell | undefined {
   const trimmed = raw.trim();
   const input = trimmed.toLowerCase();
@@ -54,16 +53,15 @@ export function resolveShiftInput(
  * undecided は「未定（クリア）」= セルを未割当に戻す選択肢。
  */
 export type ShiftSuggestion =
-  | { kind: "work"; shift: WorkShift }
+  | { kind: "work"; shift: AttendanceKind }
   | { kind: "day-off"; reason?: string }
   | { kind: "attendance"; attendanceKind: AttendanceKind }
   | { kind: "undecided" };
 
 /** その勤務帯が入力（前方一致）の候補になるか */
-function shiftMatchesPrefix(w: WorkShift, input: string): boolean {
+function shiftMatchesPrefix(w: AttendanceKind, input: string): boolean {
   if (/^\d+$/.test(input)) {
-    // 数字は開始時刻(時)の前方一致（"1" は 13:00 の遅番にも当たる）
-    return String(w.startHour).startsWith(input);
+    return w.startHour != null && String(w.startHour).startsWith(input);
   }
   return (
     w.id.toLowerCase().startsWith(input) ||
@@ -79,7 +77,7 @@ function shiftMatchesPrefix(w: WorkShift, input: string): boolean {
  */
 export function suggestShiftInputs(
   raw: string,
-  shifts: WorkShift[]
+  shifts: AttendanceKind[]
 ): ShiftSuggestion[] {
   const input = raw.trim().toLowerCase();
   const out: ShiftSuggestion[] = [];

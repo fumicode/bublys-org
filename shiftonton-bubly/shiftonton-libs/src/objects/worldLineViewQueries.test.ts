@@ -10,8 +10,8 @@ import {
   SHIFTONTON_OBJECTS,
   SCHEDULE_TYPE,
   STAFF_TYPE,
-  GLOBAL_WORKSHIFT_SET_ID,
-  WORKSHIFT_SET_TYPE,
+  ATTENDANCE_KIND_SET_TYPE,
+  globalAttendanceKindSetId,
 } from "./shiftontonObjects.js";
 import { APP_SCOPE_ID, localScopeId } from "./commit.js";
 import { hotelCellRole, hotelNestedScope } from "./worldLineViewQueries.js";
@@ -44,13 +44,13 @@ describe("世界から見たオブジェクトの立場", () => {
     expect(role(SCHEDULE_TYPE, "sc1", localScopeId(SCHEDULE_TYPE, "sc2"))).toBeNull();
   });
 
-  it("勤務帯セットは id で変わる。勤務表用はメンバー、グローバル版は立場なし", () => {
-    expect(role(WORKSHIFT_SET_TYPE, "sc1", SCHED)).toBe("live");
-    expect(role(WORKSHIFT_SET_TYPE, GLOBAL_WORKSHIFT_SET_ID, SCHED)).toBeNull();
+  it("勤怠区分セットは id で変わる。勤務表用はメンバー、グローバル版は立場なし", () => {
+    expect(role(ATTENDANCE_KIND_SET_TYPE, "sc1", SCHED)).toBe("live");
+    expect(role(ATTENDANCE_KIND_SET_TYPE, globalAttendanceKindSetId("hotel"), SCHED)).toBeNull();
   });
 
   it("★ 世界に属さない型は「外のもの」と言い切る（「分からない」と同じ絵にしない）", () => {
-    expect(role("ScheduleReport", "sc1:node", SCHED)).toBe("external");
+    expect(role("ConfirmedSchedule", "sc1:node", SCHED)).toBe("external");
     expect(role("StaffPeriodShiftWish", "s1:2026-06", SCHED)).toBe("external");
   });
 
@@ -65,7 +65,7 @@ describe("入れ子の世界線の導出", () => {
 
   it("本籍がそのまま入れ子の答えになる", () => {
     expect(nest(SCHEDULE_TYPE, "sc1", APP_SCOPE_ID)).toBe(SCHED);
-    expect(nest(WORKSHIFT_SET_TYPE, "sc1", APP_SCOPE_ID)).toBe(SCHED);
+    expect(nest(ATTENDANCE_KIND_SET_TYPE, "sc1", APP_SCOPE_ID)).toBe(SCHED);
   });
 
   it("いま居る世界と同じなら入れ子ではない（自分の中に自分は居ない）", () => {
@@ -74,6 +74,6 @@ describe("入れ子の世界線の導出", () => {
 
   it("本籍を持たない型は入れ子を持たない", () => {
     expect(nest(STAFF_TYPE, "s1", APP_SCOPE_ID)).toBeNull();
-    expect(nest(WORKSHIFT_SET_TYPE, GLOBAL_WORKSHIFT_SET_ID, APP_SCOPE_ID)).toBeNull();
+    expect(nest(ATTENDANCE_KIND_SET_TYPE, globalAttendanceKindSetId("hotel"), APP_SCOPE_ID)).toBeNull();
   });
 });

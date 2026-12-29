@@ -13,7 +13,7 @@ import type { FC } from "react";
 import type {
   PrecedingPeriodTail,
   WorkingDay,
-  WorkShift,
+  AttendanceKind,
 } from "@bublys-org/shiftonton-model";
 import { SHIFT_BG, SHIFT_FG } from "./constants.js";
 import { RunMarks } from "./RunMarks.js";
@@ -52,12 +52,12 @@ export const PrecedingStaffCells: FC<{
   /** 前の期の呼び方（"前月" / "前の期"） */
   previous: string;
   /** 今月の勤務帯（名前で引いて、色と開始時刻を借りる） */
-  shiftMap: Map<string, WorkShift>;
+  shiftMap: Map<string, AttendanceKind>;
   className?: string;
   /** 連勤・連休の線（runMarksOf の結果。前月の日に置くものだけをここで描く） */
   runMarks?: readonly RunMark[];
 }> = ({ tail, staffId, staffName, previous, shiftMap, className, runMarks = [] }) => {
-  const shiftByName = new Map<string, WorkShift>();
+  const shiftByName = new Map<string, AttendanceKind>();
   for (const w of shiftMap.values()) if (!shiftByName.has(w.name)) shiftByName.set(w.name, w);
   return (
     <>

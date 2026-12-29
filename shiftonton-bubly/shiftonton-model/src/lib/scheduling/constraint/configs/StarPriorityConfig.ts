@@ -9,7 +9,7 @@ import type { ScheduleConstraint } from "../ScheduleConstraint.js";
 export type StarPriorityState = { enabled: boolean };
 
 export class StarPriorityConfig implements ConstraintConfig<StarPriorityState> {
-  static readonly KEY = "useReportPriority";
+  static readonly KEY = "useContributionPriority";
   readonly key = StarPriorityConfig.KEY;
 
   constructor(readonly state: StarPriorityState) {}

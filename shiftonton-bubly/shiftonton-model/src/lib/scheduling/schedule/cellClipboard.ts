@@ -16,7 +16,6 @@ import { ShiftVocabulary } from "../../attendance/ShiftVocabulary.js";
 import { AttendanceSlot } from "../../attendance/AttendanceSlot.js";
 import { slotOfCell } from "./SchedulingTable.js";
 import type { AttendanceKind } from "../../attendance/AttendanceKind.js";
-import type { WorkShift } from "../../attendance/WorkShift.js";
 import type { WorkingDay } from "../../period/WorkingDay.js";
 import { resolveShiftInput, resolveAttendanceInput } from "./resolveShiftInput.js";
 
@@ -67,7 +66,7 @@ export function copyCell(
   staffId: string,
   day: WorkingDay,
   slot: AttendanceSlot,
-  shifts: readonly WorkShift[]
+  shifts: readonly AttendanceKind[]
 ): CopiedCell {
   const shiftId = slot.workDayRole?.kindId;
   const shiftName = shiftId && shifts.find((w) => w.id === shiftId)?.name;
@@ -82,7 +81,7 @@ export function copyCell(
  */
 export function cellText(
   slot: AttendanceSlot,
-  shifts: readonly WorkShift[],
+  shifts: readonly AttendanceKind[],
   attendanceKinds?: readonly AttendanceKind[],
 ): string {
   const vocabulary = ShiftVocabulary.of(shifts, attendanceKinds ?? []);
@@ -103,7 +102,7 @@ export function cellText(
 /** 行×列のセルを TSV にする（Excel に貼れる形） */
 export function cellsToText(
   rows: AttendanceSlot[][],
-  shifts: readonly WorkShift[],
+  shifts: readonly AttendanceKind[],
   attendanceKinds?: readonly AttendanceKind[],
 ): string {
   return rows.map((row) => row.map((slot) => cellText(slot, shifts, attendanceKinds)).join("\t")).join("\n");
@@ -122,7 +121,7 @@ type PasteLayout = {
   /** 列の並び（稼働日） */
   days: readonly WorkingDay[];
   /** 貼り付け先の勤務表で使える勤務帯 */
-  shifts: readonly WorkShift[];
+  shifts: readonly AttendanceKind[];
   /** 行政版: AttendanceKind[] が渡されたらそちらで文字を解決する */
   attendanceKinds?: readonly AttendanceKind[];
 };

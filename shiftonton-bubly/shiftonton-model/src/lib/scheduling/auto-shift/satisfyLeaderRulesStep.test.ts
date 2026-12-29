@@ -1,6 +1,6 @@
 import { SchedulingTable } from "../schedule/SchedulingTable.js";
 import { WorkingDay } from "../../period/WorkingDay.js";
-import { createDefaultWorkShifts } from "../../attendance/WorkShift.js";
+import { createDefaultAttendanceKindSet } from "../../attendance/AttendanceKindSet.js";
 import { makeSatisfyLeaderRulesStep } from './satisfyLeaderRulesStep.js';
 import { makeResolveAmbiguousLeaderSlotsStep } from './resolveAmbiguousLeaderSlotsStep.js';
 import { ShiftLeaderRule } from "../constraint/ShiftLeaderRule.js";
@@ -9,7 +9,7 @@ import type { AutoShiftContext, DecodedWish } from './autoShiftStep.js';
 import { CalendarMonthPeriod } from "../../period/SchedulePeriod.js";
 
 describe('makeSatisfyLeaderRulesStep（責任者制約を満たす）', () => {
-  const workShifts = createDefaultWorkShifts(); // 早番 early / 中番 middle / 遅番 late
+  const workShifts = createDefaultAttendanceKindSet("test").workKinds(); // 早番 early / 中番 middle / 遅番 late
   const shiftNameById = new Map(workShifts.map((w) => [w.id, w.name]));
   const shiftIdByName = new Map(workShifts.map((w) => [w.name, w.id]));
   const june1 = WorkingDay.of(2026, 6, 1);
