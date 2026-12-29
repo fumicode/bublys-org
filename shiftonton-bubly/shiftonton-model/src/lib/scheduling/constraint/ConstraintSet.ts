@@ -19,6 +19,8 @@ import { ShiftIntervalConfig } from "./configs/ShiftIntervalConfig.js";
 import { AffinityRule, type AffinityRuleState } from "./AffinityRule.js";
 import { AffinityRulesConfig } from "./configs/AffinityRulesConfig.js";
 import { DayOffPlacementConfig, type DayOffStyleOverride } from "./configs/DayOffPlacementConfig.js";
+import { ShiftCompositionConfig } from "./configs/ShiftCompositionConfig.js";
+import { ShiftPairingConfig } from "./configs/ShiftPairingConfig.js";
 import { allConfigDeserializer } from "./configs/constraintVocabulary.js";
 import { DayOffStyle } from "../../staff/DayOffStyle.js";
 
@@ -126,6 +128,8 @@ export class ConstraintSet {
       })],
       [AffinityRulesConfig.KEY, new AffinityRulesConfig({ rules: [], anchors: [] })],
       [DayOffPlacementConfig.KEY, new DayOffPlacementConfig({ enabled: true })],
+      [ShiftCompositionConfig.KEY, new ShiftCompositionConfig({ rules: [] })],
+      [ShiftPairingConfig.KEY, new ShiftPairingConfig({ rules: [] })],
     ];
     const entries = deserializer
       ? all.filter(([key, config]) => deserializer(key, config.statePlain()) !== undefined)

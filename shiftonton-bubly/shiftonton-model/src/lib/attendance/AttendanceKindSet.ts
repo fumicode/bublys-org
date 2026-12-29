@@ -192,6 +192,8 @@ export function defaultAttendanceKindSetFor(
 ): AttendanceKindSet {
   const preset = formatId === "government"
     ? createGovernmentAttendanceKindSet(id)
+    : formatId === "hospital"
+    ? createHospitalAttendanceKindSet(id)
     : createDefaultAttendanceKindSet(id);
   if (!legacy) return preset;
   return AttendanceKindSet.of(id, [
@@ -343,6 +345,260 @@ export function createGovernmentAttendanceKindSet(id: string): AttendanceKindSet
       category: "leave",
       start: { hour: 13, minute: 0 },
       end: { hour: 17, minute: 15 },
+    }),
+  ]);
+}
+
+// ========== 病院版プリセット ==========
+
+export const HOSPITAL_TALLY = {
+  DAY_SHIFT: "日勤",
+  P_NIGHT: "準夜",
+  D_NIGHT: "深夜",
+  WEEKLY_REST: "週休",
+  HOLIDAY: "祝日",
+  LEAVE: "休暇",
+} as const;
+
+export function createHospitalAttendanceKindSet(id: string): AttendanceKindSet {
+  return AttendanceKindSet.of(id, [
+    // ════════ 日勤系（work） ════════
+    AttendanceKind.of("day", "日勤", "", {
+      category: "work",
+      start: { hour: 8, minute: 30 },
+      end: { hour: 17, minute: 0 },
+      tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT)],
+    }),
+    AttendanceKind.of("leader", "リーダー", "L", {
+      category: "work",
+      start: { hour: 8, minute: 30 },
+      end: { hour: 17, minute: 0 },
+      tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT)],
+    }),
+    AttendanceKind.of("deputy", "代理", "ダ", {
+      category: "work",
+      start: { hour: 8, minute: 30 },
+      end: { hour: 17, minute: 0 },
+      tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT)],
+    }),
+
+    // ════════ 早出系 ════════
+    AttendanceKind.of("early", "早出", "早", {
+      category: "work",
+      start: { hour: 7, minute: 40 },
+      end: { hour: 16, minute: 10 },
+      tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT)],
+    }),
+    AttendanceKind.of("early-half-leave", "早出半休", "早休", {
+      category: "work",
+      start: { hour: 7, minute: 40 },
+      end: { hour: 11, minute: 40 },
+      tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT, 0.5)],
+    }),
+    AttendanceKind.of("early-half", "早出半日", "▲", {
+      category: "work",
+      start: { hour: 7, minute: 30 },
+      end: { hour: 11, minute: 30 },
+      tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT, 0.5)],
+      aliases: ["△"],
+    }),
+
+    // ════════ 中勤（遅出） ════════
+    AttendanceKind.of("mid", "中間勤務", "中", {
+      category: "work",
+      start: { hour: 12, minute: 0 },
+      end: { hour: 20, minute: 30 },
+      tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT)],
+    }),
+
+    // ════════ 三交代夜勤 ════════
+    AttendanceKind.of("p-night", "準夜", "←", {
+      category: "work",
+      start: { hour: 16, minute: 0 },
+      end: { hour: 24, minute: 30 },
+      tallyContributions: [tally(HOSPITAL_TALLY.P_NIGHT)],
+    }),
+    AttendanceKind.of("p-night-leader", "準夜リーダー", "⬅", {
+      category: "work",
+      start: { hour: 16, minute: 0 },
+      end: { hour: 24, minute: 30 },
+      tallyContributions: [tally(HOSPITAL_TALLY.P_NIGHT)],
+    }),
+    AttendanceKind.of("d-night", "深夜", "→", {
+      category: "work",
+      start: { hour: 0, minute: 20 },
+      end: { hour: 8, minute: 50 },
+      tallyContributions: [tally(HOSPITAL_TALLY.D_NIGHT)],
+    }),
+    AttendanceKind.of("d-night-leader", "深夜リーダー", "➡", {
+      category: "work",
+      start: { hour: 0, minute: 20 },
+      end: { hour: 8, minute: 50 },
+      tallyContributions: [tally(HOSPITAL_TALLY.D_NIGHT)],
+    }),
+
+    // ════════ 変則二交代夜勤 ════════
+    AttendanceKind.of("p-night-irregular", "準夜変則3", "＜", {
+      category: "work",
+      start: { hour: 20, minute: 30 },
+      end: { hour: 24, minute: 20 },
+      tallyContributions: [tally(HOSPITAL_TALLY.P_NIGHT)],
+    }),
+    AttendanceKind.of("p-night-irregular-leader", "準夜変則3リーダー", "≪", {
+      category: "work",
+      start: { hour: 20, minute: 30 },
+      end: { hour: 24, minute: 20 },
+      tallyContributions: [tally(HOSPITAL_TALLY.P_NIGHT)],
+    }),
+    AttendanceKind.of("d-night-irregular", "深夜変則3", "＞", {
+      category: "work",
+      start: { hour: 0, minute: 20 },
+      end: { hour: 8, minute: 50 },
+      tallyContributions: [tally(HOSPITAL_TALLY.D_NIGHT)],
+    }),
+    AttendanceKind.of("d-night-irregular-leader", "深夜変則3リーダー", "≫", {
+      category: "work",
+      start: { hour: 0, minute: 20 },
+      end: { hour: 8, minute: 50 },
+      tallyContributions: [tally(HOSPITAL_TALLY.D_NIGHT)],
+    }),
+
+    // ════════ 当直系 ════════
+    AttendanceKind.of("on-call", "当直", "当", {
+      category: "work",
+      start: { hour: 8, minute: 30 },
+      end: { hour: 17, minute: 0 },
+      tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT)],
+    }),
+    AttendanceKind.of("post-on-call", "当直明", "明", {
+      category: "work",
+      start: { hour: 8, minute: 30 },
+      end: { hour: 12, minute: 30 },
+      tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT, 0.5)],
+    }),
+
+    // ════════ 半日（午前/午後） ════════
+    AttendanceKind.of("am-half", "AM", "AM", {
+      category: "work",
+      start: { hour: 8, minute: 30 },
+      end: { hour: 12, minute: 30 },
+      tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT, 0.5)],
+      aliases: ["半代"],
+    }),
+    AttendanceKind.of("pm-half", "PM", "PM", {
+      category: "work",
+      start: { hour: 13, minute: 0 },
+      end: { hour: 17, minute: 0 },
+      tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT, 0.5)],
+      aliases: ["半/"],
+    }),
+
+    // ════════ 部分休業 ════════
+    AttendanceKind.of("partial-leave-1", "部分休業1", "部1", {
+      category: "work",
+      start: { hour: 8, minute: 30 },
+      end: { hour: 16, minute: 30 },
+      tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT)],
+      aliases: ["部1/"],
+    }),
+
+    // ════════ 育児短時間 ════════
+    AttendanceKind.of("childcare-1", "育短1", "1", {
+      category: "work",
+      start: { hour: 8, minute: 30 },
+      end: { hour: 12, minute: 30 },
+      tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT, 0.5)],
+    }),
+    AttendanceKind.of("childcare-2", "育短2", "2", {
+      category: "work",
+      start: { hour: 12, minute: 0 },
+      end: { hour: 16, minute: 0 },
+      tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT, 0.5)],
+    }),
+    AttendanceKind.of("childcare-4", "育短4", "4", {
+      category: "work",
+      start: { hour: 8, minute: 30 },
+      end: { hour: 13, minute: 30 },
+      tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT, 0.5)],
+    }),
+    AttendanceKind.of("childcare-5", "育短5", "5", {
+      category: "work",
+      start: { hour: 12, minute: 0 },
+      end: { hour: 17, minute: 0 },
+      tallyContributions: [tally(HOSPITAL_TALLY.DAY_SHIFT, 0.5)],
+    }),
+
+    // ════════ 不在勤務系（業務だが職場にいない → leave） ════════
+    AttendanceKind.of("training", "研修", "研", { category: "leave" }),
+
+    // ════════ 休日（dayOff） ════════
+    AttendanceKind.of("weekly", "週休", "／", {
+      category: "dayOff",
+      tallyContributions: [tally(HOSPITAL_TALLY.WEEKLY_REST, 1.0, false)],
+      aliases: ["週"],
+    }),
+    AttendanceKind.of("non-working", "非勤務日", "//", {
+      category: "dayOff",
+      tallyContributions: [tally(HOSPITAL_TALLY.WEEKLY_REST, 1.0, false)],
+    }),
+    AttendanceKind.of("holiday", "祝日", "祝", {
+      category: "dayOff",
+      tallyContributions: [tally(HOSPITAL_TALLY.HOLIDAY, 1.0, false)],
+      aliases: ["祝日"],
+    }),
+
+    // ════════ 休暇（leave） ════════
+    AttendanceKind.of("annual-leave", "年休", "Φ", {
+      category: "leave",
+      tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 1.0, false)],
+      aliases: ["年"],
+    }),
+    AttendanceKind.of("substitute", "代休指定", "代", {
+      category: "leave",
+      tallyContributions: [tally(HOSPITAL_TALLY.WEEKLY_REST, 1.0, false)],
+      aliases: ["代指"],
+    }),
+    AttendanceKind.of("substitute-2", "代休指Ⅱ", "代Ⅱ", {
+      category: "leave",
+      tallyContributions: [tally(HOSPITAL_TALLY.WEEKLY_REST, 1.0, false)],
+    }),
+    AttendanceKind.of("special-leave", "特別休暇", "特", {
+      category: "leave",
+      tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 1.0, false)],
+    }),
+
+    // ════════ 半日休暇（leave） ════════
+    AttendanceKind.of("am-annual-leave", "AM年休", "AM年", {
+      category: "leave",
+      tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 0.5, false)],
+    }),
+    AttendanceKind.of("pm-annual-leave", "PM年休", "PM年", {
+      category: "leave",
+      tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 0.5, false)],
+    }),
+    AttendanceKind.of("am-substitute", "半日代休", "/半", {
+      category: "leave",
+      tallyContributions: [tally(HOSPITAL_TALLY.WEEKLY_REST, 0.5, false)],
+    }),
+    AttendanceKind.of("pm-substitute", "半日代休", "半/", {
+      category: "leave",
+      tallyContributions: [tally(HOSPITAL_TALLY.WEEKLY_REST, 0.5, false)],
+    }),
+    AttendanceKind.of("am-half-leave", "半日休暇", "/休", {
+      category: "leave",
+      tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 0.5, false)],
+    }),
+    AttendanceKind.of("pm-half-leave", "半日休暇", "休/", {
+      category: "leave",
+      tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 0.5, false)],
+    }),
+    AttendanceKind.of("am-special-leave", "午前特休", "特/", {
+      category: "leave",
+      tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 0.5, false)],
+    }),
+    AttendanceKind.of("pm-special-leave", "午後特休", "/特", {
+      category: "leave",
+      tallyContributions: [tally(HOSPITAL_TALLY.LEAVE, 0.5, false)],
     }),
   ]);
 }
