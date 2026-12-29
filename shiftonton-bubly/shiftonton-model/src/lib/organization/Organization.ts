@@ -13,17 +13,21 @@
  * 不変。
  */
 import { Format, type FormatId } from "./Format.js";
+import { Store, type StorePlain } from "./Store.js";
+import type { WorkingDay } from "../period/WorkingDay.js";
 
 export type OrganizationState = {
   id: string;
   name: string;
   format: Format;
+  stores: Store[];
 };
 
 export type OrganizationPlain = {
   id: string;
   name: string;
   formatId: FormatId;
+  stores: StorePlain[];
 };
 
 export class Organization {
@@ -45,8 +49,43 @@ export class Organization {
     return this.state.format.id;
   }
 
+  get stores(): readonly Store[] {
+    return this.state.stores;
+  }
+
+  get storeNoun(): string {
+    return this.state.format.storeNoun;
+  }
+
+  static create(params: { id: string; name: string; format: Format }): Organization {
+    return new Organization({ ...params, stores: [] });
+  }
+
   rename(name: string): Organization {
     return new Organization({ ...this.state, name });
+  }
+
+  addStore(params: { id: string; name: string; today: WorkingDay }): Organization {
+    const store = Store.create({ ...params, format: this.state.format });
+    return new Organization({ ...this.state, stores: [...this.state.stores, store] });
+  }
+
+  removeStore(storeId: string): Organization {
+    return new Organization({
+      ...this.state,
+      stores: this.state.stores.filter((s) => s.id !== storeId),
+    });
+  }
+
+  updateStore(updated: Store): Organization {
+    return new Organization({
+      ...this.state,
+      stores: this.state.stores.map((s) => (s.id === updated.id ? updated : s)),
+    });
+  }
+
+  findStore(storeId: string): Store | undefined {
+    return this.state.stores.find((s) => s.id === storeId);
   }
 
   toPlain(): OrganizationPlain {
@@ -54,6 +93,7 @@ export class Organization {
       id: this.state.id,
       name: this.state.name,
       formatId: this.state.format.id,
+      stores: this.state.stores.map((s) => s.toPlain()),
     };
   }
 
@@ -62,6 +102,7 @@ export class Organization {
       id: plain.id,
       name: plain.name,
       format: Format.of(plain.formatId),
+      stores: plain.stores.map((s) => Store.fromPlain(s)),
     });
   }
 }
