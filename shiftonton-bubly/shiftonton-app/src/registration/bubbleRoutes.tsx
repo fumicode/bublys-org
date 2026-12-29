@@ -47,6 +47,9 @@ import {
   ShiftIntervalRuleView,
   WorldFilePanel,
   ShiftExcelPanel,
+  useCurrentOrganization,
+  OrganizationContextProvider,
+  useOrganization,
 } from "@bublys-org/shiftonton-libs";
 import { availablePeriodRuleKinds, availableStoreFormats } from "./storeFormats.js";
 // バブル URL スキーム（app 層で一元管理）。import すると同時にオブジェクト URL の
@@ -75,12 +78,28 @@ import {
 } from "./bubbleUrls.js";
 import { seaMode } from "./uiMode.js";
 
+/**
+ * 現在の Organization を世界線から取得し、Context に載せる。
+ * 世界線に Organization がなければ、.env の形態でデフォルトを作る。
+ * ShiftontonObjectsProvider の中でしか使えない（useObject → useWorld が必要）。
+ */
+function OrganizationProvider({ children }: { children: ReactNode }) {
+  const org = useOrganization(availableStoreFormats);
+  return (
+    <OrganizationContextProvider value={org}>
+      {children}
+    </OrganizationContextProvider>
+  );
+}
+
 // 全バブルは統一リポジトリ（アプリ全体の世界線スコープ）にアクセスするため、
 // ShiftontonObjectsProvider（CASレジストリ）配下に置く。
 const withObjects = (node: ReactNode) => (
   <ShiftontonObjectsProvider>
-    {/* 部署の名前は、どのバブルでも部署から引く */}
-    <DepartmentsScope>{node}</DepartmentsScope>
+    <OrganizationProvider>
+      {/* 部署の名前は、どのバブルでも部署から引く */}
+      <DepartmentsScope>{node}</DepartmentsScope>
+    </OrganizationProvider>
   </ShiftontonObjectsProvider>
 );
 
@@ -165,7 +184,7 @@ const ShiftWishBubble: BubbleRoute["Component"] = ({ bubble }) => {
   const period = periodOfWishParams(bubble.params);
   if (!period) return invalidPeriod;
   return withObjects(
-    <ShiftWishEditor staffId={bubble.params.staffId} period={period} formatId={availableStoreFormats[0].id} />
+    <ShiftWishEditor staffId={bubble.params.staffId} period={period} />
   );
 };
 
@@ -173,17 +192,17 @@ const ShiftWishBubble: BubbleRoute["Component"] = ({ bubble }) => {
 // 行政版では AttendanceKindCollection（勤怠区分セット）を表示する。
 // 同じバブル URL で中身が切り替わる（同じ概念には同じ入口）。
 const WorkShiftListBubble: BubbleRoute["Component"] = () => {
-  const formatId = availableStoreFormats[0].id;
+  const org = useCurrentOrganization();
+  const formatId = org?.formatId ?? "hotel";
   return formatId === "government"
-    ? withObjects(<AttendanceKindCollection formatId={formatId} />)
-    : withObjects(<WorkShiftCollection formatId={formatId} />);
+    ? withObjects(<AttendanceKindCollection />)
+    : withObjects(<WorkShiftCollection />);
 };
 
 // --- 制約セットバブル（グローバルのテンプレート。勤務表作成時にコピーされる） ---
 const ConstraintSetBubble: BubbleRoute["Component"] = () =>
   withObjects(
     <ConstraintSetCollection
-      formatId={availableStoreFormats[0].id}
       bubbleUrlOf={(kind, key) =>
         constraintBubbleUrlOf(GLOBAL_CONSTRAINT_SET_ID, kind, key)
       }

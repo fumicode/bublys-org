@@ -46,18 +46,19 @@ const NO_IDS: ReadonlySet<string> = new Set();
 export class Store {
   constructor(readonly state: StoreState) {}
 
-  /** 形態の既定で店舗を作る（期の決め方は形態の既定。today は起算日の初期値に使う） */
+  /** 店舗を作る。periodRule を省略すると形態の既定（today は起算日の初期値に使う） */
   static create(params: {
     id: string;
     name: string;
     format: Format;
     today: WorkingDay;
+    periodRule?: PeriodRule;
   }): Store {
     return new Store({
       id: params.id,
       name: params.name,
       format: params.format,
-      periodRule: params.format.defaultRule(params.today),
+      periodRule: params.periodRule ?? params.format.defaultRule(params.today),
     });
   }
 

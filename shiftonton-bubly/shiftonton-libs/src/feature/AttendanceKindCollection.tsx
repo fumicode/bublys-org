@@ -19,11 +19,13 @@ import {
 } from "../objects/shiftontonObjects.js";
 import { useAttendanceDictionaryShell } from "../objects/attendanceDictionary.js";
 import type { WorkShiftSet } from "@bublys-org/shiftonton-model";
+import { useCurrentOrganization } from "./OrganizationContext.js";
 
 const newAttendanceKindId = (): string =>
   globalThis.crypto?.randomUUID?.() ?? `duty-${Date.now()}`;
 
 type AttendanceKindCollectionProps = {
+  /** @deprecated Organization から取得する。互換のため残す */
   formatId?: string;
 };
 
@@ -33,8 +35,10 @@ type AttendanceKindCollectionProps = {
  * 以後はバブルの中で自由に編集できる。
  */
 export const AttendanceKindCollection: FC<AttendanceKindCollectionProps> = ({
-  formatId = "government",
+  formatId: formatIdProp,
 }) => {
+  const org = useCurrentOrganization();
+  const formatId = formatIdProp ?? org?.formatId ?? "hotel";
   const globalId = globalAttendanceKindSetId(formatId);
   const { dictionary: set, update, save } = useAttendanceDictionaryShell(globalId);
   // 保存された勤怠区分セットがまだ無ければ、形態の既定で用意する。古い勤務帯セットが

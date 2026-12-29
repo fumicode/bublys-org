@@ -21,12 +21,13 @@ import {
   globalWorkShiftSetId,
   STAFF_SHIFT_WISH_TYPE,
 } from "../objects/shiftontonObjects.js";
+import { useCurrentOrganization } from "./OrganizationContext.js";
 
 type Props = {
   staffId: string;
   /** 希望を出す期 */
   period: SchedulePeriod;
-  /** 形態ID（"hotel" / "government"）。対応するグローバル勤務帯セットから選択肢を作る */
+  /** @deprecated Organization から取得する。互換のため残す */
   formatId?: string;
 };
 
@@ -38,7 +39,9 @@ type Props = {
  * する（＝その内容で確定。取り消すまで書き換えられない）。対象の人・期は URL で決まるので、
  * この画面の中で対象が入れ替わることはない。
  */
-export const ShiftWishEditor: FC<Props> = ({ staffId, period, formatId = "hotel" }) => {
+export const ShiftWishEditor: FC<Props> = ({ staffId, period, formatId: formatIdProp }) => {
+  const org = useCurrentOrganization();
+  const formatId = formatIdProp ?? org?.formatId ?? "hotel";
   const staff = useObject<Staff>(STAFF_TYPE, staffId);
   // 希望は勤務表に紐づかない（スタッフ×期）ので、グローバルの勤務帯セットから選択肢を作る
   const workShiftSet = useWorkShiftSet(globalWorkShiftSetId(formatId));

@@ -224,6 +224,24 @@
     },
     {
       "path": "./toki-bubly/toki-app"
+    },
+    {
+      "path": "./bublys-libs/bubble-mandara-feature"
+    },
+    {
+      "path": "./shiftonton-bubly/shiftonton-model"
+    },
+    {
+      "path": "./shiftonton-bubly/shiftonton-libs"
+    },
+    {
+      "path": "./shiftonton-bubly/shiftonton-app"
+    },
+    {
+      "path": "./bublys-libs/bubble-mandara-ui"
+    },
+    {
+      "path": "./bublys-libs/bubble-mandara"
     }
   ]
 }

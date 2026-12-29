@@ -11,13 +11,14 @@ import {
   attendanceKindSetIdOf,
   useAttendanceDictionaryShell,
 } from "../objects/attendanceDictionary.js";
+import { useCurrentOrganization } from "./OrganizationContext.js";
 
 /** 新しい勤務帯の ID を生成する */
 const newWorkShiftId = (): string =>
   globalThis.crypto?.randomUUID?.() ?? `shift-${Date.now()}`;
 
 type WorkShiftCollectionProps = {
-  /** 形態ID（"hotel" / "government"）。対応するグローバル勤務帯セットを編集する */
+  /** @deprecated Organization から取得する。互換のため残す */
   formatId?: string;
 };
 
@@ -26,7 +27,9 @@ type WorkShiftCollectionProps = {
  * ここで整えた勤務帯が、勤務表作成時にコピーされて各勤務表の辞書になる。
  * 書く先は勤怠区分セット1つ（勤怠区分のバブルと同じもの）。並びは勤務帯セットの決まり。
  */
-export const WorkShiftCollection: FC<WorkShiftCollectionProps> = ({ formatId = "hotel" }) => {
+export const WorkShiftCollection: FC<WorkShiftCollectionProps> = ({ formatId: formatIdProp }) => {
+  const org = useCurrentOrganization();
+  const formatId = formatIdProp ?? org?.formatId ?? "hotel";
   const globalId = globalWorkShiftSetId(formatId);
   const { dictionary, workShiftSet: set, update, save } = useAttendanceDictionaryShell(globalId);
 

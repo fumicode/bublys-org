@@ -17,6 +17,7 @@ import {
   GLOBAL_CONSTRAINT_SET_ID,
 } from "../objects/shiftontonObjects.js";
 import { useConstraintSetEditor } from "./useConstraintSetEditor.js";
+import { useCurrentOrganization } from "./OrganizationContext.js";
 
 /** 新しい責任者ルールのキーを生成する（採番は feature 層の仕事） */
 const newRuleKey = (): string =>
@@ -31,7 +32,7 @@ type ConstraintSetCollectionProps = {
     kind: "leaderRule" | "shiftInterval" | "limit" | "affinity" | "personal",
     key: string
   ) => string;
-  /** どの形態のテンプレートか（まだ無いときに、その形態が持つ制約で作る）。省略時はホテル */
+  /** @deprecated Organization から取得する。互換のため残す */
   formatId?: FormatId;
 };
 
@@ -48,8 +49,10 @@ type ConstraintSetCollectionProps = {
  */
 export const ConstraintSetCollection: FC<ConstraintSetCollectionProps> = ({
   bubbleUrlOf,
-  formatId = "hotel",
+  formatId: formatIdProp,
 }) => {
+  const org = useCurrentOrganization();
+  const formatId: FormatId = formatIdProp ?? org?.formatId ?? "hotel";
   const { constraintSet, workShifts, shiftColorOf, commit } =
     useConstraintSetEditor(GLOBAL_CONSTRAINT_SET_ID, formatId);
   const repo = useObjectRepo<ConstraintSet>(CONSTRAINT_SET_TYPE);

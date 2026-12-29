@@ -72,6 +72,7 @@ configureDepth({ scaleDecayRate: 0 });
 
 // サイドバーのメニュー項目（ルートを追加したらここに対応エントリーを足す）
 
+
 /**
  * ★ **空で開かない。** 世界に何も無いときだけ、例データを入れてから見せる
  *   （`useSampleWhenEmpty` の註）。口を持たない部品なので、何も描かない。
@@ -184,7 +185,7 @@ export function App() {
   );
   return (
     <BublyStoreProvider
-      persistKey="shiftonton-standalone"
+      persistKey={`shiftonton-standalone-${availableStoreFormats[0]?.id ?? "hotel"}`}
       /**
        * ★ **開いた瞬間に「表」が見えている。** 一覧だけだと、初めて来た人には
        *   「押す物が並んでいるページ」でしかない ── 何ができるアプリか、1 回押すまで分からない。

@@ -14,6 +14,7 @@
  */
 import { Format, type FormatId } from "./Format.js";
 import { Store, type StorePlain } from "./Store.js";
+import type { PeriodRule } from "./PeriodRule.js";
 import type { WorkingDay } from "../period/WorkingDay.js";
 
 export type OrganizationState = {
@@ -65,7 +66,7 @@ export class Organization {
     return new Organization({ ...this.state, name });
   }
 
-  addStore(params: { id: string; name: string; today: WorkingDay }): Organization {
+  addStore(params: { id: string; name: string; today: WorkingDay; periodRule?: PeriodRule }): Organization {
     const store = Store.create({ ...params, format: this.state.format });
     return new Organization({ ...this.state, stores: [...this.state.stores, store] });
   }
