@@ -19,7 +19,6 @@ import {
   LeaveWalletList,
   LeaveWalletPanel,
   LeaveWalletWorldLineView,
-  WorkShiftCollection,
   AttendanceKindCollection,
   ConstraintSetCollection,
   ConstraintLimitBubbleView,
@@ -47,7 +46,6 @@ import {
   ShiftIntervalRuleView,
   WorldFilePanel,
   ShiftExcelPanel,
-  useCurrentOrganization,
   OrganizationContextProvider,
   useOrganization,
 } from "@bublys-org/shiftonton-libs";
@@ -188,16 +186,11 @@ const ShiftWishBubble: BubbleRoute["Component"] = ({ bubble }) => {
   );
 };
 
-// --- 勤務帯リストバブル（リスト内で追加・編集） ---
-// 行政版では AttendanceKindCollection（勤怠区分セット）を表示する。
-// 同じバブル URL で中身が切り替わる（同じ概念には同じ入口）。
-const WorkShiftListBubble: BubbleRoute["Component"] = () => {
-  const org = useCurrentOrganization();
-  const formatId = org?.formatId ?? "hotel";
-  return formatId === "government"
-    ? withObjects(<AttendanceKindCollection />)
-    : withObjects(<WorkShiftCollection />);
-};
+// --- 勤怠区分リストバブル（リスト内で追加・編集） ---
+// 全形態で AttendanceKindCollection（勤怠区分セット）を表示する。
+// 旧形態の勤務帯セットしか無い勤務表でも、辞書レイヤーが読み替える。
+const WorkShiftListBubble: BubbleRoute["Component"] = () =>
+  withObjects(<AttendanceKindCollection />);
 
 // --- 制約セットバブル（グローバルのテンプレート。勤務表作成時にコピーされる） ---
 const ConstraintSetBubble: BubbleRoute["Component"] = () =>

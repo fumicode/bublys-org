@@ -40,7 +40,7 @@ export const menuItems: BublyMenuItem[] = [
   { label: Format.nounFor(availableStoreFormats), url: storeListUrl(), icon: React.createElement(StorefrontIcon) },
   { label: "スタッフ一覧", url: 'shiftonton/staffs', icon: React.createElement(PeopleIcon) },
   { label: "部署と所属", url: departmentBoardUrl(), icon: React.createElement(ApartmentIcon) },
-  { label: "勤務帯", url: 'shiftonton/work-shifts', icon: React.createElement(ScheduleIcon) },
+  { label: "勤怠区分", url: 'shiftonton/work-shifts', icon: React.createElement(ScheduleIcon) },
   { label: "制約", url: 'shiftonton/constraints', icon: React.createElement(RuleIcon) },
   { label: "シフト希望", url: shiftWishListUrl(), icon: React.createElement(EditCalendarIcon) },
   { label: "おやすみ財布", url: leaveWalletListUrl(), icon: React.createElement(AccountBalanceWalletIcon) },
