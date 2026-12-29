@@ -25,8 +25,8 @@
 export type ShiftIntervalRuleState = {
   /** 一意キー（例: "late"）。制約種別 "shift-interval:late" になる */
   key: string;
-  /** 前日の勤務帯名（例: "遅番"） */
-  fromShiftName: string;
+  /** 前日の勤務帯名（複数可）。例: ["深夜", "深夜リーダー", "深夜変則3", "深夜変則3リーダー"] */
+  fromShiftNames: string[];
   /** その翌日に入れない勤務帯名（例: ["早番", "中番"]） */
   forbiddenNextShiftNames: string[];
   /**
@@ -35,6 +35,19 @@ export type ShiftIntervalRuleState = {
    */
   minRestHours?: number;
 };
+
+/** 旧形式（fromShiftName 単数）からの変換用。保存済みデータの後方互換。 */
+type ShiftIntervalRuleStateLegacy = Omit<ShiftIntervalRuleState, "fromShiftNames"> & {
+  fromShiftName: string;
+};
+
+export function normalizeIntervalRuleState(
+  raw: ShiftIntervalRuleState | ShiftIntervalRuleStateLegacy,
+): ShiftIntervalRuleState {
+  if ("fromShiftNames" in raw) return raw;
+  const { fromShiftName, ...rest } = raw as ShiftIntervalRuleStateLegacy;
+  return { ...rest, fromShiftNames: [fromShiftName] };
+}
 
 /** 勤務間インターバルの既定値（時間）。労働基準まわりの「8時間あける」に由来。 */
 export const DEFAULT_MIN_REST_HOURS = 8;
@@ -46,8 +59,13 @@ export class ShiftIntervalRule {
     return this.state.key;
   }
 
+  get fromShiftNames(): string[] {
+    return this.state.fromShiftNames;
+  }
+
+  /** 代表の起点名（ラベル・説明文用）。 */
   get fromShiftName(): string {
-    return this.state.fromShiftName;
+    return this.state.fromShiftNames[0] ?? "";
   }
 
   get forbiddenNextShiftNames(): string[] {
@@ -59,7 +77,7 @@ export class ShiftIntervalRule {
     return this.state.minRestHours ?? DEFAULT_MIN_REST_HOURS;
   }
 
-  /** 表示ラベル（例: "遅番明け"）。制約バーのキャプションに使う。 */
+  /** 表示ラベル（例: "深夜明け"）。制約バーのキャプションに使う。 */
   get label(): string {
     return `${this.fromShiftName}明け`;
   }
@@ -74,7 +92,8 @@ export class ShiftIntervalRule {
     prevShiftName: string | undefined,
     nextShiftName: string | undefined
   ): boolean {
-    if (prevShiftName !== this.fromShiftName) return true;
+    if (prevShiftName === undefined) return true;
+    if (!this.state.fromShiftNames.includes(prevShiftName)) return true;
     if (nextShiftName === undefined) return true;
     return !this.state.forbiddenNextShiftNames.includes(nextShiftName);
   }
@@ -86,7 +105,10 @@ export class ShiftIntervalRule {
 
   /** 人が読める1文（制約バーのツールチップ・違反バブルで使う）。 */
   describe(): string {
-    return `${this.fromShiftName}の翌日は${this.forbiddenNextShiftNames.join(
+    const from = this.state.fromShiftNames.length <= 2
+      ? this.state.fromShiftNames.join("・")
+      : `${this.fromShiftName}等`;
+    return `${from}の翌日は${this.forbiddenNextShiftNames.join(
       "・"
     )}に入れない（${this.restReason}）`;
   }

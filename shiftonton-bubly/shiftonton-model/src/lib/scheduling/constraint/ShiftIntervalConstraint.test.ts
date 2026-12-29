@@ -23,7 +23,7 @@ describe('ShiftIntervalConstraint（勤務間インターバル制約）の使�
 
   const rule = new ShiftIntervalRule({
     key: 'late',
-    fromShiftName: '遅番',
+    fromShiftNames: ['遅番'],
     forbiddenNextShiftNames: ['早番', '中番'],
     minRestHours: 8,
   });
@@ -146,7 +146,7 @@ describe('ShiftIntervalConstraint（勤務間インターバル制約）の使�
 describe('ShiftIntervalRule（宣言的ルール）', () => {
   const rule = new ShiftIntervalRule({
     key: 'late',
-    fromShiftName: '遅番',
+    fromShiftNames: ['遅番'],
     forbiddenNextShiftNames: ['早番', '中番'],
   });
 
@@ -186,7 +186,7 @@ describe('ShiftIntervalConstraint：前月とつないだとき（月跨ぎ）',
   };
   const rule = new ShiftIntervalRule({
     key: 'late',
-    fromShiftName: '遅番',
+    fromShiftNames: ['遅番'],
     forbiddenNextShiftNames: ['早番', '中番'],
     minRestHours: 8,
   });

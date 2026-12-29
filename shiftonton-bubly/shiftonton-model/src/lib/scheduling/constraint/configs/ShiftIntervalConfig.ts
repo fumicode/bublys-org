@@ -2,6 +2,7 @@ import type { ConstraintConfig, ConstraintSources } from "../ConstraintConfig.js
 import type { ScheduleConstraint } from "../ScheduleConstraint.js";
 import {
   ShiftIntervalRule,
+  normalizeIntervalRuleState,
   type ShiftIntervalRuleState,
 } from "../ShiftIntervalRule.js";
 import { ShiftIntervalConstraint } from "../ShiftIntervalConstraint.js";
@@ -40,9 +41,9 @@ export class ShiftIntervalConfig
   }
 
   static fromPlain(state: unknown): ShiftIntervalConfig {
-    const s = state as ShiftIntervalPlain;
+    const s = state as { rules: Record<string, unknown>[] };
     return new ShiftIntervalConfig({
-      rules: s.rules.map((r) => new ShiftIntervalRule(r)),
+      rules: s.rules.map((r) => new ShiftIntervalRule(normalizeIntervalRuleState(r as never))),
     });
   }
 }

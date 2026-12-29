@@ -1,5 +1,5 @@
 import { ShiftLeaderRule, type ShiftLeaderRuleState, type ShiftLeaderRulePlain } from "./ShiftLeaderRule.js";
-import { ShiftIntervalRule, type ShiftIntervalRuleState } from "./ShiftIntervalRule.js";
+import { ShiftIntervalRule, normalizeIntervalRuleState, type ShiftIntervalRuleState } from "./ShiftIntervalRule.js";
 import type { ScheduleConstraint } from "./ScheduleConstraint.js";
 import type {
   ConstraintConfig,
@@ -65,7 +65,7 @@ export const DEFAULT_MAX_DAY_OFF_PER_DAY = 8;
 export const DEFAULT_SHIFT_INTERVAL_RULES: ShiftIntervalRuleState[] = [
   {
     key: "late",
-    fromShiftName: "遅番",
+    fromShiftNames: ["遅番"],
     forbiddenNextShiftNames: ["早番", "中番"],
     minRestHours: 8,
   },
@@ -535,7 +535,7 @@ export class ConstraintSet {
       ShiftIntervalConfig.KEY,
       new ShiftIntervalConfig({
         rules: (plain.shiftIntervalRules ?? DEFAULT_SHIFT_INTERVAL_RULES).map(
-          (r) => new ShiftIntervalRule(r),
+          (r) => new ShiftIntervalRule(normalizeIntervalRuleState(r as never)),
         ),
       }),
     );

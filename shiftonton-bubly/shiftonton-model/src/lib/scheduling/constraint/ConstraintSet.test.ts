@@ -58,7 +58,7 @@ describe('ConstraintSet の勤務間インターバル（main から合流した
     expect(rules).toHaveLength(1);
     expect(rules[0]).toBeInstanceOf(ShiftIntervalRule);
     expect(rules[0].key).toBe('late');
-    expect(set.shiftIntervalRule('late')?.fromShiftName).toBe('遅番');
+    expect(set.shiftIntervalRule('late')?.fromShiftNames).toEqual(['遅番']);
   });
 
   test('グローバルのテンプレート（id="global"）でも同じ既定が効く', () => {
@@ -73,7 +73,7 @@ describe('ConstraintSet の勤務間インターバル（main から合流した
         rules: [
           new ShiftIntervalRule({
             key: 'late',
-            fromShiftName: '遅番',
+            fromShiftNames: ['遅番'],
             forbiddenNextShiftNames: ['早番'],
             minRestHours: 8,
           }),
@@ -89,7 +89,7 @@ describe('ConstraintSet の勤務間インターバル（main から合流した
     expect(intervalConfig).toBeDefined();
     expect((intervalConfig!.state as any).rules[0]).toEqual({
       key: 'late',
-      fromShiftName: '遅番',
+      fromShiftNames: ['遅番'],
       forbiddenNextShiftNames: ['早番'],
       minRestHours: 8,
     });
