@@ -83,9 +83,16 @@ export * from './scheduling/constraint/ShiftLeaderRule.js';
 export * from './scheduling/constraint/ShiftLeaderConstraint.js';
 export * from './scheduling/constraint/ShiftIntervalRule.js';
 export * from './scheduling/constraint/ShiftIntervalConstraint.js';
+export * from './scheduling/constraint/ShiftCompositionRule.js';
+export * from './scheduling/constraint/ShiftCompositionConstraint.js';
+export * from './scheduling/constraint/ShiftPairingRule.js';
+export * from './scheduling/constraint/ShiftPairingConstraint.js';
 export * from './scheduling/constraint/placementCheck.js';
 export * from './scheduling/constraint/restPressure.js';
 export * from './scheduling/constraint/configs/index.js';
+
+// 夜勤時間集計
+export * from './scheduling/schedule/nightShiftHours.js';
 
 // 自動シフト
 export * from './scheduling/auto-shift/ScheduleContext.js';

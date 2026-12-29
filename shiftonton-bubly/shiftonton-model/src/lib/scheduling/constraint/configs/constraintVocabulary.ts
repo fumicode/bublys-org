@@ -5,6 +5,7 @@ import type {
 import type { FormatId } from "../../../organization/Format.js";
 import { hotelConfigDeserializer } from "./hotelConfigDeserializer.js";
 import { governmentConfigDeserializer } from "./governmentConfigDeserializer.js";
+import { hospitalConfigDeserializer } from "./hospitalConfigDeserializer.js";
 
 /**
  * 制約の「読み方」と「持ち方」を分ける。
@@ -20,8 +21,7 @@ import { governmentConfigDeserializer } from "./governmentConfigDeserializer.js"
 const VOCABULARY_BY_FORMAT: Record<FormatId, ConstraintConfigDeserializer> = {
   hotel: hotelConfigDeserializer,
   government: governmentConfigDeserializer,
-  // 病院固有の制約（勤務帯構成・準夜→深夜の組）を移すまでは、ホテルと同じものを持つ
-  hospital: hotelConfigDeserializer,
+  hospital: hospitalConfigDeserializer,
 };
 
 /** その形態の制約セットが持つ制約（新しく作るときの顔ぶれ） */
