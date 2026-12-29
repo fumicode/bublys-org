@@ -209,7 +209,7 @@ export class ConstraintSet {
   get checkDayOffPlacement(): boolean {
     return (
       this.getConfig<DayOffPlacementConfig>(DayOffPlacementConfig.KEY)?.state
-        .enabled ?? true
+        .enabled ?? false
     );
   }
 

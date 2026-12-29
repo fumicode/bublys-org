@@ -98,12 +98,9 @@ export function staffProfileOf(
     });
   }
 
-  // 休みの形（外から渡された解決関数があればそれを使う）
+  // 休みの形（制約セットから渡された解決関数があるときだけ。リーダー・相性と同じ流儀）
   if (dayOffStyleOf) {
     marks.push({ kind: "dayOffStyle", style: dayOffStyleOf(staffId) });
-  } else if (staff || member) {
-    const style = member ? member.dayOffStyleOf(staff) : staff!.dayOffStyle;
-    marks.push({ kind: "dayOffStyle", style });
   }
 
   return new StaffProfile(marks);

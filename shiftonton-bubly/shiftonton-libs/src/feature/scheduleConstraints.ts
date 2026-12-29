@@ -32,16 +32,17 @@ export const DAY_OFF_CANDIDATE_COUNT = 3;
 export const resolvedDayOffStyleOf = (
   constraintSet: ConstraintSet | undefined,
   staffList: readonly Staff[]
-): ((staffId: string) => DayOffStyle) => {
+): ((staffId: string) => DayOffStyle) | undefined => {
+  if (!constraintSet?.checkDayOffPlacement) return undefined;
   const byId = new Map(staffList.map((s) => [s.id, s]));
   return (staffId) => {
-    const override = constraintSet?.dayOffStyleOverrideOf(staffId);
+    const override = constraintSet.dayOffStyleOverrideOf(staffId);
     if (override) return override;
     const staff = byId.get(staffId);
     if (staff?.dayOffStyle && !staff.dayOffStyle.equals(DayOffStyle.DEFAULT)) {
       return staff.dayOffStyle;
     }
-    return constraintSet?.defaultDayOffStyle ?? DayOffStyle.DEFAULT;
+    return constraintSet.defaultDayOffStyle;
   };
 };
 

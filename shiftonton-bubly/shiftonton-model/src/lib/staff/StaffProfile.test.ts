@@ -28,8 +28,8 @@ describe('StaffProfile — 絵文字タグ＋組み込み表示を1つの見方�
       staff,
       member: WorkingStaffMember.ofRoster('a'),
       leaderRules: [early],
-      // ルールは勤務帯を id で指す。説明に出す呼び名はここで引く
       shiftLabelOf: (id) => ({ early: '早番' } as Record<string, string>)[id],
+      dayOffStyleOf: () => DayOffStyle.DEFAULT,
     });
 
     expect(profile.marks).toEqual([
@@ -40,6 +40,11 @@ describe('StaffProfile — 絵文字タグ＋組み込み表示を1つの見方�
     ]);
   });
 
+  test('dayOffStyleOf を渡さなければ休みの形マークは出ない', () => {
+    const profile = staffProfileOf('a', { staff, member: WorkingStaffMember.ofRoster('a') });
+    expect(profile.marks.find((m) => m.kind === 'dayOffStyle')).toBeUndefined();
+  });
+
   test('責任者は勤務表の制約セットから読む。勤務表の外では出ない', () => {
     const inSchedule = staffProfileOf('a', { staff, leaderRules: [early] });
     expect(inSchedule.leaderMarks).toHaveLength(1);
@@ -48,9 +53,12 @@ describe('StaffProfile — 絵文字タグ＋組み込み表示を1つの見方�
     expect(outside.leaderMarks).toHaveLength(0);
   });
 
-  test('休みの形は上書きがあればそれ', () => {
-    const member = WorkingStaffMember.ofRoster('a').overrideDayOffStyle(DayOffStyle.clustered(4));
-    const marks = staffProfileOf('a', { staff, member }).marks;
+  test('休みの形は dayOffStyleOf の返す値を使う', () => {
+    const style = DayOffStyle.clustered(4);
+    const marks = staffProfileOf('a', {
+      staff,
+      dayOffStyleOf: () => style,
+    }).marks;
     const dayOff = marks.find((m) => m.kind === 'dayOffStyle');
     expect(dayOff).toMatchObject({ kind: 'dayOffStyle' });
     expect((dayOff as { kind: 'dayOffStyle'; style: DayOffStyle }).style.label).toBe('連休型（4連まで）');

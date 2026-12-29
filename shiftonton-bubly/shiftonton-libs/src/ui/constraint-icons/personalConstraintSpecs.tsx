@@ -28,6 +28,8 @@ export type PersonalConstraintSpec = {
   caption: string;
   group: LimitGroup;
   label: string;
+  /** 制約セットの config キー。指定すると、そのキーが制約セットに無い形態では非表示 */
+  configKey?: string;
 
   /** 入/切を読む */
   readEnabled: (set: ConstraintSet) => boolean;
@@ -64,6 +66,7 @@ export const PERSONAL_CONSTRAINT_SPECS: PersonalConstraintSpec[] = [
     caption: "休みの形",
     group: "per-person",
     label: "休みの配置が形に合っているかを見る",
+    configKey: "dayOffPlacement",
 
     readEnabled: (set) => set.checkDayOffPlacement,
     applyEnabled: (set, v) => set.withCheckDayOffPlacement(v),

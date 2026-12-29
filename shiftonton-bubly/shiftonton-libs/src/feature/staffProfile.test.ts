@@ -24,7 +24,7 @@ describe("staffProfileResolver — 名前の横の記号を、勤務表・日別
     });
   });
 
-  test("勤務表では、責任者は制約セットから、休みの形はメンバーの上書きから読む", () => {
+  test("勤務表では、責任者は制約セットから、休みの形は dayOffStyleOf から読む", () => {
     const staffGroup = WorkingStaffGroup.ofRoster(
       "g",
       staffList.map((s) => s.id)
@@ -33,6 +33,8 @@ describe("staffProfileResolver — 名前の横の記号を、勤務表・日別
       staffList,
       staffGroup,
       leaderRules: [night],
+      dayOffStyleOf: (id) =>
+        staffGroup.memberOf(id)?.dayOffStyleOf() ?? DayOffStyle.DEFAULT,
     });
 
     expect(profileOf("staff-tsuchiya").marks.map((m) => m.kind)).toEqual([
@@ -40,6 +42,16 @@ describe("staffProfileResolver — 名前の横の記号を、勤務表・日別
       "leader",
       "dayOffStyle",
     ]);
+  });
+
+  test("dayOffStyleOf を渡さなければ休みの形マークは出ない", () => {
+    const profileOf = staffProfileResolver({
+      staffList,
+      leaderRules: [night],
+    });
+    expect(
+      profileOf("staff-tsuchiya").marks.find((m) => m.kind === "dayOffStyle")
+    ).toBeUndefined();
   });
 
   test("タグのない人には絵文字タグが出ない", () => {

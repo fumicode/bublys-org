@@ -476,7 +476,9 @@ export const ScheduleConstraintsBar: FC<ScheduleConstraintsBarProps> = ({
       .map(renderLimit);
 
   const renderPersonalConstraints = (group: LimitGroup): ReactNode[] =>
-    personalConstraintSpecsIn(group).map(renderPersonalConstraint);
+    personalConstraintSpecsIn(group)
+      .filter((spec) => !spec.configKey || constraintSet.getConfig(spec.configKey) !== undefined)
+      .map(renderPersonalConstraint);
 
   return (
     <StyledBar>

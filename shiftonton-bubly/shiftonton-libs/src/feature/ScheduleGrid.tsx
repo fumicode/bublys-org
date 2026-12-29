@@ -497,7 +497,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   const shiftIds = useMemo(() => new Set(workShifts.map((w) => w.id)), [workShifts]);
   const dayOffReasonOf = useCallback(
     (staffId: string, day: WorkingDay): string | undefined => {
-      if (!schedule) return undefined;
+      if (!schedule || !dayOffStyleOf) return undefined;
       const style = dayOffStyleOf(staffId);
       const wish = wishByStaff.get(staffId);
       const reason = readDayOffReason({
