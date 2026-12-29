@@ -172,6 +172,15 @@ describe("GOVERNMENT_SYMBOL_MAPPING", () => {
       expect(mapping.interpret("①,不明")).toBeUndefined();
     });
 
+    it("確定休みが混ざると全体が undefined", () => {
+      const withDayOff = mapping.addEntry({
+        symbol: "確休",
+        interpretation: { kind: "confirmed-day-off", reason: "weekly" },
+        label: "確定休み",
+      });
+      expect(withDayOff.interpret("確休,①")).toBeUndefined();
+    });
+
     it("1つだけの記号はカンマ区切りとして扱わない", () => {
       expect(mapping.interpret("①")).toEqual({
         kind: "wish",

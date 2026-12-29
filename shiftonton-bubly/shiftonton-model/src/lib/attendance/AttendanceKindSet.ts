@@ -313,6 +313,9 @@ export function createGovernmentAttendanceKindSet(id: string): AttendanceKindSet
     AttendanceKind.of("care-leave", "介護休暇", "介護", {
       category: "leave",
     }),
+    AttendanceKind.of("public-holiday-leave", "公休", "休", {
+      category: "leave",
+    }),
     AttendanceKind.of("special-leave", "特別休暇", "特休", {
       category: "leave",
     }),
