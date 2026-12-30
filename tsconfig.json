@@ -242,6 +242,9 @@
     },
     {
       "path": "./bublys-libs/bubble-mandara"
+    },
+    {
+      "path": "./shiftonton-bubly/shiftonton-electron"
     }
   ]
 }
