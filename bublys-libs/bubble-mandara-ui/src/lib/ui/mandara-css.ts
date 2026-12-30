@@ -23,6 +23,7 @@ export const MANDARA_SKINS: Record<MandaraSkin, string> = {
   --bl-mn-film:linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,255,255,.3) 55%,rgba(236,232,255,.5));
   --bl-mn-film-edge:rgba(170,160,235,.55); --bl-mn-film-rest:.9;
   --bl-mn-sheen:radial-gradient(90% 70% at 14% 6%,rgba(255,255,255,.7),rgba(255,255,255,0) 45%),linear-gradient(135deg,rgba(255,150,210,.2),rgba(140,205,255,.22));
+  --bl-mn-doom:#ff5fa8; --bl-mn-doom-tint:rgba(255,95,168,.28); --bl-mn-doom-glow:rgba(255,255,255,.85); --bl-mn-doom-filter:saturate(.55) brightness(1.08);
   --bl-mn-sheen-edge:rgba(255,255,255,.95); --bl-mn-pop-ring:rgba(255,255,255,.95); --bl-mn-pop-drop:rgba(200,170,255,.9);
   --bl-mn-cell:rgba(226,231,255,.76); --bl-mn-cell-on:rgba(200,209,255,.62); --bl-mn-cell-sel:rgba(226,231,255,.76); --bl-mn-cell-hover:rgba(255,255,255,.8);
   --bl-mn-cur:hsl(205 95% 58%/.85); --bl-mn-cur-fill:hsl(205 100% 92%/.55); --bl-mn-cur-fill-on:rgba(200,209,255,.62);
@@ -34,6 +35,9 @@ export const MANDARA_SKINS: Record<MandaraSkin, string> = {
   --bl-mn-drop-edge:rgba(255,255,255,.95); --bl-mn-drop-shadow:0 2px 8px rgba(90,95,180,.28); --bl-mn-drop-radius:999px;
   --bl-mn-tense:inset 0 0 14px rgba(150,160,240,.35); --bl-mn-tense-peak:inset 0 0 26px rgba(150,160,240,.55);
   --bl-mn-ring:hsl(200 92% 58%); --bl-mn-open:hsl(325 85% 62%);
+  --bl-mn-tie:rgba(105,100,190,.5); --bl-mn-anchor:hsl(265 70% 62%); --bl-mn-anchor-fill:hsl(265 90% 70%/.12);
+  --bl-mn-cursor-glow:0 0 0 2px rgba(255,255,255,.9),0 0 18px 2px hsl(200 95% 55%/.55),inset 0 0 0 2px rgba(255,255,255,.75),inset 0 0 22px hsl(200 95% 60%/.28);
+  --bl-mn-cursor-flash:0 0 0 2px rgba(255,255,255,.9),0 0 34px 10px hsl(200 95% 55%/.85),inset 0 0 0 2px rgba(255,255,255,.75),inset 0 0 60px hsl(200 95% 60%/.5);
   --bl-mn-band:rgba(175,165,240,.17); --bl-mn-wrap:radial-gradient(80% 60% at 24% 10%,rgba(255,255,255,.6),rgba(255,255,255,0) 60%),linear-gradient(135deg,rgba(255,158,214,.13),rgba(190,173,255,.1) 50%,rgba(138,219,255,.13)); --bl-mn-wrap-edge:rgba(170,160,235,.5); --bl-mn-wrap-glow:inset 0 0 26px rgba(170,160,235,.26); --bl-mn-slot:rgba(150,160,220,.35);
   --bl-mn-accent:hsl(200 92% 46%); --bl-mn-chip:#eef3ff;
   --bl-mn-radius:22px; --bl-mn-pad:12px; --bl-mn-shadow:0 6px 18px rgba(80,90,150,.12); --bl-mn-hud:#ffffffee;
@@ -47,6 +51,7 @@ export const MANDARA_SKINS: Record<MandaraSkin, string> = {
   --bl-mn-film:repeating-linear-gradient(135deg,rgba(0,0,0,.07) 0 2px,transparent 2px 7px);
   --bl-mn-film-edge:#111; --bl-mn-film-rest:.7;
   --bl-mn-sheen:repeating-linear-gradient(135deg,rgba(0,0,0,.07) 0 2px,transparent 2px 7px);
+  --bl-mn-doom:#111; --bl-mn-doom-tint:rgba(0,0,0,.18); --bl-mn-doom-glow:transparent; --bl-mn-doom-filter:grayscale(1) contrast(.8);
   --bl-mn-sheen-edge:#111; --bl-mn-pop-ring:#111; --bl-mn-pop-drop:#111;
   --bl-mn-cell:#fff; --bl-mn-cell-on:#f4f4f4; --bl-mn-cell-sel:#e8e8e8; --bl-mn-cell-hover:#eee;
   --bl-mn-cur:transparent; --bl-mn-cur-fill:#e8e8e8; --bl-mn-cur-fill-on:#e8e8e8;
@@ -57,6 +62,8 @@ export const MANDARA_SKINS: Record<MandaraSkin, string> = {
   --bl-mn-drop-edge:#111; --bl-mn-drop-shadow:none; --bl-mn-drop-radius:3px;
   --bl-mn-tense:none; --bl-mn-tense-peak:none;
   --bl-mn-ring:#111; --bl-mn-open:#111;
+  --bl-mn-tie:rgba(0,0,0,.45); --bl-mn-anchor:#111; --bl-mn-anchor-fill:rgba(0,0,0,.06);
+  --bl-mn-cursor-glow:0 0 0 2px #fff; --bl-mn-cursor-flash:0 0 0 6px #fff;
   --bl-mn-band:rgba(0,0,0,.09); --bl-mn-wrap-glow:none; --bl-mn-wrap:rgba(0,0,0,.035); --bl-mn-wrap-edge:rgba(0,0,0,.25); --bl-mn-slot:rgba(0,0,0,.3);
   --bl-mn-accent:#111; --bl-mn-chip:#eee;
   --bl-mn-radius:3px; --bl-mn-pad:8px; --bl-mn-shadow:none; --bl-mn-hud:#fff; --bl-mn-shadow-pop:4px 4px 0 #111; --bl-mn-open-tint:rgba(0,0,0,.06);`,
@@ -122,6 +129,28 @@ export const MANDARA_STRUCT_CSS = `
   border:4px solid var(--bl-mn-open);box-shadow:0 0 0 6px var(--bl-mn-open-tint),var(--bl-mn-shadow);
   animation:bl-mn-spot-in .18s ease-out}
 @keyframes bl-mn-spot-in{from{opacity:0;scale:.3}to{opacity:1;scale:1}}
+/* 針が通った急所：割れた印。大きさ（scale）は変えない ── 位置を transform で置いているので、scale を掛けると位置まで動く。
+   泡は、はじける直前で止まる（針を離すまで消えない。動き続けない） */
+.bl-mn-spot.hit{background:radial-gradient(circle,#fff 0 5px,var(--bl-mn-doom) 6px 12px,transparent 13px),var(--bl-mn-panel);
+  border-color:var(--bl-mn-doom);box-shadow:0 0 0 10px var(--bl-mn-doom-tint),0 0 22px 8px var(--bl-mn-doom-tint);transition:box-shadow .12s ease-out}
+.bl-mn-b[data-doom]{transition:outline-color .14s ease-out var(--bl-mn-doom-delay,0ms),filter .14s ease-out var(--bl-mn-doom-delay,0ms),box-shadow .14s ease-out var(--bl-mn-doom-delay,0ms)}
+.bl-mn-b[data-doom="hit"]{outline:4px solid var(--bl-mn-doom);outline-offset:3px;filter:var(--bl-mn-doom-filter);
+  box-shadow:0 0 0 10px var(--bl-mn-doom-tint),0 0 44px 16px var(--bl-mn-doom-tint),inset 0 0 0 2px var(--bl-mn-doom-glow),inset 0 0 60px var(--bl-mn-doom-glow)!important}
+.bl-mn-b[data-doom="under"]{outline:3px solid var(--bl-mn-doom);outline-offset:2px;filter:var(--bl-mn-doom-filter);
+  box-shadow:0 0 0 7px var(--bl-mn-doom-tint),0 0 30px 10px var(--bl-mn-doom-tint),inset 0 0 0 2px var(--bl-mn-doom-glow),inset 0 0 44px var(--bl-mn-doom-glow)!important}
+/* 親から伝わって消える子：親の急所から鎖が伸び、届いたら子の急所も割れる（1 度伸びたら止まる） */
+.bl-mn-spot.chained{background:radial-gradient(circle,#fff 0 5px,var(--bl-mn-doom) 6px 12px,transparent 13px),var(--bl-mn-panel);
+  border-color:var(--bl-mn-doom);box-shadow:0 0 0 8px var(--bl-mn-doom-tint),0 0 18px 6px var(--bl-mn-doom-tint);
+  transition:background 0s linear var(--bl-mn-doom-delay,0ms),border-color .1s ease-out var(--bl-mn-doom-delay,0ms),box-shadow .12s ease-out var(--bl-mn-doom-delay,0ms)}
+.bl-mn-chain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:47}
+.bl-mn-chain line{stroke:var(--bl-mn-doom);stroke-width:4;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;
+  filter:drop-shadow(0 0 5px var(--bl-mn-doom-tint));animation:bl-mn-chain .15s ease-in forwards}
+@keyframes bl-mn-chain{to{stroke-dashoffset:0}}
+/* 針の軌跡 */
+.bl-mn-trail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:58;transition:opacity .3s ease-out}
+.bl-mn-trail polyline{fill:none;stroke:var(--bl-mn-doom);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;
+  filter:drop-shadow(0 0 4px var(--bl-mn-doom-tint))}
+.bl-mn-trail.done{opacity:0}
 /* 針を持っている間は、中身に触れない（開いた中身も）。中身が引きずりや文字選びを始めて針が途切れないように */
 .bl-mn.is-needle,.bl-mn.is-needle *{cursor:crosshair}
 .bl-mn.is-needle .bl-mn-b>.bl-mn-body{pointer-events:none!important;user-select:none!important;-webkit-user-select:none!important}
@@ -208,6 +237,32 @@ export const MANDARA_STRUCT_CSS = `
 .bl-mn-ring{position:absolute;left:0;top:0;border:1.5px solid var(--bl-mn-sel-edge);box-shadow:var(--bl-mn-sel-glow);
   border-radius:calc(var(--bl-mn-radius) + 4px);pointer-events:none;z-index:40;transition:box-shadow .2s}
 .bl-mn-ring.open{border-color:transparent;box-shadow:none}
+/* 糸（決まり 85）：同じ行・同じ列を名乗る場所を、泡の辺から辺へつなぐ。細く、うるさくなく */
+/* 重なりは、ふつうの泡より上・手前に浮いた泡（物のそばの泡）より下 ── 浮いた泡の中身に糸をかぶせない */
+.bl-mn-ties{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:5}
+.bl-mn-ties path{fill:none;stroke:var(--bl-mn-tie);stroke-width:1.2;stroke-linecap:round}
+/* 物のそばに浮いている泡の基準（決まり 84）：基準の物を枠で囲み、付いている向きの辺を太く、そこから泡へ線 1 本 */
+.bl-mn-anchor{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:47}
+.bl-mn-anchor g{opacity:.55}
+.bl-mn-anchor g.here{opacity:1}
+.bl-mn-anchor .obj{fill:var(--bl-mn-anchor-fill);stroke:var(--bl-mn-anchor);stroke-width:1.5}
+.bl-mn-anchor .side{fill:none;stroke:var(--bl-mn-anchor);stroke-width:4.5;stroke-linecap:round}
+.bl-mn-anchor .link{fill:none;stroke:var(--bl-mn-anchor);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:1 6}
+.bl-mn-anchor :is(.root,.end){fill:var(--bl-mn-anchor);stroke:#fff;stroke-width:1.5}
+/*
+ * テンキーのカーソル（決まり 83）：指している所を枠 1 つで囲む。太い線＋外と内の光。画面に見えている範囲に切ってあるので、
+ * 今いる泡が画面より大きくても枠が見える。指す先が替わったときだけ 1 度光る（ずっとは動かさない）
+ */
+.bl-mn-cursor{position:absolute;left:0;top:0;pointer-events:none;z-index:45;box-sizing:border-box;
+  border:4px solid var(--bl-mn-ring);border-radius:calc(var(--bl-mn-radius)*.6);
+  box-shadow:var(--bl-mn-cursor-glow)}
+.bl-mn-cursor::before{content:attr(data-cell);position:absolute;left:-4px;bottom:100%;min-width:22px;height:22px;box-sizing:border-box;padding:0 6px;
+  display:flex;align-items:center;justify-content:center;font:700 13px/1 ui-monospace,monospace;color:#fff;background:var(--bl-mn-ring);
+  border-radius:7px 7px 0 0}
+.bl-mn-cursor.tab-in::before{bottom:auto;top:-4px;border-radius:0 0 7px 0}
+.bl-mn-cursor.empty{border-style:dashed}
+.bl-mn-cursor.moved{animation:bl-mn-cursor-in .45s ease-out}
+@keyframes bl-mn-cursor-in{from{box-shadow:var(--bl-mn-cursor-flash)}}
 /*
  * 曼荼羅九枡：どの泡も、泡（ヘッダー＋箱）が真ん中の枡で、まわりを泡の 4 辺を延ばした平行な棒で 8 つに区切った 1 つの泡。
  * 九枡全体が同じすりガラスの白（中身の文字を読みにくくしない）。外の角だけが丸く、真ん中の泡の角は四角。

@@ -15,6 +15,7 @@ import {
 import { type MandaraSkin, mandaraCss } from './mandara-css.js';
 import { type KeyPop, MandaraStarMap } from './MandaraStarMap.js';
 import { SlipRipples } from './slipRipples.js';
+import { TieThreads } from './tieThreads.js';
 
 export type MandaraMode = 'use' | 'wind' | 'needle';
 
@@ -34,8 +35,8 @@ export type MandaraFieldProps = {
   onMandara: (m: Mandara) => void;
   onMode: (m: MandaraMode) => void;
   onSkin?: (s: MandaraSkin) => void;
-  /** 泡を閉じる（×・針・Delete）。withChildren は Shift を押していたとき（中身ごと閉じる） */
-  onClose: (id: string, withChildren: boolean) => void;
+  /** 泡を閉じる（×・針・Delete）。配下の泡も一緒に閉じる。keepChildren は Shift を押していたとき（子は残す） */
+  onClose: (id: string, keepChildren: boolean) => void;
   /** 右下の角を引いて、泡の大きさを決めた（中身の px） */
   onResize?: (id: string, size: { w: number; h: number }) => void;
   /** 外から掴んできたもの（HTML5 のドラッグ）を、泡 `hostId` のマスへ落とした */
@@ -64,6 +65,11 @@ const FOLLOW_MS = 110;
 const HOME_MS = 450;
 /** 割り付けを寄せる長さ */
 const MORPH_MS = 380;
+/** 押してから割り付けが動くまでが、この間・この近さなら「押したから動いた」とみなす（ダブルクリックで開くぶんの間を見込む） */
+const PRESS_FRESH_MS = 600;
+const PRESS_NEAR = 8;
+/** 針の印が親から子へ伝わるのに掛ける時間（1 段ぶん）。鎖が伸びきるのと、子が「はじける直前」になるのを合わせる */
+const CHAIN_MS = 150;
 const ZOOM_MS = 420;
 /** 広がりきった殻が薄れて、泡に替わるまで（ms） */
 const ZOOM_FADE_MS = 260;
@@ -110,7 +116,10 @@ export function soapFilm(home: Rect, now: Rect): { film: string; ridges: string 
   // 膜の半径 R（いちばん外側の 2 本の稜線のあいだの半分）と、輪の間隔の半分 len/2 から、くびれの細さ u を出す
   const R = Math.max(1, (side(A) - side(B)) / 2);
   // 限界より離れたら、限界の形のまま引き伸ばす（膜は弾けずに、いちばんくびれた形で残る）
-  const k = Math.min(len / 2 / R, CATENOID_LIMIT);
+  // 膜が張るのは、2 つの枠の**向かい合う面のあいだ**（本来の枠のいちばん前 z0 から、今の箱のいちばん後ろ z1 まで）
+  const along = (p: Point) => (p.x - ax) * dx + (p.y - ay) * dy;
+  const z0 = Math.max(...H.map(along)), z1 = Math.min(...N.map(along)), gap = z1 - z0;
+  const k = gap <= 0 ? 0 : Math.min(gap / 2 / R, CATENOID_LIMIT);
   const u = catenoidWaist(k);
   /** 稜線 i を、t = 0（home）→ 1（now）、または逆向きにたどる点列。軸からの離れを u·cosh(…) 倍に縮める */
   const SAMPLES = 20;
@@ -120,7 +129,10 @@ export function soapFilm(home: Rect, now: Rect): { film: string; ridges: string 
       const t = reverse ? 1 - s / SAMPLES : s / SAMPLES;
       const x0 = H[i].x + (N[i].x - H[i].x) * t, y0 = H[i].y + (N[i].y - H[i].y) * t;
       const o = (x0 - ax) * nx + (y0 - ay) * ny;                       // 軸からの離れ
-      const r = u >= 1 ? 1 : Math.min(1, u * Math.cosh(((t - 0.5) * 2 * k) / u)); // 端で 1、真ん中で u
+      // くびれは**首の軸に沿った位置**で決める（稜線ごとの進み具合 t で決めると、まっすぐ横・縦にずれたとき、
+      // 同じ線に重なるはずの 2 本の稜線がずれて、真ん中の線が膜の外へはみ出す）。枠に掛かっている所は、くびれない
+      const z = gap <= 0 ? 0 : Math.min(1, Math.max(0, (along({ x: x0, y: y0 }) - z0) / gap));
+      const r = u >= 1 ? 1 : Math.min(1, u * Math.cosh(((z - 0.5) * 2 * k) / u)); // 枠の中心で 1、真ん中で u
       d += `L${f(x0 - nx * o * (1 - r))} ${f(y0 - ny * o * (1 - r))}`;
     }
     return d;
@@ -271,7 +283,7 @@ const BubbleChrome: FC<{
               <path d="M6 1.5h4l-.6 4.2 2.6 2.3H4l2.6-2.3zM8 8v6.5" fill="currentColor" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" strokeLinecap="round" />
             </svg>
           </button>
-          <button className="bl-mn-x" title="閉じる（子は残る。Shift で中身ごと。押したまま引くと針）">×</button>
+          <button className="bl-mn-x" title="閉じる（中の泡も一緒に。Shift で子は残す。押したまま引くと針）">×</button>
         </div>
       )}
       {resizable && <div className="bl-mn-size" title="引いて大きさを変える" />}
@@ -285,7 +297,7 @@ type Press =
   /** `strayed`：引いている間に、一度でも自分の席の外へ出た（出ていなければ、離したときに寄せ留めになる） */
   | { kind: 'film'; id: string; sx: number; sy: number; gx: number; gy: number; moved: boolean; strayed: boolean; fromUse: boolean }
   | { kind: 'x'; id: string; sx: number; sy: number }
-  | { kind: 'needle'; fromX: boolean; popped: Set<string>; last: Point | null }
+  | { kind: 'needle'; fromX: boolean; inside: Set<string>; last: Point | null; trail: Point[] }
   | { kind: 'size'; id: string; sx: number; sy: number; w: number; h: number; scale: number }
   | { kind: 'bg' };
 
@@ -300,6 +312,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
   /** 子を持つ泡の「包み」（自分と子の 9 マスを、うっすら 1 つに囲む） */
   const wrapEls = useRef(new Map<string, HTMLDivElement>());
   const ringRef = useRef<HTMLDivElement | null>(null);
+  const cursorRef = useRef<HTMLDivElement | null>(null);
   /** 針の急所を描く入れ物 */
   const spotsRef = useRef<HTMLDivElement | null>(null);
   const dropRef = useRef<HTMLDivElement | null>(null);
@@ -331,6 +344,14 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
     const r = new SlipRipples(rippleRef.current, still);
     ripplesRef.current = r;
     return () => { r.dispose(); ripplesRef.current = null; };
+  }, []);
+  /** 泡をまたぐ糸（決まり 85）。海の描画が毎コマ知らせる */
+  const tiesRef = useRef<TieThreads | null>(null);
+  useEffect(() => {
+    if (!stageRef.current) return;
+    const t = new TieThreads(stageRef.current);
+    tiesRef.current = t;
+    return () => { t.dispose(); tiesRef.current = null; };
   }, []);
   const [debug, setDebug] = useState(false);
   /** 最後に押したキーで起きたこと（地図にぽわんと出す） */
@@ -366,6 +387,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
     /** 針の急所：泡の箱の中の比（一度出たら泡に貼り付く）と、いま画面のどこにあるか */
     spots: new Map<string, { fx: number; fy: number }>(),
     spotAt: new Map<string, Point>(),
+    /** 針が通って、消す印の付いた泡（針を離すまでは消さない。もう 1 度通れば外れる） */
+    doom: new Set<string>(),
     rect: { x: 0, y: 0, w: 0, h: 0 } as Rect,
     /** 物からふくらんで開いている最中の泡：殻・物の写し・物の矩形・始めた時刻 */
     zooms: new Map<string, { el: HTMLElement; face: HTMLElement; from: Rect; t0: number }>(),
@@ -858,10 +881,96 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
         else ring.style.display = 'none';
       }
       const rimming = drawRims(m, v, placements, carrying, cursorCell);
+      drawCursor(m, v, placements, cursorCell);
+      drawAnchors(m, v, placements);
+      tiesRef.current?.update(s.still && !s.drag && !s.zooms.size);
       for (const id of s.laid.keys()) if (!m.has(id)) s.laid.delete(id);
       drawSpots(m, placements, depthOf);
       drawSlip(m, placements);
       return started || zooming || rimming || (resizing && !s.still);
+    };
+    /**
+     * テンキーのカーソル：**いま指している所を、枠 1 つで囲む**（決まり 83）。指しているのは、5 なら今いる泡、
+     * まわりのマスならそこに座っている泡（空きならマスそのもの）。九枡の色づけ（縁の光）だけだと、今いる泡が
+     * 画面より大きいとき、縁が画面の外に出て何も見えない ── 枠は**画面に見えている範囲に切って**描く。
+     * 膜が開いている間（中身を使っている）・物のまわりの 9 マス（輪が受け持つ）・風と針の間は出さない
+     */
+    const drawCursor = (m: Mandara, v: Viewpoint, placements: Map<string, Placement>, cursorCell: Cell) => {
+      const el = cursorRef.current, stage = stageRef.current;
+      if (!el || !stage) return;
+      const hide = () => { el.style.display = 'none'; el.dataset.at = ''; };
+      if (v.isOpen || v.isAroundObject || P.current.mode !== 'use' || s.carrying || s.drag) return hide();
+      const boxOf = (id: string): Rect | null => {
+        const p = placements.get(id), at = s.screen.get(id);
+        if (!p?.visible || !p.box || !at) return null;
+        const head = m.get(id).parentId && !p.lite ? LAYOUT.header : 0;
+        return { x: at.x, y: at.y - head, w: p.box.w, h: p.box.h + head };
+      };
+      const seated = cursorCell === 5 ? v.currentId : m.at(v.currentId, cursorCell)?.id;
+      const grid = s.grids.get(v.currentId), here = placements.get(v.currentId);
+      const r = seated ? boxOf(seated) : grid && here ? cellRect({ ...here, ...grid }, cursorCell) : null;
+      if (!r) return hide();
+      // 画面に見えている範囲に切る（少し内へ入れて、枠の太さが画面の端で欠けないように）
+      const pad = 5, W = stage.clientWidth, H = stage.clientHeight;
+      const x0 = Math.max(pad, r.x), y0 = Math.max(pad, r.y), x1 = Math.min(W - pad, r.x + r.w), y1 = Math.min(H - pad, r.y + r.h);
+      if (x1 - x0 < 8 || y1 - y0 < 8) return hide();
+      el.style.display = '';
+      put(el, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+      // どのマスでも同じ見た目：枠＋マスの数字の札。5（今いる泡）だけ別の形にしない
+      el.dataset.cell = String(cursorCell);
+      el.classList.toggle('tab-in', y0 < 30);                 // 上に札を出す余地が無ければ、枠の内側へ
+      el.classList.toggle('empty', !seated);
+      // 指す先が替わったら、1 度だけ光らせる（ずっと動かし続けない）
+      const key = `${v.currentId}:${cursorCell}`;
+      if (el.dataset.at !== key) {
+        el.dataset.at = key;
+        el.classList.remove('moved'); void el.offsetWidth; el.classList.add('moved');
+      }
+    };
+    /**
+     * 物のそばに浮いている泡（origin-side）の**基準を見せる**（決まり 84）：どの物を中心に、どの向きに付いているか。
+     * - 基準の物を枠で囲む。付いている向きの辺は太い（下のマスなら下辺）
+     * - その辺から泡へ、つなぎの線を 1 本（泡を動かして離しても、どこに付いているかが追える）
+     * 今いる泡（とその先祖）のつなぎは濃く、ほかは薄く。物が測れていない間は出さない
+     */
+    let anchorSvg: SVGSVGElement | null = null, anchorKey = '';
+    const drawAnchors = (m: Mandara, v: Viewpoint, placements: Map<string, Placement>) => {
+      const stage = stageRef.current;
+      if (!stage) return;
+      const here = new Set([v.currentId, ...m.ancestorsOf(v.currentId).map((a) => a.id)]);
+      let out = '';
+      for (const b of m.all()) {
+        if (!b.center || !b.parentId || s.drag?.id === b.id) continue;
+        const p = placements.get(b.id), at = s.screen.get(b.id);
+        const obj = placements.get(b.parentId)?.objects?.get(b.center);
+        // 測れていない物（仮の 2px の点）・箱の外へ送られて潰れた物には出さない
+        if (!p?.visible || !p.box || !at || !obj || obj.w < 4 || obj.h < 4) continue;
+        const head = p.lite ? 0 : LAYOUT.header;
+        const box = { x: at.x, y: at.y - head, w: p.box.w, h: p.box.h + head };
+        const dx = colOf(b.cell) - 1, dy = rowOf(b.cell) - 1;
+        const o = { x: obj.x - 3, y: obj.y - 3, w: obj.w + 6, h: obj.h + 6 };
+        // 付いている向きの辺（角のマスは 2 辺）
+        let sides = '';
+        if (dy !== 0) { const y = dy > 0 ? o.y + o.h : o.y; sides += `M${o.x} ${y}H${o.x + o.w}`; }
+        if (dx !== 0) { const x = dx > 0 ? o.x + o.w : o.x; sides += `M${x} ${o.y}V${o.y + o.h}`; }
+        // つなぎ：物の、付いている向きの辺の真ん中 → 泡のいちばん近い所
+        const a = { x: o.x + o.w / 2 + (dx * o.w) / 2, y: o.y + o.h / 2 + (dy * o.h) / 2 };
+        const z = { x: Math.min(Math.max(a.x, box.x), box.x + box.w), y: Math.min(Math.max(a.y, box.y), box.y + box.h) };
+        const f = (n: number) => n.toFixed(1);
+        const link = Math.hypot(z.x - a.x, z.y - a.y) > 12
+          ? `<path class="link" d="M${f(a.x)} ${f(a.y)}L${f(z.x)} ${f(z.y)}"/><circle class="end" cx="${f(z.x)}" cy="${f(z.y)}" r="4"/>` : '';
+        out += `<g class="${here.has(b.id) ? 'here' : ''}"><rect class="obj" x="${f(o.x)}" y="${f(o.y)}" width="${f(o.w)}" height="${f(o.h)}" rx="7"/>`
+          + `<path class="side" d="${sides}"/>${link}<circle class="root" cx="${f(a.x)}" cy="${f(a.y)}" r="4.5"/></g>`;
+      }
+      if (out === anchorKey) return;
+      anchorKey = out;
+      if (!out) { anchorSvg?.remove(); anchorSvg = null; return; }
+      if (!anchorSvg) {
+        anchorSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        anchorSvg.setAttribute('class', 'bl-mn-anchor');
+        stage.appendChild(anchorSvg);
+      }
+      anchorSvg.innerHTML = out;
     };
     /**
      * 針の急所。針の間だけ、根でない見えている泡ごとに 1 つ。まだ急所を持たない泡にだけ置く（置いた急所は泡に貼り付く）。
@@ -872,6 +981,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       if (!host) return;
       if (P.current.mode !== 'needle') {
         if (s.spots.size) { s.spots.clear(); s.spotAt.clear(); host.replaceChildren(); }
+        if (s.doom.size) s.doom.clear();
+        markDoomed(m);
         return;
       }
       const boxes: SpotBox[] = [];
@@ -899,8 +1010,62 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
         have.delete(id);
         el.style.transform = `translate(${q.x - NEEDLE.radius}px,${q.y - NEEDLE.radius}px)`;
         el.style.zIndex = String(48 + (boxes.find((b) => b.id === id)?.layer ?? 0));
+        el.classList.toggle('hit', s.doom.has(id));
       }
       for (const el of have.values()) el.remove();
+      markDoomed(m);
+    };
+    /**
+     * 消える予定の泡に印を出す（`data-doom`）：針が通った泡は「はじける直前」で止まる（hit）。
+     * **親が消えるから子も消える**（80）ので、配下には親の急所から子の急所へ鎖が走り、届いた子から同じ「はじける直前」になる（under）。
+     * 鎖は親 → 子 → 孫と順に伝わり、届いたら止まる（動き続けない）
+     */
+    let chainEl: SVGSVGElement | null = null;
+    const chains = new Map<string, SVGLineElement>();
+    const markDoomed = (m: Mandara) => {
+      const doomed = s.doom.size ? m.doomedBy(s.doom) : null;
+      const delayOf = (depth: number) => `${Math.min(depth, 6) * CHAIN_MS}ms`;
+      for (const [id, el] of els.current) {
+        const depth = doomed?.get(id);
+        const to = depth === undefined ? '' : depth === 0 ? 'hit' : 'under';
+        if ((el.dataset.doom ?? '') === to) continue;
+        if (to) { el.dataset.doom = to; el.style.setProperty('--bl-mn-doom-delay', delayOf(depth ?? 0)); }
+        else { delete el.dataset.doom; el.style.removeProperty('--bl-mn-doom-delay'); }
+      }
+      // 急所：親から伝わって消える子の急所も、鎖が届いたら割れる
+      for (const c of Array.from(spotsRef.current?.children ?? [])) {
+        const el = c as HTMLElement, depth = doomed?.get(el.dataset.spot ?? '');
+        el.classList.toggle('chained', depth !== undefined && depth > 0);
+        if (depth) el.style.setProperty('--bl-mn-doom-delay', delayOf(depth)); else el.style.removeProperty('--bl-mn-doom-delay');
+      }
+      // 鎖：親の急所 → 子の急所。急所の見えていない泡には引かない
+      const want = new Map<string, { from: Point; to: Point; depth: number }>();
+      if (doomed) for (const [id, depth] of doomed) {
+        const parentId = depth > 0 ? m.get(id).parentId : null;
+        const from = parentId ? s.spotAt.get(parentId) : undefined, to = s.spotAt.get(id);
+        if (from && to) want.set(id, { from, to, depth });
+      }
+      for (const [id, line] of chains) if (!want.has(id)) { line.remove(); chains.delete(id); }
+      if (!want.size) { chainEl?.remove(); chainEl = null; return; }
+      const stage = stageRef.current;
+      if (!stage) return;
+      if (!chainEl) {
+        chainEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        chainEl.setAttribute('class', 'bl-mn-chain');
+        stage.appendChild(chainEl);
+      }
+      for (const [id, w] of want) {
+        let line = chains.get(id);
+        if (!line) {
+          line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('pathLength', '1');
+          line.style.animationDelay = delayOf(w.depth - 1);
+          chainEl.appendChild(line);
+          chains.set(id, line);
+        }
+        line.setAttribute('x1', w.from.x.toFixed(1)); line.setAttribute('y1', w.from.y.toFixed(1));
+        line.setAttribute('x2', w.to.x.toFixed(1)); line.setAttribute('y2', w.to.y.toFixed(1));
+      }
     };
     const tick = (t: number) => {
       // 席替えの滑りの時定数 190ms（速すぎると「ギュッと一瞬で動く」になって目が追えない）
@@ -912,6 +1077,16 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
        * 行き先が途中で変わったら、そのとき見えている所から寄せ直す
        */
       if (s.morph.targets !== s.targets) {
+        /**
+         * 押した直後に割り付けが動く：押した点を指の下に留める。膜を押して入った・開いたときも、
+         * 開いた中身の中の物（一覧の札など）から泡を開いたときも、同じ「押したら動いた」なので同じに扱う。
+         * 押してから間が空いた・指が離れた所へ動いた押し跡は使わない。ずれていない古い留めは、ここで外す
+         * （残っていると、あとで関係のない泡が開いたときに、昔押した泡を基準に空間がずれる）
+         */
+        const pr = s.pressed, near = pr && (!s.pointer || Math.hypot(s.pointer.x - pr.sx, s.pointer.y - pr.sy) < PRESS_NEAR);
+        if (pr && near && t - pr.t < PRESS_FRESH_MS) s.slip = { id: pr.id, lx: pr.lx, ly: pr.ly, sx: pr.sx, sy: pr.sy };
+        else if (s.slip && !s.slip.home && Math.hypot(s.slipBy.dx, s.slipBy.dy) < 0.5) s.slip = null;
+        s.pressed = null;
         s.morph = { targets: s.targets, from: s.unslipped, t0: t, e: 0 };
         s.tracks = s.targets;
       }
@@ -1086,18 +1261,59 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       stage.appendChild(b);
       setTimeout(() => b.remove(), 400);
     };
-    const close = (id: string, withChildren = false) => { burst(id); P.current.onClose(id, withChildren); };
-    /** 針が前の位置から今の位置まで動くあいだに触れた急所の泡を消す（泡そのものに触れても消えない） */
+    const close = (id: string, keepChildren = false) => { burst(id); P.current.onClose(id, keepChildren); };
+    /**
+     * 針が前の位置から今の位置まで動くあいだに触れた急所の泡に、消す印を付ける（泡そのものに触れても付かない）。
+     * **その場では消さない。** 針を離したときに、印の付いた泡を 1 度に消す（strike）。
+     * 急所に入るたびに印が替わる：もう 1 度通れば、消すのをやめる（急所の中を動いている間は替わらない）
+     */
     const prick = (press: Extract<Press, { kind: 'needle' }>, to: Point) => {
       const { mandara: m } = P.current;
       const from = press.last ?? to;
       press.last = to;
+      press.trail.push(to);
+      let changed = false;
       for (const [id, q] of s.spotAt) {
-        if (press.popped.has(id) || !m.has(id) || !touches(q, from, to)) continue;
-        press.popped.add(id);
-        close(id);
+        const on = m.has(id) && touches(q, from, to);
+        if (on && !press.inside.has(id)) {
+          if (!s.doom.delete(id)) s.doom.add(id);
+          changed = true;
+        }
+        if (on) press.inside.add(id); else press.inside.delete(id);
       }
+      drawTrail(press.trail);
+      if (changed) kick.current();
     };
+    /** 針の軌跡。離すまで残り、離したら薄れて消える */
+    let trailEl: SVGSVGElement | null = null;
+    const drawTrail = (pts: readonly Point[]) => {
+      if (!trailEl) {
+        trailEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        trailEl.setAttribute('class', 'bl-mn-trail');
+        trailEl.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'polyline'));
+        stage.appendChild(trailEl);
+      }
+      trailEl.firstElementChild?.setAttribute('points', pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '));
+    };
+    const endTrail = () => {
+      const el = trailEl;
+      trailEl = null;
+      if (!el) return;
+      el.classList.add('done');
+      setTimeout(() => el.remove(), 320);
+    };
+    /** 針を離した：印の付いた泡を、配下ごと 1 度に消す（はじけるのも同時） */
+    const strike = () => {
+      endTrail();
+      const { mandara: m } = P.current;
+      const marks = [...s.doom].filter((id) => m.has(id));
+      s.doom.clear();
+      if (!marks.length) { kick.current(); return; }
+      for (const id of m.doomedBy(marks).keys()) burst(id);
+      P.current.onMandara(m.removeAll(marks));
+    };
+    /** 針をやめた（取り消し・Esc）：印を外して、何も消さない */
+    const spare = () => { endTrail(); if (s.doom.size) { s.doom.clear(); kick.current(); } };
 
     const onDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
@@ -1118,6 +1334,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
        * そこまで小さな泡に入ると画面が大きく動くので、指の下に留めてもかえって分かりにくい（持ち主）
        */
       const sc0 = id ? s.screen.get(id) : null;
+      s.pointer = at;
       s.pressed = id && box && sc0 && box.scale > 0 && P.current.slip !== false && !s.placements.get(id)?.lite
         ? { id, lx: (at.x - sc0.x) / box.scale, ly: (at.y - sc0.y) / box.scale, sx: at.x, sy: at.y, t: performance.now() }
         : null;
@@ -1131,7 +1348,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       else if (md === 'needle') {
         // 針は中身に触れない：文字選びや引きずりを始めさせない（始まると pointercancel で針が途切れる）
         e.preventDefault();
-        press = { kind: 'needle', fromX: false, popped: new Set(), last: null };
+        press = { kind: 'needle', fromX: false, inside: new Set(), last: null, trail: [] };
         prick(press, at);
       }
       // 膜とヘッダーは同じもの：押せば膜を押した、引けば風
@@ -1157,7 +1374,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       const at = local(e);
       if (press.kind === 'x' && Math.hypot(at.x - press.sx, at.y - press.sy) > 3) {
         // × から引き出した針：急所はここから現れる（現れた瞬間には刺さらない）
-        press = { kind: 'needle', fromX: true, popped: new Set(), last: at };
+        press = { kind: 'needle', fromX: true, inside: new Set(), last: at, trail: [at] };
         P.current.onMode('needle');
         return;
       }
@@ -1193,7 +1410,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       showDrop(null);
       const { mandara: m, viewpoint: v, mode: md } = P.current;
       if (p.kind === 'x') { if (m.has(p.id)) close(p.id, e.shiftKey); return; }
-      if (p.kind === 'needle') { if (p.fromX) P.current.onMode('use'); return; }   // × から始めた針は、離したら終わる
+      if (p.kind === 'needle') { strike(); if (p.fromX) P.current.onMode('use'); return; }   // × から始めた針は、離したら終わる
       if (p.kind === 'size') {
         const done = s.sizing;
         if (done && m.has(done.id)) P.current.onResize?.(done.id, { w: done.w, h: done.h });
@@ -1251,7 +1468,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
     };
     // 針を持っている間は、何も引きずり始めない
     const onDragStart = (e: DragEvent) => { if (press?.kind === 'needle' || press?.kind === 'x') e.preventDefault(); };
-    const onCancel = () => { press = null; s.drag = null; s.sizing = null; showDrop(null); kick.current(); };
+    const onCancel = () => { if (press?.kind === 'needle') spare(); press = null; s.drag = null; s.sizing = null; showDrop(null); kick.current(); };
     /**
      * 空間スリップを解く：ずれている間、指が動いたぶんだけ（SLIP_EASE_PER_PX）、空間は本来の位置へ戻る。
      * 指の動く向きは見ない ── どちらへ動いても戻り、広がることはない。指が止まっていれば進まない。
@@ -1338,8 +1555,10 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
       const t = e.target as HTMLElement | null;
       const typing = !!t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
       // キーで視点を送る：押した点を指の下に留めるのをやめ、本来の割り付けへ寄せる
-      if (!typing) s.slip = null;
+      if (!typing) { s.slip = null; s.pressed = null; }
       if (e.key === 'Escape') {
+        // 針で印を付けている途中の Esc：印を外して、何も消さない
+        if (press?.kind === 'needle') { spare(); press = null; }
         if (md !== 'use') P.current.onMode('use'); else { P.current.onViewpoint(v.exit(m)); pop('out', 'Esc'); }
         if (typing) t?.blur();
         e.preventDefault();
@@ -1570,6 +1789,7 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
         </Fragment>
       ))}
       <div className="bl-mn-ring" ref={ringRef} />
+      <div className="bl-mn-cursor" ref={cursorRef} style={{ display: 'none' }} />
 
       <div className="bl-mn-spots" ref={spotsRef} />
       <div className="bl-mn-drop" ref={dropRef} />
