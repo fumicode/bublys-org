@@ -130,21 +130,21 @@ describe('Mandara：開く', () => {
     expect(open(m, 'staff/a', w.id, { cell: 4 }).mandara).toBe(m);   // 自分の子孫の中へは移せない
   });
 
-  it('閉じても子は道連れにしない：最近触った子が席を継ぎ、残りは近くへ引き上がる。孫は付いていく', () => {
+  it('閉じると配下も一緒に閉じる。子を残す（keepChildren）と、最近触った子が席を継ぎ、残りは近くへ引き上がる。孫は付いていく', () => {
     let m = Mandara.create('home', resolve);
     const list = open(m, 'staff', m.rootId, { cell: 4 }); m = list.mandara;
     const a = open(m, 'staff/a', list.id); m = a.mandara;
     const w = open(m, 'staff/a/wishes', a.id); m = w.mandara;
     const c = open(m, 'staff/c', list.id, { keep: true }); m = c.mandara;   // いちばん最近
-    const after = m.remove(list.id);
+    const after = m.remove(list.id, { keepChildren: true });
     expect(after.has(list.id)).toBe(false);
     expect([after.get(c.id).parentId, after.get(c.id).cell]).toEqual([m.rootId, 4]);
     expect(after.get(a.id).parentId).toBe(m.rootId);
     expect(after.get(a.id).cell).not.toBe(4);
     expect(after.get(w.id).parentId).toBe(a.id);
     expect(after.get(a.id).openerId).toBe(m.rootId);            // 帯の根はつなぎ直される
-    const gone = m.remove(list.id, { withChildren: true });
-    expect(gone.size).toBe(1);
+    const gone = m.remove(list.id);
+    expect(gone.size).toBe(1);                                  // 子も孫も残らない
     expect(m.remove(m.rootId)).toBe(m);
   });
 
@@ -227,13 +227,28 @@ describe('最初の子：道筋が、新しく開いた泡と一緒に開く子�
     expect(m.findByUrl('staff/a/wishes')!.cell).toBe(2);
   });
 
-  it('親を閉じても子は道連れにしない（決まり 8）。Shift なら中身ごと', () => {
+  it('針の印：印を付けた泡の配下も、一緒に消える予定になる（深さつき）。1 度に閉じる', () => {
     let m = Mandara.create('home', resolve);
     const a = openK(m, 'staff/a', m.rootId); m = a.mandara;
-    const after = m.remove(a.id);
+    const b = openK(m, 'staff/b', m.rootId); m = b.mandara;
+    const wishes = m.findByUrl('staff/a/wishes')!;
+    const doomed = m.doomedBy([a.id]);
+    expect(doomed.get(a.id)).toBe(0);
+    expect(doomed.get(wishes.id)).toBe(1);
+    expect(doomed.has(b.id)).toBe(false);
+    expect(m.doomedBy([m.rootId]).size).toBe(0);                 // 根は消えない
+    expect(m.doomedBy([a.id, wishes.id]).get(wishes.id)).toBe(0); // いちばん近い印から数える
+    const after = m.removeAll([a.id, wishes.id, b.id]);          // 親と一緒に消えた子は飛ばす
+    expect(after.size).toBe(1);
+  });
+
+  it('親を閉じると子も閉じる（決まり 8 の改め）。Shift なら子は残る', () => {
+    let m = Mandara.create('home', resolve);
+    const a = openK(m, 'staff/a', m.rootId); m = a.mandara;
+    const after = m.remove(a.id, { keepChildren: true });
     expect(after.findByUrl('staff/a/wishes')?.parentId).toBe(m.rootId);
     expect(after.findByUrl('staff/a/history')?.parentId).toBe(m.rootId);
-    expect(m.remove(a.id, { withChildren: true }).size).toBe(1);
+    expect(m.remove(a.id).size).toBe(1);
   });
 });
 
@@ -467,7 +482,7 @@ describe('Viewpoint：視点だけが動く', () => {
 
   it('今いる泡が消えたら、残っている先祖へ出て、消えた枝のマスを指す', () => {
     const { m, list, a } = setup();
-    const v = Viewpoint.at(a).reconcile(m, m.remove(list, { withChildren: true }));
+    const v = Viewpoint.at(a).reconcile(m, m.remove(list));
     expect([v.currentId, v.cursor]).toEqual([m.rootId, 4]);
   });
 

@@ -8,8 +8,8 @@ export type MandaraWorld = { readonly mandara: Mandara; readonly viewpoint: View
 export type MandaraApi = {
   /** 開く。置き場所は場の前例が決める。開いたら、その泡にカーソルが載る */
   open: (url: string, openerId: string, opt?: OpenOptions) => string | null;
-  /** 閉じる。子は引き上げる（withChildren なら中身ごと） */
-  close: (id: string, withChildren?: boolean) => void;
+  /** 閉じる。配下の泡も一緒に閉じる（keepChildren なら子は引き上げて残す） */
+  close: (id: string, keepChildren?: boolean) => void;
   hasUrl: (url: string) => boolean;
   rootId: () => string;
   setMandara: (m: Mandara) => void;
@@ -49,9 +49,9 @@ export function useMandara(init: () => MandaraWorld, resolve: ResolveUrl) {
       commit({ mandara: r.mandara, viewpoint: next });
       return r.id;
     },
-    close: (id, withChildren) => {
+    close: (id, keepChildren) => {
       const { mandara, viewpoint } = ref.current;
-      const next = mandara.remove(id, { withChildren });
+      const next = mandara.remove(id, { keepChildren });
       commit({ mandara: next, viewpoint: viewpoint.reconcile(mandara, next) });
     },
     hasUrl: (url) => !!ref.current.mandara.findByUrl(url),

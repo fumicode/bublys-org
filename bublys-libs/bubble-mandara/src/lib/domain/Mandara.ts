@@ -242,6 +242,23 @@ export class Mandara {
   isWithin(id: string, ancestorId: string): boolean {
     return this.ancestorsOf(id).some((b) => b.id === ancestorId);
   }
+  /**
+   * 印を付けた泡を閉じると、一緒に消える泡（閉じれば配下も閉じるので、配下もみな）。
+   * 値は、印の付いた泡から数えた深さ（0 ＝ 印の付いた泡そのもの）。いちばん近い印から数える。根は消えない
+   */
+  doomedBy(marks: Iterable<string>): Map<string, number> {
+    const marked = new Set(marks), out = new Map<string, number>();
+    for (const b of this.all()) {
+      if (b.id === this.rootId) continue;
+      const depth = this.ancestorsOf(b.id).findIndex((a) => a.id !== this.rootId && marked.has(a.id));
+      if (depth >= 0) out.set(b.id, depth);
+    }
+    return out;
+  }
+  /** いくつもの泡を、1 度に閉じる（配下も一緒に。途中で居なくなった泡は飛ばす） */
+  removeAll(ids: Iterable<string>): Mandara {
+    return [...ids].reduce<Mandara>((m, id) => m.remove(id), this);
+  }
   /** みなを含む、いちばん近い先祖（自分自身も含む）。無ければ根 */
   commonAncestorOf(ids: readonly string[]): string {
     const paths = ids.filter((id) => this.has(id)).map((id) => this.ancestorsOf(id).map((b) => b.id));
@@ -377,16 +394,16 @@ export class Mandara {
   /**
    * 泡を閉じる。根は閉じられない。
    *
-   * ★ **子は道連れにしない**（既定）。閉じた泡の席を、いちばん最近触った子が継ぎ、
+   * ★ **配下の泡も一緒に閉じる**（既定。子も孫も全部）。泡は親の中にあるものなので、親が無くなれば居場所も無くなる。
+   *   `keepChildren` を渡したときだけ、子を残す：閉じた泡の席を、いちばん最近触った子が継ぎ、
    *   残りの子はその近くの空きマスへ引き上げる（空きが無ければ「その他」へ畳まれる）。孫はそのまま付いていく。
-   *   `withChildren` を渡したときだけ、中身ごと閉じる。
    */
-  remove(id: string, opt: { readonly withChildren?: boolean } = {}): Mandara {
+  remove(id: string, opt: { readonly keepChildren?: boolean } = {}): Mandara {
     const me = this.find(id);
     if (!me || !me.parentId) return this;
     const d = this.draft();
     const parentId = me.parentId;
-    const heirs = opt.withChildren ? [] : d.children(id).sort((a, b) => b.touched - a.touched);
+    const heirs = opt.keepChildren ? d.children(id).sort((a, b) => b.touched - a.touched) : [];
     for (const h of heirs) d.put(h.placedAt(null, h.cell));        // 先に席を立たせる（一緒に消さない）
     d.remove(id);
     heirs.forEach((h, i) => {
