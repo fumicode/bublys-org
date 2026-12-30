@@ -1,8 +1,9 @@
-import { ComponentPropsWithoutRef, FC, Ref, useEffect, useRef } from 'react';
+import { ComponentPropsWithoutRef, FC, Ref, useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
 import {
   URL_MENU_DIRECTIONS,
   urlMenuItemAt,
+  type UrlMenuDirection,
   type UrlMenuItem,
   type UrlMenuTarget,
 } from './urlMenuRegistry.js';
@@ -10,6 +11,22 @@ import {
 const RADIUS = 62;
 const SLOT = 44;
 const EDGE = RADIUS + SLOT / 2 + 8;
+/** ここまで動かすと、向きが読める（その向きの席が光る） */
+const AIM = 14;
+/** ここまで動かすと、その向きの席を選んだことになる（席の手前の縁） */
+const PICK = RADIUS - SLOT / 2;
+
+/** 中心から見た向き（8 方向のうち、いちばん近いもの）。近すぎれば null */
+export function urlMenuDirectionOf(dx: number, dy: number, min = AIM): UrlMenuDirection | null {
+  if (Math.hypot(dx, dy) < min) return null;
+  const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+  let best: UrlMenuDirection | null = null, bestGap = Infinity;
+  for (const { dir, angle: a } of URL_MENU_DIRECTIONS) {
+    const gap = Math.abs(((angle - a + 540) % 360) - 180);
+    if (gap < bestGap) { best = dir; bestGap = gap; }
+  }
+  return best;
+}
 
 type RadialMenuProps = {
   /** 押した位置（画面座標） */
@@ -26,31 +43,23 @@ type RadialMenuProps = {
  * 席に何が座るかは登録簿（`registerUrlMenuItem`）が決める。空いている席は点だけ見せる
  * ── 「ここにも何か来うる」形を先に覚えてもらうため。
  *
- * 外を押す・Esc・ホイールで閉じる。
+ * **選ぶのは向き。** 開いたあと、マウスを席のある向きへ動かすと、その席が光り、席の縁まで動かすと選ばれる
+ * （右クリック → 右へ動かす ＝ コメント）。席を押しても選べる。席の無い向きへは、動かしても何も起きない。
+ *
+ * **閉じる：** もう 1 回押す（席でない所ならどこでも）・もう 1 回右クリック・Esc・ホイール。
+ * 右クリックで閉じたときは、別のメニューを開き直さない。
  */
 export const RadialMenu: FC<RadialMenuProps> = ({ x, y, target, onPick, onClose }) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
-  useEffect(() => {
-    const onDown = (e: MouseEvent) => {
-      if (rootRef.current?.contains(e.target as Node)) return;
-      onCloseRef.current();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCloseRef.current();
-    };
-    const onWheel = () => onCloseRef.current();
-    document.addEventListener('mousedown', onDown, true);
-    document.addEventListener('keydown', onKey, true);
-    document.addEventListener('wheel', onWheel, { capture: true, passive: true });
-    return () => {
-      document.removeEventListener('mousedown', onDown, true);
-      document.removeEventListener('keydown', onKey, true);
-      document.removeEventListener('wheel', onWheel, true);
-    };
-  }, []);
+  const onPickRef = useRef(onPick);
+  onPickRef.current = onPick;
+  const targetRef = useRef(target);
+  targetRef.current = target;
+  /** マウスが向いている席（光らせる） */
+  const [aim, setAim] = useState<UrlMenuDirection | null>(null);
 
   // 席が画面の外に出ないよう、中心を内側へ寄せる
   const vw = typeof window === 'undefined' ? 1024 : window.innerWidth;
@@ -58,20 +67,58 @@ export const RadialMenu: FC<RadialMenuProps> = ({ x, y, target, onPick, onClose 
   const cx = Math.min(Math.max(x, EDGE), vw - EDGE);
   const cy = Math.min(Math.max(y, EDGE), vh - EDGE);
 
+  useEffect(() => {
+    const itemAt = (dir: UrlMenuDirection | null): UrlMenuItem | undefined => {
+      const item = dir ? urlMenuItemAt(dir) : undefined;
+      return item && (item.available?.(targetRef.current) ?? true) ? item : undefined;
+    };
+    // 向きは、見えている輪の中心から測る（画面の端で輪を寄せたときも、見えている席の向きへ動かせば選べる）
+    const onMove = (e: MouseEvent) => {
+      const dx = e.clientX - cx, dy = e.clientY - cy;
+      const dir = urlMenuDirectionOf(dx, dy);
+      const item = itemAt(dir);
+      setAim(item ? dir : null);
+      if (item && Math.hypot(dx, dy) >= PICK) onPickRef.current(item);
+    };
+    const onDown = (e: MouseEvent) => {
+      // 右のボタンは、続く contextmenu が閉じる（ここで閉じると、その contextmenu が新しいメニューを開いてしまう）
+      if (e.button === 2) return;
+      if ((e.target as Element | null)?.closest?.('button.e-slot') && rootRef.current?.contains(e.target as Node)) return;
+      onCloseRef.current();
+    };
+    // もう 1 回右クリック：どこであっても閉じるだけ（開き直さない）
+    const onContext = (e: MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      onCloseRef.current();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseRef.current();
+    };
+    const onWheel = () => onCloseRef.current();
+    document.addEventListener('mousemove', onMove, true);
+    document.addEventListener('mousedown', onDown, true);
+    document.addEventListener('contextmenu', onContext, true);
+    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('wheel', onWheel, { capture: true, passive: true });
+    return () => {
+      document.removeEventListener('mousemove', onMove, true);
+      document.removeEventListener('mousedown', onDown, true);
+      document.removeEventListener('contextmenu', onContext, true);
+      document.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('wheel', onWheel, true);
+    };
+  }, [cx, cy]);
+
   return (
     <StyledRadialMenu
       ref={rootRef}
       style={{ left: cx, top: cy }}
       role="menu"
-      onContextMenu={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
-      }}
     >
       {/* 8 つの席が乗る輪。表のような込み入った所でも「8 方向」の形が読めるように */}
       <div className="e-ring" aria-hidden />
-            <div className="e-hub" onClick={onClose} title="閉じる" />
+      <div className="e-hub" title="閉じる" />
       {URL_MENU_DIRECTIONS.map(({ dir, angle }) => {
         const registered = urlMenuItemAt(dir);
         const item = registered && (registered.available?.(target) ?? true) ? registered : undefined;
@@ -88,7 +135,7 @@ export const RadialMenu: FC<RadialMenuProps> = ({ x, y, target, onPick, onClose 
             key={dir}
             type="button"
             role="menuitem"
-            className={`e-slot is-${dir}`}
+            className={`e-slot is-${dir}${aim === dir ? ' is-aimed' : ''}`}
             style={style}
             title={item.label}
             onClick={() => onPick(item)}
@@ -183,10 +230,16 @@ const StyledRadialMenu = styled.div<ComponentPropsWithoutRef<'div'> & { ref?: Re
     transition: transform 0.12s ease, background 0.12s ease;
 
     &:hover,
+    &.is-aimed,
     &:focus-visible {
       transform: scale(1.1);
       background: white;
       outline: none;
+    }
+    &.is-aimed {
+      box-shadow:
+        0 0 0 3px rgba(120, 100, 230, 0.55),
+        0 6px 18px rgba(30, 20, 70, 0.22);
     }
   }
 
