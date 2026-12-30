@@ -254,11 +254,13 @@ export const SummaryRow: FC<SummaryRowProps> = ({
       })}
 
       {/* 休・早（＋タリー）はスタッフ帯専用。集計行は日列で終わり、grid 配置だけ右の列を跨ぐ */}
-      <div
-        className={`e-sum-rail-end${firstCls}${dimCls}`}
-        style={{ gridColumn: `span ${trailingSpan}` }}
-        aria-hidden
-      />
+      {trailingSpan > 0 && (
+        <div
+          className={`e-sum-rail-end${firstCls}${dimCls}`}
+          style={{ gridColumn: `span ${trailingSpan}` }}
+          aria-hidden
+        />
+      )}
     </>
   );
 };

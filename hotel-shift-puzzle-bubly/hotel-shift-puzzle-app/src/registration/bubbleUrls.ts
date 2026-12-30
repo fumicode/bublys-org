@@ -176,6 +176,14 @@ export const shiftExcelUrl = (scheduleId: string): string =>
 export const scheduleConstraintsUrl = (scheduleId: string): string =>
   `hotel-shift-puzzle/schedules/${scheduleId}/constraints`;
 
+/** 勤務表の日ごとの集計の泡（曼荼羅UIで勤務表の下に座る。人数・責任者が居るか） */
+export const scheduleDaySummaryUrl = (scheduleId: string): string =>
+  `hotel-shift-puzzle/schedules/${scheduleId}/day-summary`;
+
+/** 勤務表の人ごとの集計の泡（曼荼羅UIで勤務表の右に座る。休み・早番の日数） */
+export const scheduleStaffTallyUrl = (scheduleId: string): string =>
+  `hotel-shift-puzzle/schedules/${scheduleId}/staff-tally`;
+
 /** 勤務表に打つシフトコマンドの泡（曼荼羅UIで勤務表のまわりに座る） */
 export const scheduleCommandsUrl = (scheduleId: string): string =>
   `hotel-shift-puzzle/schedules/${scheduleId}/commands`;

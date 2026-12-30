@@ -74,7 +74,19 @@ import type {
 } from "./schedule-grid/types.js";
 import { EditableDepartmentName } from "./departments.js";
 
+/**
+ * 表のどこを描くか。勤務表は 3 つの部分から成る：シフト表（人×日）・日ごとの集計（下の行）・人ごとの集計（右の列）。
+ * - `all`    … 3 つとも 1 枚に（これまでどおり）
+ * - `table`  … シフト表だけ。集計は別の泡に出す（曼荼羅UI）
+ * - `days`   … 日ごとの集計だけ（日付の見出し＋集計の行）
+ * - `staff`  … 人ごとの集計だけ（スタッフの列＋集計の列）
+ * 分けて描いても、列（日）・行（人）は `data-tie` で名乗るので、泡どうしは海が糸でつなぐ
+ */
+export type ScheduleGridPart = "all" | "table" | "days" | "staff";
+
 type ScheduleGridViewProps = {
+  /** 表のどこを描くか（既定は全部） */
+  part?: ScheduleGridPart;
   /**
    * 狭い表示（スマホなど、勤務表バブルの幅が狭いとき）。表を読むのを優先して、スタッフ列は
    * 名前だけに細くし、右の「休」「早」の列は固定せずに日の列と一緒に流す（styles.ts）。
@@ -258,6 +270,7 @@ function groupStaffByDepartment(
  * useCellKeyboardEditing に、見た目は schedule-grid/ 配下の子コンポーネントに委ねる。
  */
 export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
+  part = "all",
   compact = false,
   reservationFolded = false,
   schedule,
@@ -647,7 +660,14 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
   const precedingTail = schedule.precedingTail;
   const allPrecedingDays = precedingTail?.days ?? [];
   const displayCount = precedingTailDisplayDays(maxConsecutiveWorkdays ?? 5);
-  const precedingDays = allPrecedingDays.slice(-displayCount);
+  // 描く部分（part）：日の列・右の集計の列・スタッフの行・下の集計の行
+  const showDays = part !== "staff";
+  const showRight = part === "all" || part === "staff";
+  const showStaffRows = part !== "days";
+  const showSummary = part === "all" || part === "days";
+  const showTableExtras = part === "all" || part === "table";
+  // 前月の末尾はシフト表の話。集計だけの泡には並べない
+  const precedingDays = showTableExtras ? allPrecedingDays.slice(-displayCount) : [];
   const precedingCols =
     precedingDays.length > 0 ? `repeat(${precedingDays.length}, ${PREV_COL_WIDTH}px) ` : "";
   const staffCol = compact ? `${STAFF_COL_WIDTH_COMPACT}px` : "max-content";
@@ -656,10 +676,11 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
   const rightCols = hasGovTally
     ? `repeat(${tallyCats.length + tallyTotalCols}, ${TALLY_COL_WIDTH}px)`
     : `${OFF_COL_WIDTH}px ${EARLY_COL_WIDTH}px`;
-  const gridTemplateColumns = `${staffCol} ${precedingCols}repeat(${days.length}, ${DAY_COL_WIDTH}px) ${rightCols}`;
+  const dayCols = showDays ? `repeat(${days.length}, ${DAY_COL_WIDTH}px)` : "";
+  const gridTemplateColumns = `${staffCol} ${precedingCols}${dayCols} ${showRight ? rightCols : ""}`;
   // スタッフ列の右から、前月の列＋日列＋右端列を覆う span（部署セパレータ・予約トグル帯）
-  const rightColCount = hasGovTally ? tallyCats.length + tallyTotalCols : 2;
-  const daysThroughSummarySpan = `2 / ${precedingDays.length + days.length + 2 + rightColCount}`;
+  const rightColCount = !showRight ? 0 : hasGovTally ? tallyCats.length + tallyTotalCols : 2;
+  const daysThroughSummarySpan = `2 / ${precedingDays.length + (showDays ? days.length : 0) + 2 + rightColCount}`;
 
   // 部署グルーピング時は department ヘッダー行を挿入してスタッフ行を並べる
   const renderStaffRows = () => {
@@ -706,6 +727,8 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
           tallyTotal={tallyByStaff?.get(staff.id)?.total}
           tallyCategories={tallyCats.length > 0 ? tallyCats : undefined}
           showTallyTotal={showTallyTotal}
+          showDays={showDays}
+          showRight={showRight}
         />
       ));
     }
@@ -765,6 +788,8 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
           tallyTotal={tallyByStaff?.get(staff.id)?.total}
           tallyCategories={tallyCats.length > 0 ? tallyCats : undefined}
           showTallyTotal={showTallyTotal}
+          showDays={showDays}
+          showRight={showRight}
         />
       )),
     ]);
@@ -794,7 +819,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
         {/* 予約情報（中/夕/泊・備考・婚礼）を日付ヘッダの「上」に読み取り専用で出す。
             嵩張るので折りたためるようにする。入力は専用バブルで行う（reservationInfoUrl を
             渡すとダブルクリックで開く）。行政版（hasGovTally）では不要。 */}
-        {reservationInfoUrl && !hasGovTally && (
+        {showTableExtras && reservationInfoUrl && !hasGovTally && (
           <>
             <div
               className="e-res-toggle"
@@ -830,12 +855,12 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
           </span>
           {/* スタッフ列に効く操作（部署別・部署フィルタ・可能勤務帯）。スタッフ列の真上＝
               このコーナーセルに入れて、何に効く操作なのかを位置で示す。 */}
-          {staffColumnActions && (
+          {showTableExtras && staffColumnActions && (
             <span className="e-corner-actions">{staffColumnActions}</span>
           )}
         </div>
         <PrecedingHeadCells days={precedingDays} previous={schedule.period.words.previous} />
-        {days.map((day) => {
+        {showDays && days.map((day) => {
           const wd = day.weekday; // 0=日 6=土
           const warns = dayWarnings.get(day.key);
           const notes = dayNotesOf?.(day) ?? [];
@@ -867,6 +892,9 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
           return (
             <div
               key={day.key}
+              // この列が何日かを名乗る（別の泡に出した日ごとの集計と、海が糸でつなぐ）
+              data-tie={`day:${day.key}`}
+              data-tie-axis="x"
               className={`e-day-head${dayBubbleUrl ? " is-clickable" : ""}${
                 wd === 0 ? " is-sun" : wd === 6 ? " is-sat" : ""
               }${warns ? " is-warn" : ""}${busy ? " is-busy" : ""}${onToggleBusyDay ? " is-busy-mode" : ""}`}
@@ -895,7 +923,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
             </div>
           );
         })}
-        {hasGovTally ? (
+        {!showRight ? null : hasGovTally ? (
           <>
             {tallyCats.map((cat) => (
               <div key={`tally-h:${cat.name}`} className="e-tally-head" title={`月間の${cat.name}`}>
@@ -920,10 +948,10 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
         )}
 
         {/* スタッフ行（部署グルーピングあり/なし） */}
-        {renderStaffRows()}
+        {showStaffRows && renderStaffRows()}
 
         {/* メンバーの続き。行を足す・外す・並べ替えるのは勤務スタッフバブルの仕事 */}
-        {workingStaffSlot && (
+        {showTableExtras && workingStaffSlot && (
           <>
             <div className="e-staff-foot">{workingStaffSlot}</div>
             <div
@@ -934,7 +962,7 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
         )}
 
         {/* 勤務帯ごと＋休みの人数集計（スタッフ行の後） */}
-        {summaryRows.map((row, rowIndex) => (
+        {showSummary && summaryRows.map((row, rowIndex) => (
           <SummaryRow
             key={`sum:${row.key}`}
             row={row}

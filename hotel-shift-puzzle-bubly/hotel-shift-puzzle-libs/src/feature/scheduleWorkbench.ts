@@ -5,6 +5,7 @@
  *
  * - **選んだスタッフ**：制約の責任者バッジを押すと表で選ばれ、シフトコマンドは選んだ人に効く
  * - **シフトコマンドの結果のメッセージ**：表の貼り付けの知らせも同じ欄に出す
+ * - **行の並べ方**（部署でまとめる・部署で絞る）：シフト表と人ごとの集計の泡で、同じ顔ぶれが同じ順に並ぶ
  *
  * どちらも見え方の状態で、勤務表のデータではない。世界線にも Redux にも載せない
  * （戻る・進むで選択が戻るのは違うし、再読み込みで消えてよい）。勤務表 ID ごとに 1 つ。
@@ -15,9 +16,13 @@ import { useCallback, useSyncExternalStore } from "react";
 type Workbench = {
   readonly selectedStaffIds: ReadonlySet<string>;
   readonly message: string | null;
+  /** 部署ごとにまとめて並べるか */
+  readonly groupByDept: boolean;
+  /** 絞り込む部署の id（"" は全部署） */
+  readonly deptFilter: string;
 };
 
-const EMPTY: Workbench = { selectedStaffIds: new Set(), message: null };
+const EMPTY: Workbench = { selectedStaffIds: new Set(), message: null, groupByDept: false, deptFilter: "" };
 const benches = new Map<string, Workbench>();
 const listeners = new Map<string, Set<() => void>>();
 
@@ -69,4 +74,23 @@ export const useScheduleMessage = (scheduleId: string | undefined) => {
     [key],
   );
   return [message, setMessage] as const;
+};
+
+/** 行の並べ方（勤務表ごと）。シフト表と、人ごとの集計の泡で同じものを見る */
+export const useScheduleRowView = (scheduleId: string | undefined) => {
+  const key = scheduleId ?? "";
+  const { groupByDept, deptFilter } = useBench(scheduleId);
+  const setGroupByDept = useCallback(
+    (update: boolean | ((prev: boolean) => boolean)) =>
+      write(key, (w) => {
+        const next = typeof update === "function" ? update(w.groupByDept) : update;
+        return next === w.groupByDept ? w : { ...w, groupByDept: next };
+      }),
+    [key],
+  );
+  const setDeptFilter = useCallback(
+    (next: string) => write(key, (w) => (w.deptFilter === next ? w : { ...w, deptFilter: next })),
+    [key],
+  );
+  return { groupByDept, setGroupByDept, deptFilter, setDeptFilter };
 };

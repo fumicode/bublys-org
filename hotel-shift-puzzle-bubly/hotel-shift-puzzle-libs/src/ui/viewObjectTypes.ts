@@ -54,6 +54,12 @@ export const SCHEDULE_CONSTRAINTS_VIEW_TYPE = "ScheduleConstraints";
 /** 相性制約の一覧（斥力ペア）。制約の帯の「相性」アイコン（ScheduleConstraintsBar） */
 export const AFFINITY_RULES_VIEW_TYPE = "constraint-affinity-rules";
 
+/** 勤務表の日ごとの集計（勤務帯ごとの人数・休みの人数・責任者が居るか）。シフト表の下に座る泡 */
+export const SCHEDULE_DAY_SUMMARY_VIEW_TYPE = "ScheduleDaySummary";
+
+/** 勤務表の人ごとの集計（休みが取れているか・早番の日数など）。シフト表の右に座る泡 */
+export const SCHEDULE_STAFF_TALLY_VIEW_TYPE = "ScheduleStaffTally";
+
 /** 勤務表に打つシフトコマンド（希望を叶える・解決案生成・必要人数を埋める） */
 export const SHIFT_COMMANDS_VIEW_TYPE = "ShiftCommands";
 

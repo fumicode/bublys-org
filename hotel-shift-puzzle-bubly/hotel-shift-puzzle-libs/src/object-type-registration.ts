@@ -36,6 +36,8 @@ import {
   SHIFT_EXCEL_VIEW_TYPE,
   SCHEDULE_CONSTRAINTS_VIEW_TYPE,
   SHIFT_COMMANDS_VIEW_TYPE,
+  SCHEDULE_DAY_SUMMARY_VIEW_TYPE,
+  SCHEDULE_STAFF_TALLY_VIEW_TYPE,
   AFFINITY_RULES_VIEW_TYPE,
 } from "./ui/viewObjectTypes.js";
 
@@ -92,6 +94,14 @@ registerObjectType(
 registerObjectType(
   SHIFT_COMMANDS_VIEW_TYPE,
   React.createElement(BoltIcon, { fontSize: "small" })
+);
+registerObjectType(
+  SCHEDULE_DAY_SUMMARY_VIEW_TYPE,
+  React.createElement(TuneIcon, { fontSize: "small" })
+);
+registerObjectType(
+  SCHEDULE_STAFF_TALLY_VIEW_TYPE,
+  React.createElement(TuneIcon, { fontSize: "small" })
 );
 registerObjectType(
   AFFINITY_RULES_VIEW_TYPE,

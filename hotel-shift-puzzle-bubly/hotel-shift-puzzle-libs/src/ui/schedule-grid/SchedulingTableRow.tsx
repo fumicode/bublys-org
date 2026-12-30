@@ -105,6 +105,10 @@ type SchedulingTableRowProps = {
   tallyCategories?: readonly { name: string }[];
   /** 「計」列を表示するか */
   showTallyTotal?: boolean;
+  /** 日の列（前月の末尾も）を描くか。人ごとの集計だけの泡では描かない（既定は描く） */
+  showDays?: boolean;
+  /** 右の集計の列を描くか。集計を別の泡に出したシフト表では描かない（既定は描く） */
+  showRight?: boolean;
 };
 
 /**
@@ -152,6 +156,8 @@ export const SchedulingTableRow: FC<SchedulingTableRowProps> = ({
   tallyTotal,
   tallyCategories,
   showTallyTotal,
+  showDays = true,
+  showRight = true,
 }) => {
   // 選択モード中の行の見た目：選択対象は強調（浮かせる）、対象外は減光（blur）。
   // 行は grid の直接の子（名前セル＋各日セル＋休合計＋早番日数）なので、各セルに同じクラスを付ける。
@@ -172,7 +178,8 @@ export const SchedulingTableRow: FC<SchedulingTableRowProps> = ({
     <>
       {/* スタッフ名（行ヘッダ）: ObjectView でダブルクリック展開（bubble-side-left）/ ドラッグ。
           左に抽出用チェックボックス（任意）。 */}
-      <div className={`e-staff-cell${rowMod}`}>
+      {/* この行が誰かを名乗る（別の泡に出した人ごとの集計と、海が糸でつなぐ） */}
+      <div className={`e-staff-cell${rowMod}`} data-tie={`staff:${staff.id}`} data-tie-axis="y">
         {onToggleSelected && (
           <input
             type="checkbox"
@@ -204,7 +211,8 @@ export const SchedulingTableRow: FC<SchedulingTableRowProps> = ({
           >
             <PersonIcon fontSize="small" className="e-staff-icon" />
             <span className="e-staff-name">{staff.name}</span>
-            <span className="e-staff-badges">
+            {/* 人ごとの集計の泡（日の列を描かない）では、名前だけ。印は勤務表の側で読む */}
+            {showDays && <span className="e-staff-badges">
               {profile && <ProfileMarkGroups profile={profile} onSelectRule={onSelectRule} onSelectTag={onSelectTag} onSelectAffinity={onSelectAffinity} />}
               {priority && priority.score > 0 && (
                 <span
@@ -215,13 +223,13 @@ export const SchedulingTableRow: FC<SchedulingTableRowProps> = ({
                   ★{priority.score}
                 </span>
               )}
-            </span>
+            </span>}
           </div>
         </ObjectView>
       </div>
 
       {/* 前月の末尾（読み取り専用）。同じ人の前月末が今月1日の左にそのまま続く */}
-      {precedingTail && (
+      {showDays && precedingTail && (
         <PrecedingStaffCells
           tail={precedingTail}
           staffId={staff.id}
@@ -234,7 +242,7 @@ export const SchedulingTableRow: FC<SchedulingTableRowProps> = ({
       )}
 
       {/* 各稼働日のセル */}
-      {days.map((day) => {
+      {showDays && days.map((day) => {
         const slot = schedule.slotOf(staff.id, day);
         const shift = slot.workDayRole && shiftMap.get(slot.workDayRole.kindId);
         const forced = slot.isUndecided ? forcedCellOf?.(staff.id, day) : undefined;
@@ -287,7 +295,7 @@ export const SchedulingTableRow: FC<SchedulingTableRowProps> = ({
       })}
 
       {/* 右端の列: 行政版（tallyCategories あり）ならカテゴリ別集計、ホテル版なら休み合計＋早番日数 */}
-      {tallyCategories ? (
+      {!showRight ? null : tallyCategories ? (
         <>
           {tallyCategories.map((cat) => {
             const val = tallyCounts?.get(cat.name) ?? 0;

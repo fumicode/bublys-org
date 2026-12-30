@@ -6,7 +6,7 @@ import { availableStoreFormats } from "../registration/storeFormats.js";
 import { USE_MANDARA, seaMode } from "../registration/uiMode.js";
 
 // ルート登録（app側で管理）
-import { hotelShiftPuzzleBubbleRoutes, scheduleUrl, scheduleConstraintsUrl, scheduleCommandsUrl, storeListUrl } from '../registration/index.js';
+import { hotelShiftPuzzleBubbleRoutes, scheduleUrl, scheduleConstraintsUrl, scheduleCommandsUrl, scheduleDaySummaryUrl, scheduleStaffTallyUrl, storeListUrl } from '../registration/index.js';
 import { sampleScheduleIdFor } from '@bublys-org/hotel-shift-puzzle-libs';
 import { KoyomiCalendar } from '@bublys-org/koyomi-libs';
 import { DayMemoBook, KoyomiColumnBook } from '@bublys-org/koyomi-model';
@@ -138,6 +138,9 @@ const firstChildrenOf = (url: string) => {
   const scheduleId = url.split('/').pop() ?? '';
   return [
     { url: scheduleConstraintsUrl(scheduleId), cell: 8 as const },
+    // 集計：日ごとは表の下（列がそろう向き）、人ごとは表の右（行がそろう向き）。列と行は海が糸でつなぐ
+    { url: scheduleDaySummaryUrl(scheduleId), cell: 2 as const },
+    { url: scheduleStaffTallyUrl(scheduleId), cell: 6 as const },
     // 中心にする物＝勤務表の中の「シフトコマンド」の口（同じ URL を名乗っている）
     { url: scheduleCommandsUrl(scheduleId), cell: 2 as const, center: scheduleCommandsUrl(scheduleId) },
   ];
@@ -154,6 +157,7 @@ const TITLE_BY_TYPE: Record<string, string> = {
   'schedule-tree': '世界線の木', 'shift-excel': 'Excel', 'world-file': 'ファイル',
   'schedule-reservation-info': '予約情報',
   'schedule-constraints': '制約', 'schedule-commands': 'シフトコマンド',
+  'schedule-day-summary': '日ごとの集計', 'schedule-staff-tally': '人ごとの集計',
   'koyomi-calendar': 'こよみ',
   'leave-wallet': 'おやすみ財布',
   'leave-wallet-world-line': 'おやすみ財布の世界線',

@@ -72,6 +72,8 @@ import {
   shiftExcelUrl,
   scheduleConstraintsUrl,
   scheduleCommandsUrl,
+  scheduleDaySummaryUrl,
+  scheduleStaffTallyUrl,
 } from "./bubbleUrls.js";
 import { seaMode } from "./uiMode.js";
 
@@ -207,7 +209,10 @@ const createCandidatesWorker = () =>
 // --- 月間スタッフ勤務表バブル（グリッド + 可能勤務帯 / 世界線 / 自動シフトへのリンク） ---
 // 世界線ビュー・キセキの木・振り返りは、それぞれ独立したボタンから勤務表バブルを opener にして
 // 単独で開く。振り返りは ScheduleReviewBubble で独立バブルとして開く（#231）。
-const ScheduleBubble: BubbleRoute["Component"] = ({ bubble }) => {
+// `part` を渡すと、同じ勤務表の集計だけを描く泡になる（日ごと＝下の行／人ごと＝右の列）。
+// 違反・日別などの URL の作り方は勤務表の泡と同じなので、同じ部品を部分だけ替えて使う
+type ScheduleBubbleProps = Parameters<BubbleRoute["Component"]>[0] & { part?: "days" | "staff" };
+const ScheduleBubbleBody = ({ bubble, part }: ScheduleBubbleProps) => {
   const { openBubble, isOpen, bringToFront } = useContext(BubblesContext);
   const scheduleId = bubble.params.scheduleId;
   // バブル URL のスキームは app 層（ここ）の関心事。
@@ -252,10 +257,16 @@ const ScheduleBubble: BubbleRoute["Component"] = ({ bubble }) => {
       }
       reservationInfoUrl={scheduleReservationInfoUrl(scheduleId)}
       shiftExcelUrl={availableStoreFormats.some(f => f.id === "government") ? shiftExcelUrl(scheduleId) : undefined}
-      // 曼荼羅の上では、勤務表の泡の中身はシフト表だけ。制約・シフトコマンドはまわりの泡
+      // 曼荼羅の上では、勤務表の泡の中身はシフト表だけ。制約・シフトコマンド・集計（日ごと・人ごと）はまわりの泡
       {...(seaMode.mandara
-        ? { constraintsUrl: scheduleConstraintsUrl(scheduleId), commandsUrl: scheduleCommandsUrl(scheduleId) }
+        ? {
+            constraintsUrl: scheduleConstraintsUrl(scheduleId),
+            commandsUrl: scheduleCommandsUrl(scheduleId),
+            daySummaryUrl: scheduleDaySummaryUrl(scheduleId),
+            staffTallyUrl: scheduleStaffTallyUrl(scheduleId),
+          }
         : {})}
+      part={part}
       createCandidatesWorker={createCandidatesWorker}
       reviewUrl={rvUrl}
       onOpenReview={() => openSide(rvUrl, "bubble-side-right")}
@@ -263,6 +274,11 @@ const ScheduleBubble: BubbleRoute["Component"] = ({ bubble }) => {
     />
   );
 };
+
+const ScheduleBubble: BubbleRoute["Component"] = (props) => <ScheduleBubbleBody {...props} />;
+// --- 勤務表のまわりの泡（曼荼羅UI）：集計。シフト表の下に日ごと、右に人ごと ---
+const ScheduleDaySummaryBubble: BubbleRoute["Component"] = (props) => <ScheduleBubbleBody {...props} part="days" />;
+const ScheduleStaffTallyBubble: BubbleRoute["Component"] = (props) => <ScheduleBubbleBody {...props} part="staff" />;
 
 // --- 勤務表のまわりの泡（曼荼羅UI）：制約・シフトコマンド ---
 // 勤務表の中（表の上の段）に置くときと同じ部品。選択とメッセージは勤務表と分け合う。
@@ -505,6 +521,8 @@ export const hotelShiftPuzzleBubbleRoutes: BubbleRoute[] = [
   { pattern: "hotel-shift-puzzle/schedules/:scheduleId/days/:dayKey", type: "schedule-day", Component: ScheduleDayBubble },
   { pattern: "hotel-shift-puzzle/schedules/:scheduleId/constraints", type: "schedule-constraints", Component: ScheduleConstraintsBubble },
   { pattern: "hotel-shift-puzzle/schedules/:scheduleId/commands", type: "schedule-commands", Component: ShiftCommandsBubble },
+  { pattern: "hotel-shift-puzzle/schedules/:scheduleId/day-summary", type: "schedule-day-summary", Component: ScheduleDaySummaryBubble },
+  { pattern: "hotel-shift-puzzle/schedules/:scheduleId/staff-tally", type: "schedule-staff-tally", Component: ScheduleStaffTallyBubble },
   { pattern: "hotel-shift-puzzle/schedules/:scheduleId/reservation-info", type: "schedule-reservation-info", Component: ScheduleReservationInfoBubble },
   // 勤務表は 1 か月ぶんの表（名前 + 31 日 + 集計 ≒ 1490px）がそのまま入る大きさで開く。
   // 画面に入らない分は、開くときに見えている範囲まで縮む（Bubble.fitInto）

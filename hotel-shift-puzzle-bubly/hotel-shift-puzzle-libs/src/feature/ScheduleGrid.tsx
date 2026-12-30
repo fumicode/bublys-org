@@ -30,7 +30,7 @@ import {
   ShiftVocabulary,
 } from "@bublys-org/hotel-shift-puzzle-model";
 import { useAppStore } from "@bublys-org/state-management";
-import { ScheduleGridView } from "../ui/ScheduleGridView.js";
+import { ScheduleGridView, type ScheduleGridPart } from "../ui/ScheduleGridView.js";
 import { staffProfileResolver, useGlobalStaffById } from "./staffProfile.js";
 import { useIsNarrow } from "../ui/useIsNarrow.js";
 import type { CellChange, CellSelection } from "../ui/schedule-grid/types.js";
@@ -76,7 +76,7 @@ import { useScheduleHistory } from "./useScheduleHistory.js";
 import { scheduleUndoBindings } from "./scheduleWorldLineKeys.js";
 import { useCellClipboard } from "./cellClipboard/useCellClipboard.js";
 import { useWorkingStaff } from "./workingStaff.js";
-import { useScheduleMessage, useScheduleSelection } from "./scheduleWorkbench.js";
+import { useScheduleMessage, useScheduleRowView, useScheduleSelection } from "./scheduleWorkbench.js";
 import { useSchedulePanels } from "./useSchedulePanels.js";
 import {
   recordSetCell,
@@ -98,6 +98,8 @@ import {
   SHIFT_EXCEL_VIEW_TYPE,
   SCHEDULE_CONSTRAINTS_VIEW_TYPE,
   SHIFT_COMMANDS_VIEW_TYPE,
+  SCHEDULE_DAY_SUMMARY_VIEW_TYPE,
+  SCHEDULE_STAFF_TALLY_VIEW_TYPE,
 } from "../ui/viewObjectTypes.js";
 import { ScheduleWorld } from "./ScheduleWorld.js";
 
@@ -145,6 +147,18 @@ type ScheduleGridProps = {
    */
   constraintsUrl?: string;
   commandsUrl?: string;
+  /**
+   * 日ごとの集計（表の下の行）・人ごとの集計（表の右の列）の泡の URL。両方渡すと、集計は表の中に描かず、
+   * 勤務表のまわりの別の泡として開く（曼荼羅UI。下と右）。見出し行には開く口だけ出す。
+   * 渡さなければ、これまでどおり 1 枚の表に描く
+   */
+  daySummaryUrl?: string;
+  staffTallyUrl?: string;
+  /**
+   * 描く部分。`days` / `staff` は集計だけの泡（見出し行・上の段・フッターは出さず、表のその部分だけ）。
+   * 省略すると勤務表そのもの（集計の泡の URL が渡されていればシフト表だけ、無ければ全部）
+   */
+  part?: Extract<ScheduleGridPart, "days" | "staff">;
   /**
    * 制約1つぶんのバブル URL を作る。上部ルール行の全アイコンがこれで開く。
    * URL スキームは app 層の関心事なので、種類とキーだけ渡して作ってもらう。
@@ -196,6 +210,9 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   shiftExcelUrl,
   constraintsUrl,
   commandsUrl,
+  daySummaryUrl,
+  staffTallyUrl,
+  part,
   onOpenRule,
   createCandidatesWorker,
   reviewUrl,
@@ -253,14 +270,17 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
   }, [attendanceKinds, staffGroup]);
 
   // ----- 部署フィルタ / グルーピング状態 -----
-  const [groupByDept, setGroupByDept] = useState(false);
+  // 行の並べ方は、人ごとの集計の泡と分け合う（同じ顔ぶれが同じ順に並ぶ。勤務表の作業台）
+  const { groupByDept, setGroupByDept, deptFilter, setDeptFilter } = useScheduleRowView(scheduleId);
+  // 集計を別の泡に出すか（出すなら、この表はシフト表だけ）
+  const summariesApart = !!daySummaryUrl && !!staffTallyUrl;
+  const viewPart: ScheduleGridPart = part ?? (summariesApart ? "table" : "all");
   // 日付の見出しにこよみの内容（六曜・祝日・カテゴリ・メモ）を添えるか（見え方の切り替え。ドメインのデータは変わらない。既定は切る）
   const [showRokuyo, setShowRokuyo] = useState(false);
   // 繁忙日設定モード（オンのとき日付ヘッダのクリックで繁忙日をトグルできる）
   const [busyDayMode, setBusyDayMode] = useState(false);
   // こよみバブリで設定した内容（Context から受け取る。app.tsx が Provider を置く）
   const koyomi = useKoyomi();
-  const [deptFilter, setDeptFilter] = useState<string>(""); // "" = 全部署
 
   // ----- 抽出のためのスタッフ選択状態 -----
   // ----- 選んだスタッフ（制約・シフトコマンドの泡と分け合う。勤務表の作業台） -----
@@ -824,6 +844,77 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
     </div>
   );
 
+  const gridView = (
+        <ScheduleGridView
+          part={viewPart}
+          compact={narrow}
+          reservationFolded={foldPanels}
+          schedule={schedule}
+          staffList={filteredStaffList}
+          workShifts={workShifts}
+          reservationInfo={reservationInfo}
+          reservationInfoUrl={reservationInfoUrl}
+          staffColumnActions={staffColumnActions}
+          dayNotesOf={showRokuyo ? (day) => dayNotesOf(day, koyomi) : undefined}
+          isBusyDay={(day) => schedule.isBusyDay(day)}
+          onToggleBusyDay={busyDayMode ? (day) => {
+            recordScheduleMutation(store, {
+              schedule,
+              transform: (s) => s.toggleBusyDay(day),
+            });
+          } : undefined}
+          wishByStaff={wishByStaff}
+          violations={violations}
+          affinityRules={barConstraintSet.affinityRules}
+          constraints={allConstraints}
+          groupByDepartment={groupByDept}
+          workingStaffSlot={workingStaffSlot}
+          leaderRules={leaderRules}
+          inheritedScores={priorityStars}
+          staffUrlOf={staffBubbleUrl}
+          selectedStaffIds={selectedStaffIds}
+          onToggleStaffSelected={toggleStaffSelected}
+          onSelectRule={panels.selectRuleStaff}
+          onSelectTag={selectTagStaff}
+          onSelectAffinity={panels.selectAffinityStaff}
+          minDayOff={constraints?.minMonthlyDayOff}
+          maxConsecutiveWorkdays={barConstraintSet.maxConsecutiveWorkdays}
+          dayOffTarget={minDayOff}
+          maxDayOffPerDay={constraints?.maxDayOffPerDay}
+          onChangeCells={handleChangeCells}
+          onChangeRequired={handleChangeRequired}
+          onChangeRequiredAllDays={handleChangeRequiredAllDays}
+          dayBubbleUrl={dayBubbleUrl ? (day) => dayBubbleUrl(day.key) : undefined}
+          cellUrl={cellUrl ? (staffId, day) => cellUrl(staffId, day.key) : undefined}
+          violationUrl={
+            violationBubbleUrl ? (v) => violationBubbleUrl(v.key) : undefined
+          }
+          selection={cellSelection}
+          onSelectionChange={setCellSelection}
+          clipboard={clipboard}
+          candidateHintOf={candidateHintOf}
+          dayOffReasonOf={dayOffReasonOf}
+          profileOf={profileOf}
+          forcedCellOf={forcedCellOf}
+          isDeadCell={isDeadCell}
+          onApproveForced={handleApproveForced}
+          attendanceKinds={attendanceKinds}
+          allowedAttendanceKindIdsOf={allowedAttendanceKindIdsOf}
+        />
+  );
+
+  // 集計だけの泡：表のその部分だけを描く（見出し行・上の段・フッターは勤務表の泡が持つ）
+  if (part) {
+    return (
+      <StyledContainer ref={containerRef} className="is-part">
+        <BubbleHeader
+          title={`${schedule.period.label}の${part === "days" ? "日ごとの集計" : "人ごとの集計"}`}
+        />
+        <div className="e-grid-area">{gridView}</div>
+      </StyledContainer>
+    );
+  }
+
   return (
     <StyledContainer ref={containerRef} className={foldPanels ? "is-narrow" : undefined}>
       <div className="e-header">
@@ -864,6 +955,32 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
                 制約
               </span>
             </ObjectView>
+          )}
+
+          {/* 集計は勤務表のまわりの泡（下＝日ごと・右＝人ごと）。閉じてしまっても、ここから開き直せる */}
+          {summariesApart && (
+            <>
+              <ObjectView
+                type={SCHEDULE_DAY_SUMMARY_VIEW_TYPE}
+                url={daySummaryUrl}
+                label={`${schedule.period.label}の日ごとの集計`}
+                openingPosition="bubble-side-bottom"
+              >
+                <span className="e-link" title="ダブルクリックで日ごとの集計（人数・責任者）を表の下に開く">
+                  日ごとの集計
+                </span>
+              </ObjectView>
+              <ObjectView
+                type={SCHEDULE_STAFF_TALLY_VIEW_TYPE}
+                url={staffTallyUrl}
+                label={`${schedule.period.label}の人ごとの集計`}
+                openingPosition="bubble-side-right"
+              >
+                <span className="e-link" title="ダブルクリックで人ごとの集計（休み・早番の日数）を表の右に開く">
+                  人ごとの集計
+                </span>
+              </ObjectView>
+            </>
           )}
 
           {/* この期のシフト希望（回収状況）。押す前から在るものなのでダブルクリックで開く。 */}
@@ -947,61 +1064,7 @@ const ScheduleGridBody: FC<ScheduleGridProps> = ({
 
       {/* グリッド領域 */}
       <div className="e-grid-area">
-        <ScheduleGridView
-          compact={narrow}
-          reservationFolded={foldPanels}
-          schedule={schedule}
-          staffList={filteredStaffList}
-          workShifts={workShifts}
-          reservationInfo={reservationInfo}
-          reservationInfoUrl={reservationInfoUrl}
-          staffColumnActions={staffColumnActions}
-          dayNotesOf={showRokuyo ? (day) => dayNotesOf(day, koyomi) : undefined}
-          isBusyDay={(day) => schedule.isBusyDay(day)}
-          onToggleBusyDay={busyDayMode ? (day) => {
-            recordScheduleMutation(store, {
-              schedule,
-              transform: (s) => s.toggleBusyDay(day),
-            });
-          } : undefined}
-          wishByStaff={wishByStaff}
-          violations={violations}
-          affinityRules={barConstraintSet.affinityRules}
-          constraints={allConstraints}
-          groupByDepartment={groupByDept}
-          workingStaffSlot={workingStaffSlot}
-          leaderRules={leaderRules}
-          inheritedScores={priorityStars}
-          staffUrlOf={staffBubbleUrl}
-          selectedStaffIds={selectedStaffIds}
-          onToggleStaffSelected={toggleStaffSelected}
-          onSelectRule={panels.selectRuleStaff}
-          onSelectTag={selectTagStaff}
-          onSelectAffinity={panels.selectAffinityStaff}
-          minDayOff={constraints?.minMonthlyDayOff}
-          maxConsecutiveWorkdays={barConstraintSet.maxConsecutiveWorkdays}
-          dayOffTarget={minDayOff}
-          maxDayOffPerDay={constraints?.maxDayOffPerDay}
-          onChangeCells={handleChangeCells}
-          onChangeRequired={handleChangeRequired}
-          onChangeRequiredAllDays={handleChangeRequiredAllDays}
-          dayBubbleUrl={dayBubbleUrl ? (day) => dayBubbleUrl(day.key) : undefined}
-          cellUrl={cellUrl ? (staffId, day) => cellUrl(staffId, day.key) : undefined}
-          violationUrl={
-            violationBubbleUrl ? (v) => violationBubbleUrl(v.key) : undefined
-          }
-          selection={cellSelection}
-          onSelectionChange={setCellSelection}
-          clipboard={clipboard}
-          candidateHintOf={candidateHintOf}
-          dayOffReasonOf={dayOffReasonOf}
-          profileOf={profileOf}
-          forcedCellOf={forcedCellOf}
-          isDeadCell={isDeadCell}
-          onApproveForced={handleApproveForced}
-          attendanceKinds={attendanceKinds}
-          allowedAttendanceKindIdsOf={allowedAttendanceKindIdsOf}
-        />
+        {gridView}
       </div>
 
       {/* 詰みの通知。セル1つの赤ハッチだけでは月末に埋もれるので、盤面の総数をここで出し、
