@@ -118,7 +118,7 @@ export const WorkShiftListView: FC<WorkShiftListViewProps> = ({
                     size="small"
                     aria-label="この勤務帯を編集"
                     onClick={() =>
-                      setDraft({ id: shift.id, name: shift.name, hour: shift.startHour })
+                      setDraft({ id: shift.id, name: shift.name, hour: shift.startHour ?? 0 })
                     }
                   >
                     <EditIcon fontSize="small" />

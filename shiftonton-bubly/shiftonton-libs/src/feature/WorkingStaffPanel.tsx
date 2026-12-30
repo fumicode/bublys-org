@@ -72,7 +72,6 @@ const WorkingStaffPanelBody: FC<Props> = ({ scheduleId }) => {
   // チェック欄の列＝この勤務表の勤務帯セット（id=scheduleId）
   const {
     dictionary,
-    workShiftSet,
     update: updateSet,
     save: saveDictionary,
   } = useAttendanceDictionaryShell(scheduleId);
@@ -128,7 +127,7 @@ const WorkingStaffPanelBody: FC<Props> = ({ scheduleId }) => {
         onMove={move}
         onEditTemporary={editTemporary}
         onToggleShift={toggleShift}
-        onCommitShift={workShiftSet ? handleCommitShift : undefined}
+        onCommitShift={dictionary ? handleCommitShift : undefined}
         onRemoveShift={(id) => updateSet((s) => s.remove(id))}
         profileOf={profileOf}
       />

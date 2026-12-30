@@ -288,7 +288,7 @@ export const WorkingStaffListView: FC<WorkingStaffListViewProps> = ({
                                 setShiftDraft({
                                   id: shift.id,
                                   name: shift.name,
-                                  hour: shift.startHour,
+                                  hour: shift.startHour ?? 0,
                                 })
                               }
                             >

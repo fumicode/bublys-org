@@ -7,7 +7,7 @@
  * 辞書の住所（dictionaryId）は、勤務表ごとなら勤務表の id、テンプレートなら
  * `global-attendance-kind-<形態>`。
  */
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 import { useAppStore } from "@bublys-org/state-management";
 import { AttendanceKindSet } from "@bublys-org/shiftonton-model";
 import { useObject } from "./repository.js";
