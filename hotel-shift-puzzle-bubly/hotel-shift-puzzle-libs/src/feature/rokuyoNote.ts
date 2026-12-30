@@ -38,7 +38,7 @@ function toNote(cn: CalendarNote): DayNote {
  */
 export function dayNotesOf(day: WorkingDay, columnBook?: KoyomiColumnBook): DayNote[] {
   const date = { year: day.year, month: day.month, day: day.day };
-  return calendarNotesOf(date, columnBook).map(toNote);
+  return calendarNotesOf(date, columnBook ? { columnBook } : undefined).map(toNote);
 }
 
 // --- 後方互換 ---

@@ -5,6 +5,8 @@ export * from './lib/slices/world-slice.js';
 export * from './lib/slices/counter-slice.js';
 export * from './lib/slices/environment-slice.js';
 export * from './lib/slices/pocket-slice.js';
+export * from './lib/slices/comment-slice.js';
+export * from './lib/comment/UrlComment.domain.js';
 
 export * from './lib/messageDomain/Messages.domain.js';
 export * from './lib/messageDomain/getDomainWithProtocol.js';

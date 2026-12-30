@@ -10,7 +10,6 @@ import {
 import {
   WorldLineScopeView,
   useScopeNodeSummaries,
-  moveToSiblingBranch,
 } from "./WorldLineScopeView.js";
 
 // 各ノードの要約 = その arrangement に含まれるバブル数。
@@ -41,15 +40,11 @@ export const WorldLinesBubble: FC = () => {
     formatBubbleCount,
   );
 
-  // 操作: Cmd/Ctrl+Z / ← = 戻る, Cmd/Ctrl+Shift+Z / → = 進む, ↑↓ = 兄弟切替。
+  // 矢印キーは foldable 時に foldBindings 側で処理するので、ここでは mod+Z だけ。
   const keyBindings = useMemo(
     () => [
       { keys: "mod+z", run: scope.moveBack },
       { keys: "mod+shift+z", run: scope.moveForward },
-      { keys: "ArrowLeft", run: scope.moveBack },
-      { keys: "ArrowRight", run: scope.moveForward },
-      { keys: "ArrowUp", run: () => moveToSiblingBranch(scope, -1) },
-      { keys: "ArrowDown", run: () => moveToSiblingBranch(scope, 1) },
     ],
     [scope],
   );
@@ -60,6 +55,7 @@ export const WorldLinesBubble: FC = () => {
       getNodeSummary={getNodeSummary}
       keyBindings={keyBindings}
       nameable
+      foldable
       style={{ width: 600, height: 320, maxWidth: "80vw", maxHeight: "70vh" }}
     />
   );
