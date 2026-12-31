@@ -339,6 +339,8 @@ const ScheduleDayBubble: BubbleRoute["Component"] = ({ bubble }) =>
       scheduleId={bubble.params.scheduleId}
       dayKey={bubble.params.dayKey}
       createCandidatesWorker={createCandidatesWorker}
+      staffBubbleUrl={(staffId) => scheduleStaffDetailUrl(bubble.params.scheduleId, staffId)}
+      leaderRuleUrl={(ruleKey) => constraintBubbleUrlOf(bubble.params.scheduleId, "leaderRule", ruleKey)}
     />
   );
 

@@ -39,6 +39,10 @@ type ScheduleDayDetailProps = {
    * 勤務表グリッドと同じ計算を通すので、ここで見える候補はグリッドの候補と一致する。
    */
   createCandidatesWorker?: () => Worker;
+  /** スタッフ詳細バブルの URL（app 層から注入）。名前から開く */
+  staffBubbleUrl?: (staffId: string) => string;
+  /** 責任者ルールの図バブルの URL（app 層から注入）。役割の札から開く */
+  leaderRuleUrl?: (ruleKey: string) => string;
 };
 
 /**
@@ -50,6 +54,8 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
   scheduleId,
   dayKey,
   createCandidatesWorker,
+  staffBubbleUrl,
+  leaderRuleUrl,
 }) => {
   const store = useAppStore();
   const { staffList, group: staffGroup } = useWorkingStaff(scheduleId);
@@ -153,6 +159,8 @@ const ScheduleDayDetailBody: FC<ScheduleDayDetailProps> = ({
         // 再計算中は前回の（古いかもしれない）候補を出さない（グリッドと同じ扱い）
         candidates={computing ? undefined : candidates}
         onChangeCell={handleChangeCell}
+        staffBubbleUrl={staffBubbleUrl}
+        leaderRuleUrl={leaderRuleUrl}
       />
     </StyledContainer>
   );

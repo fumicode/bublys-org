@@ -2,6 +2,7 @@
 
 import { FC } from "react";
 import styled from "styled-components";
+import { ObjectView } from "@bublys-org/bubbles-ui";
 import {
   Staff,
   SchedulingTable,
@@ -19,6 +20,7 @@ import { leaderRoleStyle } from "./leaderRoleColors.js";
 import { ProfileMarkGroups, profileMarkStyles } from "./ProfileMarks.js";
 import { wishEntriesFor, wishText, type WishEntry } from "./schedule-grid/wishSummary.js";
 import { DAY_OFF_WISH } from "./shiftWishOptions.js";
+import { SCHEDULE_LEADER_RULE_VIEW_TYPE } from "./viewObjectTypes.js";
 
 type ScheduleDayViewProps = {
   /** 表示する稼働日 */
@@ -41,6 +43,13 @@ type ScheduleDayViewProps = {
   candidates?: ScheduleCandidates;
   /** セルの勤務割当を変更する */
   onChangeCell: (staffId: string, to: AttendanceSlot) => void;
+  /**
+   * スタッフ詳細バブルの URL（app 層から注入）。渡すと、名前が ObjectView になる
+   * （ダブルクリックで開く・掴んで運べる。勤務表の行の名前と同じ）
+   */
+  staffBubbleUrl?: (staffId: string) => string;
+  /** 責任者ルールの図バブルの URL（app 層から注入）。渡すと、下の行の役割の札が ObjectView になる（制約バーの札と同じ） */
+  leaderRuleUrl?: (ruleKey: string) => string;
 };
 
 /**
@@ -69,6 +78,8 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
   wishByStaff,
   candidates,
   onChangeCell,
+  staffBubbleUrl,
+  leaderRuleUrl,
 }) => {
   const countByShift = schedule.countWorkingByShift(day);
   const dayOffCount = schedule.countDayOffOn(day);
@@ -126,7 +137,19 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
           return (
             <tr key={staff.id}>
               <td className="e-staff">
-                <span className="e-staff-name">{staff.name}</span>
+                {staffBubbleUrl ? (
+                  <ObjectView
+                    object={staff}
+                    url={staffBubbleUrl(staff.id)}
+                    label={staff.name}
+                    draggable={true}
+                    openingPosition="origin-side"
+                  >
+                    <span className="e-staff-name">{staff.name}</span>
+                  </ObjectView>
+                ) : (
+                  <span className="e-staff-name">{staff.name}</span>
+                )}
                 {profileOf && (
                   <span className="e-profile-marks">
                     <ProfileMarkGroups profile={profileOf(staff.id)} />
@@ -238,9 +261,18 @@ export const ScheduleDayView: FC<ScheduleDayViewProps> = ({
           return (
             <tr key={`leader:${rule.key}`}>
               <td className="e-foot-label">
-                <span className="e-leader-chip" style={leaderRoleStyle(rule.key)}>
-                  {rule.label}
-                </span>
+                {leaderRuleUrl ? (
+                  <ObjectView
+                    type={SCHEDULE_LEADER_RULE_VIEW_TYPE}
+                    url={leaderRuleUrl(rule.key)}
+                    label={rule.label}
+                    openingPosition="origin-side"
+                  >
+                    <span className="e-leader-chip" style={leaderRoleStyle(rule.key)}>{rule.label}</span>
+                  </ObjectView>
+                ) : (
+                  <span className="e-leader-chip" style={leaderRoleStyle(rule.key)}>{rule.label}</span>
+                )}
               </td>
               {workShifts.map((w) =>
                 shiftIds.includes(w.id) ? (
