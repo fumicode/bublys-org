@@ -360,6 +360,7 @@ export const MANDARA_STRUCT_CSS = `
 /* 立体の地図：段は薄い板。今いる泡の段だけ濃く。幹は泡から自分の段へ下りる線 */
 .bl-mn-star .floor .slab{fill:var(--bl-mn-panel);fill-opacity:.5;stroke:var(--bl-mn-film-edge);stroke-width:.7;opacity:.7}
 .bl-mn-star .floor.here .slab{fill-opacity:.8;stroke:var(--bl-mn-open);stroke-width:1.2;opacity:1}
+.bl-mn-star .floor .twig{stroke:var(--bl-mn-film-edge);stroke-width:.7;opacity:.55}
 .bl-mn-star .floor .stem{stroke:var(--bl-mn-film-edge);stroke-width:1;stroke-dasharray:2 2}
 .bl-mn-pad .dim{pointer-events:auto;height:18px;padding:0 8px;margin-bottom:3px;font-size:10px;background:var(--bl-mn-hud);border:1px solid var(--bl-mn-line);border-radius:999px}
 .bl-mn-star .branch.front{stroke-dasharray:1 3}

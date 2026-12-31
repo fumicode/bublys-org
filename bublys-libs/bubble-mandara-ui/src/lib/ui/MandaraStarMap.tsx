@@ -130,10 +130,16 @@ export const MandaraStarMap: FC<{
       ))}
       {solid && grids.map((n) => {
         // 段：9 マスの面（外枠を板として塗り、マスの線を重ねる）と、泡から段へ下りる幹
-        const lines = starFloorGrid(tree, f, n.id), h = hub(n.id);
+        const lines = starFloorGrid(tree, f, n.id), h = hub(n.id), t = tree.get(n.id);
         const edge = [...lines[0], ...lines[7], ...[...lines[6]].reverse(), ...[...lines[1]].reverse()];
         return (
           <g key={`g${n.id}`} className={`floor${n.id === hereId ? ' here' : ''}`}>
+            {/* 親のマスと、この段をつなぐ枝：マスの 4 隅から段の 4 隅へ（子の 9 マスは、親の 1 マスがそのまま下りたもの） */}
+            {t && t.parentId && [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([cx, cy]) => {
+              const x = t.x + cx * 1.5 * t.reach, y = t.y + cy * 1.5 * t.reach;
+              const up = starLook(f, x, y, t.z), down = starLook(f, x, y, starFloorOf(t));
+              return <line key={`${cx}${cy}`} className="twig" x1={px(up.x)} y1={px(up.y)} x2={px(down.x)} y2={px(down.y)} />;
+            })}
             <path className="slab" d={`${path(edge)}Z`} />
             <path className="grid" d={lines.map(path).join('')} />
             {h && <line className="stem" x1={px(n.x)} y1={px(n.y)} x2={px(h.x)} y2={px(h.y)} />}
