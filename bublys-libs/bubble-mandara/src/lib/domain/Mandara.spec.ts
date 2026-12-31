@@ -4,7 +4,7 @@ import { Viewpoint } from './Viewpoint.js';
 import { LAYOUT, cellRect, easeTracks, layOut, targetTracks } from './layout.js';
 import { applyWind, windTarget } from './wind.js';
 import { NEEDLE, placeSpots, touches } from './needle.js';
-import { STAR, fisheye, starFocusOf, starGrid, starMap, starTree } from './starMap.js';
+import { STAR, fisheye, starFloorOf, starFocus3dOf, starFocusOf, starGrid, starLook, starMap, starTree } from './starMap.js';
 
 const STAFF = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
 const resolve: ResolveUrl = (url) => {
@@ -705,6 +705,22 @@ describe('地図：8 分木をまるごと星の形で描き、今いる泡を�
     expect([at(s, list).y, at(s, list).key, at(s, list).parentId]).toEqual([0, 4, m.rootId]);
     expect(at(s, map).x).toBeCloseTo(fisheye(1));
     expect(at(s, map).key).toBe(6);
+  });
+
+  it('立体：子は親の段に並び、段は縮みと同じ比で奥へ下がる。焦点を孫の親へ移せば、同じ形で寄って見える', () => {
+    const { m, list, a } = setup();
+    const tree = starTree(m), root = tree.get(m.rootId)!, child = tree.get(list)!, grand = tree.get(a)!;
+    expect(root.z).toBe(0);
+    expect(child.z).toBeCloseTo(starFloorOf(root));
+    expect(grand.z - child.z).toBeCloseTo((child.z - root.z) * STAR.shrink);
+    // 奥の段ほど画面の下（吊った木）
+    const f = starFocus3dOf(tree, m.rootId);
+    expect(starLook(f, root.x, root.y, starFloorOf(root)).y).toBeGreaterThan(starLook(f, root.x, root.y, root.z).y);
+    // クローズアップ：子に寄ったときの「子と、その段の中心」は、根に居たときの「根と、その段の中心」と同じ見え方
+    const g = starFocus3dOf(tree, list);
+    const near = starLook(g, child.x, child.y, starFloorOf(child)), far = starLook(f, root.x, root.y, starFloorOf(root));
+    expect(near.x).toBeCloseTo(far.x);
+    expect(near.y).toBeCloseTo(far.y);
   });
 
   it('孫は、子からまた同じ星が縮んで出る（下のマス ＝ 下へ）。数字は持たない', () => {

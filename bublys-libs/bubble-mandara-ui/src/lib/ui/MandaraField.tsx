@@ -354,6 +354,9 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
     return () => { t.dispose(); tiesRef.current = null; };
   }, []);
   const [debug, setDebug] = useState(false);
+  // 地図の見え方（平ら／立体）。見え方の好みなので、この端末に覚えておく
+  const [solidMap, setSolidMap] = useState(() => { try { return localStorage.getItem('bl-mn-map-solid') === '1'; } catch { return false; } });
+  useEffect(() => { try { localStorage.setItem('bl-mn-map-solid', solidMap ? '1' : '0'); } catch { /* 覚えられなくても動く */ } }, [solidMap]);
   /** 最後に押したキーで起きたこと（地図にぽわんと出す） */
   const [keyPop, setKeyPop] = useState<KeyPop | null>(null);
   const debugOn = useRef(false);
@@ -1811,7 +1814,8 @@ export const MandaraField: FC<MandaraFieldProps> = (props) => {
           {/* 地図は枠も地も持たない。膜が開いている間はテンキーが効かないので、数字を消して薄くする（押せるのは点だけ） */}
           <div className={`bl-mn-hud bl-mn-pad${viewpoint.isOpen && !viewpoint.isAroundObject ? ' shut' : ''}`}>
             <MandaraStarMap mandara={mandara} viewpoint={viewpoint} nameOf={nameOf} onViewpoint={props.onViewpoint}
-              quiet={viewpoint.isOpen && !viewpoint.isAroundObject} keyPop={keyPop} />
+              quiet={viewpoint.isOpen && !viewpoint.isAroundObject} keyPop={keyPop} solid={solidMap} />
+            <button className="dim" title="地図を平ら／立体に切り替える" onClick={() => setSolidMap((v) => !v)}>{solidMap ? '立体' : '平ら'}</button>
             <button className="zero" onClick={() => props.onViewpoint(viewpoint.exit(mandara))}>
               <span>{viewpoint.isAroundObject ? '0 物のまわりを出る' : viewpoint.isOpen ? (mandara.isFloating(current.id) ? 'Esc 親へ戻る' : 'Esc 膜を閉じる') : `0 ${current.parentId ? '外へ' : ''}`}</span>
             </button>

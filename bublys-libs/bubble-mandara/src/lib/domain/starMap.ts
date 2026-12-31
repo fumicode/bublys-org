@@ -37,6 +37,11 @@ export const STAR = {
   front: 0.55,
   /** 魚眼の縁（今いる泡の枝の長さを 1 として）。どんなに遠い点もこの内側に入る */
   rim: 2.1,
+  /** 立体の地図：子の段は、親の枝の長さのこの比だけ奥へ下がる（縮みと同じ比で縮むので、どの深さも同じ形） */
+  drop: 1.15,
+  /** 立体の地図の見下ろす角度と、斜めから見る角度（rad） */
+  tilt: 1.02,
+  yaw: -0.32,
 } as const;
 
 /** 魚眼：近くはほぼそのまま、遠くは縁へ寄る（縁を越えない） */
@@ -48,19 +53,21 @@ export type StarTreeNode = {
   /** その点から出る枝の長さ */
   readonly reach: number;
   readonly parentId: string | null; readonly front: boolean;
+  /** 奥行き（根 = 0）。子は親の段（`z + reach × STAR.drop`）に並ぶ。立体の地図だけが使う */
+  readonly z: number;
 };
 export type StarTree = ReadonlyMap<string, StarTreeNode>;
 /** 魚眼の焦点（木の座標）。`reach` は「この長さを 1 に見せる」── 今いる泡の枝の長さ */
-export type StarFocus = { readonly x: number; readonly y: number; readonly reach: number };
+export type StarFocus = { readonly x: number; readonly y: number; readonly reach: number; readonly z?: number };
 
 export function starTree(m: Mandara): StarTree {
   const tree = new Map<string, StarTreeNode>();
-  const grow = (id: string, x: number, y: number, reach: number, parentId: string | null, front: boolean) => {
-    tree.set(id, { id, x, y, reach, parentId, front });
+  const grow = (id: string, x: number, y: number, reach: number, parentId: string | null, front: boolean, z = 0) => {
+    tree.set(id, { id, x, y, reach, parentId, front, z });
     for (const c of m.childrenOf(id)) {
       const d = directionOfDigit(c.cell), isFront = c.center !== null;
       const len = reach * (isFront ? STAR.front : 1);
-      grow(c.id, x + d.dx * len, y + d.dy * len, reach * STAR.shrink, id, isFront);
+      grow(c.id, x + d.dx * len, y + d.dy * len, reach * STAR.shrink, id, isFront, z + reach * STAR.drop);
     }
   };
   grow(m.rootId, 0, 0, 1, null, false);
@@ -113,6 +120,48 @@ export function starGrid(tree: StarTree, focus: StarFocus, id: string, samples =
       const t = -half + (2 * half * s) / samples;
       h.push(starProject(focus, n.x + t, n.y + at));
       v.push(starProject(focus, n.x + at, n.y + t));
+    }
+    lines.push(h, v);
+  }
+  return lines;
+}
+
+/** その泡の段（子が並ぶ面）の奥行き */
+export const starFloorOf = (n: { z: number; reach: number }): number => n.z + n.reach * STAR.drop;
+
+/**
+ * 立体の地図の焦点：今いる泡と、その子が並ぶ段のあいだ。泡も段も両方見える。
+ * 枝へ寄る（クローズアップ）のは、焦点の `reach` がその枝の長さになるから ── 平らな地図と同じ決まり
+ */
+export const starFocus3dOf = (tree: StarTree, id: string): StarFocus => {
+  const n = tree.get(id) ?? { x: 0, y: 0, reach: 1, z: 0 };
+  return { x: n.x, y: n.y, reach: n.reach, z: n.z + n.reach * STAR.drop * 0.55 };
+};
+
+/**
+ * 木の 1 点を、立体で見た位置。段（x, y の面）を斜めに見下ろし、奥行きは画面の下へ落ちる ──
+ * 木は上から吊った形になる（根がいちばん上）。見たあとは平らな地図と同じ魚眼。`k` はその場所の縮み
+ */
+export function starLook(focus: StarFocus, x: number, y: number, z: number): { x: number; y: number; k: number } {
+  const vx = (x - focus.x) / focus.reach, vy = (y - focus.y) / focus.reach, vz = (z - (focus.z ?? 0)) / focus.reach;
+  const c = Math.cos(STAR.yaw), s = Math.sin(STAR.yaw);
+  const px = vx * c - vy * s, py = (vx * s + vy * c) * Math.cos(STAR.tilt) + vz * Math.sin(STAR.tilt);
+  const d = Math.hypot(px, py);
+  const k = d > 1e-9 ? fisheye(d) / d : 1;
+  return { x: px * k, y: py * k, k };
+}
+
+/** その泡の段の 9 マスの線を、立体で見た折れ線にする（`starGrid` の立体版）。最初の 2 本ずつが外枠 */
+export function starFloorGrid(tree: StarTree, focus: StarFocus, id: string, samples = 10): { x: number; y: number }[][] {
+  const n = tree.get(id);
+  if (!n) return [];
+  const half = 1.5 * n.reach, z = starFloorOf(n), lines: { x: number; y: number }[][] = [];
+  for (let i = 0; i <= 3; i++) {
+    const at = -half + i * n.reach, h = [], v = [];
+    for (let s = 0; s <= samples; s++) {
+      const t = -half + (2 * half * s) / samples;
+      h.push(starLook(focus, n.x + t, n.y + at, z));
+      v.push(starLook(focus, n.x + at, n.y + t, z));
     }
     lines.push(h, v);
   }
