@@ -6,9 +6,12 @@
     "build:bubly": "vite build -c vite.config.bubly.ts"
   },
   "dependencies": {
+    "@bublys-org/bubble-mandara-feature": "*",
     "@bublys-org/bubbles-ui": "*",
-    "@bublys-org/shiftonton-libs": "*",
+    "@bublys-org/domain-registry": "*",
     "@bublys-org/koyomi-libs": "*",
+    "@bublys-org/koyomi-model": "*",
+    "@bublys-org/shiftonton-libs": "*",
     "@bublys-org/shiftonton-model": "*",
     "@bublys-org/state-management": "*",
     "@bublys-org/world-line-graph": "*",
