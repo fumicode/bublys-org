@@ -892,8 +892,9 @@ export const ScheduleGridView: FC<ScheduleGridViewProps> = ({
           return (
             <div
               key={day.key}
-              // この列が何日かを名乗る（別の泡に出した日ごとの集計と、海が糸でつなぐ）
-              data-tie={`day:${day.key}`}
+              // この列が「どの勤務表の、何日か」を名乗る（別の泡に出した日ごとの集計と、海が糸でつなぐ）。
+              // 勤務表まで言う：日だけだと、別の勤務表の同じ日の列ともつながってしまう
+              data-tie={`schedule:${schedule.id}/day:${day.key}`}
               data-tie-axis="x"
               className={`e-day-head${dayBubbleUrl ? " is-clickable" : ""}${
                 wd === 0 ? " is-sun" : wd === 6 ? " is-sat" : ""
