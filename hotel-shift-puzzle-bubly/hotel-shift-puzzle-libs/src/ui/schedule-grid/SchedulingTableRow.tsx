@@ -179,7 +179,7 @@ export const SchedulingTableRow: FC<SchedulingTableRowProps> = ({
       {/* スタッフ名（行ヘッダ）: ObjectView でダブルクリック展開（bubble-side-left）/ ドラッグ。
           左に抽出用チェックボックス（任意）。 */}
       {/* この行が誰かを名乗る（別の泡に出した人ごとの集計と、海が糸でつなぐ） */}
-      <div className={`e-staff-cell${rowMod}`} data-tie={`staff:${staff.id}`} data-tie-axis="y">
+      <div className={`e-staff-cell${rowMod}`} data-tie={`schedule:${schedule.id}/staff:${staff.id}`} data-tie-axis="y">
         {onToggleSelected && (
           <input
             type="checkbox"
