@@ -20,6 +20,7 @@ URL の `?format=` で選ぶ。中身が空のときは、その形態の例デ�
 ## プレビュー（Vercel）
 
 このアプリに関わる変更を push すると、Vercel のプロジェクト `shiftonton` がプレビューを作り直す。
+URL は、PR に付く Vercel のコメントから開く（ブランチごとに同じ URL）。
 見られるのは、Vercel のチームにログインしている人だけ。
 
 本番公開はしていない。`main` への push では自動デプロイしない（`vercel.json` の `git.deploymentEnabled`）。
