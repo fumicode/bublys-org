@@ -14,6 +14,7 @@ import { DayMemoBook, KoyomiColumnBook } from '@bublys-org/koyomi-model';
 /** 開けるものは**バブリが名乗る**（`bubly.ts`）── 単体でも OS の中でも同じ 1 つ */
 import { menuItems } from "../bubly";
 import { MobileNotice } from './MobileNotice';
+import './app.css';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { DomainRegistry } from '@bublys-org/domain-registry';
 import { MANDARA_ARRANGEMENT_DOMAIN, MandaraSea, type MandaraSeaHandle, type MandaraSeed } from '@bublys-org/bubble-mandara-feature';
@@ -212,7 +213,8 @@ export function App() {
           title="シフトントン"
           subtitle={appSubtitle}
           menuItems={menuItems}
-          backdropColor="hsl(20, 40%, 22%)"
+          // 画面の地は黒（#316）。曼荼羅の地は `app.css` が上書きする
+          backdropColor="#000000"
           // 岸はいったん切る。縁の近くで離すと思いがけず貼り付いて、初めての人が戸惑う
           isShowreEnabled={false}
           {...(USE_MANDARA ? { sea: mandara, onOpenUrl: openUrl } : {})}
