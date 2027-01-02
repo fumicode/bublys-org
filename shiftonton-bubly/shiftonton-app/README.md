@@ -17,6 +17,8 @@ URL の `?format=` で選ぶ。中身が空のときは、その形態の例デ�
 
 付けないときは環境変数 `VITE_SHIFT_FORMATS`、それも無ければホテル版（`src/registration/storeFormats.ts`）。
 
+画面は曼荼羅の海で開く。`?ui=layers` を付けると、旧い層の海で開く（`src/registration/uiMode.ts`）。
+
 ## プレビュー（Vercel）
 
 このアプリに関わる変更を push すると、Vercel のプロジェクト `shiftonton` がプレビューを作り直す。
